@@ -713,8 +713,16 @@
       "platforms": [
         "android"
       ],
-      "en": "Pair the patcher with wireless debugging first. Tap Pair, then follow the steps above.",
-      "id": "Sambungkan patcher dengan debugging nirkabel terlebih dahulu. Ketuk Sambungkan, lalu ikuti langkah di atas.",
+      "en": "Pair the patcher with wireless debugging first. Tap Pair, then type the pairing code into the patcher's notification.",
+      "id": "Sambungkan patcher dengan debugging nirkabel terlebih dahulu. Ketuk Sambungkan, lalu ketik kode penyambungan di notifikasi patcher.",
+      "draft": true
+    },
+    "pair_before_recovery": {
+      "platforms": [
+        "android"
+      ],
+      "en": "Recovery runs through wireless debugging, so pair it first. Tap Pair, then type the pairing code into the patcher's notification. Keep the game closed.",
+      "id": "Pemulihan berjalan melalui debugging nirkabel, jadi sambungkan dulu. Ketuk Sambungkan, lalu ketik kode penyambungan di notifikasi patcher. Jangan buka game.",
       "draft": true
     },
     "wireless_switched_off": {

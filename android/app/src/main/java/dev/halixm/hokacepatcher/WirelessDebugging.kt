@@ -28,7 +28,7 @@ import java.net.ConnectException
  */
 object WirelessDebugging {
     const val NO_WIFI = "Wireless debugging needs Wi-Fi. Connect this phone to a Wi-Fi network, then tap Start again."
-    const val NOT_PAIRED = "Pair the patcher with wireless debugging first. Tap Pair, then follow the steps above."
+    const val NOT_PAIRED = "Pair the patcher with wireless debugging first. Tap Pair, then type the pairing code into the patcher's notification."
     const val SWITCHED_OFF = "Wireless debugging is off. Turn it on in Developer options, then tap Start again."
     const val REFUSED = "Wireless debugging no longer trusts the patcher. Tap Pair to pair it again."
     const val LOST = "Wireless debugging disconnected"

@@ -495,6 +495,11 @@ class MainActivity : Activity() {
                 }, step?.line ?: UiText.progress(this, state?.optString("progress",
                 "Checking and preparing files…") ?: "Checking and preparing files…"), "Please wait", "start", false, GuidedHome.Stage.WORKING)
             busy && automatic -> home.show("Checking game files", "Please wait. We are checking the saved game app and recovery files.", "Please wait", "start", false, GuidedHome.Stage.WORKING)
+            // Recovery itself runs through wireless debugging: unpaired, Pair is the only action that can lead out.
+            pending.isFailure && provider == ShellProvider.WIRELESS && !WirelessDebugging.paired(this) ->
+                home.show("Recovery needs attention", "Recovery runs through wireless debugging, so pair it first. " +
+                    "Tap Pair, then type the pairing code into the patcher's notification. Keep the game closed.",
+                    "Pair", "pair", true, GuidedHome.Stage.ATTENTION)
             // Unreadable records: the recovery options are the action; Save log for help stays among them, secondary.
             pending.isFailure -> home.show("Recovery needs attention", "Keep the game closed. Use recovery first.", "Open recovery options", "recovery_options", true, GuidedHome.Stage.ATTENTION)
             !provider.available -> home.show("Choose a shell provider", FailureText.wirelessNeedsAndroid11(this), "Start", "start",
