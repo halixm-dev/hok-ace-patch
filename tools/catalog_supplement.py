@@ -17,6 +17,8 @@ Game data 1.11.0.1 added 203 catalog-table strings: the Starry Brocade Wish and 
 ACE Quick Match, the Weaving the Stars mansions, team queue settings, and two reworded card texts.
 Game data 1.12.0.1 added 68 measured catalog-table strings for the Hall of Glory, Quick Match,
 Surprise Gacha, Super Weekend, Starry Brocade gifting, and cross-game status.
+Game data 1.12.0.3 added two: Season Sprint, and the lobby's start-button tip in package `1`
+(`SuperWeekendsPrivilegeActiveTip`, table `DD5B5EDFBB69FEED`).
 `apply` fills them in.
 The pairs are data, not code: `resources/catalog_supplement/texts.json` (`TEXTS`) and `leaderboards.json`
 (`LEADERBOARDS`), each a list of sections, a `note` and its `{zh: [English, Indonesian]}` texts, read once

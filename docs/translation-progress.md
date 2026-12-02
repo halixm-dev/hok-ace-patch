@@ -213,6 +213,14 @@ tables. This changes installed wording without clearing game data or adding asse
 It also spaces the match's Card Stats lines ("Buy Biron", not "BuyBiron") in both languages: one row
 of an already staged table, so no count moves.
 
+On 2026-12-02 the lobby's line under START GAME, 赛季冲刺，特权开启！ (`SuperWeekendsPrivilegeActiveTip`,
+package `1` table `DD5B5EDFBB69FEED` in game data 1.12.0.3), read Chinese: the catalog has nothing for
+赛季冲刺. The supplement now carries it (*Season Sprint Perks Are Here!* / *Keuntungan Season Sprint
+Tiba!*) and the bare 赛季冲刺 (*Season Sprint*) in both languages (supplement log 2982 → 2984 strings).
+Translating that table from the phone's pristine package `1` writes both; three longer strings in it
+that contain 赛季冲刺 stay Chinese. It adds rows to tables already counted, so no count moves. Device
+acceptance is pending.
+
 `.blocks` and `.assets` are the two porting *kinds*, not text versus texture: every payload file in the
 catalog directory is a texture, and all 398 of them are in `catalog.graphics`.
 

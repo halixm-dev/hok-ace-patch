@@ -2315,5 +2315,18 @@
         ", perlu <color=#98CBFFFF>{0}</color> lagi untuk menukar {1}"
       ]
     }
+  },
+  {
+    "note": "Game data 1.12.0.3: Season Sprint, the lobby's Super Weekend start-button tip (`SuperWeekendsPrivilegeActiveTip`) and its settlement and event labels",
+    "texts": {
+      "赛季冲刺": [
+        "Season Sprint",
+        "Season Sprint"
+      ],
+      "赛季冲刺，特权开启！": [
+        "Season Sprint Perks Are Here!",
+        "Keuntungan Season Sprint Tiba!"
+      ]
+    }
   }
 ]
