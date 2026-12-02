@@ -216,9 +216,12 @@ of an already staged table, so no count moves.
 On 2026-12-02 the lobby's line under START GAME, 赛季冲刺，特权开启！ (`SuperWeekendsPrivilegeActiveTip`,
 package `1` table `DD5B5EDFBB69FEED` in game data 1.12.0.3), read Chinese: the catalog has nothing for
 赛季冲刺. The supplement now carries it (*Season Sprint Perks Are Here!* / *Keuntungan Season Sprint
-Tiba!*) and the bare 赛季冲刺 (*Season Sprint*) in both languages (supplement log 2982 → 2984 strings).
-Translating that table from the phone's pristine package `1` writes both; three longer strings in it
-that contain 赛季冲刺 stay Chinese. It adds rows to tables already counted, so no count moves. Device
+Tiba!*), the bare 赛季冲刺 (*Season Sprint*), and every other 赛季冲刺 string in the catalogued tables
+of package `1`: two coloured titles, *Season Sprint Boost*, the two settlement perk lines and the rules
+text (tables `DD5B5EDFBB69FEED`, `CEB1AA41B4D8A0F3`, `1586D98CC6E0B77E`), in both languages (supplement
+log 2982 → 2990 strings). Translating those tables from the phone's pristine package `1` leaves no
+赛季冲刺; only the rules heading 赛季冲刺活动规则 stays Chinese, in the uncatalogued table
+`B5D856BFDF22400D`. It adds rows to tables already counted, so no count moves. Device
 acceptance is pending.
 
 `.blocks` and `.assets` are the two porting *kinds*, not text versus texture: every payload file in the

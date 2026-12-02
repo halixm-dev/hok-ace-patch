@@ -2326,6 +2326,30 @@
       "赛季冲刺，特权开启！": [
         "Season Sprint Perks Are Here!",
         "Keuntungan Season Sprint Tiba!"
+      ],
+      "<color=#98CBFF>赛季冲刺</color>": [
+        "<color=#98CBFF>Season Sprint</color>",
+        "<color=#98CBFF>Season Sprint</color>"
+      ],
+      "<color=#FFFFFF>赛季冲刺</color>": [
+        "<color=#FFFFFF>Season Sprint</color>",
+        "<color=#FFFFFF>Season Sprint</color>"
+      ],
+      "赛季冲刺加码": [
+        "Season Sprint Boost",
+        "Bonus Season Sprint"
+      ],
+      "赛季冲刺：有分同享不限亲密度": [
+        "Season Sprint: Shared Score with no Intimacy limit",
+        "Season Sprint: Shared Score tanpa batas Intimacy"
+      ],
+      "赛季冲刺：每天前{1}次翻出钻石翻倍（{0} / {1}）": [
+        "Season Sprint: Diamonds from your first {1} flips each day are doubled ({0} / {1})",
+        "Season Sprint: Diamond dari {1} balik kartu pertama setiap hari jadi ganda ({0} / {1})"
+      ],
+      "<color=#98cbff>一、赛季末冲刺专属特权</color>\n<color=#FFFFFF>赛季冲刺加码！活动期间将开启以下特权：全棋手限时免费体验；有分同享不限亲密度；每日首局排位失败不掉分。</color>\n\n<color=#98cbff>二、特权具体说明</color>\n<color=#FFFFFF>1. 全棋手限时免费体验\n活动期间，全棋手均可限免使用。玩家选择棋手时处于活动时间内，本局即可享受全棋手限免特权。\n\n2. 有分同享不限亲密度\n活动期间，最强王者0-5000分的玩家组队参与排位时，无需满足好友亲密度条件，即可开启有分同享。\n开启后，每位玩家本局获得的段位分，将与队伍中排名最高的玩家保持一致。玩家开始游戏时处于活动时间内，本局即可享受该特权。\n若队伍中有最强王者5000分以上的玩家，则无法享受该特权。\n\n3. 每日首局排位失败不掉分\n活动期间，玩家每日首局排位失败时，若原本需要扣除段位分，本局将免除段位分扣除。对局结算时处于活动时间内，即可享受该特权。\n最强王者5000分以上的玩家，无法享受该特权。</color>": [
+        "<color=#98cbff>I. End-of-Season Sprint Perks</color>\n<color=#FFFFFF>Season Sprint Boost! During the event, these perks are active: all Chessplayers free to try for a limited time; Shared Score with no Intimacy limit; no Rank point loss for your first lost Ranked match each day.</color>\n\n<color=#98cbff>II. Perk Details</color>\n<color=#FFFFFF>1. All Chessplayers free to try for a limited time\nDuring the event, every Chessplayer can be used for free. If you pick your Chessplayer during the event, the free trial applies to that match.\n\n2. Shared Score with no Intimacy limit\nDuring the event, players at Strongest King 0-5000 points who queue for Ranked as a team can enable Shared Score without meeting the friend Intimacy requirement.\nOnce enabled, every player earns the same Rank points for the match as the highest-placing player in the team. If you start the game during the event, the perk applies to that match.\nIf anyone in the team is above Strongest King 5000 points, the team cannot use this perk.\n\n3. No Rank point loss for your first lost Ranked match each day\nDuring the event, when you lose your first Ranked match of the day, any Rank points it would cost are not deducted. The perk applies if the match settles during the event.\nPlayers above Strongest King 5000 points cannot use this perk.</color>",
+        "<color=#98cbff>I. Keuntungan Sprint Akhir Season</color>\n<color=#FFFFFF>Bonus Season Sprint! Selama event, keuntungan berikut aktif: semua Chessplayer trial gratis untuk waktu terbatas; Shared Score tanpa batas Intimacy; Rank point tidak berkurang saat kalah di pertandingan Ranked pertama setiap hari.</color>\n\n<color=#98cbff>II. Detail Keuntungan</color>\n<color=#FFFFFF>1. Semua Chessplayer trial gratis untuk waktu terbatas\nSelama event, semua Chessplayer bisa dipakai gratis. Jika kamu memilih Chessplayer selama event, trial gratis berlaku di pertandingan itu.\n\n2. Shared Score tanpa batas Intimacy\nSelama event, pemain Strongest King 0-5000 poin yang bermain Ranked sebagai tim bisa mengaktifkan Shared Score tanpa harus memenuhi syarat Intimacy teman.\nSetelah aktif, setiap pemain mendapat Rank point yang sama dengan pemain berperingkat tertinggi di tim pada pertandingan itu. Jika kamu memulai game selama event, keuntungan ini berlaku di pertandingan itu.\nJika ada pemain di atas Strongest King 5000 poin di tim, tim tidak bisa memakai keuntungan ini.\n\n3. Rank point tidak berkurang saat kalah di pertandingan Ranked pertama setiap hari\nSelama event, saat kamu kalah di pertandingan Ranked pertama hari itu, Rank point yang seharusnya dipotong tidak dipotong. Keuntungan ini berlaku jika pertandingan diselesaikan selama event.\nPemain di atas Strongest King 5000 poin tidak bisa memakai keuntungan ini.</color>"
       ]
     }
   }
