@@ -8,8 +8,9 @@ its own DT_NEEDED libraries) with 16 KiB load alignment, and writes
 ``<package>-<version>-cp312-cp312-android_24_arm64_v8a.whl`` with the package's Python files and
 ``_native.so``. The switch-on block in the original module then imports the package from
 site-packages, as it does from ``<crate>/python`` on Windows. A wheel built here ships only once
-``android/app/build.gradle.kts`` installs it: ``hok_astc`` is built but not installed, because the phone's
-``astc_encoder`` wheel gives other bytes (``-ffp-contract=fast``) and switching needs a device cycle.
+``android/app/build.gradle.kts`` installs it; it installs all three. ``hok_astc`` replaces the phone's
+``astc_encoder`` wheel, which stays installed as the fallback; that wheel gives other bytes
+(``-ffp-contract=fast``), so the switch changes the phone's textures and its device cycle is pending.
 
     .venv\\Scripts\\python.exe android\\native\\build_rust_wheels.py --ndk <sdk>\\ndk\\28.2.13676358
         --python-target <gradle cache>\\target-3.12.12-0-arm64-v8a.zip --work <dir> --output android\\wheels
@@ -124,6 +125,11 @@ def main() -> int:
             bc7_notices = ROOT / "rust/hokace/codecs/src/bc7/rustbcx"
             for name in ("LICENSE", "NOTICE", "LICENSE-bc7enc_rdo.txt"):
                 files[f"{notices}/rustbcx/{name}"] = (bc7_notices / name).read_bytes()
+        if package == "hok_astc":
+            # The Arm astcenc translation (rust/hokace/astcenc) ships in the app: Apache-2.0 and its NOTICE.
+            notices = f"{package}-{version}.dist-info/licenses"
+            files[f"{notices}/Apache-2.0.txt"] = (ROOT / "android/native/licenses/Apache-2.0.txt").read_bytes()
+            files[f"{notices}/NOTICE"] = (ROOT / "rust/hokace/astcenc/NOTICE").read_bytes()
         wheel = _wheel(package, version, files, output)
         report["wheels"].append({"path": wheel.name, "sha256": hashlib.sha256(wheel.read_bytes()).hexdigest(),
                                  "native_sha256": hashlib.sha256(native).hexdigest(), "aligned_16k": True})

@@ -83,16 +83,17 @@ this file holds what is not in it.
   uses it when it loads and the wheel otherwise (`HOK_ASTC_ENCODER=native|python` forces one).
   Through `_encode_astc` both taps match (1,272/1,272 and 1,275/1,275), `check_graphics.py` passes
   with native forced, and the frozen `--smoketest` checks it loaded and matches the wheel. Speed is
-  the wheel's (16.5 s against 16.1 s on the English tap). Android keeps the wheel: the phone
-  wheel's bytes differ (`-ffp-contract=fast`), so switching it needs a device cycle.
+  the wheel's (16.5 s against 16.1 s on the English tap). Android installs it since 2026-12-02:
+  the phone wheel's bytes differ (`-ffp-contract=fast`), so the switch's device cycle is pending.
 - Both offline app cases pass with `HOK_ASTC_ENCODER=native` and `HOK_BC7_ENCODER=native`: the
   English and Indonesian runs on the 2026-11-25 dump compare identical to `rust/app-cases/pipeline/`
   (143 s and 223 s, against the baselines' 178 s and 490 s on a busier machine).
 - `android/native/build_rust_wheels.py` also builds `crates/hok_astc` as
   `hok_astc-0.1.0-cp312-cp312-android_24_arm64_v8a.whl` (`hok_astc.abi3.so` at the top level, 16 KiB
   aligned, `PyInit_hok_astc` exported, linked only to `libpython3.12.so`, libdl, libm, libc).
-  `build.gradle.kts` does not install it: installing it switches the phone from the `astc_encoder`
-  wheel, whose bytes differ, so it waits for a device cycle (ADR-007).
+  Since 2026-12-02 `build.gradle.kts` installs it, with the `astc_encoder` wheel kept as the
+  fallback; it switches the phone from that wheel, whose bytes differ, so its device cycle
+  (ADR-007) is pending. The wheel now carries astcenc's Apache-2.0 text and NOTICE.
 - Upstream quirk kept: `compress_block`'s `static` overshoot is set by the first block the process
   compresses and reused by every later context (`ERRORVAL_OVERSHOOT`). A replay must run its calls
   in the tap's order in one process.

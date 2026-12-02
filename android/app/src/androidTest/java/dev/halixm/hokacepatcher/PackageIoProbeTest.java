@@ -145,4 +145,28 @@ public final class PackageIoProbeTest {
         assertTrue(result.getInt("threads") >= 1);
         assertTrue(result.getBoolean("same_bytes"));
     }
+
+    // The encoder the app runs (hok_astc): the same bytes at one thread and at ASTC_THREADS. Its bytes
+    // differ from the astc_encoder wheel's on ARM64 (that wheel is built with -ffp-contract=fast).
+    @Test public void testNativeAstcThreadedMatchesSingleThread() throws Exception {
+        JSONObject result = run("""
+            import hashlib, json, random
+            import hok_astc
+            import mobile_graphics as graphics
+            assert graphics.astc_backend_name() == 'native', graphics.astc_backend_name()
+            rng = random.Random(20261017)
+            images = [(bytes(rng.randrange(256) for _ in range(w * h * 4)), w, h, bx, by)
+                      for w, h, bx, by in ((256, 192, 4, 4), (130, 70, 4, 4), (96, 96, 8, 8))]
+            def encode_all(threads):
+                encoder = hok_astc.Encoder(threads)
+                return [encoder.encode(rgba, w, h, bx, by) for rgba, w, h, bx, by in images]
+            single = encode_all(1)
+            threaded = encode_all(graphics.ASTC_THREADS)
+            assert single == threaded
+            result_json = json.dumps({'threads': graphics.ASTC_THREADS, 'images': len(images),
+                'same_bytes': True, 'sha256': hashlib.sha256(b''.join(single)).hexdigest()})
+            """);
+        assertTrue(result.getInt("threads") >= 1);
+        assertTrue(result.getBoolean("same_bytes"));
+    }
 }

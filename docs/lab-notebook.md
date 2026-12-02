@@ -7425,3 +7425,26 @@ The two cold Rust runs per language matched the Python reference's file lists, p
 - The live English run applied 414 text tables and 352 textures. One table and zero textures were skipped. All 804 live package hashes matched the apply manifest, with 11 files changed from baseline. The game APK hash stayed identical and the game reached the English login screen. Backgrounding and reopening the patcher during staging reattached to the same run.
 - The Indonesian switch completed on the phone after USB disconnected. After reconnecting, all 804 package files matched the apply manifest, five differed from English, and the game APK hash stayed identical. The game reached the Indonesian login screen with zero bytes left to download.
 - The live Remove restored 11 files from the pristine delta and cleared that delta. All 804 package hashes matched the pre-test baseline byte for byte, Watchdog was empty as at the start, and the game APK hash stayed identical. The restored game reached the Chinese login screen with zero bytes left to download. Automated visual checks stopped at login. The user separately confirmed that the lobby looked right during their manual check.
+
+## 2026-12-02 — The Android app switches to the Rust ASTC encoder (offline; device cycle pending)
+
+- `android/app/build.gradle.kts` now installs `hok_astc-0.1.0-cp312-cp312-android_24_arm64_v8a.whl`
+  (`build_rust_wheels.py`; wheel SHA-256 `6f6e7aaa68966db47462e0bc6d1777443218e6309a5423ede3fdcdc97ec080fb`,
+  `hok_astc.abi3.so` `36034a56d3dda83021792a108e1c5aab2101d284dbabbbcc8c1981bc41fbc89a`, 16 KiB aligned, with
+  astcenc's Apache-2.0 text and NOTICE). `astc-encoder-py` 0.1.12 stays installed as the fallback:
+  `mobile_graphics` imports it at load and the codec gate (`REQUIRED_CODECS`) requires it.
+- Each phone build writes `ASTC encoder: native|python` as the first line of the session's `build.log`
+  and `astc_encoder` into its `metrics.json`; `diagnostics` reports `astc_encoder`.
+- Gradle `assembleDebug assembleDebugAndroidTest testDebugUnitTest`: built; 173 JVM tests, 0 failed,
+  2 skipped. `check_android_native.py` on the debug APK: 89 native libraries, 0 without 16 KiB
+  alignment, `hok_astc.abi3.so` among them.
+- `check_graphics.py` with `HOK_ASTC_ENCODER=native`: all checks passed (72.6 s).
+- Offline English staging (`rust/harness/pipeline_case.py`, the 2026-11-25 `clean-game` and normal APK):
+  `HOK_ASTC_ENCODER=native` and `=python` gave identical manifests, both identical to
+  `rust/app-cases/pipeline/en.json`; 16 files, 204 textures in packages 1050016095, 15, 19 and 20.
+  This shows the port's Windows bytes; ARM64 bytes are not checked off the phone.
+- Not measured: the phone's speed. On ARM64 the port runs plain-Rust lane kernels (no NEON), against
+  the phone wheel's NEON build; on Windows the port runs at the wheel's speed. The two staging runs
+  above (120.6 s native, run first; 91.5 s Python) shared the machine with other work and are not a
+  comparison.
+- Device cycle on the Redmi Note 9 Pro: pending (`.scratch/android-native-astc/issues/01-device-cycle.md`).

@@ -135,7 +135,7 @@ Build the wheels into `android\wheels` before running Gradle. `-PfullCodecs=fals
 minimal diagnostic baseline instead: it diagnoses available Python/native modules, and its
 `engine_preflight` refuses to patch because the graphics bindings are missing. Never hand
 that build to a tester. Use the pinned Chaquopy Python target and build the graphics bindings
-and the Rust wheels (`hok_codecs` and `stale_blocks_rs`).
+and the Rust wheels (`hok_codecs`, `stale_blocks_rs` and `hok_astc`).
 
 ```bat
 mkdir build\android-wheels
@@ -149,8 +149,8 @@ curl.exe --fail --location --output build\android-wheels\python-target.zip ^
     --work build\android-wheels\rust --output android\wheels
 ```
 
-Gradle installs the two Rust wheels listed above. The script also builds `hok_astc` for parity
-checks. Build the pinned LZ4, Zstandard and FreeType wheels, then assemble the APKs.
+Gradle installs the three Rust wheels listed above. `hok_astc` encodes ASTC in place of the
+`astc-encoder-py` wheel, which stays installed as its fallback; its device cycle is pending. Build the pinned LZ4, Zstandard and FreeType wheels, then assemble the APKs.
 
 ```bat
 .venv\Scripts\python.exe android\native\build_compression_wheels.py --ndk "%ANDROID_HOME%\ndk\28.2.13676358" ^

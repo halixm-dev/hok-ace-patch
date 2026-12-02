@@ -54,6 +54,8 @@ public final class EngineProbeTest {
             assertTrue(result.getBoolean("full_codec_gate"));
         }
         if (result.getBoolean("full_codec_gate")) {
+            // The full-codec build installs hok_astc; the astc_encoder wheel is only its fallback.
+            assertEquals("native", result.getString("astc_encoder"));
             Python python = Python.getInstance();
             PyObject environment = python.getModule("os").get("environ");
             String setting = "HOK_ENGINE_PREFLIGHT";

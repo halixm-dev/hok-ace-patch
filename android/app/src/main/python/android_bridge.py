@@ -149,6 +149,9 @@ def diagnostics(engine_root: str) -> str:
     if zstandard.ZstdDecompressor().decompress(zstandard.ZstdCompressor().compress(raw)) != raw:
         raise PatchError("Zstandard frame round-trip failed")
     result["codec_backend"] = codec_backend.backend_name()
+    import mobile_graphics
+
+    result["astc_encoder"] = mobile_graphics.astc_backend_name()
     if result["codec_backend"] == "native":
         import hok_codecs
 
@@ -258,8 +261,13 @@ def _build_scratch(root: Path, session: Path, language: str, trusted: Path | Non
         raise PatchError("Use a new scratch session: work/out already exists")
     from build_device_patch import build_patch
 
+    from mobile_graphics import astc_backend_name
+
     started = time.monotonic()
+    encoder = astc_backend_name()
     with (session / "build.log").open("w", encoding="utf-8") as log_file:
+        # Which ASTC encoder this build ran: "native" is `hok_astc`, "python" the astc_encoder wheel.
+        print(f"ASTC encoder: {encoder}", file=log_file, flush=True)
         summary = build_patch(game, catalog, work, output, apk=apk,
                               builder_dir=None, cycle_assets=frozenset(),
                               log=lambda message: print(message, file=log_file, flush=True))
@@ -276,7 +284,8 @@ def _build_scratch(root: Path, session: Path, language: str, trusted: Path | Non
                 with path.open("rb") as stream:
                     hashes[path.relative_to(output).as_posix()] = hashlib.file_digest(stream, "sha256").hexdigest()
     (session / "staged-hashes.json").write_text(json.dumps(hashes, indent=2), encoding="utf-8")
-    (session / "metrics.json").write_text(json.dumps({"elapsed_seconds": time.monotonic() - started}), encoding="utf-8")
+    (session / "metrics.json").write_text(json.dumps({"elapsed_seconds": time.monotonic() - started,
+                                                      "astc_encoder": encoder}), encoding="utf-8")
     return json.dumps(summary)
 
 

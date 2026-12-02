@@ -207,8 +207,8 @@ ASTC_THREADS = max(1, os.cpu_count() or 1)
 
 # The ASTC encoder: "native" requires the Rust extension (`crates/hok_astc`, byte for byte with the
 # wheel on Windows, ADR-026), "python" forces the `astc_encoder` wheel; unset, native when it loads,
-# else the wheel. Checks set it so no fallback passes. The Android app ships no `hok_astc`, so the
-# phone keeps the wheel's bytes.
+# else the wheel. Checks set it so no fallback passes. The Android app installs its ARM64 `hok_astc`
+# wheel too, so the phone gets the Windows bytes; its device cycle is pending.
 ASTC_ENCODER_ENV = "HOK_ASTC_ENCODER"
 _astc_backend: dict = {}  # "name", and "encoder" for native; resolved once by `astc_backend_name`
 _contexts: dict[tuple[int, int], astc_encoder.ASTCContext] = {}

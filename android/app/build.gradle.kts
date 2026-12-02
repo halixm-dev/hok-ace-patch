@@ -235,6 +235,10 @@ chaquopy {
                 // The atlas block scan in Rust (rust/stale-blocks-rs, android/native/build_rust_wheels.py);
                 // tools/block_scan falls back to Python when it is missing.
                 install(rootProject.file("wheels/stale_blocks_rs-0.1.0-cp312-cp312-android_24_arm64_v8a.whl").absolutePath)
+                // The ASTC encoder in Rust (crates/hok_astc, the Arm astcenc port; android/native/build_rust_wheels.py).
+                // mobile_graphics runs it when it loads; astc-encoder-py above stays the fallback, and
+                // mobile_graphics imports it at load, so the codec gate keeps it. Device cycle pending.
+                install(rootProject.file("wheels/hok_astc-0.1.0-cp312-cp312-android_24_arm64_v8a.whl").absolutePath)
             }
         }
     }
