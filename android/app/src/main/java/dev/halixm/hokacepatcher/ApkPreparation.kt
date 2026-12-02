@@ -383,14 +383,23 @@ class ApkPreparation(private val context: Context) {
         val original = ApkIdentity.read(context, source)
         check(!original.debuggable) { "A debug access APK cannot become source/recovery material" }
         val root = EngineAssets.prepare(context)
-        if (!Python.isStarted()) Python.start(AndroidPlatform(context))
-        val bridge = Python.getInstance().getModule("android_bridge")
-        DiagnosticTrace.timed("engine", "engine_preflight") { bridge.callAttr("engine_preflight", root.path) }
+        val bridge = if (BuildConfig.NATIVE_ENGINE_HOST) null else {
+            if (!Python.isStarted()) Python.start(AndroidPlatform(context))
+            Python.getInstance().getModule("android_bridge")
+        }
+        DiagnosticTrace.timed("engine", "engine_preflight") {
+            if (bridge == null) NativeEngine.preflight(root.path)
+            else bridge.callAttr("engine_preflight", root.path)
+        }
         checkpoint()
         report("Preparing normal and access APKs using the stable game key")
         val result = JSONObject(DiagnosticTrace.timed("engine", "prepare_game_apks") {
-            bridge.callAttr("prepare_game_apks", root.path, source.path, File(directory, "apks").path, GameSigner(root))
-        }.toString())
+            val destination = File(directory, "apks").path
+            val signer = GameSigner(root)
+            if (bridge == null) NativeEngine.prepareGameApks(
+                root.path, source.path, destination, signer.certificateDer, signer.publicKeyDer, signer::sign
+            ) else bridge.callAttr("prepare_game_apks", root.path, source.path, destination, signer).toString()
+        })
         checkpoint()
         val normalFile = File(directory, "apks/normal.apk")
         val normal = ApkIdentity.read(context, normalFile)
@@ -442,7 +451,9 @@ class ApkPreparation(private val context: Context) {
         val manifest = java.util.zip.ZipFile(apk).use { zip ->
             zip.getInputStream(checkNotNull(zip.getEntry("AndroidManifest.xml"))).use { it.readBytes() }
         }
-        Python.getInstance().getModule("axml_set_debuggable").callAttr("is_debuggable", manifest).toBoolean().toString()
+        if (BuildConfig.NATIVE_ENGINE_HOST) NativeEngine.manifestDebuggable(manifest)
+        else Python.getInstance().getModule("axml_set_debuggable")
+            .callAttr("is_debuggable", manifest).toBoolean().toString()
     }.getOrElse { "unknown (${it.javaClass.simpleName})" }
 
     fun load(id: String): Prepared {

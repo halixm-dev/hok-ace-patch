@@ -255,10 +255,14 @@ class MainActivity : Activity() {
                 } catch (error: Exception) { log("ERROR: ${error.message}") }
             }
         }
-        action("Check Python and codecs") {
+        action("Check engine and codecs") {
             val root = EngineAssets.prepare(this)
-            if (!Python.isStarted()) Python.start(AndroidPlatform(this))
-            log(Python.getInstance().getModule("android_bridge").callAttr("diagnostics", root.path).toString())
+            if (BuildConfig.NATIVE_ENGINE_HOST) {
+                log(NativeEngine.preflight(root.path))
+            } else {
+                if (!Python.isStarted()) Python.start(AndroidPlatform(this))
+                log(Python.getInstance().getModule("android_bridge").callAttr("diagnostics", root.path).toString())
+            }
         }
         action("Prepare game files (no installation)") {
             runOnUiThread { startWorker(Intent(this, PatchWorkerService::class.java).setAction("prepare")) }

@@ -62,6 +62,8 @@ impl fmt::Display for PyErr {
     }
 }
 
+impl std::error::Error for PyErr {}
+
 type Result<T> = std::result::Result<T, PyErr>;
 
 /// `struct.unpack_from`'s bounds check for a format of <size> bytes.

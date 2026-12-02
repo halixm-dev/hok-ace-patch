@@ -57,7 +57,16 @@ def game_id(game: Path) -> str:
     Mirrors `adaptive.receipt_root`, so the receipts folder and the per-install stage of one game share
     a name.
     """
-    return hashlib.sha256(str(Path(game).resolve()).casefold().encode()).hexdigest()[:24]
+    from codec_backend import native_module
+
+    path = str(Path(game).resolve())
+    native = native_module()
+    if native is not None and hasattr(native, "pc_game_id"):
+        try:
+            return native.pc_game_id(path)
+        except UnicodeEncodeError:
+            pass
+    return hashlib.sha256(path.casefold().encode()).hexdigest()[:24]
 
 
 def install(*, receipts: Path | None = None, log=print) -> None:
@@ -106,6 +115,19 @@ def _install_pc_package_hooks(native) -> None:
         function = getattr(native, f"pc_{name}", None)
         if function is not None:
             setattr(module, name, function)
+
+
+def pc_receipts() -> Path:
+    return Path(_state["receipts"])
+
+
+def run_native_pc(run, action: str, game: Path, assets: Path, work: Path):
+    """Pass the PC job's paths and log to the callback-free transaction engine."""
+    from catalog_supplement import _data_dir
+    from wxq_patch import qtsvfs
+
+    return run(action, game, assets, work, pc_receipts(), _data_dir(), _state["log"],
+               follow_btree=getattr(qtsvfs.QtsPackage.build_slot_map, "_btree_aware", False))
 
 
 def _install_codecs() -> None:

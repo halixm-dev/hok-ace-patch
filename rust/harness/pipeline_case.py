@@ -2,7 +2,8 @@
 
 `rust/DECISIONS.md` ADR-004 holds every file a run writes to the Python pipeline's bytes. A run on
 the 1.12 dump writes about 1.1 GB, too much to keep as a case, so this records each output file's
-size and SHA-256 plus the staging summary, and compares two such manifests.
+size and SHA-256 plus the staging summary, and compares two such manifests. The summary names the
+prime copies under ``--work``, so ``compare`` reads that folder as ``<work>`` on both sides.
 
     .venv\\Scripts\\python.exe rust\\harness\\pipeline_case.py run --lang en --game <dump> --apk <apk>
         --work <dir> --out <dir> --manifest rust\\app-cases\\pipeline\\en.json [--command <exe> ...]
@@ -63,21 +64,39 @@ def run(args: argparse.Namespace) -> int:
         print(f"the pipeline exited {result.returncode}", file=sys.stderr)
         return result.returncode
     record = {"lang": args.lang, "game": str(args.game), "apk": str(args.apk) if args.apk else None,
-              "seconds": round(seconds, 1), **manifest_of(args.out)}
+              "work": str(args.work), "seconds": round(seconds, 1), **manifest_of(args.out)}
     args.manifest.parent.mkdir(parents=True, exist_ok=True)
     args.manifest.write_text(json.dumps(record, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     print(f"{len(record['files'])} files in {seconds:.1f}s -> {args.manifest}")
     return 0
 
 
+# The baselines in rust/app-cases/pipeline were run with this --work before the record kept it.
+BASELINE_WORK = r"D:\scratch\rust-port\work"
+
+
+def _without_work(value, work: str):
+    """<value> with the run's --work folder replaced by "<work>" (the summary names prime copies)."""
+    if isinstance(value, dict):
+        return {key: _without_work(item, work) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_without_work(item, work) for item in value]
+    if isinstance(value, str) and value.startswith(work):
+        return "<work>" + value[len(work):]
+    return value
+
+
 def compare(args: argparse.Namespace) -> int:
     left, right = (json.loads(path.read_text(encoding="utf-8")) for path in (args.left, args.right))
+    for record in (left, right):
+        record["summary"] = _without_work(record["summary"], record.get("work", BASELINE_WORK))
     problems = []
     if left["summary"] != right["summary"]:
         keys = sorted(set(left["summary"] or {}) | set(right["summary"] or {}))
         changed = [k for k in keys if (left["summary"] or {}).get(k) != (right["summary"] or {}).get(k)]
         problems.append(f"staging summary differs at: {', '.join(changed) or '(the whole summary)'}")
-    for name in sorted(set(left["files"]) | set(right["files"])):
+    # The summary file names the --work folder; its content is compared above, without it.
+    for name in sorted((set(left["files"]) | set(right["files"])) - {SUMMARY}):
         a, b = left["files"].get(name), right["files"].get(name)
         if a != b:
             problems.append(f"{name}: {a and a[0]} bytes {a and a[1][:12]} vs {b and b[0]} bytes {b and b[1][:12]}")

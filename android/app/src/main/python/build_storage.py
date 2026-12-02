@@ -1,6 +1,8 @@
 """Estimate additional offline-build files without decoding assets or copying whole packages."""
 from __future__ import annotations
 
+import json
+import os
 import re
 import struct
 import tempfile
@@ -59,6 +61,19 @@ def estimate(packages: Path | str, catalog: Path | str, apk: Path | str, manifes
     """
     if type(pristine_copy_bytes) is not int or not 0 <= pristine_copy_bytes <= MAX_BYTES:
         raise ValueError("Invalid pristine copy size")
+    backend = os.environ.get("HOK_STORAGE", "python")
+    if backend == "native":
+        from codec_backend import native_module
+
+        native = native_module()
+        if native is None or not hasattr(native, "mobile_storage_estimate"):
+            raise RuntimeError("HOK_STORAGE=native requires the Rust storage estimator")
+        return json.loads(native.mobile_storage_estimate(
+            Path(packages), Path(catalog), Path(apk), json.dumps(manifest),
+            Path(scratch) if scratch is not None else None, json.dumps(pristine_copy_bytes),
+        ))
+    if backend != "python":
+        raise ValueError("HOK_STORAGE must be native or python")
     from wxq_patch.adaptive import load_catalog
     from wxq_patch.qtsvfs import QtsPackage
     from extra_text import SAFE_ASSETS, SCRIPT_ASSETS, UNITY_TEXT_PACKAGES

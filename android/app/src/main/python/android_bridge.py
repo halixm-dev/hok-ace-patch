@@ -112,6 +112,17 @@ def _catalog(root: Path, language: str) -> Path:
     return catalog
 
 
+def _codec_imports() -> dict:
+    codecs = {}
+    for name in REQUIRED_CODECS:
+        try:
+            module = importlib.import_module(name)
+            codecs[name] = {"loaded": True, "file": module.__file__}
+        except (ImportError, OSError) as error:
+            codecs[name] = {"loaded": False, "reason": str(error)}
+    return codecs
+
+
 def diagnostics(engine_root: str) -> str:
     """Return real imports and codec operations; unavailable bindings remain explicit gates."""
     root = Path(engine_root).resolve()
@@ -120,14 +131,8 @@ def diagnostics(engine_root: str) -> str:
         "python": sys.version,
         "machine": platform.machine(),
         "bytecode_magic": importlib.util.MAGIC_NUMBER.hex(),
-        "codecs": {},
+        "codecs": _codec_imports(),
     }
-    for name in REQUIRED_CODECS:
-        try:
-            module = importlib.import_module(name)
-            result["codecs"][name] = {"loaded": True, "file": module.__file__}
-        except (ImportError, OSError) as error:
-            result["codecs"][name] = {"loaded": False, "reason": str(error)}
     import lz4.block
     import zstandard
     import codec_backend
@@ -158,8 +163,31 @@ def diagnostics(engine_root: str) -> str:
     return json.dumps(result, indent=2)
 
 
+def engine_host_preflight(engine_root: str) -> bool:
+    """Check the Python fallback host while the coordinator still uses it."""
+    _prepare(Path(engine_root).resolve())
+    from package_rebuild import REBUILD_PACKAGES
+
+    if REBUILD_PACKAGES or not all(item["loaded"] for item in _codec_imports().values()):
+        raise PatchError("Android requires all codecs and an empty package rebuild configuration")
+    return True
+
+
 def engine_preflight(engine_root: str) -> str:
     """Refuse unsupported engine configurations before any access APK installation."""
+    backend = os.environ.get("HOK_ENGINE_PREFLIGHT", "python")
+    if backend == "native":
+        root = Path(engine_root).resolve()
+        engine_host_preflight(engine_root)
+        from codec_backend import native_module
+
+        native = native_module()
+        if native is None or not hasattr(native, "mobile_engine_preflight"):
+            raise RuntimeError("HOK_ENGINE_PREFLIGHT=native requires the Rust engine preflight binding")
+        return native.mobile_engine_preflight(root)
+    if backend != "python":
+        raise ValueError("HOK_ENGINE_PREFLIGHT must be native or python")
+
     result = json.loads(diagnostics(engine_root))
     from package_rebuild import REBUILD_PACKAGES
 
@@ -187,6 +215,17 @@ def _build_scratch(root: Path, session: Path, language: str, trusted: Path | Non
             importlib.import_module(name)
         except (ImportError, OSError) as error:
             raise PatchError(f"Android codec gate failed: {name}: {error}") from error
+    backend = os.environ.get("HOK_SCRATCH", "python")
+    if backend == "native":
+        from catalog_supplement import _data_dir
+        from codec_backend import native_module
+
+        native = native_module()
+        if native is None or not hasattr(native, "mobile_build_scratch"):
+            raise RuntimeError("HOK_SCRATCH=native requires the Rust scratch-build binding")
+        return native.mobile_build_scratch(session, catalog, _data_dir(), trusted)
+    if backend != "python":
+        raise ValueError("HOK_SCRATCH must be native or python")
     game, apk = session / "game", session / "normal.apk"
     if not game.is_dir() or not apk.is_file():
         raise PatchError("Scratch session requires game/ and a verified matching normal.apk")
@@ -264,10 +303,36 @@ def graphics_oracle(engine_root: str, session_root: str) -> str:
     return "PASS: full catalog and downloaded-layer graphics oracle"
 
 
+def _apk_preparation_native():
+    backend = os.environ.get("HOK_APK_PREPARATION", "python")
+    if backend == "python":
+        return None
+    if backend != "native":
+        raise ValueError("HOK_APK_PREPARATION must be native or python")
+    from codec_backend import native_module
+
+    native = native_module()
+    if native is None or not hasattr(native, "mobile_prepare_game_apks"):
+        raise RuntimeError("HOK_APK_PREPARATION=native requires the Rust APK preparation bindings")
+    return native
+
+
+def _sync_apk_directory(directory: Path) -> None:
+    descriptor = os.open(directory, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+
+
 def sign_with_java(engine_root: str, source_path: str, target_path: str, signer) -> str:
     """Keep the existing v2 format while delegating only RSA to the stable-key Java adapter."""
     root = Path(engine_root).resolve()
     _prepare(root)
+    native = _apk_preparation_native()
+    if native is not None:
+        return native.mobile_sign_with_java(Path(source_path), Path(target_path), signer)
+
     from apk_tools import sign_v2
 
     source, target = Path(source_path).resolve(), Path(target_path).resolve()
@@ -284,20 +349,34 @@ def sign_with_java(engine_root: str, source_path: str, target_path: str, signer)
             digest = hashlib.file_digest(stream, "sha256").hexdigest()
             os.fsync(stream.fileno())
         partial.replace(target)
-        descriptor = os.open(target.parent, os.O_RDONLY | os.O_DIRECTORY)
-        try:
-            os.fsync(descriptor)
-        finally:
-            os.close(descriptor)
+        _sync_apk_directory(target.parent)
     finally:
         partial.unlink(missing_ok=True)
     return json.dumps({"bytes": target.stat().st_size, "sha256": digest})
+
+
+def _snapshot_native():
+    backend = os.environ.get("HOK_SNAPSHOT", "python")
+    if backend == "python":
+        return None
+    if backend != "native":
+        raise ValueError("HOK_SNAPSHOT must be native or python")
+    from codec_backend import native_module
+
+    native = native_module()
+    if native is None or not hasattr(native, "mobile_extract_snapshot"):
+        raise RuntimeError("HOK_SNAPSHOT=native requires the Rust snapshot bindings")
+    return native
 
 
 def unpack_snapshot(engine_root: str, archive_path: str, destination_path: str,
                     maximum_bytes: int) -> str:
     """Extract only fixed game paths into a fresh app-private recovery snapshot."""
     _prepare(Path(engine_root).resolve())
+    native = _snapshot_native()
+    if native is not None:
+        budget = min(max(int(maximum_bytes), 0), 8 * 1024**3 + 1)
+        return native.mobile_extract_snapshot(Path(archive_path), Path(destination_path), budget)
     from mobile_snapshot import extract_snapshot
 
     return json.dumps(extract_snapshot(Path(archive_path), Path(destination_path),
@@ -312,9 +391,14 @@ def unpack_snapshot_stream(engine_root: str, descriptor: int, destination_path: 
     """
     with open(int(descriptor), "rb", buffering=0, closefd=True) as stream:
         _prepare(Path(engine_root).resolve())
-        from mobile_snapshot import extract_snapshot_stream
+        native = _snapshot_native()
+        if native is None:
+            from mobile_snapshot import extract_snapshot_stream
 
-        result = extract_snapshot_stream(stream, Path(destination_path), maximum_bytes=int(maximum_bytes))
+            result = extract_snapshot_stream(stream, Path(destination_path), maximum_bytes=int(maximum_bytes))
+        else:
+            budget = min(max(int(maximum_bytes), 0), 8 * 1024**3 + 1)
+            result = json.loads(native.mobile_extract_snapshot_stream(stream, Path(destination_path), budget))
     return json.dumps({"bytes": result["bytes"], "sha256": result["sha256"],
                        "files": len(result["manifest"]["files"])})
 
@@ -322,6 +406,9 @@ def unpack_snapshot_stream(engine_root: str, descriptor: int, destination_path: 
 def verify_retained_snapshot(engine_root: str, destination_path: str) -> str:
     """Verify all originals before an interrupted session may roll back game files."""
     _prepare(Path(engine_root).resolve())
+    native = _snapshot_native()
+    if native is not None:
+        return native.mobile_verify_snapshot(Path(destination_path))
     from mobile_snapshot import verify_snapshot
 
     return json.dumps(verify_snapshot(Path(destination_path)))
@@ -330,6 +417,16 @@ def verify_retained_snapshot(engine_root: str, destination_path: str) -> str:
 def result_counts(engine_root: str, summary_json: str) -> str:
     """Use the desktop's exact four-counter classification for mobile results."""
     _prepare(Path(engine_root).resolve())
+    backend = os.environ.get("HOK_SUMMARY", "python")
+    if backend == "native":
+        from codec_backend import native_module
+
+        native = native_module()
+        if native is None or not hasattr(native, "mobile_result_counts"):
+            raise RuntimeError("HOK_SUMMARY=native requires the Rust summary binding")
+        return native.mobile_result_counts(summary_json)
+    if backend != "python":
+        raise ValueError("HOK_SUMMARY must be native or python")
     from patch_summary import count_translated, count_untranslated_graphics, count_untranslated_text
 
     summary = json.loads(summary_json)
@@ -380,9 +477,13 @@ def _refuse_unfinished_download(packages: Path) -> None:
     The game creates the folder first and writes the index once the package is downloaded: Xiaomi
     M2007J3SG, 2026-10-29, package 1060101007 had no index at the snapshot and a whole one minutes later.
     """
-    unfinished = sorted((directory.name for directory in packages.iterdir() if directory.is_dir()
-                         and directory.name.isdecimal() and not (directory / f"{directory.name}.db").is_file()),
-                        key=int)
+    native = _snapshot_native()
+    if native is None:
+        unfinished = sorted((directory.name for directory in packages.iterdir() if directory.is_dir()
+                             and directory.name.isdecimal() and not (directory / f"{directory.name}.db").is_file()),
+                            key=int)
+    else:
+        unfinished = native.mobile_unfinished_packages(packages)
     if unfinished:
         raise PatchError(f"{DOWNLOAD_UNFINISHED}: package {', '.join(unfinished)}. Open the game, let it finish "
                          "downloading to the login screen, close it, then patch again.")
@@ -445,6 +546,23 @@ def _decide_mixed(packages: Path, delta: "pristine_delta.Delta", report: "pristi
     import pristine_delta
 
     started = time.monotonic()
+    backend = os.environ.get("HOK_MIXED", "python")
+    if backend == "native":
+        from codec_backend import native_module
+
+        native = native_module()
+        if native is None or not hasattr(native, "mobile_decide_mixed"):
+            raise RuntimeError("HOK_MIXED=native requires the Rust mixed-package binding")
+        accepted, taken, refused, failed, restores, copied_bytes = json.loads(native.mobile_decide_mixed(
+            packages, target, keep / pristine_delta.DELTA_NAME, [entry.path for entry in delta.files],
+            (report.rebuilt, list(report.unmatched.items())), sorted(_restore_refused(keep), key=int)))
+        _count("restores", restores)
+        _count("copied_bytes", copied_bytes)
+        _count("computed")
+        _count("decide_seconds", time.monotonic() - started)
+        return accepted, taken, refused, set(failed)
+    if backend != "python":
+        raise ValueError("HOK_MIXED must be native or python")
     accepted, restorable, refused = pristine_delta.accept_replaced(packages, delta, report)
     for package in sorted(_restore_refused(keep), key=int):
         ours = [name for name in accepted if name.split("/")[0] == package]
@@ -473,8 +591,35 @@ def _count(name: str, amount: float = 1) -> None:
 
 def _forget_mixed_decisions() -> None:
     """Drop every kept decision, as a worker restart does. For the offline probes."""
+    from codec_backend import native_module
+
     with _MIXED_LOCK:
         _MIXED_DECISIONS.clear()
+    native = native_module()
+    if native is not None and hasattr(native, "mobile_clear_mixed_cache"):
+        native.mobile_clear_mixed_cache()
+
+
+def _cached_native_mixed(engine: Path | None, session: Path, keep: Path, manifest: dict | None,
+                         report: "pristine_delta.RebuildReport", *, redownload: bool):
+    from codec_backend import native_module
+
+    native = native_module()
+    if native is None or not hasattr(native, "mobile_cached_mixed"):
+        raise RuntimeError("HOK_MIXED=native requires the Rust mixed-package cache")
+    decision, measured = native.mobile_cached_mixed(
+        (engine, session, keep), None if manifest is None else json.dumps(manifest),
+        ((report.rebuilt, list(report.unmatched.items())), report.pristine), redownload)
+    accepted, taken, refused, _failed, restores, copied_bytes = json.loads(decision)
+    _record_native_mixed(measured, restores, copied_bytes)
+    return accepted, taken, refused
+
+
+def _record_native_mixed(measured: str, restores: int, copied_bytes: int) -> None:
+    for name, count in json.loads(measured).items():
+        _count(name, count)
+    _count("restores", restores)
+    _count("copied_bytes", copied_bytes)
 
 
 def _hash_unlinked(path: Path) -> dict | None:
@@ -524,6 +669,15 @@ def _mixed_evidence(engine: Path | None, session: Path, keep: Path, manifest: di
 
     if engine is None or manifest is None:
         return None
+    if os.environ.get("HOK_MIXED") == "native":
+        from codec_backend import native_module
+
+        native = native_module()
+        if native is None or not hasattr(native, "mobile_mixed_evidence"):
+            raise RuntimeError("HOK_MIXED=native requires the Rust mixed-package evidence binding")
+        record, size = native.mobile_mixed_evidence(engine, session, keep, json.dumps(manifest))
+        _count("proof_bytes", size)
+        return None if record is None else json.loads(record)
     try:
         snapshot = (session / "snapshot").resolve(strict=True)
         records = {name: _hash_unlinked(keep / name)
@@ -656,6 +810,8 @@ def _mixed_packages(session: Path, keep: Path, manifest: dict, engine: Path | No
     known = pristine_delta.load_staged_hashes(keep / pristine_delta.STAGED_HASHES_NAME)
     if report.complete or not package_files_at(manifest, known):
         return {}
+    if os.environ.get("HOK_MIXED") == "native":
+        return _cached_native_mixed(engine, session, keep, manifest, report, redownload=True)[2]
     evidence = _mixed_evidence(engine, session, keep, manifest)
     proof = _mixed_proof(evidence, report)
     kept = _kept_decision(evidence, proof)
@@ -811,8 +967,33 @@ def plan_redownload(engine_root: str, session_root: str, keep_root: str, plan_ro
     <plan_root>, when given, is a fresh folder the completed plan is kept in instead of the session
     itself (`redownload_plan`). Disposable inspection copies under the session are removed on exit.
     """
+    native = _redownload_native()
+    if native is not None:
+        return _native_redownload_plan(native, engine_root, session_root, keep_root, plan_root, review=False)
     summary, _ = _plan_redownload(engine_root, session_root, keep_root, plan_root)
     return json.dumps(summary)
+
+
+def _redownload_native():
+    backend = os.environ.get("HOK_REDOWNLOAD", "python")
+    if backend == "python":
+        return None
+    if backend != "native":
+        raise ValueError("HOK_REDOWNLOAD must be native or python")
+    from codec_backend import native_module
+
+    native = native_module()
+    if native is None or not hasattr(native, "mobile_plan_redownload"):
+        raise RuntimeError("HOK_REDOWNLOAD=native requires the Rust Re-download bindings")
+    return native
+
+
+def _native_redownload_plan(native, engine_root: str, session_root: str, keep_root: str,
+                            plan_root: str | None, *, review: bool) -> str:
+    engine, session, keep = (Path(path).resolve() for path in (engine_root, session_root, keep_root))
+    _prepare(engine)
+    target = Path(plan_root).resolve() if plan_root else None
+    return native.mobile_plan_redownload(engine, session, keep, target, review)
 
 
 def _plan_redownload(engine_root: str, session_root: str, keep_root: str,
@@ -865,6 +1046,9 @@ def redownload_plan(engine_root: str, session_root: str, keep_root: str, plan_ro
     kept delta's identity) and `records` (the kept files that change which packages are named). The
     deletion itself reads `staged-hashes.json` in <plan_root>, which Kotlin checks against `files`.
     """
+    native = _redownload_native()
+    if native is not None:
+        return _native_redownload_plan(native, engine_root, session_root, keep_root, plan_root, review=True)
     summary, manifest = _plan_redownload(engine_root, session_root, keep_root, plan_root)
     keep = Path(keep_root).resolve()
     entries = manifest["files"]
@@ -892,6 +1076,9 @@ def redownload_evidence(engine_root: str, keep_root: str) -> str:
     """
     _prepare(Path(engine_root).resolve())
     keep = Path(keep_root).resolve()
+    native = _redownload_native()
+    if native is not None:
+        return native.mobile_redownload_evidence(keep)
     return json.dumps({"delta": _delta_identity(keep), "records": _redownload_records(keep)})
 
 
@@ -915,8 +1102,17 @@ def clear_build(session_root: str) -> str:
     Caller holds coordinator ownership and must not reset products referenced by apply/recovery.
     A present receipt (even damaged) is retained for diagnosis; it never licenses cleanup.
     """
-    from run_artifacts import read_record
     session = Path(session_root).absolute()
+    if os.environ.get("HOK_BUILD_CHECKPOINT") == "native":
+        from codec_backend import native_module
+
+        native = native_module()
+        if native is None or not hasattr(native, "mobile_clear_build"):
+            raise RuntimeError("HOK_BUILD_CHECKPOINT=native requires the Rust build cleanup binding")
+        return native.mobile_clear_build(session)
+
+    from run_artifacts import read_record
+
     if (session / "build-receipt.json").exists() or (session / "out/build-receipt.json").exists():
         raise PatchError("A published build cannot be reset")
     owner = session / "build-owner.json"
@@ -955,10 +1151,14 @@ def keep_redownload(engine_root: str, session_root: str, keep_root: str, plan_ro
     resumed deletion of the same plan recognises its own record.
     """
     _prepare(Path(engine_root).resolve())
+    session, keep = Path(session_root).resolve(), Path(keep_root).resolve()
+    native = _redownload_native()
+    if native is not None:
+        return native.mobile_keep_redownload(session, keep, Path(plan_root).resolve() if plan_root else None)
+
     import pristine_delta
     from run_artifacts import file_identity
 
-    session, keep = Path(session_root).resolve(), Path(keep_root).resolve()
     source = Path(plan_root).resolve() if plan_root else session
     if plan_root and (source.parent.parent != session or source.parent.name != "redownload-plans"):
         raise PatchError("A Re-download plan belongs in its own session folder")
@@ -986,10 +1186,31 @@ def estimate_snapshot_build(engine_root: str, session_root: str, normal_apk: str
     # Sizes only: `build_snapshot`, which runs next, verifies every file before the build reads it.
     manifest = read_manifest(session / "snapshot")
     _refuse_unfinished_download(session / "snapshot" / "packages")
-    delta = _read_delta(Path(keep_root)) if keep_root else None
-    copy_bytes = _copy_bytes(delta, manifest)
+    copy_bytes = _kept_copy_bytes(Path(keep_root) if keep_root else None, manifest)
     return json.dumps(estimate(session / "snapshot/packages", catalog, Path(normal_apk), manifest,
                                scratch=session, pristine_copy_bytes=copy_bytes))
+
+
+def _kept_copy_bytes(keep: Path | None, manifest: dict | None) -> int:
+    if keep is None:
+        return 0
+    if os.environ.get("HOK_STORAGE") != "native":
+        return _copy_bytes(_read_delta(keep), manifest)
+
+    import pristine_delta
+    from codec_backend import native_module
+
+    path = keep / pristine_delta.DELTA_NAME
+    if not path.is_file():
+        return 0
+    native = native_module()
+    if native is None or not hasattr(native, "mobile_pristine_copy_bytes"):
+        raise RuntimeError("HOK_STORAGE=native requires the Rust pristine-copy estimator")
+    try:
+        return native.mobile_pristine_copy_bytes(path, json.dumps(manifest) if manifest is not None else None)
+    except pristine_delta.DeltaError as error:
+        raise PatchError(f"The patcher's record of the untranslated game files is damaged ({error}). "
+                         + CLEAR_DATA) from error
 
 
 def _copy_bytes(delta: "pristine_delta.Delta | None", manifest: dict | None) -> int:
@@ -1068,24 +1289,47 @@ def _restore_pristine(session: Path, keep: Path, manifest: dict | None = None,
     replaced: list[str] = []
     taken: dict[str, dict[str, str]] = {}
     if verdict.kind is Layer.MIXED:
-        # A refusal this process already proved for the same session snapshot and inputs is raised again
-        # without trying restore; a decision that took every package is always made afresh, since the
-        # build needs the restored copies themselves.
-        evidence = _mixed_evidence(engine, session, keep, manifest)
-        proof = _mixed_proof(evidence, report)
-        kept = _kept_decision(evidence, proof)
-        if kept is not None and kept["refused"]:
-            _count("reused")
-            raise _mixed_refusal(report, kept["refused"])
-        # Restore is tried even when another package refuses, so the refusal names exactly what
-        # `_mixed_packages` does.
-        replaced, taken, refused, failed = _decide_mixed(packages, delta, report, keep, copy)
-        after = _mixed_evidence(engine, session, keep, manifest) if proof is not None else None
-        _record_decision(evidence, proof, after, replaced, taken, refused, failed)
+        replaced, taken, verdict = _finish_mixed_restore(
+            session, keep, manifest, engine, delta, report, translated)
+    return _restored_layer(packages, manifest, delta, report, verdict, replaced, taken)
+
+
+def _finish_mixed_restore(session: Path, keep: Path, manifest: dict | None, engine: Path | None,
+                          delta: "pristine_delta.Delta", report: "pristine_delta.RebuildReport",
+                          translated: list[str]
+                          ) -> tuple[list[str], dict[str, dict[str, str]], "pristine_delta.LayerVerdict"]:
+    import pristine_delta
+
+    if os.environ.get("HOK_MIXED") == "native":
+        replaced, taken, refused = _cached_native_mixed(engine, session, keep, manifest, report, redownload=False)
         verdict = pristine_delta.layer_verdict(translated, report, refused)
-        if verdict.kind is Layer.CHANGED:
+        if verdict.kind is pristine_delta.Layer.CHANGED:
             raise _mixed_refusal(report, refused)
-    if verdict.kind is Layer.UNCOVERED:
+        return replaced, taken, verdict
+
+    # A proved refusal can be reused. A successful decision needs fresh copies for this attempt.
+    evidence = _mixed_evidence(engine, session, keep, manifest)
+    proof = _mixed_proof(evidence, report)
+    kept = _kept_decision(evidence, proof)
+    if kept is not None and kept["refused"]:
+        _count("reused")
+        raise _mixed_refusal(report, kept["refused"])
+    replaced, taken, refused, failed = _decide_mixed(
+        session / "snapshot" / "packages", delta, report, keep, session / PRISTINE_COPY)
+    after = _mixed_evidence(engine, session, keep, manifest) if proof is not None else None
+    _record_decision(evidence, proof, after, replaced, taken, refused, failed)
+    verdict = pristine_delta.layer_verdict(translated, report, refused)
+    if verdict.kind is pristine_delta.Layer.CHANGED:
+        raise _mixed_refusal(report, refused)
+    return replaced, taken, verdict
+
+
+def _restored_layer(packages: Path, manifest: dict | None, delta: "pristine_delta.Delta",
+                    report: "pristine_delta.RebuildReport", verdict: "pristine_delta.LayerVerdict",
+                    replaced: list[str], taken: dict[str, dict[str, str]]) -> dict:
+    import pristine_delta
+
+    if verdict.kind is pristine_delta.Layer.UNCOVERED:
         raise PatchError(f"Translated game files the patcher has no record of: {', '.join(verdict.names)}. "
                          + CLEAR_DATA)
     sha256 = {entry.path: entry.pristine_sha256 for entry in delta.files
@@ -1152,14 +1396,63 @@ def build_snapshot(engine_root: str, session_root: str, normal_apk: str,
 def _stage_translation(root: Path, session: Path, apk: Path, expected_apk_sha256: str,
                        language: str, keep: Path | None, manifest: dict) -> str:
     """Stage from the snapshot and APK verified by the caller under exclusive ownership."""
-    game = session / "game"
-    builtin = game / "WXQ_Data" / "Package" / "builtin"
-    if game.exists() or (session / "normal.apk").exists() or (session / "control.json").exists():
-        raise PatchError("Snapshot build requires a fresh session layout")
-    _own_legacy_build(session)
-    redownload_done = _refuse_stuck_update(session, keep, manifest) if keep else None
-    restored = (_restore_pristine(session, keep, manifest, engine=root) if keep
-                else {"mode": "first", "rebuilt": [], "pristine": [], "sha256": {}})
+    native = None
+    if os.environ.get("HOK_SCRATCH") == "native":
+        from codec_backend import native_module
+
+        native = native_module()
+        if native is None or not all(hasattr(native, name) for name in (
+                "mobile_own_translation", "mobile_restore_translation", "mobile_prepare_translation",
+                "mobile_finish_translation")):
+            raise RuntimeError("HOK_SCRATCH=native requires the Rust translation staging bindings")
+        native.mobile_own_translation(session)
+    else:
+        if any((session / name).exists() for name in ("game", "normal.apk", "control.json")):
+            raise PatchError("Snapshot build requires a fresh session layout")
+        _own_legacy_build(session)
+    restored = {"mode": "first", "rebuilt": [], "pristine": [], "sha256": {}}
+    redownload_done = None
+    if keep is not None:
+        if native is None:
+            redownload_done = _refuse_stuck_update(session, keep, manifest)
+            restored = _restore_pristine(session, keep, manifest, engine=root)
+        else:
+            def finish_mixed(translated, rebuilt, pristine, unmatched):
+                from pristine_delta import RebuildReport
+
+                delta = _read_delta(keep)
+                if delta is None:
+                    raise PatchError("The kept pristine delta disappeared during translation staging")
+                result = _finish_mixed_restore(session, keep, manifest, root, delta,
+                                               RebuildReport(rebuilt, pristine, unmatched), translated)
+                return result[0], [(package, list(files.items())) for package, files in result[1].items()]
+
+            fallback = None if os.environ.get("HOK_MIXED") == "native" else finish_mixed
+            restored_json, claim = native.mobile_restore_translation(
+                session, keep, json.dumps(manifest), (root, fallback))
+            restored = json.loads(restored_json)
+            redownload_done = json.loads(claim) if claim is not None else None
+    if native is not None:
+        native.mobile_prepare_translation(session, apk, expected_apk_sha256, json.dumps(manifest),
+                                          json.dumps(restored))
+    else:
+        _prepare_translation(session, apk, expected_apk_sha256, manifest, restored)
+    # The snapshot files and the APK were verified above; only the pristine copy is hashed again.
+    summary = _build_scratch(root, session, language, trusted=(session / "snapshot").resolve())
+    if keep is None:
+        return json.dumps(json.loads(summary))
+    if native is not None:
+        finalized = native.mobile_finish_translation(
+            session, keep, (summary, json.dumps(restored), json.dumps(redownload_done)),
+            language, time.strftime("%Y-%m-%dT%H:%M:%S"))
+        return json.dumps(json.loads(finalized))
+    return _finish_translation(session, keep, language, json.loads(summary), restored, redownload_done)
+
+
+def _prepare_translation(session: Path, apk: Path, expected_apk_sha256: str, manifest: dict,
+                         restored: dict) -> None:
+    """Materialize scratch input links and record the expected input hashes."""
+    builtin = session / "game/WXQ_Data/Package/builtin"
     builtin.parent.mkdir(parents=True)
     if restored["mode"] == "rebuilt":
         _link_build_input(session, builtin, restored)
@@ -1173,12 +1466,14 @@ def _stage_translation(root: Path, session: Path, apk: Path, expected_apk_sha256
         sources.pop(name, None)
     control = {"verified_source_files": sources, "apk": {"sha256": expected_apk_sha256}}
     (session / "control.json").write_text(json.dumps(control), encoding="utf-8")
-    # The snapshot files and the APK were verified above; only the pristine copy is hashed again.
-    summary = json.loads(_build_scratch(root, session, language, trusted=(session / "snapshot").resolve()))
-    if keep is None:
-        return json.dumps(summary)
+
+
+def _finish_translation(session: Path, keep: Path, language: str, summary: dict,
+                        restored: dict, redownload_done: dict | None) -> str:
+    """Enforce the text signal and retain restored files and the pending delta."""
     import pristine_delta
 
+    builtin = session / "game/WXQ_Data/Package/builtin"
     restored_packages = sorted(restored.get("assets_restored", {}), key=int)
     if restored.get("replaced") or restored_packages:
         reason = pristine_delta.text_not_pristine(summary)
@@ -1236,7 +1531,7 @@ def removal_bytes(engine_root: str, keep_root: str, session_root: str | None = N
     from mobile_snapshot import read_manifest
 
     manifest = read_manifest(Path(session_root).resolve() / "snapshot") if session_root else None
-    return _copy_bytes(_read_delta(Path(keep_root)), manifest)
+    return _kept_copy_bytes(Path(keep_root), manifest)
 
 
 def build_removal(engine_root: str, session_root: str, keep_root: str) -> str:
@@ -1257,6 +1552,11 @@ def build_removal(engine_root: str, session_root: str, keep_root: str) -> str:
 
 def _stage_removal(root: Path, session: Path, keep: Path, manifest: dict) -> str:
     """Stage Remove from the snapshot verified by the caller under exclusive ownership."""
+    backend = os.environ.get("HOK_REMOVAL", "python")
+    if backend == "native":
+        return _stage_native_removal(root, session, keep, manifest)
+    if backend != "python":
+        raise ValueError("HOK_REMOVAL must be native or python")
     import pristine_delta
 
     output = session / "out"
@@ -1294,6 +1594,31 @@ def _stage_removal(root: Path, session: Path, keep: Path, manifest: dict) -> str
     return json.dumps(summary)
 
 
+def _stage_native_removal(root: Path, session: Path, keep: Path, manifest: dict) -> str:
+    import pristine_delta
+    from codec_backend import native_module
+
+    native = native_module()
+    if native is None or not hasattr(native, "mobile_stage_removal"):
+        raise RuntimeError("HOK_REMOVAL=native requires the Rust removal binding")
+
+    def finish_mixed(translated: list[str], rebuilt: list[str], pristine: list[str],
+                     unmatched: dict[str, str]) -> tuple[list[str], dict[str, str], int, bool, list[str]]:
+        delta = pristine_delta.read(keep / pristine_delta.DELTA_NAME)
+        report = pristine_delta.RebuildReport(rebuilt, pristine, unmatched)
+        replaced, taken, verdict = _finish_mixed_restore(
+            session, keep, manifest, root, delta, report, translated)
+        restored = _restored_layer(session / "snapshot" / "packages", manifest, delta, report,
+                                   verdict, replaced, taken)
+        return ([*rebuilt, *_restored_files(restored)], restored["sha256"], len(pristine),
+                bool(restored["deleted"]), sorted(taken, key=int))
+
+    fallback = None if os.environ.get("HOK_MIXED") == "native" else finish_mixed
+    return native.mobile_stage_removal(
+        session, keep, json.dumps(manifest),
+        (root, fallback), lambda: time.strftime("%Y-%m-%dT%H:%M:%S"))
+
+
 def keep_delta(engine_root: str, session_root: str, keep_root: str) -> str:
     """Make the session's delta the patcher's own, once its install is verified complete.
 
@@ -1301,9 +1626,17 @@ def keep_delta(engine_root: str, session_root: str, keep_root: str) -> str:
     pristine, so the next run is a first install under both pristine signals.
     """
     _prepare(Path(engine_root).resolve())
+    session, keep = Path(session_root).resolve(), Path(keep_root).resolve()
+    if os.environ.get("HOK_BUILD_CHECKPOINT") == "native":
+        from codec_backend import native_module
+
+        native = native_module()
+        if native is None or not hasattr(native, "mobile_keep_delta"):
+            raise RuntimeError("HOK_BUILD_CHECKPOINT=native requires the Rust kept-delta binding")
+        return native.mobile_keep_delta(session, keep)
+
     import pristine_delta
 
-    session, keep = Path(session_root).resolve(), Path(keep_root).resolve()
     delta = pristine_delta.read(session / SESSION_DELTA)
     if (session / "bridge-summary.json").exists():
         from run_artifacts import verify_receipt
@@ -1358,6 +1691,10 @@ def prepare_game_apks(engine_root: str, source_path: str, destination_path: str,
     import zipfile
     root, source, destination = Path(engine_root).resolve(), Path(source_path), Path(destination_path)
     _prepare(root)
+    native = _apk_preparation_native()
+    if native is not None:
+        return native.mobile_prepare_game_apks(root, source, destination, signer)
+
     from apk_tools import rewrite_apk, signed_with
     from axml_set_debuggable import is_debuggable, patch
     from axml_label import set_label
@@ -1386,11 +1723,7 @@ def prepare_game_apks(engine_root: str, source_path: str, destination_path: str,
                 with target.open("rb+") as stream:
                     digest = hashlib.file_digest(stream, "sha256").hexdigest()
                     os.fsync(stream.fileno())
-                descriptor = os.open(destination, os.O_RDONLY | os.O_DIRECTORY)
-                try:
-                    os.fsync(descriptor)
-                finally:
-                    os.close(descriptor)
+                _sync_apk_directory(destination)
                 results[name] = {"bytes": target.stat().st_size, "sha256": digest}
                 continue
             unsigned = destination / "unsigned.apk"
@@ -1438,6 +1771,16 @@ def checkpoint_identity(engine_root: str, session_root: str, normal_apk: str,
     """
     root, session = Path(engine_root).resolve(), Path(session_root).resolve()
     _prepare(root)
+    if os.environ.get("HOK_BUILD_CHECKPOINT") == "native":
+        from codec_backend import native_module
+
+        native = native_module()
+        if native is None or not hasattr(native, "mobile_checkpoint_identity"):
+            raise RuntimeError("HOK_BUILD_CHECKPOINT=native requires the Rust checkpoint identity binding")
+        return native.mobile_checkpoint_identity(
+            (root, session, Path(normal_apk).resolve(), Path(keep_root).resolve() if keep_root else None),
+            (target_json, request_json, current_files_json, readiness_json, prepared_apks_json, producer_json),
+        )
     from mobile_snapshot import verify_snapshot
     from run_artifacts import ArtifactError, file_identity, identity_key, make_input_identity, tree_manifest
 
@@ -1508,8 +1851,17 @@ def snapshot_checkpoint(engine_root: str, session_root: str, run_id: str,
     uses ordinary verified snapshot processing without a reusable receipt instead.
     """
     _prepare(Path(engine_root).resolve())
+    session = Path(session_root).resolve()
+    if os.environ.get("HOK_BUILD_CHECKPOINT") == "native":
+        from codec_backend import native_module
+
+        native = native_module()
+        if native is None or not hasattr(native, "mobile_snapshot_checkpoint"):
+            raise RuntimeError("HOK_BUILD_CHECKPOINT=native requires the Rust snapshot checkpoint binding")
+        return native.mobile_snapshot_checkpoint(session, run_id, identity_json, publish)
+
     from mobile_snapshot import checkpoint_snapshot
-    receipt, _ = checkpoint_snapshot(Path(session_root).resolve() / "snapshot",
+    receipt, _ = checkpoint_snapshot(session / "snapshot",
                                      identity=json.loads(identity_json), run_id=run_id, publish=publish)
     return json.dumps(receipt)
 
@@ -1521,8 +1873,17 @@ def begin_snapshot_attempt(engine_root: str, session_root: str, run_id: str) -> 
     Never transport into an existing snapshot or resume tar fragments.
     """
     _prepare(Path(engine_root).resolve())
+    session = Path(session_root).resolve()
+    if os.environ.get("HOK_BUILD_CHECKPOINT") == "native":
+        from codec_backend import native_module
+
+        native = native_module()
+        if native is None or not hasattr(native, "mobile_begin_snapshot_attempt"):
+            raise RuntimeError("HOK_BUILD_CHECKPOINT=native requires the Rust snapshot attempt binding")
+        return native.mobile_begin_snapshot_attempt(session, run_id)
+
     from run_artifacts import create_attempt
-    parent = Path(session_root).resolve() / "snapshot-attempts"
+    parent = session / "snapshot-attempts"
     parent.mkdir(exist_ok=True)
     attempt = create_attempt(parent, run_id=run_id, stage="snapshot")
     return json.dumps({"attempt": attempt.name, "destination": str(attempt / "snapshot")})
@@ -1588,10 +1949,19 @@ def reset_checkpoint_attempt(engine_root: str, session_root: str, run_id: str, a
     Start the retry in a newly allocated attempt, not this directory.
     """
     _prepare(Path(engine_root).resolve())
+    session = Path(session_root).resolve()
+    if os.environ.get("HOK_BUILD_CHECKPOINT") == "native":
+        from codec_backend import native_module
+
+        native = native_module()
+        if native is None or not hasattr(native, "mobile_reset_checkpoint_attempt"):
+            raise RuntimeError("HOK_BUILD_CHECKPOINT=native requires the Rust checkpoint reset binding")
+        return native.mobile_reset_checkpoint_attempt(session, run_id, attempt_id, stage)
+
     from run_artifacts import ArtifactError, tree_manifest
     if stage not in {"snapshot", "staged"}:
         raise ArtifactError("Unsupported reset stage")
-    attempt = _owned_attempt(Path(session_root).resolve(), attempt_id, run_id, stage)
+    attempt = _owned_attempt(session, attempt_id, run_id, stage)
     if any(attempt.rglob("build-receipt.json")):
         raise PatchError("Published or damaged checkpoints must be retained")
     if stage == "snapshot":
@@ -1607,7 +1977,7 @@ def reset_checkpoint_attempt(engine_root: str, session_root: str, run_id: str, a
             if owner.exists() or owner.is_symlink():
                 # Trusted snapshot symlink is deliberately excluded from the fixed build allowlist.
                 clear_build(str(scratch))
-            _clear_scratch_shell(scratch, Path(session_root).resolve())
+            _clear_scratch_shell(scratch, session)
         result = attempt / "result"
         if result.exists():
             tree_manifest(result)
@@ -1627,12 +1997,38 @@ def build_checkpoint(engine_root: str, session_root: str, run_id: str, normal_ap
     root, session, apk = Path(engine_root).resolve(), Path(session_root).resolve(), Path(normal_apk).resolve()
     keep = Path(keep_root).resolve() if keep_root else None
     _prepare(root)
+    identity = json.loads(identity_json)
+    backend = os.environ.get("HOK_BUILD_CHECKPOINT", "python")
+    if backend == "native":
+        from codec_backend import native_module
+
+        native = native_module()
+        if native is None or not hasattr(native, "mobile_build_checkpoint"):
+            raise RuntimeError("HOK_BUILD_CHECKPOINT=native requires the Rust build checkpoint binding")
+        paths = root, session, apk, keep
+        request = run_id, expected_apk_sha256, language, remove, identity_json
+        staging = "HOK_REMOVAL" if remove else "HOK_SCRATCH"
+        if os.environ.get(staging) == os.environ.get("HOK_MIXED") == "native":
+            return native.mobile_build_checkpoint(
+                paths, request, now=lambda: time.strftime("%Y-%m-%dT%H:%M:%S"))
+
+        from types import SimpleNamespace
+
+        started = time.monotonic()
+        host = SimpleNamespace(
+            stage=lambda scratch, snapshot, delta: json.dumps(_stage_checkpoint(
+                root, session, scratch, apk, expected_apk_sha256, language, keep, remove,
+                json.loads(snapshot), json.loads(delta))),
+            elapsed=lambda: time.monotonic() - started,
+        )
+        return native.mobile_build_checkpoint(paths, request, host)
+    if backend != "python":
+        raise ValueError("HOK_BUILD_CHECKPOINT must be native or python")
+
     started = time.monotonic()
     from mobile_snapshot import checkpoint_snapshot, verify_snapshot
-    from qts_relocate import UnreachableSlot
     from run_artifacts import create_attempt, file_identity, publish_receipt
 
-    identity = json.loads(identity_json)
     if identity is None:
         snapshot_before = verify_snapshot(session / "snapshot")
     else:
@@ -1652,32 +2048,8 @@ def build_checkpoint(engine_root: str, session_root: str, run_id: str, normal_ap
     scratch.mkdir()
     # Only read-only inputs link outside this attempt. All mutable reconstruction/output is separate.
     (scratch / "snapshot").symlink_to(session / "snapshot", target_is_directory=True)
-    if remove:
-        if keep is None:
-            raise PatchError("Remove requires this patcher's pristine delta")
-        summary = json.loads(_stage_removal(root, scratch, keep, snapshot_before))
-    else:
-        try:
-            summary = json.loads(_stage_translation(root, scratch, apk, expected_apk_sha256,
-                                                    language, keep, snapshot_before))
-        except UnreachableSlot as error:
-            if (keep is not None and _delta_identity(keep) == delta_before
-                    and file_identity(apk)["sha256"] == expected_apk_sha256
-                    and _record_unreachable_slot(root, session, scratch, keep, snapshot_before, error)):
-                raise PatchError(f"{PACKAGE_UNREACHABLE}: package {error.path.parent.name}. "
-                                 "Review Re-download to replace only the affected package files, then "
-                                 "let the game finish downloading before continuing. " + str(error)) from error
-            raise
-        if keep is None:
-            # Ordinary fresh API historically omits delta without keep_root. Checkpoint builds always
-            # validate pristine and retain the pending delta before publishing reusable output.
-            import pristine_delta
-            reason = pristine_delta.text_not_pristine(summary)
-            if reason:
-                raise PatchError("Checkpoint source is not pristine: " + reason)
-            delta = pristine_delta.make(scratch / "game/WXQ_Data/Package/builtin", scratch / "out",
-                                        info={"patcher": "android", "language": language}, fingerprint=True)
-            pristine_delta.write(delta, scratch / SESSION_DELTA)
+    summary = _stage_checkpoint(root, session, scratch, apk, expected_apk_sha256,
+                                language, keep, remove, snapshot_before, delta_before)
     result = attempt / "result"
     result.mkdir()
     (scratch / "out").replace(result / "out")
@@ -1708,6 +2080,54 @@ def build_checkpoint(engine_root: str, session_root: str, run_id: str, normal_ap
     return json.dumps(_checkpoint_result(attempt, result, summary, receipt))
 
 
+def _stage_checkpoint(root: Path, session: Path, scratch: Path, apk: Path, expected_apk_sha256: str,
+                      language: str, keep: Path | None, remove: bool, snapshot_before: dict,
+                      delta_before: dict | None) -> dict:
+    """Stage in an owned scratch attempt and retain evidence of an unreachable package."""
+    from qts_relocate import UnreachableSlot
+    from run_artifacts import file_identity
+
+    if remove:
+        if keep is None:
+            raise PatchError("Remove requires this patcher's pristine delta")
+        summary = json.loads(_stage_removal(root, scratch, keep, snapshot_before))
+    else:
+        try:
+            summary = json.loads(_stage_translation(root, scratch, apk, expected_apk_sha256,
+                                                    language, keep, snapshot_before))
+        except UnreachableSlot as error:
+            if (keep is not None and _delta_identity(keep) == delta_before
+                    and file_identity(apk)["sha256"] == expected_apk_sha256
+                    and _record_unreachable_slot(root, session, scratch, keep, snapshot_before, error)):
+                raise PatchError(f"{PACKAGE_UNREACHABLE}: package {error.path.parent.name}. "
+                                 "Review Re-download to replace only the affected package files, then "
+                                 "let the game finish downloading before continuing. " + str(error)) from error
+            raise
+        if keep is None:
+            _fresh_checkpoint_delta(scratch, summary, language)
+    return summary
+
+
+def _fresh_checkpoint_delta(scratch: Path, summary: dict, language: str) -> None:
+    """Validate fresh checkpoint input and retain the pending delta."""
+    if os.environ.get("HOK_SCRATCH") == "native":
+        from codec_backend import native_module
+
+        native = native_module()
+        if native is None or not hasattr(native, "mobile_fresh_checkpoint_delta"):
+            raise RuntimeError("HOK_SCRATCH=native requires the Rust checkpoint delta binding")
+        native.mobile_fresh_checkpoint_delta(scratch, json.dumps(summary), language)
+        return
+    import pristine_delta
+
+    reason = pristine_delta.text_not_pristine(summary)
+    if reason:
+        raise PatchError("Checkpoint source is not pristine: " + reason)
+    delta = pristine_delta.make(scratch / "game/WXQ_Data/Package/builtin", scratch / "out",
+                                info={"patcher": "android", "language": language}, fingerprint=True)
+    pristine_delta.write(delta, scratch / SESSION_DELTA)
+
+
 def copy_completed_checkpoint(engine_root: str, session_root: str, run_id: str, normal_apk: str,
                               keep_root: str, identity_json: str, previous_root: str,
                               completion_sha256: str) -> str:
@@ -1720,6 +2140,16 @@ def copy_completed_checkpoint(engine_root: str, session_root: str, run_id: str, 
     root, session, apk = Path(engine_root).resolve(), Path(session_root).resolve(), Path(normal_apk).resolve()
     keep, prior = Path(keep_root).resolve(), Path(previous_root).resolve()
     _prepare(root)
+    if os.environ.get("HOK_BUILD_CHECKPOINT") == "native":
+        from codec_backend import native_module
+
+        native = native_module()
+        if native is None or not hasattr(native, "mobile_copy_completed_checkpoint"):
+            raise RuntimeError("HOK_BUILD_CHECKPOINT=native requires the Rust checkpoint copy binding")
+        return native.mobile_copy_completed_checkpoint(
+            (root, session, apk, keep), run_id, identity_json, prior, completion_sha256,
+        )
+
     from run_artifacts import (ArtifactError, RECEIPT_NAME, create_attempt, file_identity,
                                identity_key, publish_receipt, read_record, verify_receipt)
     from mobile_snapshot import verify_snapshot
@@ -1780,9 +2210,17 @@ def finalization_plan(engine_root: str, result_root: str, remove: bool = False) 
     those bytes, after the delta is promoted, so no build ever changes the kept folder it is bound to.
     """
     _prepare(Path(engine_root).resolve())
+    result = Path(result_root).resolve()
+    if os.environ.get("HOK_BUILD_CHECKPOINT") == "native":
+        from codec_backend import native_module
+
+        native = native_module()
+        if native is None or not hasattr(native, "mobile_finalization_plan"):
+            raise RuntimeError("HOK_BUILD_CHECKPOINT=native requires the Rust finalization plan binding")
+        return native.mobile_finalization_plan(result, remove)
+
     import pristine_delta
 
-    result = Path(result_root).resolve()
     _verify_final_build(result, remove=remove)
     delta = pristine_delta.read(result / SESSION_DELTA)
     digest = hashlib.sha256((result / SESSION_DELTA).read_bytes()).hexdigest()
@@ -1905,11 +2343,19 @@ def inspect_build_checkpoint(engine_root: str, session_root: str, run_id: str, a
     """
     root, session = Path(engine_root).resolve(), Path(session_root).resolve()
     _prepare(root)
+    apk, keep = Path(normal_apk).resolve(), Path(keep_root).resolve() if keep_root else None
+    if os.environ.get("HOK_BUILD_CHECKPOINT") == "native":
+        from codec_backend import native_module
+
+        native = native_module()
+        if native is None or not hasattr(native, "mobile_inspect_build_checkpoint"):
+            raise RuntimeError("HOK_BUILD_CHECKPOINT=native requires the Rust checkpoint inspection binding")
+        return native.mobile_inspect_build_checkpoint((root, session, apk, keep), run_id, attempt_id, identity_json)
+
     from mobile_snapshot import checkpoint_snapshot
     from run_artifacts import read_record, verify_receipt
     identity = json.loads(identity_json)
-    _validate_checkpoint_inputs(root, session, Path(normal_apk).resolve(),
-                                Path(keep_root).resolve() if keep_root else None, identity)
+    _validate_checkpoint_inputs(root, session, apk, keep, identity)
     checkpoint_snapshot(session / "snapshot", identity=identity, run_id=run_id)
     attempt = _owned_attempt(session, attempt_id, run_id, "staged")
     result = attempt / "result"

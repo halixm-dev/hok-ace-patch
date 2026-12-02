@@ -289,7 +289,7 @@ pub fn resolve(path: &Path) -> PathBuf {
 pub fn normcase(path: &Path) -> String {
     let text = path.display().to_string();
     if cfg!(windows) {
-        text.to_lowercase()
+        text.replace('/', "\\").to_lowercase()
     } else {
         text
     }
@@ -850,7 +850,7 @@ fn float_repr(value: f64) -> String {
     format!("{sign}{mantissa}e{exp_sign}{:02}", exponent.unsigned_abs())
 }
 
-fn number_repr(number: &Number) -> String {
+pub(crate) fn number_repr(number: &Number) -> String {
     if number.is_f64() {
         float_repr(number.as_f64().unwrap_or(0.0))
     } else {
@@ -865,6 +865,22 @@ pub enum Layout {
     Indent2,
     /// `json.dumps(value, ensure_ascii=False, separators=(', ', ': '))`.
     Inline,
+    /// `json.dumps(value)`.
+    InlineAscii,
+    /// `json.dumps(value, sort_keys=True)`.
+    InlineSorted,
+    /// `json.dumps(value, separators=(',', ':'))`: ASCII only, no spaces.
+    Compact,
+    /// `json.dumps(value, indent=1)`: ASCII only, `,` and `: `, one item per line.
+    Indent1,
+    /// `json.dumps(value, indent=1, ensure_ascii=False)`.
+    Indent1Unicode,
+    /// `json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(',', ':'))`.
+    Canonical,
+    /// `json.dump(value, f, indent=2, sort_keys=True)`.
+    Indent2Sorted,
+    /// `json.dumps(value, sort_keys=True, separators=(',', ':'))`: ASCII only.
+    CompactSorted,
 }
 
 fn dump_string(text: &str, ascii: bool, out: &mut String) {
@@ -892,14 +908,37 @@ fn dump_string(text: &str, ascii: bool, out: &mut String) {
 }
 
 fn dump(value: &Value, layout: Layout, level: usize, out: &mut String) {
-    let ascii = matches!(layout, Layout::Indent2);
+    let ascii = !matches!(
+        layout,
+        Layout::Inline | Layout::Canonical | Layout::Indent1Unicode
+    );
+    let key_sep = if matches!(
+        layout,
+        Layout::Compact | Layout::Canonical | Layout::CompactSorted
+    ) {
+        ":"
+    } else {
+        ": "
+    };
     let (open_sep, item_sep, close_sep) = match layout {
-        Layout::Indent2 => (
-            format!("\n{}", "  ".repeat(level + 1)),
-            format!(",\n{}", "  ".repeat(level + 1)),
-            format!("\n{}", "  ".repeat(level)),
-        ),
-        Layout::Inline => (String::new(), ", ".to_owned(), String::new()),
+        Layout::Indent2 | Layout::Indent1 | Layout::Indent1Unicode | Layout::Indent2Sorted => {
+            let unit = if matches!(layout, Layout::Indent2 | Layout::Indent2Sorted) {
+                "  "
+            } else {
+                " "
+            };
+            (
+                format!("\n{}", unit.repeat(level + 1)),
+                format!(",\n{}", unit.repeat(level + 1)),
+                format!("\n{}", unit.repeat(level)),
+            )
+        }
+        Layout::Inline | Layout::InlineAscii | Layout::InlineSorted => {
+            (String::new(), ", ".to_owned(), String::new())
+        }
+        Layout::Compact | Layout::Canonical | Layout::CompactSorted => {
+            (String::new(), ",".to_owned(), String::new())
+        }
     };
     match value {
         Value::Null => out.push_str("null"),
@@ -923,12 +962,22 @@ fn dump(value: &Value, layout: Layout, level: usize, out: &mut String) {
         Value::Object(map) => {
             out.push('{');
             out.push_str(&open_sep);
-            for (i, (key, item)) in map.iter().enumerate() {
+            let mut pairs: Vec<(&String, &Value)> = map.iter().collect();
+            if matches!(
+                layout,
+                Layout::Canonical
+                    | Layout::Indent2Sorted
+                    | Layout::CompactSorted
+                    | Layout::InlineSorted
+            ) {
+                pairs.sort_by(|a, b| a.0.cmp(b.0));
+            }
+            for (i, (key, item)) in pairs.into_iter().enumerate() {
                 if i > 0 {
                     out.push_str(&item_sep);
                 }
                 dump_string(key, ascii, out);
-                out.push_str(": ");
+                out.push_str(key_sep);
                 dump(item, layout, level + 1, out);
             }
             out.push_str(&close_sep);
@@ -1008,5 +1057,19 @@ mod tests {
             paths,
             [PathBuf::from("c"), PathBuf::from("b"), PathBuf::from("a")]
         );
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_relative_paths_accept_both_separator_styles() {
+        let file = Path::new(r"D:\Game\WXQ_Data\Package\builtin\1\1.db");
+        let root = Path::new("d:/game/WXQ_Data");
+        assert!(same_path(
+            file,
+            Path::new("d:/game/wxq_data/package/builtin/1/1.db")
+        ));
+        assert!(is_relative_to(file, root));
+        assert_eq!(relative_to(file, root).unwrap(), r"Package\builtin\1\1.db");
+        assert!(!is_relative_to(file, Path::new("D:/Game/WXQ")));
     }
 }

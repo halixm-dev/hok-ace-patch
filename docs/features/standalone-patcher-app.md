@@ -26,9 +26,20 @@ commits: 7b9769b..9f151a8
 | Rule | Current source behavior |
 |---|---|
 | Ordinary Start | The Android app writes a durable exact-target intent before preparation. Schema-2 patch sessions link its UUID and authorization digest; legacy sessions are safety-only history. |
-| APK safety | Source/normal/access full identities and the preparation receipt digest are independently checked. Root binds only its installed-source copy and installs no APK. A receipt grants no mutation permission. |
+| APK safety | Source/normal/access full identities and the preparation receipt digest are independently checked. With the native host enabled, Rust prepares both APK roles using the existing Java signer. Root binds only its installed-source copy and installs no APK. A receipt grants no mutation permission. |
+| Startup checks | `HOK_ENGINE_PREFLIGHT=native` checks five codecs and loads both catalogs in Rust before APK installation. The Android app can call Rust directly before starting Python with `-PnativeEngineHost=true`. The opt-in coordinator uses Rust preflight alone. The private startup probe passed on ARM64. The app defaults to the Python bridge. |
+| Snapshot transport | With `-PnativeEngineHost=true`, Rust receives the provider's archive stream, extracts it within the storage budget, and publishes or checks the snapshot receipt. Rust creates the snapshot attempt and resets owned incomplete snapshot or staged attempts. Kotlin compares the stream digest and byte count with the sender's report, verifies the live layer and records the snapshot rename. |
+| Build and finalization plan | The same switch calls Rust directly to build fresh Translate and Remove checkpoints, inspect a saved build, copy a verified completed result into the current run, compute the finalization plan and count the staged result. Kotlin supplies local time for delta metadata, verifies live state before reuse and owns the journal. Rust promotes or clears the legacy kept delta. |
+| Re-download | The same switch uses Rust to compute review scope, read retained evidence and publish the kept marker after completion. The private ARM64 probe matched the reference review and marker. Kotlin owns approval, deletion and rollback. |
+| Checkpoint inputs and storage | The same switch rehashes the retained snapshot and binds the checkpoint to independent producer, APK, live file and readiness evidence. It estimates Translate and Remove storage from the retained snapshot and kept delta. Kotlin supplies the live evidence and enforces the space budget before staging. |
 | First setup | An ordinary translation intent does not grant signature conversion or data deletion. The one-use data-loss and Scan-to-login consent stays. Its request and the setup journal record the parent translate Start (`parent_run`), and the setup runs on that Start's provider. A Stop saved before the uninstall intent removes nothing. Recovery only installs the pinned normal APK and never uninstalls again. If the original app is still installed after an uncertain uninstall, setup is cancelled and needs fresh consent on the same preparation. After the *Downloads finished* answer, the same language and provider translation continues with no routine patch dialog (`FirstSetupJournal.readyFor`). |
 | Validation | Pass-1 source and probes are authored; behavioral/device verification remains pending. Ticket 13 (pass 1) removed the routine patch dialog and the Remove checkbox and shared the continuation copy; its visual review is pending. |
+
+For the Android APK preparation parity check, `HOK_APK_PREPARATION=native` lets Rust
+rewrite the manifest, prepare the two roles and assemble the v2 signature. The
+existing Android signer keeps access to the stable key. The coordinator still owns
+the preparation receipt and install approval. Python remains the default pending
+phone verification.
 
 
 **Versioning (2026-10-17):** the root `VERSION` file sets the Windows header version,
@@ -148,6 +159,10 @@ is `tools/pristine_delta.py`, shared with the Android patcher; `patcher_core` dr
 
 - `<working folder>/pristine/` holds `delta.bin` and `staged-hashes.json` (every hash an install of
   this patcher wrote); sessions are pruned, this folder never is.
+- After a verified install or removal, the opt-in native Windows workflow prunes older resolved
+  session groups under the same ownership locks as the patch. It retains the current group, the
+  newest group for each device target, and groups with unresolved journals or overlapping
+  references. It invalidates each eligible cache before removing its files.
 - `restore_pristine` runs right after the pull: it rebuilds the files the delta names in
   `sessions/<stamp>/game` in place (a full pull's `device-backup.tar` keeps the phone's bytes) and logs `rebuilt N
   files from the pristine delta`. It refuses with the clear-data message when a named file is at

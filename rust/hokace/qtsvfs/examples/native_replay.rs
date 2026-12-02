@@ -35,7 +35,8 @@ fn masked(result: &Value) -> String {
     let mut rest = text.as_str();
     while let Some(at) = rest.find(PREFIX) {
         out.push_str(&rest[..at + PREFIX.len()]);
-        rest = rest[at + PREFIX.len()..].trim_start_matches(|c: char| c.is_ascii_alphanumeric() || c == '_');
+        rest = rest[at + PREFIX.len()..]
+            .trim_start_matches(|c: char| c.is_ascii_alphanumeric() || c == '_');
     }
     out + rest
 }
@@ -111,7 +112,11 @@ fn main() -> ExitCode {
                 "line {} {}: {}\n  recorded {}\n  replayed {}",
                 number + 1,
                 line["fn"],
-                line["args"].to_string().chars().take(160).collect::<String>(),
+                line["args"]
+                    .to_string()
+                    .chars()
+                    .take(160)
+                    .collect::<String>(),
                 line["result"],
                 actual
             );

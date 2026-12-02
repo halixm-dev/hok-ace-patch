@@ -286,6 +286,7 @@ class Patcher(PristineLayer, ApkPreparation, GameDataPull, TranslationPayload):
         self.run_store = run_store()
         self.pending_candidates: list[dict] = []
         self.run_owner: OwnedRun | None = None
+        self._native_control = None
         self.apk_journal: ApkJournal | None = None
         self._prepared_access: Path | None = None
         self.file_transaction: DeviceTransaction | None = None
@@ -315,9 +316,10 @@ class Patcher(PristineLayer, ApkPreparation, GameDataPull, TranslationPayload):
 
     def _persist_control(self) -> bool:
         owner = self.run_owner
-        if owner is None:
-            return False
-        return owner.apply_control(stop=self._stop_requested, close=self._close_requested)
+        if owner is not None:
+            return owner.apply_control(stop=self._stop_requested, close=self._close_requested)
+        control = self._native_control
+        return control is not None and control.apply(self._stop_requested, self._close_requested)
 
     def control_boundary(self) -> None:
         if self._recovering:
@@ -447,6 +449,11 @@ class Patcher(PristineLayer, ApkPreparation, GameDataPull, TranslationPayload):
         return {NOTHING_TO_RECOVER: True}
 
     def run(self) -> dict:
+        backend = os.environ.get("HOK_WINDOWS_WORKFLOW", "python")
+        if backend == "native":
+            return self._run_native()
+        if backend != "python":
+            raise ValueError("HOK_WINDOWS_WORKFLOW must be native or python")
         # Discovery/claim precedes fresh capacity and installed-game checks.
         if not self.discover_runs() and self.recovery_only:
             # The saved record resolved after the screen was drawn: a recovery click never starts fresh.
@@ -487,6 +494,90 @@ class Patcher(PristineLayer, ApkPreparation, GameDataPull, TranslationPayload):
                 return self._dispatch(fresh=True)
             except SessionError as error:
                 raise _session_error(error) from error
+
+    def _run_native(self) -> dict:
+        """Run the opt-in Rust workflow with this app's UI and control callbacks."""
+        from codec_backend import native_module
+
+        native = native_module()
+        if native is None or not hasattr(native, "windows_mobile_run"):
+            raise RuntimeError("HOK_WINDOWS_WORKFLOW=native requires the Windows hok_codecs module")
+        candidates = self.discover_runs()
+        if not candidates and self.recovery_only:
+            return self._nothing_to_recover()
+        if candidates and candidates[0]["kind"] != "authorized":
+            raise PatchError("error_run_pending", detail=candidates[0]["root"])
+        if candidates:
+            self.work = Path(candidates[0]["root"])
+            self.keep = self.work / KEEP_DIR
+            self.language = languages.get(candidates[0]["record"]["language"])
+            self.remove = candidates[0]["record"]["action"] == "remove"
+        self.adb = Adb(self.work)
+
+        def callback(operation: str, payload: str) -> str:
+            value = json.loads(payload)
+            result = None
+            if operation == "control":
+                # Completion can poll while the UI saver waits for Rust to publish.
+                result = {"stop": self._stop_requested, "close": self._close_requested}
+            elif operation == "select":
+                check_work_dir(Path(value))
+                self.log(f"Working folder: {self.work}")
+                self.log("Removing the translation" if self.remove else f"Language: {self.language.name}")
+                self.adb.boundary = self.control_boundary
+                self.wait_for_device()
+                result = [self.adb.serial, self.adb.android_user]
+            elif operation == "run_event":
+                self.event(value[0], value[1], run_id=value[2])
+            elif operation == "check_work_dir":
+                check_work_dir(Path(value))
+            elif operation == "space":
+                result = free_space(Path(value))
+            elif operation == "approve":
+                result = self.ui.ask(ui_text("reinstall_required_title"), ui_text("reinstall_required"))
+            elif operation == "downloads":
+                self.ui.wait_user(ui_text("download_game_data_title"), ui_text("download_game_data"))
+            elif operation == "log":
+                self.log(value)
+            elif operation == "apk":
+                self.event("working", "prepare_apk", items_done=value[0], items_total=value[1])
+            elif operation == "pull_start":
+                self.step("pull", value)
+            elif operation == "pull_progress":
+                self.event("working", "read_game_data", bytes_done=value[0])
+            elif operation == "pull_done":
+                self.done("pull", value)
+            elif operation == "build_start":
+                self.step("translate", value)
+            elif operation == "build_done":
+                self.done("translate", value)
+            return json.dumps(result)
+
+        producer = self.producer_identity()
+        if producer is not None:
+            producer = {**producer, "components": {**producer["components"],
+                        "windows_mobile_workflow": file_identity(Path(native.__file__))}}
+        response = json.loads(native.windows_mobile_run(json.dumps({
+            "work": str(self.work), "state": str(SETTINGS.parent), "resources": str(BUNDLE),
+            "adb": self.adb.exe, "producer": producer, "language": self.language.code,
+            "remove": self.remove, "recovery_only": self.recovery_only, "retry": self.explicit_retry,
+        }), callback, lambda control: setattr(self, "_native_control", control)))
+        if "error" in response:
+            error = response["error"]
+            if error["key"]:
+                raise PatchError.rebuilt([error["key"]], error["values"], error["message"])
+            if error["class"] == "SessionError":
+                key, _, detail = error["message"].partition(": ")
+                raise PatchError.rebuilt([key], {"detail": detail}, error["message"])
+            raise PatchError("error_run_state", detail=error["message"])
+        receipt = response["ok"]
+        if receipt.get(NOTHING_TO_RECOVER):
+            return self._nothing_to_recover()
+        if receipt["outcome"] == "stopped_consistent":
+            self.event("cancelled", "idle", finalization_finished=True, run_id=receipt["run_id"])
+            raise PatchError("error_cancelled")
+        self.event("verified_complete", "open_game", run_id=receipt["run_id"])
+        return receipt["result"]
 
     def _phase(self, phase: str) -> None:
         """Lifecycle is a projection of independently verified checkpoint progress."""

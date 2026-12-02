@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import pathlib
 import shutil
@@ -444,6 +445,37 @@ def rebuild_prime_packages(game: pathlib.Path, apk: pathlib.Path, transform, bui
     return reports
 
 
+def _pipeline_mode() -> str:
+    """`HOK_PIPELINE`: "native" runs the Rust core's pipeline, anything else this module's.
+
+    The Rust pipeline stays opt-in until a device cycle clears it (rust/MAP.md, wave 4)."""
+    mode = os.environ.get("HOK_PIPELINE", "python")
+    if mode not in ("native", "python"):
+        raise ValueError(f"HOK_PIPELINE must be native or python, not {mode!r}")
+    return mode
+
+
+def _native_build_patch(game: pathlib.Path, catalog: pathlib.Path, work: pathlib.Path,
+                        output: pathlib.Path, *, fit_only_mode: bool, apk: pathlib.Path | None,
+                        builder_dir: pathlib.Path | None, cycle_assets: frozenset[int],
+                        staging_metrics: dict | None, retry_proofs: dict | None, log) -> dict:
+    """`build_patch` on the Rust core, with the same arguments and summary."""
+    from catalog_supplement import _data_dir
+    from codec_backend import native_module
+
+    native = native_module()
+    if native is None or not hasattr(native, "mobile_build_patch"):
+        raise RuntimeError("HOK_PIPELINE=native needs the native pipeline (hok_codecs.mobile_build_patch)")
+    summary, metrics = native.mobile_build_patch(
+        pathlib.Path(game), pathlib.Path(catalog), pathlib.Path(work), pathlib.Path(output), _data_dir(),
+        log, fit_only_mode=fit_only_mode, apk=apk, builder_dir=builder_dir,
+        cycle_assets=sorted(cycle_assets), staging_metrics=staging_metrics is not None,
+        retry_proofs=None if retry_proofs is None else json.dumps(retry_proofs))
+    if staging_metrics is not None and metrics is not None:
+        staging_metrics.update(json.loads(metrics))
+    return json.loads(summary)
+
+
 def build_patch(game: pathlib.Path, catalog: pathlib.Path, work: pathlib.Path, output: pathlib.Path,
                 *, fit_only_mode: bool = False, apk: pathlib.Path | None = None,
                 builder_dir: pathlib.Path | None = None, cycle_assets: frozenset[int] = frozenset(),
@@ -612,7 +644,15 @@ def build_patch(game: pathlib.Path, catalog: pathlib.Path, work: pathlib.Path, o
       the copy the passes above staged instead of being overwritten by one.
       The append reuses its just-read prime source slot map within the same call; the source is
       unchanged, and the written output still gets a fresh QtsPackage scan and read-back.
+
+    With `HOK_PIPELINE=native` the whole run is the Rust core's (`hok_codecs.mobile_build_patch`,
+    held byte for byte to this function by `rust/harness/pipeline_case.py`), and it refuses to run
+    when the extension is missing; unset or `python`, it is this function. The contract is the same.
     """
+    if _pipeline_mode() == "native":
+        return _native_build_patch(game, catalog, work, output, fit_only_mode=fit_only_mode, apk=apk,
+                                   builder_dir=builder_dir, cycle_assets=cycle_assets,
+                                   staging_metrics=staging_metrics, retry_proofs=retry_proofs, log=log)
     from wxq_patch import adaptive
     from wxq_patch.unity_package_installer import capacity_report, stage_unity_package
     from qts_relocate import BTREE_FALLBACKS, install_btree_slot_map

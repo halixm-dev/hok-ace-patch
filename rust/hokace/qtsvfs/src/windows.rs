@@ -5,8 +5,10 @@ use std::os::windows::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-use hokace_core::package_metadata::{Loader, QtsVfs};
+use hokace_core::package_metadata::{Loader, QtsVfs, path_bytes, qtsvfs_bin_dir};
+use hokace_core::pyos;
 use hokace_core::scan::PyError;
+use hokace_core::unity_package_installer::OfficialPackageBuilder;
 use libloading::os::windows::{
     LOAD_LIBRARY_SEARCH_DEFAULT_DIRS, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR, Library,
 };
@@ -15,6 +17,7 @@ use windows_sys::Win32::System::LibraryLoader::{AddDllDirectory, RemoveDllDirect
 /// Every library loaded so far, kept loaded: ctypes never unloads a `CDLL`, so QtsVFS keeps its
 /// process-wide state between calls.
 static LIBRARIES: Mutex<Vec<(PathBuf, Library)>> = Mutex::new(Vec::new());
+static BUILD_DIRECTORY: Mutex<()> = Mutex::new(());
 
 type Text = *const c_char;
 type Ptr = *mut c_void;
@@ -24,6 +27,7 @@ type Ptr = *mut c_void;
 #[derive(Default)]
 struct Calls {
     last_error: Option<unsafe extern "C" fn() -> i32>,
+    build_package: Option<unsafe extern "C" fn(Text, Text, Text, Text) -> u8>,
     create_system: Option<unsafe extern "C" fn(Text, Text, Text, Text) -> u8>,
     describe: Option<unsafe extern "C" fn(Text, Text, u8) -> i32>,
     set_prime: Option<unsafe extern "C" fn(i32, u8) -> u8>,
@@ -127,6 +131,7 @@ impl Loader for DllLoader {
         }
         bind!(
             last_error = "VFS_GetLastError",
+            build_package = "VFS_BuildPackage",
             create_system = "VFS_CreateSystem",
             describe = "VFS_CreatePackageDescription",
             set_prime = "VFS_PackageDescriptionSetHasPrimePackge",
@@ -143,6 +148,86 @@ impl Loader for DllLoader {
             close_file = "VFS_CloseFile",
         );
         Ok(dll)
+    }
+}
+
+impl OfficialPackageBuilder for DllLoader {
+    fn build_package(
+        &mut self,
+        game: &Path,
+        source: &Path,
+        output: &Path,
+        config: &Path,
+        package_id: &str,
+    ) -> Result<(), PyError> {
+        let _build = BUILD_DIRECTORY
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let bin_dir = qtsvfs_bin_dir(&pyos::resolve(game))?;
+        let mut dll = self.load(&bin_dir)?;
+        let source = text(&path_bytes(source));
+        let output = text(&path_bytes(output));
+        let config = text(&path_bytes(config));
+        let package_id = text(package_id.as_bytes());
+        let cwd = WorkingDirectory::enter(&bin_dir)?;
+        let result = (|| {
+            let build = dll.calls.build_package.ok_or_else(|| {
+                PyError::new("AttributeError", "function 'VFS_BuildPackage' not found")
+            })?;
+            // SAFETY: the runtime declares four c_char_p arguments and a c_bool return.
+            // Each string is NUL-terminated and stays alive for the call.
+            let built = unsafe {
+                build(
+                    source.as_ptr(),
+                    output.as_ptr(),
+                    config.as_ptr(),
+                    package_id.as_ptr(),
+                )
+            };
+            if built == 0 {
+                dll.require(&["VFS_GetLastError"])?;
+                return Err(PyError::new(
+                    "RuntimeError",
+                    format!(
+                        "Official QtsVFS builder failed with error {}",
+                        dll.last_error()
+                    ),
+                ));
+            }
+            Ok(())
+        })();
+        cwd.restore()?;
+        result
+    }
+}
+
+/// Restores the process-wide CWD on return, including unwinding.
+struct WorkingDirectory(Option<PathBuf>);
+
+impl WorkingDirectory {
+    fn enter(path: &Path) -> Result<Self, PyError> {
+        let previous = std::env::current_dir()
+            .map_err(|error| pyos::os_error(&error, pyos::Call::Win, &[]))?;
+        std::env::set_current_dir(path)
+            .map_err(|error| pyos::os_error(&error, pyos::Call::Win, &[path]))?;
+        Ok(Self(Some(previous)))
+    }
+
+    fn restore(mut self) -> Result<(), PyError> {
+        if let Some(previous) = &self.0 {
+            std::env::set_current_dir(previous)
+                .map_err(|error| pyos::os_error(&error, pyos::Call::Win, &[previous]))?;
+            self.0 = None;
+        }
+        Ok(())
+    }
+}
+
+impl Drop for WorkingDirectory {
+    fn drop(&mut self) {
+        if let Some(previous) = &self.0 {
+            let _ = std::env::set_current_dir(previous);
+        }
     }
 }
 
@@ -180,7 +265,14 @@ impl QtsVfs for Dll {
         let (system, root, scratch) = (text(system), text(root), text(scratch));
         self.calls.create_system.is_some_and(|f| {
             // SAFETY: four NUL-terminated strings that live across the call.
-            unsafe { f(system.as_ptr(), root.as_ptr(), scratch.as_ptr(), scratch.as_ptr()) != 0 }
+            unsafe {
+                f(
+                    system.as_ptr(),
+                    root.as_ptr(),
+                    scratch.as_ptr(),
+                    scratch.as_ptr(),
+                ) != 0
+            }
         })
     }
 

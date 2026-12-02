@@ -155,6 +155,20 @@ android\gradlew.bat -p android :app:assembleDebug :app:assembleDebugAndroidTest
 .venv\Scripts\python.exe tools\research\check_android_native.py android\app\build\outputs\apk\debug\app-debug.apk --report artifacts\android-aligned-native-inventory.json
 ```
 
+To test direct Rust startup and snapshot handling in the existing Android app, build the JNI
+library and enable the Gradle switch. Rust runs the startup check before Python begins, extracts
+the provider's snapshot stream and handles snapshot receipts and owned-attempt reset. Rust also
+inspects and copies saved build output, computes the finalization plan and counts staged results.
+It measures checkpoint inputs, estimates storage, stages fresh Translate and Remove builds,
+and handles Re-download planning and kept records. These coordinator paths run without starting
+Python. Under the same switch, the engine diagnostic and APK role check call Rust directly, and
+APK preparation uses Rust with the existing Java signer.
+
+```bat
+.venv\Scripts\python.exe android\native\build_rust_host.py --ndk "<SDK>\ndk\28.2.13676358" --work build\android-rust-host
+android\gradlew.bat -p android -PnativeEngineHost=true :app:assembleDebug :app:assembleDebugAndroidTest
+```
+
 The measured source-built APK passes the static ELF check for all 84 libraries and SDK ZIP
 alignment. Neither check proves loading on a physical 16 KiB device. Compression codec and
 full both-layer offline checks pass on the existing 4 KiB Android 12 phone; no live translation

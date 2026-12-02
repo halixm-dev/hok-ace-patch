@@ -30,6 +30,11 @@ if _MODE == "native" and _NATIVE is None:
     raise RuntimeError("the native codecs (hok_codecs) are not built")
 
 
+def native_module():
+    """The loaded `hok_codecs` extension, or None (also under `HOK_CODECS=python`)."""
+    return _NATIVE
+
+
 def backend_name() -> str:
     return "native" if _NATIVE is not None else "python"
 

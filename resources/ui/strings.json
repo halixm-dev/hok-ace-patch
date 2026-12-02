@@ -1521,8 +1521,8 @@
       "platforms": [
         "android"
       ],
-      "en": "Check Python and codecs",
-      "id": "Periksa Python dan codec"
+      "en": "Check engine and codecs",
+      "id": "Periksa mesin patch dan codec"
     },
     "prepare_game_files_no_installation": {
       "platforms": [

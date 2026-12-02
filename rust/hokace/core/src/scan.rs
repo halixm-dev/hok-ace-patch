@@ -46,10 +46,22 @@ pub struct PyError {
 /// Extra exception arguments needed by the Windows Python bridge.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PyErrorDetail {
-    Os { errno: i32, winerror: Option<i32> },
+    PatchKey {
+        key: String,
+        values: Vec<(String, String)>,
+    },
+    Os {
+        errno: i32,
+        winerror: Option<i32>,
+    },
     Json(String),
     Utf8(Vec<u8>),
     Key(String),
+    UnreachableSlot {
+        path: PathBuf,
+        key: u32,
+        slot_offset: u64,
+    },
 }
 
 impl PyError {
@@ -161,7 +173,7 @@ impl Package {
 }
 
 /// One slot of the map `build_slot_map` returns, with the shard it was read from.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct Slot {
     pub shard_path: PathBuf,
     pub slot: ChunkSlot,

@@ -161,7 +161,20 @@ of `tools/block_scan`); without it the Python scan runs. The Android app carries
 `RUST_ANYTHING_MODE=new` to require the native scan or `old` to turn it off.
 Both apps use `hok_codecs` for LZ4, Zstandard, Oodle, texture decoding, sprite PNGs, localization
 tables and QtsVFS index and shard reads when the extension loads. Use `HOK_CODECS=native` to require
-the extension or `HOK_CODECS=python` to use the Python path. The
+the extension or `HOK_CODECS=python` to use the Python path. The whole-unit switches default to
+Python until a device cycle clears them. `HOK_PIPELINE=native` runs the staging pipeline
+(`build_patch`), `HOK_APK=native` runs APK rewrite and signing, and `HOK_STORAGE=native` runs
+the Android build-storage estimate through the Rust extension. `HOK_SNAPSHOT=native` enables
+Rust for Android snapshot extraction from a saved archive or pipe, and retained snapshot verification.
+`HOK_SUMMARY=native` enables Rust for Android build-result counts. `HOK_REMOVAL=native`
+enables Rust removal staging, and `HOK_BUILD_CHECKPOINT=native` enables Rust checkpoint publication.
+For the Android app's direct Rust startup probe, see the [JNI build instructions](android/README.md).
+On Windows, `HOK_WINDOWS_WORKFLOW=native` opts into the Rust
+phone workflow through the existing UI. The Python workflow is the default while
+full replay and a phone cycle are pending. The Rust pipeline also builds as its own command,
+`rust\hokace\target\release\build_device_patch.exe`, which takes `tools\build_device_patch.py`'s
+arguments. The companion `build_mobile_patch.exe` takes `tools\build_mobile_patch.py`'s arguments
+for the standalone one-package build. The
 [Leviathan decoder notice](rust/hokace/oodle/NOTICE.md) identifies its source and license.
 `tools/research/check_graphics.py` runs its byte comparisons natively once `rust-anything build`
 has built `rust/outside-ranges-rs` and `rust/mean-abs-diff-rs`, and in Python otherwise.
@@ -288,6 +301,9 @@ The window runs each PC job as a child process,
 bin adds `--cycle-asset <hash>` after those five, run from source, and `--pc-selftest` takes the same
 two words after `<out-dir>`; the hash must name one of `extra_text.CANDIDATE_ASSETS` (see
 `docs/runbooks/pc-cycle.md`).
+
+Set `HOK_PC_WORKFLOW=native` to verify Rust orchestration for Check, Install, Switch and
+Restore through the existing app. The Python workflow remains the default pending a live cycle.
 
 ## Find the right file
 

@@ -1,8 +1,15 @@
-"""Streaming APK rewriting and v2 signing with an optional platform RSA adapter."""
+"""Streaming APK rewriting and v2 signing with an optional platform RSA adapter.
+
+`HOK_APK=native` runs each function on the Rust core (`hok_codecs.apk_*`, ADR-019); the default,
+`python`, keeps this module's own code until a device cycle clears the port. The native rewrite
+copies each entry's compressed bytes (ADR-023), so its output matches by entry content, not bytes.
+"""
 from __future__ import annotations
 
 import copy
 import hashlib
+import json
+import os
 import shutil
 import struct
 import zipfile
@@ -20,6 +27,21 @@ CHUNK = 1024 * 1024
 zipfile.ZIP64_LIMIT = 0xFFFFFFFE
 
 
+def _native():
+    """The `hok_codecs` extension under `HOK_APK=native`, else None."""
+    mode = os.environ.get("HOK_APK", "python")
+    if mode == "python":
+        return None
+    if mode != "native":
+        raise ValueError(f"HOK_APK must be native or python, not {mode!r}")
+    from codec_backend import native_module
+
+    native = native_module()
+    if native is None or not hasattr(native, "apk_rewrite"):
+        raise RuntimeError("HOK_APK=native needs the native hok_codecs module with the APK port")
+    return native
+
+
 def _align(info: zipfile.ZipInfo, offset: int) -> None:
     info.extra = b""
     if info.compress_type == zipfile.ZIP_STORED:
@@ -30,6 +52,10 @@ def _align(info: zipfile.ZipInfo, offset: int) -> None:
 
 def rewrite_apk(source: Path, target: Path, replacements: dict[str, bytes], progress=None) -> None:
     """Copy an APK, replacing entries, dropping v1 signature files and 4-byte aligning stored data."""
+    native = _native()
+    if native is not None:
+        native.apk_rewrite(source, target, replacements, progress)
+        return
     with zipfile.ZipFile(source) as src, zipfile.ZipFile(target, "w") as out:
         items = src.infolist()
         for index, item in enumerate(items):
@@ -78,6 +104,15 @@ def sign_v2(source: Path, target: Path, key_der: bytes, cert_der: bytes, *,
             rsa_signer: Callable[[bytes], bytes] | None = None,
             public_key_der: bytes | None = None) -> None:
     """Write <target> = <source> plus an APK Signing Block holding a v2 RSA/SHA-256 signature."""
+    native = _native()
+    if native is not None:
+        if rsa_signer is None:
+            native.apk_sign_v2(source, target, key_der, cert_der)
+            return
+        if not public_key_der:
+            raise ValueError("A platform RSA adapter requires its DER public key")
+        native.apk_sign_v2_with(source, target, cert_der, public_key_der, rsa_signer)
+        return
     if rsa_signer is None:
         from cryptography.hazmat.primitives import hashes, serialization
         from cryptography.hazmat.primitives.asymmetric import padding
@@ -142,6 +177,9 @@ def sign_v2(source: Path, target: Path, key_der: bytes, cert_der: bytes, *,
 
 def signed_with(apk: Path, cert_der: bytes) -> bool:
     """True when the APK's v1 signature file embeds <cert_der> (our re-signed builds carry v1 too)."""
+    native = _native()
+    if native is not None:
+        return native.apk_signed_with(apk, cert_der)
     with zipfile.ZipFile(apk) as z:
         for name in z.namelist():
             upper = name.upper()
@@ -160,6 +198,9 @@ def signed_with(apk: Path, cert_der: bytes) -> bool:
 
 def apk_identity(apk: Path) -> dict:
     """Normalize malformed binary input to ValueError at the identity boundary."""
+    native = _native()
+    if native is not None:
+        return json.loads(native.apk_identity(apk))
     try:
         return _apk_identity(apk)
     except (struct.error, IndexError, KeyError, UnicodeError, StopIteration, OverflowError) as error:

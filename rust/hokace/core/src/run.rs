@@ -7,9 +7,8 @@
 //! report without writing the game; `restore` puts back the originals of the newest install still
 //! live.
 //!
-//! What the port does not own goes through `RunHost`: the scan (whose catalog edits the PC edition
-//! hooks in Python), the DLL-backed package staging and hash queries, the receipts root (which
-//! `engine_hooks` moves into the work folder) and the running-game check.
+//! `RunHost` supplies the scan, DLL-backed package staging and hash queries, receipts root
+//! and process guard. The standalone PC host is `crate::pc_edition::engine::Engine`.
 
 use std::path::{Path, PathBuf};
 use std::time::Instant;
@@ -43,7 +42,7 @@ pub struct RunScan<R> {
     pub skipped: Value,
 }
 
-/// The calls `_run` makes that the port does not own.
+/// The platform and catalog operations that the transaction engine delegates.
 pub trait RunHost {
     /// What `scan` hands back for `stage_unity_package` to stage.
     type Replacements;
@@ -75,7 +74,12 @@ pub trait RunHost {
         source_hashes: &IndexMap<String, String>,
     ) -> Result<Value, PyError>;
     /// `query_package_hash(game, package_dir)`.
-    fn query_package_hash(&mut self, game: &Path, package_dir: &Path) -> Result<Value, PyError>;
+    fn query_package_hash(
+        &mut self,
+        game: &Path,
+        package_dir: &Path,
+        work: &Path,
+    ) -> Result<Value, PyError>;
     /// `stage_package_hash_metadata_batch(game, package_hashes, output)`.
     fn stage_package_hash_metadata_batch(
         &mut self,
@@ -158,7 +162,7 @@ fn stage_package_hashes<H: RunHost>(
     sorted.sort_by(|a, b| a.0.cmp(b.0));
     let mut hashes = Map::new();
     for (name, dir) in sorted {
-        hashes.insert(name.clone(), host.query_package_hash(game, dir)?);
+        hashes.insert(name.clone(), host.query_package_hash(game, dir, work)?);
     }
     let staged = work.join("staged").join("package-metadata").join("0.db");
     let result = host.stage_package_hash_metadata_batch(game, &hashes, &staged)?;

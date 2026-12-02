@@ -18,7 +18,7 @@ pub struct IndexEntry {
     pub head_size: u32,
 }
 
-#[derive(Debug, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ChunkSlot {
     pub file_hash: u64,
     pub chunk_id: u32,

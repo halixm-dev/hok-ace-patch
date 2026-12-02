@@ -1140,7 +1140,7 @@ const DBASE: [u16; 30] = [
     2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577,
 ];
 
-fn inflate(data: &[u8]) -> Result<Vec<u8>, Stop> {
+fn inflate_end(data: &[u8]) -> Result<(Vec<u8>, usize), Stop> {
     let mut reader = Reader {
         data,
         pos: 0,
@@ -1263,14 +1263,92 @@ fn inflate(data: &[u8]) -> Result<Vec<u8>, Stop> {
             _ => return Err(Stop::Data("invalid block type")),
         }
         if last {
-            return Ok(out);
+            return Ok((out, reader.pos - (reader.count / 8) as usize));
         }
     }
 }
 
 /// `zlib.decompress(data, -15)`: bytes after the final block are ignored, as zlib does.
 pub fn inflate_raw(data: &[u8]) -> Result<Vec<u8>, PyErr> {
-    inflate(data).map_err(Stop::error)
+    inflate_end(data).map(|(out, _)| out).map_err(Stop::error)
+}
+
+fn adler32(data: &[u8]) -> u32 {
+    let (mut a, mut b) = (1u32, 0u32);
+    for chunk in data.chunks(5552) {
+        for &byte in chunk {
+            a += u32::from(byte);
+            b += a;
+        }
+        a %= 65521;
+        b %= 65521;
+    }
+    (b << 16) | a
+}
+
+/// `zlib.compress(data, 6)`: the zlib wrapper (`78 9C`, adler32) around [`deflate_raw`].
+pub fn compress(data: &[u8]) -> Vec<u8> {
+    let mut out = vec![0x78, 0x9c];
+    out.extend(deflate_raw(data));
+    out.extend(adler32(data).to_be_bytes());
+    out
+}
+
+/// What `zlib.decompressobj().decompress(data)` leaves: the output, whether the stream ended
+/// (`eof`), and the bytes after it (`unused_data`). A data error raises zlib's `error`.
+pub struct Decompressed {
+    pub output: Vec<u8>,
+    pub eof: bool,
+    pub unused: Vec<u8>,
+}
+
+pub fn decompressobj(data: &[u8]) -> Result<Decompressed, PyErr> {
+    let cut = || Decompressed {
+        output: Vec::new(),
+        eof: false,
+        unused: Vec::new(),
+    };
+    if data.len() < 2 {
+        return Ok(cut());
+    }
+    let (cmf, flg) = (data[0], data[1]);
+    if (u32::from(cmf) * 256 + u32::from(flg)) % 31 != 0 {
+        return Err(Stop::Data("incorrect header check").error());
+    }
+    if cmf & 0x0f != 8 {
+        return Err(Stop::Data("unknown compression method").error());
+    }
+    if cmf >> 4 > 7 {
+        return Err(Stop::Data("invalid window size").error());
+    }
+    if flg & 0x20 != 0 {
+        return Err(PyErr::new(
+            "error",
+            "Error 2 while decompressing data".to_owned(),
+        ));
+    }
+    let (output, end) = match inflate_end(&data[2..]) {
+        Ok(done) => done,
+        // decompressobj returns what it decoded so far; the caller only reads eof.
+        Err(Stop::Truncated) => return Ok(cut()),
+        Err(stop) => return Err(stop.error()),
+    };
+    let tail = &data[2 + end..];
+    if tail.len() < 4 {
+        return Ok(Decompressed {
+            output,
+            eof: false,
+            unused: Vec::new(),
+        });
+    }
+    if u32::from_be_bytes([tail[0], tail[1], tail[2], tail[3]]) != adler32(&output) {
+        return Err(Stop::Data("incorrect data check").error());
+    }
+    Ok(Decompressed {
+        output,
+        eof: true,
+        unused: tail[4..].to_vec(),
+    })
 }
 
 #[cfg(test)]

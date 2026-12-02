@@ -46,8 +46,15 @@ internal class RedownloadPlans(
         RunStore.safe(context.filesDir.canonicalFile, parent, true)
         val id = UUID.randomUUID().toString()
         val folder = File(parent, id)
-        val measured = JSONObject(bridge("redownload_plan", enginePath, journal.directory.path, pristine.path,
-            folder.path))
+        val measured = JSONObject(if (BuildConfig.NATIVE_ENGINE_HOST) {
+            DiagnosticTrace.timed("engine", "redownload_plan") {
+                NativeEngine.redownloadPlan(enginePath, journal.directory.path, pristine.path, folder.path) {
+                    DiagnosticTrace.event("engine", "redownload_plan storage: $it")
+                }
+            }
+        } else {
+            bridge("redownload_plan", enginePath, journal.directory.path, pristine.path, folder.path)
+        })
         val plan = JSONObject().put("schema", 1).put("kind", "redownload")
             .put("run_id", run.id).put("session_id", journal.id).put("authorization_key", run.authorizationKey)
             .put("action", run.action).put("target", run.target.json().put("provider", run.provider.key))
@@ -198,7 +205,13 @@ internal class RedownloadPlans(
                 ArtifactReceipts.canonical(JSONArray(REDOWNLOAD_CONSEQUENCES))
         if (!bound) return@runCatching false
         requirePlanScope(checkNotNull(journal.redownloadPlanRoot), plan, manifest)
-        val evidence = JSONObject(bridge("redownload_evidence", enginePath, pristine.path))
+        val evidence = JSONObject(if (BuildConfig.NATIVE_ENGINE_HOST) {
+            DiagnosticTrace.timed("engine", "redownload_evidence") {
+                NativeEngine.redownloadEvidence(pristine.canonicalPath)
+            }
+        } else {
+            bridge("redownload_evidence", enginePath, pristine.path)
+        })
         if (ArtifactReceipts.canonical(evidence.opt("delta")) != ArtifactReceipts.canonical(plan.opt("delta"))) {
             return@runCatching false
         }

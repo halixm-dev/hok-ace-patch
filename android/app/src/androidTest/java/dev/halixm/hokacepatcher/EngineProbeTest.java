@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import static org.junit.Assert.*;
+import com.chaquo.python.PyObject;
 import com.chaquo.python.Python;
 import com.chaquo.python.android.AndroidPlatform;
 import java.io.File;
@@ -32,6 +33,12 @@ public final class EngineProbeTest {
     public void testEmbeddedRuntimeAndCoreCodecs() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         String root = EngineAssets.INSTANCE.prepare(context).getAbsolutePath();
+        String directReport = null;
+        if (BuildConfig.NATIVE_ENGINE_HOST) {
+            boolean pythonWasStarted = Python.isStarted();
+            directReport = NativeEngine.preflight(root);
+            assertEquals("Direct Rust check must not start Python", pythonWasStarted, Python.isStarted());
+        }
         if (!Python.isStarted()) Python.start(new AndroidPlatform(context));
         String report = Python.getInstance().getModule("android_bridge")
             .callAttr("diagnostics", root).toString();
@@ -45,6 +52,32 @@ public final class EngineProbeTest {
         // The complete-codec build is the gate for running scratch pipeline tests.
         if (InstrumentationRegistry.getArguments().getString("requireFullCodecs", "false").equals("true")) {
             assertTrue(result.getBoolean("full_codec_gate"));
+        }
+        if (result.getBoolean("full_codec_gate")) {
+            Python python = Python.getInstance();
+            PyObject environment = python.getModule("os").get("environ");
+            String setting = "HOK_ENGINE_PREFLIGHT";
+            PyObject previous = environment.callAttr("get", setting);
+            environment.callAttr("__setitem__", setting, "native");
+            try {
+                String nativeJson = python.getModule("android_bridge").callAttr("engine_preflight", root).toString();
+                if (directReport != null) assertEquals(nativeJson, directReport);
+                JSONObject nativeReport = new JSONObject(nativeJson);
+                assertEquals("native", nativeReport.getString("codec_backend"));
+                assertEquals(result.getInt("catalog_tables"), nativeReport.getInt("catalog_tables"));
+                assertEquals(result.getInt("catalog_textures"), nativeReport.getInt("catalog_textures"));
+                for (String language : new String[]{"en", "id"}) {
+                    assertEquals(result.getJSONObject("languages").getInt(language),
+                        nativeReport.getJSONObject("languages").getInt(language));
+                }
+                for (String flag : new String[]{"lz4_roundtrip", "zstd_decode", "oodle_stored_roundtrip",
+                    "astc_solid_roundtrip", "bc7_roundtrip", "full_codec_gate"}) {
+                    assertTrue(flag, nativeReport.getBoolean(flag));
+                }
+            } finally {
+                if (previous == null) environment.callAttr("pop", setting, null);
+                else environment.callAttr("__setitem__", setting, previous);
+            }
         }
     }
 

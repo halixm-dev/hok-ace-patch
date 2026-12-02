@@ -2,20 +2,143 @@
 
 use crate::pc::python_error;
 use hokace_core::{
+    package_metadata,
+    pc_edition::{
+        engine::{self, Engine},
+        job::{self, Request},
+    },
     run::{self, RunHost, RunPlan, RunScan},
     scan::PyError,
+    unity_package_installer::stage_official_pc,
 };
+use hokace_qtsvfs::DllLoader;
 use indexmap::IndexMap;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyModule};
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 use std::path::{Path, PathBuf};
+
+#[pyfunction]
+#[pyo3(signature = (action, game, work, resources, supplement, version, language, log, *, quick=false, cycle_assets=Vec::new(), follow_btree=false))]
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn pc_job_native(
+    py: Python<'_>,
+    action: &str,
+    game: PathBuf,
+    work: PathBuf,
+    resources: PathBuf,
+    supplement: PathBuf,
+    version: &str,
+    language: &str,
+    log: &Bound<'_, PyAny>,
+    quick: bool,
+    cycle_assets: Vec<u64>,
+    follow_btree: bool,
+) -> PyResult<String> {
+    let mut log_error = None;
+    let result = job::run(
+        &Request {
+            action,
+            game: &game,
+            work: &work,
+            resources: &resources,
+            supplement: &supplement,
+            version,
+            language,
+            quick,
+            cycle_assets: &cycle_assets,
+            follow_btree,
+        },
+        DllLoader,
+        &mut |line| {
+            log.call1((line,)).map(|_| ()).map_err(|error| {
+                log_error = Some(error);
+                PyError::new("RuntimeError", "PC job log callback failed")
+            })
+        },
+    );
+    if let Some(error) = log_error {
+        return Err(error);
+    }
+    match result {
+        Ok(report) => Ok(json!({"ok": report}).to_string()),
+        Err(job::Error::User { keys, values }) => {
+            Ok(json!({"keys": keys, "values": values}).to_string())
+        }
+        Err(job::Error::Core(error)) => Err(python_error(py, error)),
+    }
+}
+
+#[pyfunction]
+pub(crate) fn pc_receipt_root(receipts: PathBuf, game: PathBuf) -> PathBuf {
+    engine::receipt_root(&receipts, &game)
+}
+
+#[pyfunction]
+pub(crate) fn pc_pending_recovery(
+    py: Python<'_>,
+    receipts: PathBuf,
+    game: PathBuf,
+) -> PyResult<bool> {
+    engine::pending_recovery(&receipts, &game).map_err(|error| python_error(py, error))
+}
+
+#[pyfunction]
+pub(crate) fn pc_recover_pending(
+    py: Python<'_>,
+    receipts: PathBuf,
+    game: PathBuf,
+) -> PyResult<bool> {
+    engine::recover_pending(&receipts, &game).map_err(|error| python_error(py, error))
+}
+
+#[pyfunction]
+#[pyo3(signature = (action, game, assets, work, receipts, supplement, log, *, follow_btree=false))]
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn pc_run_native<'py>(
+    py: Python<'py>,
+    action: &str,
+    game: PathBuf,
+    assets: PathBuf,
+    work: PathBuf,
+    receipts: PathBuf,
+    supplement: PathBuf,
+    log: &Bound<'py, PyAny>,
+    follow_btree: bool,
+) -> PyResult<Bound<'py, PyAny>> {
+    let mut log_error = None;
+    let report = run::run(
+        action,
+        &game,
+        &assets,
+        &work,
+        &mut Engine {
+            loader: DllLoader,
+            receipts: &receipts,
+            supplement: &supplement,
+            follow_btree,
+            log: &mut |line| {
+                log.call1((line,)).map(|_| ()).map_err(|error| {
+                    log_error = Some(error);
+                    PyError::new("RuntimeError", "PC engine log callback failed")
+                })
+            },
+        },
+    );
+    if let Some(error) = log_error {
+        return Err(error);
+    }
+    let report = report.map_err(|error| python_error(py, error))?;
+    py.import("json")?
+        .call_method1("loads", (Value::Object(report).to_string(),))
+}
 
 struct PythonHost<'py> {
     runtime: Bound<'py, PyModule>,
     json: Bound<'py, PyModule>,
     preserve_launcher_list: bool,
+    native_workflow: bool,
     callback_error: Option<PyErr>,
 }
 
@@ -117,6 +240,16 @@ impl RunHost for PythonHost<'_> {
         source_package_dir: &Path,
         source_hashes: &IndexMap<String, String>,
     ) -> Result<Value, PyError> {
+        if self.native_workflow {
+            return stage_official_pc(
+                &mut DllLoader,
+                game,
+                replacements,
+                stage,
+                source_package_dir,
+                source_hashes,
+            );
+        }
         let result = (|| {
             let hashes = PyDict::new(self.runtime.py());
             for (path, hash) in source_hashes {
@@ -137,7 +270,21 @@ impl RunHost for PythonHost<'_> {
         self.capture(result)
     }
 
-    fn query_package_hash(&mut self, game: &Path, package_dir: &Path) -> Result<Value, PyError> {
+    fn query_package_hash(
+        &mut self,
+        game: &Path,
+        package_dir: &Path,
+        work: &Path,
+    ) -> Result<Value, PyError> {
+        if self.native_workflow {
+            return package_metadata::query_package_hash_in(
+                &mut DllLoader,
+                game,
+                package_dir,
+                work,
+            )
+            .map(Value::from);
+        }
         let result = self
             .runtime
             .call_method1("query_package_hash", (game, package_dir))
@@ -151,6 +298,13 @@ impl RunHost for PythonHost<'_> {
         package_hashes: &Map<String, Value>,
         output: &Path,
     ) -> Result<Value, PyError> {
+        if self.native_workflow {
+            return package_metadata::stage_package_hash_metadata_batch(
+                game,
+                package_hashes,
+                output,
+            );
+        }
         let result = (|| {
             let hashes = self.json.call_method1(
                 "loads",
@@ -179,6 +333,7 @@ pub(crate) fn pc_run<'py>(
         runtime: py.import("wxq_patch.adaptive")?,
         json: py.import("json")?,
         preserve_launcher_list,
+        native_workflow: std::env::var("HOK_PC_WORKFLOW").as_deref() == Ok("native"),
         callback_error: None,
     };
     // PC jobs are child processes. Keep the GIL while callbacks use the game's DLLs and CWD.

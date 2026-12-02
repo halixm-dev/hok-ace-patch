@@ -134,6 +134,32 @@ class _Reader:
         return None
 
 
+class _NativeReader:
+    def __init__(self, game: Path, log, backend) -> None:
+        from wxq_patch.qtsvfs import QtsPackage
+
+        self.game, self.log = Path(game), log
+        self._reader = backend(self.game, getattr(QtsPackage.build_slot_map, "_btree_aware", False))
+
+    def read(self, package_id: str, asset: int) -> bytes | None:
+        return self._reader.read(package_id, asset, self.log)
+
+    def holder(self, asset: int, preferred: str) -> str | None:
+        return self._reader.holder(asset, preferred, self.log)
+
+    def cached(self, stage: Path, version: str, language: str, catalog_hash: str,
+               cycle: list[str]) -> tuple[bool, str | None]:
+        return self._reader.cached(stage, version, language, catalog_hash, cycle, self.log)
+
+    @property
+    def inputs(self) -> dict[str, str]:
+        return dict(self._reader.inputs)
+
+    @property
+    def where(self) -> dict[str, str]:
+        return dict(self._reader.locations)
+
+
 def build(game: Path, resources: Path, language: str, work: Path, *, version: str,
           previous: dict[str, str] | None = None, cycle_assets: frozenset[int] = frozenset(),
           log=print) -> Stage:
@@ -146,16 +172,26 @@ def build(game: Path, resources: Path, language: str, work: Path, *, version: st
     `PC_SAFE_ASSETS`; a stage built with other ones is not reused. Never writes into <game> or <resources>.
     """
     import languages
+    from codec_backend import native_module
     from engine_hooks import game_id, install
 
     install()  # the loader the Lua pass reads the catalog through: supplement and glossary
+    native = native_module() if os.environ.get("HOK_PC_WORKFLOW") == "native" else None
+    if hasattr(native, "pc_catalog_build"):
+        from wxq_patch.qtsvfs import QtsPackage
+
+        follow_btree = getattr(QtsPackage.build_slot_map, "_btree_aware", False)
+        catalog, report = native.pc_catalog_build(game, resources, work, version, language, previous or {},
+                                                  sorted(cycle_assets), follow_btree, log)
+        return Stage(catalog, **json.loads(report))
     started = time.perf_counter()
     previous = previous or {}
     bundle = languages.catalog_dir(resources, language)
     english = languages.catalog_dir(resources, languages.DEFAULT_LANGUAGE)
     stage = Path(work) / "pc" / game_id(game) / bundle.name
     catalog_hash = _sha((bundle / "catalog.json.gz").read_bytes())
-    reader = _Reader(game, log)
+    backend = getattr(native, "PcCatalogReader", None)
+    reader = _NativeReader(game, log, backend) if backend is not None else _Reader(game, log)
     timings: dict[str, float] = {}
 
     cycle = sorted(f"{asset:016X}" for asset in cycle_assets)
@@ -200,17 +236,33 @@ def build(game: Path, resources: Path, language: str, work: Path, *, version: st
     return Stage(stage, language, False, patched, skipped, timings)
 
 
-def _cached(stage: Path, reader: _Reader, version: str, language: str, catalog_hash: str,
+def _cached(stage: Path, reader: _Reader | _NativeReader, version: str, language: str, catalog_hash: str,
             cycle: list[str]) -> dict | None:
     """The stage record when the stage at <stage> still fits every input it was built from, else None."""
-    try:
-        record = json.loads((stage / STAGE_RECORD).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
-    if (record.get("schema") != STAGE_SCHEMA or record.get("version") != version
-            or record.get("language") != language or record.get("catalog") != catalog_hash
-            or record.get("cycle_assets", []) != cycle or not (stage / "catalog.json.gz").is_file()):
-        return None
+    from codec_backend import native_module
+
+    if isinstance(reader, _NativeReader):
+        fallback, text = reader.cached(stage, version, language, catalog_hash, cycle)
+        if not fallback:
+            return json.loads(text) if text is not None else None
+
+    native = native_module()
+    fallback = True
+    if native is not None and hasattr(native, "pc_catalog_cache_candidate"):
+        fallback, text = native.pc_catalog_cache_candidate(stage, version, language, catalog_hash, cycle)
+        if not fallback and text is None:
+            return None
+    if fallback:
+        try:
+            record = json.loads((stage / STAGE_RECORD).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+        if (record.get("schema") != STAGE_SCHEMA or record.get("version") != version
+                or record.get("language") != language or record.get("catalog") != catalog_hash
+                or record.get("cycle_assets", []) != cycle or not (stage / "catalog.json.gz").is_file()):
+            return None
+    else:
+        record = json.loads(text)
     packages = record.get("packages", {})
     stamps = record.get("stamps")
     if stamps and stamps == _stamps(reader.game, set(packages.values())):
@@ -237,9 +289,15 @@ def _stamps(game: Path, package_ids: set[str]) -> dict[str, list[int]]:
     package's index (`<id>.db`) gets a new time (2026-11-20). An engine install or restore always
     rewrites the index with its shards, so the index's stamp is what moves.
     """
+    from codec_backend import native_module
+
+    ordered = sorted(package_ids)
+    native = native_module()
+    if native is not None and hasattr(native, "pc_catalog_stamps"):
+        return native.pc_catalog_stamps(game, ordered)
     root = _builtin(game)
     stamps: dict[str, list[int]] = {}
-    for package_id in sorted(package_ids):
+    for package_id in ordered:
         folder = root / package_id
         for path in sorted(folder.iterdir()) if folder.is_dir() else ():
             if path.is_file():
@@ -252,16 +310,21 @@ def _set_entry(entry: dict, source: bytes, result: bytes, ranges: list[list[int]
                payload_name: str, overrides: dict[str, bytes], patched: dict[str, str],
                valid: dict[str, set[str]]) -> None:
     """Point <entry> at <result>: whole-file when <ranges> is None, else the given block runs."""
+    from codec_backend import native_module
+
     name = entry["hash"].upper()
+    native = native_module()
+    if native is not None and hasattr(native, "pc_catalog_entry_payload"):
+        payload, hashes = native.pc_catalog_entry_payload(source, result, ranges)
+    else:
+        payload = result if ranges is None else b"".join(
+            result[offset:offset + length] for offset, length in ranges)
+        hashes = _sha(source), _sha(result), _sha(payload)
     if ranges is None:
-        payload = result
         entry.pop("patch_ranges", None)
     else:
-        payload = b"".join(result[offset:offset + length] for offset, length in ranges)
         entry["patch_ranges"] = ranges
-    entry["source_sha256"] = _sha(source)
-    entry["patched_sha256"] = _sha(result)
-    entry["payload_sha256"] = _sha(payload)
+    entry["source_sha256"], entry["patched_sha256"], entry["payload_sha256"] = hashes
     entry["payload"] = payload_name
     overrides[payload_name] = payload
     patched[name] = entry["patched_sha256"]
@@ -278,6 +341,11 @@ def _already(entry: dict, source: bytes, patched: dict[str, str], valid: dict[st
 
 def block_runs(old: bytes, new: bytes) -> list[list[int]]:
     """``[offset, length]`` runs of the 16-byte blocks that differ between two same-size textures."""
+    from codec_backend import native_module
+
+    native = native_module()
+    if native is not None and hasattr(native, "pc_catalog_block_runs"):
+        return native.pc_catalog_block_runs(old, new)
     runs: list[list[int]] = []
     for offset in range(0, len(new), 16):
         if new[offset:offset + 16] != old[offset:offset + 16]:
@@ -288,11 +356,30 @@ def block_runs(old: bytes, new: bytes) -> list[list[int]]:
     return runs
 
 
+def _render_atlas(source: bytes, table: bytes | None, bundle: Path, entry: dict, *, title: bool = False) -> bytes | None:
+    import mobile_graphics as mg
+    from codec_backend import native_module
+    from sprite_table import sprite_rects
+
+    width, height = int(entry["width"]), int(entry["height"])
+    if not table:
+        return None
+    render = getattr(native_module(), "pc_catalog_render_atlas", None)
+    if render is not None:
+        return render(source, table, bundle, json.dumps(entry), (width, height), title)
+    sprites = sprite_rects(table, width, height)
+    if not sprites:
+        return None
+    if title:
+        return mg.label_atlas(source, entry["hash"], bundle, sprites, codec="bc7")
+    return mg.port_atlas(source, entry, bundle, sprites, codec="bc7")
+
+
 def _regioned_atlases(reader: _Reader, bundle: Path, data: dict, entries: dict, overrides: dict,
                       patched: dict, valid: dict, log) -> list[str]:
     """Port every regioned atlas at the installed sprite table; returns the atlases refused."""
     import mobile_graphics as mg
-    from sprite_table import REGION_SPRITE_ASSETS, sprite_rects
+    from sprite_table import REGION_SPRITE_ASSETS
 
     refused: list[str] = []
     for atlas, table_asset in REGION_SPRITE_ASSETS.items():
@@ -303,9 +390,7 @@ def _regioned_atlases(reader: _Reader, bundle: Path, data: dict, entries: dict, 
             continue  # not in this installation: nothing to port, and the engine finds nothing either
         table = reader.read(ATLAS_PACKAGE, table_asset)
         if entry is not None:
-            width, height = int(entry["width"]), int(entry["height"])
-            sprites = sprite_rects(table, width, height) if table else None
-            result = mg.port_atlas(source, entry, bundle, sprites, codec="bc7") if sprites else None
+            result = _render_atlas(source, table, bundle, entry)
         elif atlas in mg.LABEL_ATLASES:
             result, entry = _title_atlas(reader, bundle, data, source, table, overrides, patched, valid, log)
         else:
@@ -332,7 +417,7 @@ def _title_atlas(reader: _Reader, bundle: Path, data: dict, source: bytes, table
     """
     import card_titles
     import mobile_graphics as mg
-    from sprite_table import REGION_SPRITE_ASSETS, sprite_rects
+    from sprite_table import REGION_SPRITE_ASSETS
 
     atlas = card_titles.TITLE_ATLAS
     width, height = mg.LABEL_ATLASES[atlas]
@@ -355,8 +440,7 @@ def _title_atlas(reader: _Reader, bundle: Path, data: dict, source: bytes, table
             return None, entry
         moved = jobs
         table = jobs.get(REGION_SPRITE_ASSETS[atlas], table)
-    sprites = sprite_rects(table, width, height) if table else None
-    result = mg.label_atlas(source, entry["hash"], bundle, sprites, codec="bc7") if sprites else None
+    result = _render_atlas(source, table, bundle, entry, title=True)
     if result is None or len(result) != len(source):
         return None, entry
     for asset, new in sorted(moved.items()):
@@ -377,14 +461,17 @@ def _label_textures(reader: _Reader, bundle: Path, data: dict, overrides: dict, 
     another size is refused and left out.
     """
     import mobile_graphics as mg
+    from codec_backend import native_module
 
     refused: list[str] = []
+    render = getattr(native_module(), "pc_catalog_render_label", None)
     for texture, (width, height, _name) in mg.LABEL_TEXTURES.items():
         name = f"{texture:016X}"
         source = reader.read(ATLAS_PACKAGE, texture)
         if source is None:
             continue
-        result = mg.label_texture(source, name, bundle, codec="rgba32")
+        result = (render(source, name, bundle) if render is not None
+                  else mg.label_texture(source, name, bundle, codec="rgba32"))
         if result is None:
             refused.append(name)
             log(f"{name}: not a {width}x{height} RGBA32 label in this installation; left out of the PC "
@@ -404,8 +491,10 @@ def _label_textures(reader: _Reader, bundle: Path, data: dict, overrides: dict, 
 def _redrawn_payloads(reader: _Reader, bundle: Path, entries: dict, previous: dict[str, str],
                       patched: dict, valid: dict, log) -> None:
     """Re-hash every entry whose payload this language re-draws, from the installed original."""
+    from codec_backend import native_module
     from sprite_table import REGION_SPRITE_ASSETS
 
+    native = native_module()
     for name, entry in entries.items():
         if int(name, 16) in REGION_SPRITE_ASSETS or not entry.get("payload", "").endswith(".blocks"):
             continue
@@ -427,12 +516,21 @@ def _redrawn_payloads(reader: _Reader, bundle: Path, entries: dict, previous: di
             log(f"{name}: installed source matches neither the catalog nor the last install; the engine "
                 "skips it")
             continue
-        result = bytearray(source)
-        cursor = 0
-        for offset, length in entry["patch_ranges"]:
-            result[offset:offset + length] = payload[cursor:cursor + length]
-            cursor += length
-        entry["patched_sha256"] = _sha(bytes(result))
+        ranges = entry["patch_ranges"]
+        redrawn = getattr(native, "pc_catalog_redrawn_hash", None)
+        if redrawn is not None:
+            try:
+                digest = redrawn(source, payload, ranges)
+            except OverflowError:
+                redrawn = None  # Python slices also accept negative and arbitrarily large integers.
+        if redrawn is None:
+            result = bytearray(source)
+            cursor = 0
+            for offset, length in ranges:
+                result[offset:offset + length] = payload[cursor:cursor + length]
+                cursor += length
+            digest = _sha(bytes(result))
+        entry["patched_sha256"] = digest
         patched[name] = entry["patched_sha256"]
         valid.setdefault(name, set()).add(entry["patched_sha256"])
 
@@ -441,9 +539,12 @@ def _scripts(reader: _Reader, bundle: Path, data: dict, overrides: dict, patched
              log) -> None:
     """Add each Lua script `extra_text.rewrite_script` changes as a whole-file entry."""
     import extra_text
+    from codec_backend import native_module
     from wxq_patch import adaptive
 
     catalog = None
+    native = getattr(native_module(), "PcCatalogText", None)
+    native_text = None
     for asset in sorted(extra_text.SCRIPT_ASSETS):
         package_id = reader.holder(asset, extra_text.SCRIPT_PC_PACKAGE)
         if package_id is None:
@@ -452,7 +553,10 @@ def _scripts(reader: _Reader, bundle: Path, data: dict, overrides: dict, patched
         source = reader.read(package_id, asset)
         if catalog is None:
             catalog = adaptive.load_catalog(bundle)
-        new = extra_text.rewrite_script(asset, source, catalog)
+            if native is not None:
+                native_text = native(catalog.unique)
+        new = (native_text.script(asset, source) if native_text is not None
+               else extra_text.rewrite_script(asset, source, catalog))
         if new is None or new == source:
             continue  # already carries this patcher's edit, or the literal is not there
         entry = {"hash": f"{asset:016X}", "package": package_id, "label": "Lua script"}
@@ -465,9 +569,12 @@ def _config_bins(reader: _Reader, bundle: Path, language: str, data: dict, overr
     """Add each allowed config bin `extra_text.rewrite_config` changes as a whole-file entry."""
     import extra_text
     import languages
+    from codec_backend import native_module
     from wxq_patch import adaptive
 
     catalog = None
+    native = getattr(native_module(), "PcCatalogText", None)
+    native_text = None
     for asset in sorted(extra_text.PC_SAFE_ASSETS | cycle_assets):
         package_id = reader.holder(asset, extra_text.CONFIG_PC_PACKAGE)
         if package_id is None:
@@ -476,7 +583,10 @@ def _config_bins(reader: _Reader, bundle: Path, language: str, data: dict, overr
         source = reader.read(package_id, asset)
         if catalog is None:
             catalog = adaptive.load_catalog(bundle)
-        new = extra_text.rewrite_config(asset, source, catalog, log, languages.get(language).resource_terms)
+            if native is not None:
+                native_text = native(catalog.unique)
+        new = (native_text.config(asset, source, language, log) if native_text is not None
+               else extra_text.rewrite_config(asset, source, catalog, log, languages.get(language).resource_terms))
         if new is None or new == source:
             log(f"{asset:016X}: config bin left as it is (nothing to translate, or refused)")
             continue
@@ -499,6 +609,12 @@ def _link(source: Path, target: Path) -> bool:
 def _write_stage(stage: Path, bundle: Path, english: Path, data: dict, overrides: dict[str, bytes],
                  record: dict) -> tuple[int, int]:
     """Write the stage beside <stage> and swap it in; returns the payloads (linked, copied)."""
+    from codec_backend import native_module
+
+    native = native_module()
+    if native is not None and hasattr(native, "pc_catalog_write_stage"):
+        return native.pc_catalog_write_stage(stage, bundle, english, json.dumps(data, ensure_ascii=False),
+                                             overrides, json.dumps(record, indent=1))
     building = stage.with_name(stage.name + ".building")
     shutil.rmtree(building, ignore_errors=True)
     building.mkdir(parents=True)

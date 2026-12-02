@@ -168,6 +168,10 @@ Three new modules. `patcher_core` stays untouched; the GUI talks to `patcher_cor
     is absent. DLL errors reach the PC job through the existing error handling.
 
   `install()` is idempotent. `--smoketest` checks the runtime attributes and the native PC bindings.
+- **`HOK_PC_WORKFLOW=native`** uses the Rust PC job when the installed extension provides it.
+  The job owns state and receipt reads, file verification, catalog loading, the scan, token
+  expansion, package staging and the process guard. Explicit interrupted-run recovery takes
+  the same receipt lock as Install and Restore.
 - **`tools/pc_catalog.py`** builds the per-install catalog: pure pipeline code with no GUI.
 - **`app/pc_edition.py`** holds everything else for the PC target:
   - finding the game;
@@ -231,6 +235,7 @@ Each item is timed against the fork in the lab notebook.
 
 - **Process guard:** Install, Check and Remove translation run only while neither `wxq*.exe` (the engine's own check) nor `王者万象棋.exe` is running. Processes are listed through `CreateToolhelp32Snapshot`, because `tasklist` mangles the launcher's name. This also keeps an install from starting while the launcher updates, mirroring ADR 0002 for the PC edition.
 - **Check in the window:** pending recovery, saved file hashes and the window title establish the state where possible. A fresh or updated game is scanned with the bundled catalog to detect translations installed by another patcher. The per-install catalog is built for Install and for detailed command-line checks.
+- **Rust verification.** The app's opt-in Rust job and a standalone executable matched the reference across six Check, English Install, Indonesian Switch and Restore steps on copies of packages 0 and 10. Both used the game's QtsVFS DLL to build metadata and verify replacements. The previous opt-in build passed the live English PC cycle.
 - **Child process:** each job runs as a low-priority child, the exe re-invoked as `--pc-job <action> <game> <work> <answer.json> <language>`. It answers through a JSON file written atomically. The engine holds the GIL for minutes and would freeze the window.
 - **Selftest:** the same entry point gives a headless `--pc-selftest <game-copy> <out>`.
 - **No Stop safely or automatic continuation** for PC jobs. The engine's `commit` is transactional and recovers its own pending files on the next run. Closing the window during a PC job asks the player to wait. ADR 0010's checkpoints stay mobile-only.

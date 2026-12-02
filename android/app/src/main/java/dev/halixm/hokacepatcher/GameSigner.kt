@@ -7,7 +7,7 @@ import java.security.Signature
 import java.security.cert.CertificateFactory
 import java.security.spec.PKCS8EncodedKeySpec
 
-/** RSA operation only: Python retains the measured streaming ZIP and v2 digest implementation. */
+/** Stable-key RSA adapter for the streaming ZIP and APK v2 signing code. */
 class GameSigner(engineRoot: File) {
     companion object {
         const val CERTIFICATE_SHA256 = "a4b22b2385dab6c96768231611a23a9d742779f5a3ddf5c2fc34751b0c7fbc0a"

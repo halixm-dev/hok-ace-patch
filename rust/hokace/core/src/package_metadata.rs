@@ -286,6 +286,16 @@ pub fn query_package_hash<L: Loader>(
     game: &Path,
     package_dir: &Path,
 ) -> Result<u64, PyError> {
+    query_package_hash_in(loader, game, package_dir, &std::env::temp_dir())
+}
+
+/// Make the isolated QtsVFS copies on the caller's working drive.
+pub fn query_package_hash_in<L: Loader>(
+    loader: &mut L,
+    game: &Path,
+    package_dir: &Path,
+    scratch_parent: &Path,
+) -> Result<u64, PyError> {
     let game = pyos::resolve(game);
     let package_dir = pyos::resolve(package_dir);
     let internal_dir = game
@@ -312,7 +322,8 @@ pub fn query_package_hash<L: Loader>(
             package_dir.display()
         )));
     }
-    let root = std::env::temp_dir().join(format!("ace-package-hash-{}", &pyos::random_hex()[..8]));
+    let root = pyos::resolve(scratch_parent)
+        .join(format!("ace-package-hash-{}", &pyos::random_hex()[..8]));
     pyos::mkdir(&root, false)?;
     let result = query_in(loader, &game, &internal_dir, &package_dir, &name, &root);
     let cleanup = pyos::rmtree(&root);

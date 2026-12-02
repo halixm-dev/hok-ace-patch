@@ -247,7 +247,12 @@ impl RunHost for Host {
         )
     }
 
-    fn query_package_hash(&mut self, game: &Path, package_dir: &Path) -> Result<Value, PyError> {
+    fn query_package_hash(
+        &mut self,
+        game: &Path,
+        package_dir: &Path,
+        _work: &Path,
+    ) -> Result<Value, PyError> {
         self.take("query_package_hash", json!([s(game), s(package_dir)]))
     }
 
