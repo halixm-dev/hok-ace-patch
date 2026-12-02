@@ -4,7 +4,7 @@ Status: ready-for-agent
 
 - [x] Inventory the remaining checks by input and confirm the named generators in [Wave 9](../../../rust/MAP.md). BC7 PC capture and `time-build` and atlas label drafts have parity evidence.
 - [ ] Group remaining ports by input data. Record Python/Rust parity per unit and document skipped fixtures. Keep one-off probes and shipped artwork outside this work.
-- [ ] Preserve Python reference checks until each replacement passes. Surface any release-critical check to ticket 05.
+- [ ] Preserve Python reference checks until each replacement passes. Surface any check the Flutter release needs to [flutter-cutover ticket 12](../../flutter-cutover/issues/12-offline-parity.md).
 
 | Inputs | Remaining checks |
 |---|---|

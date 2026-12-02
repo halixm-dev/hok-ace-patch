@@ -2,32 +2,76 @@
 
 Status: ready-for-agent
 
+## Goal
+
+One Flutter app, on the shared Rust core, replaces both shipped front ends: the Kotlin Android app (`android/`, Chaquopy) and the tkinter Windows exe (`app/hok_patcher.py`, PyInstaller). Users of either keep every workflow they have today, in English and Indonesian, and a phone upgrades in place with its saved work intact.
+
+The cutover is done when all of these hold:
+
+1. **No Python at runtime.** The Android APK carries no Chaquopy and the Windows build no PyInstaller. Both apps start, patch and recover with no Python process or import. Python stays in the repo as the reference and the verification harness.
+2. **Workflow parity.** Android: Shizuku, Root and wireless-debugging providers, first setup, Translate, Switch, Remove, Re-download consent, Stop and Close with continuation, emergency restore, log export, update check. Windows: phone over USB (Install, Remove, Stop, Close and continuation) and the PC edition (Check, Install, Switch, Restore). Each matches the existing app's results on the app-case baselines in both languages.
+3. **In-place upgrade.** Same application ID `dev.halixm.hokacepatcher`, the same lineage-signed key, a versionCode above the installed one. A phone that upgrades mid-recovery keeps its runs, journals, receipts, pristine delta, preferences and Shizuku permission.
+4. **One design source.** Theme, strings and fonts are generated from `resources/ui` and `resources/fonts`. `check_ui_strings.py` covers the Dart sources, and `DESIGN.md` describes the Flutter implementation.
+5. **Live gates passed.** A phone cycle (Translate, Switch, Remove, interruption and recovery) and a PC cycle pass on the Flutter builds, with verdicts recorded in the lab notebook.
+6. **Safe release.** The first Flutter release ships the existing apps beside it as a download and documents how to fall back. Retiring them comes later.
+
 ## Problem
 
-The Rust port milestone is closed. Windows and Android still ship the existing front ends. Move both to one Flutter app using the shared Rust core, and retain the existing apps until the release gates pass.
+The Rust port milestone closed on 2026-11-30. The core now runs the pipeline, staging, apply, recovery, APK preparation and the PC job, and the existing apps reach it through opt-in switches (`HOK_*=native`) or the standalone entry points. The front ends still ship Python. On Android, about 7,300 lines of Kotlin orchestration and state (coordinator, stores, journals, policies) sit above the core. The Windows GUI is tkinter. Two UIs share one design but are built twice.
 
 ## Implementation decisions
 
-- Use `flutter_rust_bridge` v2 for Rust calls, progress, logs and cancellation. Close the remaining Python host dependencies before wiring the Flutter workflows.
-- Keep Shizuku, the Binder user service and the package installer in a thin Kotlin plugin. Carry forward Android pairing interoperability as a cutover dependency.
-- Generate the Flutter theme and strings from `resources/ui` and ship the existing fonts. Preserve English and Indonesian workflows, receipts and recovery.
-- Keep Android application ID `dev.halixm.hokacepatcher` and the existing signing identity for in-place upgrades. Offer the existing Android and Windows apps alongside the first Flutter release. Preserve the Python reference and verification harnesses.
-- The live English PC cycle passed on launcher `26111.0.4.30004` and data `1.12.0.3`. Both languages passed offline. Android device instrumentation passed on disposable data. Live phone acceptance remains a release gate.
+- Use `flutter_rust_bridge` v2, pinned to one version across the Dart package, crate and codegen (ADR-015, trap T1). Progress, logs and cancellation are its streams. Paths cross the bridge, never large byte arrays (T15).
+- A thin Kotlin plugin keeps Shizuku, the Binder user service and worker, the foreground-service lifecycle, the package-installer intent, mDNS and the pairing notification (ADR-016). Rust calls the worker through JNI, not through Dart, so a run does not need a live isolate (T10).
+- The Kotlin orchestration and stores move into the core (ADR-016's "the rest in Rust"). The core reads every on-disk format and preference key the Kotlin app wrote, unchanged (T6).
+- Today's C++ pairing stays until a Rust SPAKE2 passes on real devices (ADR-025).
+- Generate the theme and strings from `resources/ui` and ship the existing fonts (ADR-018). `PRODUCT.md`'s voice is unchanged.
+- Keep the application ID, signing identity, `MainActivity` component name and provider authorities (T5). Keep `minSdk` at 29 (T4). Check 16 KiB alignment on every release (T14).
+- Ship the existing Android and Windows apps beside the first Flutter release (ADR-019). Preserve the Python reference and the verification harnesses.
+- Layout and build steps follow [the Flutter research](../../rust/research/flutter-app.md#recommended-layout): `flutter/` for the app, `flutter/packages/hokace_android/` for the plugin, bridge and codegen crates in the `rust/` workspace.
+
+## Plan
+
+Five phases. A ticket starts when the tickets it depends on are done, so tickets in different phases can overlap.
+
+| Phase | Tickets | Exit criterion |
+|---|---|---|
+| 1. Foundations | 01, 02, 06, 07, 08, 10 | The core is callable from Dart, and the Windows entry points run without Python. The Kotlin plugin binds Shizuku and the worker from a bare Flutter host. The core reads the Kotlin app's saved state and drives an Android run with no Kotlin coordinator. |
+| 2. Shell and packaging | 03, 11 | One Flutter app builds and launches on Windows and Android with the generated theme, strings and fonts. Signed, aligned release artifacts build in CI. |
+| 3. Workflows | 04, 05, 09 | Every workflow in Goal item 2 runs from the Flutter app. The PC edition comes first, as the end-to-end slice that needs no phone. |
+| 4. Acceptance | 12, 13 | Offline parity holds on the release builds. Every live gate in Goal item 5 and the in-place upgrade in item 3 pass and are recorded. |
+| 5. Lift | 14 | The Flutter artifacts become the primary release. The old apps ship beside them. |
+
+The critical path is 06 → 07 → 08 → 09 → 12 → 13 → 14. It starts with the phone fixtures, where the risk is. Moving the coordinator (07, 08) is the largest piece of work. Ticket 10 blocks nothing.
+
+Risks:
+
+- **SPAKE2.** If ticket 10 never pairs with a real `adbd`, the C++ pairing ships in the Flutter APK under ADR-025's exception. This does not block the cutover.
+- **Shizuku `newProcess`** may be removed upstream (T8). The plugin does not widen its use.
+- **The 6-hour `dataSync` limit** (T11). A Rust job saves its checkpoint when the plugin signals `onTimeout`.
+- **Upgrade mid-recovery.** This is covered only by ticket 06's fixtures and ticket 13's live upgrade. Do not ship without both.
 
 ## Tickets
 
 | # | Ticket | Depends on |
 |---|---|---|
-| 01 | [Standalone Rust app interface](issues/01-standalone-rust-interface.md) | |
-| 02 | [Android platform plugin and pairing](issues/02-android-platform-plugin.md) | |
-| 03 | [Shared Flutter shell and assets](issues/03-flutter-shell.md) | 01 |
-| 04 | [Connect Windows and Android workflows](issues/04-wire-workflows.md) | 01, 02, 03 |
-| 05 | [Verify parity and live recovery](issues/05-acceptance.md) | 04 |
-| 06 | [Package and lift the release](issues/06-release-lift.md) | 05 |
-| 07 | [Carry forward remaining research checks](issues/07-research-checks.md) | |
+| 01 | [Expose the core to Dart](issues/01-bridge-api.md) | |
+| 02 | [Kotlin platform plugin](issues/02-kotlin-platform-plugin.md) | |
+| 03 | [Shared Flutter shell](issues/03-flutter-shell.md) | 01 |
+| 04 | [PC edition workflows, the first end-to-end slice](issues/04-pc-edition-workflows.md) | 03 |
+| 05 | [Windows phone workflows](issues/05-windows-phone-workflows.md) | 04 |
+| 06 | [Saved-state fixtures for in-place upgrade](issues/06-saved-state-fixtures.md) (human) | |
+| 07 | [Android stores and journals in the core](issues/07-android-stores-to-core.md) | 06 |
+| 08 | [Android run state machine in the core](issues/08-android-run-state-machine.md) | 01, 07 |
+| 09 | [Android workflows](issues/09-android-workflows.md) | 02, 04, 08 |
+| 10 | [Rust ADB pairing](issues/10-rust-adb-pairing.md) (blocks nothing) | |
+| 11 | [Release build pipeline](issues/11-release-build-pipeline.md) | 03 |
+| 12 | [Offline parity](issues/12-offline-parity.md) | 05, 09, 11 |
+| 13 | [Live acceptance](issues/13-live-acceptance.md) (human) | 12 |
+| 14 | [Lift the release](issues/14-release-lift.md) | 13 |
 
 ## Out of scope
 
-Translation expansion, changes to the game signing key, and retiring the first-release fallback downloads. Research-only ports remain independent of the release, except for checks needed to prove ticket 05.
+Translation expansion, changes to the game signing key, a UI redesign beyond what `DESIGN.md` already describes, and retiring the first-release fallback downloads. Moving the worker's shell scripts into a Rust executable changes the worker protocol and stays out. The remaining research-check ports are their own effort ([rust-research-checks](../rust-research-checks/spec.md)), except for checks ticket 12 needs.
 
-See [Rust migration decisions](../../rust/DECISIONS.md), [port map](../../rust/MAP.md) and [handoff](../../rust/HANDOFF.md).
+See [Rust migration decisions](../../rust/DECISIONS.md), [port map](../../rust/MAP.md), [handoff](../../rust/HANDOFF.md) and [Flutter research](../../rust/research/flutter-app.md).

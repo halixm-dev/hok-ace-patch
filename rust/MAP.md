@@ -131,7 +131,7 @@ with launcher `26111.0.4.30004` and game data `1.12.0.3`. The Wave 2 checkpoint 
 | Android APK preparation | `HOK_APK_PREPARATION=native` wires APK role preparation and v2 signing in Rust with the existing Java stable-key signer. All 14 bridge cases matched Python, and Android SDK signature verification passed for both roles. With `-PnativeEngineHost=true`, Android calls Rust directly with its Java signer. On ARM64, both prepared fixture APKs matched reference ZIP entries and passed Android SDK signature verification. A second-signature failure preserved the Java exception and removed the partial output. Live device apply remains pending. |
 | Android build checkpoint | `HOK_BUILD_CHECKPOINT=native` measures reusable build identity from the verified snapshot and the coordinator's game file, readiness, APK and producer evidence. The 16 identity cases matched Python. Rust audits the engine, snapshot, kept records and APK during staging and reuse, verifies final output, commits the manifest and receipt, produces the finalization plan, inspects and copies completed output, resets owned incomplete attempts and publishes kept records after coordinator verification. Snapshot attempt creation and receipt publication also run in Rust. With native scratch or removal and native mixed decisions selected, Rust stages fresh checkpoints and measures elapsed time. The host supplies local time for delta metadata and receives mixed-package counters. Three real staging flows matched Python on a private fixture. All 18 checkpoint orchestration and 11 reset and snapshot attempt cases passed in both modes. ARM64 cross-check passed. An earlier ARM64 build passed the snapshot, delta restore and removal checkpoint instrumentation test on the Redmi Note 9 Pro. The live game cycle remains pending. |
 | Android Re-download | `HOK_REDOWNLOAD=native` uses Rust to verify the snapshot, combine current relocation evidence, Watchdog failures and mixed-package refusals, inspect texture slots for both catalogs, and rebuild suspect packages in private copies before including them. Rust writes the review scope and staged hashes, reads the retained evidence, and publishes the kept marker after the coordinator reports completion. Eleven private package cases matched Python through the bridge and direct JNI. The ARM64 probe matched the combined Watchdog and texture review and its kept marker with Python stopped. Kotlin owns approval, deletion and recovery. Live apply remains pending. |
-| Wireless-debugging pairing (SPAKE2, TLS key export; ADR-016) | The active C++ implementation stays under ADR-025. The Rust interoperability gate is in Flutter cutover ticket 02. |
+| Wireless-debugging pairing (SPAKE2, TLS key export; ADR-016) | The active C++ implementation stays under ADR-025. The Rust port and its interoperability gate are [Flutter cutover ticket 10](../.scratch/flutter-cutover/issues/10-rust-adb-pairing.md), which blocks nothing. |
 
 ### Wave 6: Windows core (ADR-017)
 
@@ -172,12 +172,15 @@ with launcher `26111.0.4.30004` and game data `1.12.0.3`. The Wave 2 checkpoint 
 
 | Unit | State |
 |---|---|
-| Flutter app on the core (Windows and Android) | Planned in cutover tickets 01, 03 and 04. |
-| Kotlin plugin: Shizuku, Binder user service, package installer | Planned in ticket 02, including pairing interoperability. |
+| Flutter app on the core (Windows and Android) | Planned in [cutover](../.scratch/flutter-cutover/spec.md) tickets 01 and 03, then the workflows in 04 (PC edition), 05 (Windows phone) and 09 (Android). |
+| Android coordinator and stores into the core | Planned in tickets 06 (saved-state fixtures), 07 (stores) and 08 (run state machine). |
+| Kotlin plugin: Shizuku, Binder user service, package installer | Planned in ticket 02. Rust pairing is ticket 10. |
 | Theme, fonts and strings generated from `resources/ui` | Planned in ticket 03. |
-| Lift: drop Chaquopy and the PyInstaller exe; same `applicationId` and key | Ticket 06 follows acceptance in ticket 05. |
+| Lift: drop Chaquopy and the PyInstaller exe; same `applicationId` and key | Release builds in ticket 11, offline parity in 12, live acceptance in 13, then the lift in 14. |
 
 ### Wave 9: research checks (ADR-011)
+
+The remaining ports are tracked in [rust-research-checks](../.scratch/rust-research-checks/spec.md).
 
 | Unit | State |
 |---|---|
