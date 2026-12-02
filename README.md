@@ -98,7 +98,7 @@ launcher repairs any listed file whose size changes
 
 ## Patch versions
 
-The root `VERSION` file sets the Windows and Android patcher version to **1.12.1.1**.
+The root `VERSION` file sets the Windows and Android patcher version to **1.12.1.2**.
 Use three numbers from the game's **data version**, omitting its extra middle zero,
 then append the patch release number, starting at `1`. For example, game data
 `1.0.6.1` becomes patch `1.6.1.X` and data `1.11.0.2` becomes
