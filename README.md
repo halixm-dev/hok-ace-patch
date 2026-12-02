@@ -147,12 +147,77 @@ Run these commands from the repository root in Windows Command Prompt:
 | Install dependencies | `setup.bat` | Creates `.venv` and installs `requirements.txt` |
 | Run the Windows app | `run.bat` | Opens the GUI from source |
 | Build the Windows exe | `build.bat` | Creates `dist\HOK ACE Language Patcher.exe` |
-| Build only the native BC7 encoder | `.venv\Scripts\python.exe app\build_exe.py --native-only` | Creates `build\native\hok_bc7.pyd`, which source runs also load |
+| Build only the native modules | `.venv\Scripts\python.exe app\build_exe.py --native-only` | Creates `hok_bc7.pyd`, `hok_astc.pyd`, `hok_codecs.pyd` and `stale_blocks_rs` under `build\native` |
 
 `build.bat` also needs Rust ([rustup](https://rustup.rs)): it builds the PC edition's native BC7
 encoder (`crates/hok_bc7`, modes 6, 5, 4 and 7) with the toolchain pinned in its `rust-toolchain.toml`.
 Source runs work without it and fall back to the Python encoder; set `HOK_BC7_ENCODER=native` or
-`python` to require one or the other.
+`python` to require one or the other. It also builds the phone's ASTC encoder (`crates/hok_astc`, the
+byte-identical Arm astcenc port in `rust/hokace/astcenc`); without it the `astc_encoder` wheel runs, and
+`HOK_ASTC_ENCODER=native` or `python` requires one. The Android app keeps the wheel. It also builds the native scan that picks which atlas blocks to
+re-encode (`rust/stale-blocks-rs`, a [rust-anything](https://github.com/erkamyaman/rust-anything) port
+of `tools/block_scan`); without it the Python scan runs. The Android app carries it as a wheel that
+`android\native\build_rust_wheels.py` cross-builds (`tools\ci\build_android.ps1` runs it). Set
+`RUST_ANYTHING_MODE=new` to require the native scan or `old` to turn it off.
+Both apps use `hok_codecs` for LZ4, Zstandard, Oodle, texture decoding, sprite PNGs, localization
+tables and QtsVFS index and shard reads when the extension loads. Use `HOK_CODECS=native` to require
+the extension or `HOK_CODECS=python` to use the Python path. The whole-unit switches default to
+Python until a device cycle clears them. `HOK_PIPELINE=native` runs the staging pipeline
+(`build_patch`), `HOK_APK=native` runs APK rewrite and signing, and `HOK_STORAGE=native` runs
+the Android build-storage estimate through the Rust extension. `HOK_SNAPSHOT=native` enables
+Rust for Android snapshot extraction from a saved archive or pipe, and retained snapshot verification.
+`HOK_SUMMARY=native` enables Rust for Android build-result counts. `HOK_REMOVAL=native`
+enables Rust removal staging, and `HOK_BUILD_CHECKPOINT=native` enables Rust checkpoint publication.
+For the Android app's direct Rust startup probe, see the [JNI build instructions](android/README.md).
+On Windows, `HOK_WINDOWS_WORKFLOW=native` opts into the Rust
+phone workflow through the existing UI. The Python workflow is the default while
+full replay and a phone cycle are pending. The Rust pipeline also builds as its own command,
+`rust\hokace\target\release\build_device_patch.exe`, which takes `tools\build_device_patch.py`'s
+arguments. The companion `build_mobile_patch.exe` takes `tools\build_mobile_patch.py`'s arguments
+for the standalone one-package build. The
+[Leviathan decoder notice](rust/hokace/oodle/NOTICE.md) identifies its source and license.
+`tools/research/check_graphics.py` runs its byte comparisons natively once `rust-anything build`
+has built `rust/outside-ranges-rs` and `rust/mean-abs-diff-rs`, and in Python otherwise.
+
+Start with [the Rust migration map](rust/MAP.md) and [handoff](rust/HANDOFF.md). The Cargo workspace
+in `rust/hokace/` contains the core, codecs and Leviathan decoder. Run
+`rust/harness/pipeline_case.py` to compare pipeline output with the baselines in `rust/app-cases/`.
+The existing Windows BC7 extension and the Rust codec crate share their search implementation.
+On a disposable PC game copy, run the Rust `bc7_corpus` binary with
+`capture --game <copy> --work <dir>` to record atlas blocks or
+`time-build --game <copy> --work <dir>` to time cold and warm catalog builds.
+Run the Rust `atlas_sprites` binary with `labels --out <dir>` to generate drafts, or
+`labels --check` to verify the approved art. The Rust title drafts use unhinted font outlines.
+Run `research_checks check_mobile_snapshot` to check snapshot paths and archive streaming offline.
+Run `research_checks check_run_artifacts` to check receipt integrity and interrupted publication offline.
+Run the Rust `compare_continuation_controls` binary with `--help` to capture or compare offline staging reports.
+Run `check_lineup_cycle --game <dump> --prime <prime-layer>` to verify lineup translations in both languages.
+Run the Rust `check_pristine_delta` binary for the synthetic recovery checks. Add
+`--game <pristine-dump> --apk <apk> --work <scratch>` to check real recovery and language switches.
+Run `check_append --game <dump> --apk <apk> [--package <id>]` to verify that APK appends preserve existing assets.
+Run `cargo run --release --manifest-path rust/hokace/Cargo.toml -p hokace-qtsvfs --example check_pc_install -- --game <pristine-source> --work <new-directory>`
+to check both PC language switches and Restore. It runs on a private game copy in the new directory.
+Run `check_android_platform --adb <adb.exe> --serial <serial> --output <new-directory>`
+to check the installed development APKs against the local builds and run their codec probes. Add
+`--install` to install those development APKs first.
+Run `check_android_process_death --adb <adb.exe> --serial <serial> --output <new-directory>`
+with the development instrumentation and its disposable fixture already installed. It stops the
+idle development patcher at the fixture boundary, then checks file rollback and fixture integrity.
+Use `--recover-case <uuid>` to resume a retained case in a fresh output directory.
+Run `check_windows_remove --pristine <builtin-dir> --staged <build-output> --work <empty-directory>`
+to exercise Install and Remove on a local stand-in for the phone.
+Run `rust/harness/windows_file_transaction_parity.py <check_windows_file_transaction.exe>`
+with Python 3.12 to check the Windows transaction and rollback against the offline reference fixture.
+Run `rust/harness/windows_signing_parity.py <check_windows_signing.exe>` with Python 3.12
+to compare Windows APK signing and preparation against the offline reference fixture.
+Run `rust/harness/check_bridge_continuation_parity.py <check_bridge_continuation.exe>` with
+Python 3.12 to compare Android continuation on offline fixtures.
+Run `rust/harness/check_graphics_parity.py --bin <check_graphics.exe>` with Python 3.12 to compare
+graphics checks and encoder counts. Add `--game <clean-game> --table` to check a pristine dump.
+Run `rust/harness/check_unreachable_redownload_parity.py <check_unreachable_redownload.exe> --scratch build`
+with Python 3.12 to check offline Android Re-download planning and refusals.
+For an Android APK's ELF alignment report, run
+`cargo run --manifest-path rust/hokace/Cargo.toml -p hokace-core --bin check_android_native -- <apk> --report <json>`.
 
 If `py -3.12` is unavailable, select your Python 3.12 executable before setup:
 
@@ -272,6 +337,9 @@ bin adds `--cycle-asset <hash>` after those five, run from source, and `--pc-sel
 two words after `<out-dir>`; the hash must name one of `extra_text.CANDIDATE_ASSETS` (see
 `docs/runbooks/pc-cycle.md`).
 
+Set `HOK_PC_WORKFLOW=native` to verify Rust orchestration for Check, Install, Switch and
+Restore through the existing app. The Python workflow remains the default pending a live cycle.
+
 ## Find the right file
 
 | Task | Read or edit |
@@ -285,7 +353,7 @@ two words after `<out-dir>`; the hash must name one of `extra_text.CANDIDATE_ASS
 | Investigate a game crash | [Read a crash](docs/runbooks/read-a-crash.md) |
 | Find asset browsing, rendering and research commands | [Lab notebook: offline tooling](docs/lab-notebook.md#10-offline-tooling) |
 | Check past measurements or retained artifacts | [Lab notebook](docs/lab-notebook.md) |
-| Work on the Android app | [Android README](android/README.md); [app-private engine checks](android/README.md#device-boundary-checks); [dependency notices and release requirements](android/native/THIRD_PARTY.md) |
+| Work on the Android app | [Local Android build and wheel commands](android/README.md#build-on-windows), [app-private engine checks](android/README.md#device-boundary-checks), [dependency notices and release requirements](android/native/THIRD_PARTY.md) |
 | Learn project terms or constraints | [Glossary](GLOSSARY.md), [agent instructions](AGENTS.md), [decisions](docs/adr/) |
 | Continue unfinished work | `.scratch/`; [local issue tracker](docs/agents/issue-tracker.md) |
 

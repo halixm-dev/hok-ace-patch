@@ -257,7 +257,7 @@ class _Bits:
 
 
 def mismatch(pixels: list[Pixel], decoded: list[tuple[int, ...]]) -> float:
-    """Mean premultiplied difference, as `mobile_graphics._block_mismatch` measures a block."""
+    """Mean premultiplied difference, as `block_scan.block_mismatch` measures a block."""
     total = 0
     for (r, g, b, a), (dr, dg, db, da) in zip(pixels, decoded):
         total += max(abs(a - da), abs(r * a - dr * da) // 255, abs(g * a - dg * da) // 255,
@@ -446,6 +446,11 @@ def mode7_backend(name: str | None = None) -> Callable[[bytes], bytes]:
     return lambda rgba: encode(rgba, 7)[0]
 
 
+def python_requested() -> bool:
+    """Whether the caller explicitly requested the Python BC7 reference."""
+    return os.environ.get(ENCODER_ENV, "").strip().lower() == "python"
+
+
 def backend_name() -> str:
     """The backend `encode_block` searches with, chosen once: `ENCODER_ENV` if set, else native
     when it loads."""
@@ -520,11 +525,22 @@ def encode_block(pixels: list[Pixel]) -> bytes:
     """One BC7 block for 16 RGBA pixels in row order (the texture's own row order)."""
     if len(pixels) != 16:
         raise ValueError("BC7 block needs 16 RGBA pixels")
+    name = backend_name()
+    if name == "native":
+        from codec_backend import encode_bc7
+
+        encoded = encode_bc7(bytes(c for pixel in pixels for c in pixel))
+        if encoded is not None:
+            block, tried = encoded
+            if tried:
+                SEARCH_CALLS["native"] += 1
+            if tried == len(ENCODERS):
+                MODE7_CALLS["native"] += 1
+            return block
     native = _native(pixels)
     best = (mismatch(pixels, _decode(native)), native)
     if best[0] <= NATIVE_GOOD_ENOUGH:
         return native
-    name = backend_name()
     SEARCH_CALLS[name] += 1
     if name == "native":
         found, tried = _BACKEND["module"].encode_search(bytes(c for pixel in pixels for c in pixel), best[0])

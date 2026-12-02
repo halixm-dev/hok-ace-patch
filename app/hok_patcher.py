@@ -934,7 +934,7 @@ class App(ctk.CTk):
                     pc_edition.remember_game(SETTINGS, root)
                 except OSError as error:
                     self.log(f"PC edition: the game folder was not saved: {error}")
-        except (PatchError, OSError, ValueError) as error:
+        except Exception as error:
             self.log(f"PC edition: finding the game failed: {error}")
             self.messages.put(("pc-found", (None, error)))
         else:
@@ -1601,6 +1601,7 @@ def smoketest(out: Path) -> None:
     import gzip
     import importlib
     import io
+    from tempfile import TemporaryDirectory
 
     out.mkdir(parents=True, exist_ok=True)
     passed: list[str] = []
@@ -1622,6 +1623,8 @@ def smoketest(out: Path) -> None:
             import ooz  # noqa: F401 - only decompress exists; the import loads the native module
             import zstandard
             from pypinyin import lazy_pinyin
+            import codec_backend
+            import hok_codecs
             import mobile_graphics
 
             sample = bytes(range(256)) * 4
@@ -1634,6 +1637,45 @@ def smoketest(out: Path) -> None:
             png = io.BytesIO()
             Image.new("RGBA", (4, 4), (200, 100, 50, 255)).save(png, "PNG")
             passed += ["lz4", "ooz", "zstandard", "pypinyin", "astc round trip", "png"]
+            assert codec_backend.backend_name() == "native", "the native codecs did not load"
+            compressed = lz4.block.compress(sample, mode="high_compression", compression=12, store_size=False)
+            assert hok_codecs.lz4_compress(sample) == compressed
+            assert hok_codecs.lz4_decompress(compressed, len(sample)) == sample
+            assert hok_codecs.zstd_decompress(zstandard.ZstdCompressor().compress(sample), len(sample)) == sample
+            stored = hok_codecs.oodle_stored(sample)
+            assert stored == b"\xcc\x0c" + sample and hok_codecs.oodle_decompress(stored, len(sample)) == sample
+            assert hok_codecs.decode_png(png.getvalue()) == (4, 4, block)
+            passed.append("native codecs")
+            runtime_catalog = hok_codecs.RuntimeCatalog({"中": "English"}, [], [])
+            assert runtime_catalog.translate(b"\n\x08\n\x01k\x12\x03" + "中".encode(), 0, True) == (
+                b"\n\x0c\n\x01k\x12\x07English", {"records": 1, "translated": 1}
+            )
+            import engine_hooks
+            from wxq_patch import adaptive, native_verify, qtsvfs
+
+            engine_hooks.install()
+            assert getattr(adaptive.translate_table, "_engine_hooks", False)
+            assert getattr(qtsvfs.parse_index, "_engine_hooks", False)
+            assert callable(hok_codecs.qts_slots)
+            assert getattr(qtsvfs.QtsPackage.extract, "_engine_hooks", False)
+            assert callable(hok_codecs.qts_live_replacements)
+            with TemporaryDirectory(dir=out) as scratch:
+                shard = Path(scratch) / "shard.bin"
+                shard.write_bytes(compressed)
+                assert hok_codecs.qts_extract(1, {0: (shard, 0, len(compressed), len(sample))}) == sample
+            passed.append("native runtime readers and table translation")
+            # ASTC encodes through the native encoder (crates/hok_astc), never the wheel fallback,
+            # and gives the wheel's bytes on a gradient at the two footprints the pipeline uses most.
+            assert mobile_graphics.astc_backend_name() == "native", "the native ASTC encoder did not load"
+            import astc_encoder
+
+            gradient = bytes(c for y in range(9) for x in range(13)
+                             for c in (x * 19, y * 28, (x * y * 7) % 256, 255 - x * 3))
+            for bx, by in ((4, 4), (6, 6)):
+                wheel = mobile_graphics._context(bx, by).compress(
+                    astc_encoder.ASTCImage(astc_encoder.ASTCType.U8, 13, 9, 1, gradient), astc_encoder.ASTCSwizzle())
+                assert mobile_graphics.encode_astc(gradient, 13, 9, bx, by) == wheel, f"native ASTC {bx}x{by} bytes differ"
+            passed.append("astc native encoder")
 
             # The PC edition: its three modules, the engine attributes its hooks replace, and one BC7
             # block through the native encoder (etcpak) and the decoder.
@@ -1647,20 +1689,42 @@ def smoketest(out: Path) -> None:
             missing = engine_hooks.check()
             assert not missing, f"runtime lacks {missing}"
             passed.append("engine hook attributes")
+            assert adaptive.query_package_hash is not hok_codecs.pc_query_package_hash
+            assert not getattr(adaptive.scan, "_engine_hooks", False)
+            assert adaptive.run is not hok_codecs.pc_run
+            engine_hooks.install(receipts=out / "receipts")
+            assert adaptive.scan._native_scan is hok_codecs.pc_scan
+            passed.append("native PC scan hook")
+            assert adaptive.run is hok_codecs.pc_run
+            passed.append("native PC run hook")
+            assert adaptive.query_package_hash is hok_codecs.pc_query_package_hash
+            assert adaptive.stage_package_hash_metadata_batch is hok_codecs.pc_stage_package_hash_metadata_batch
+            assert native_verify.verify_staged_package is hok_codecs.pc_verify_staged_package
+            passed.append("native PC package hooks")
             pixels = [(200, 100, 50, 255)] * 16
             decoded = mobile_graphics.decode_pc(bc7_mode6.encode_block(pixels), 4, 4, "bc7")
             assert max(abs(a - b) for a, b in zip(decoded, bytes(c for p in pixels for c in p))) <= 8
             passed.append("bc7 round trip")
-            # The search past etcpak through the native encoder (crates/hok_bc7), never the Python
-            # fallback: a block that runs modes 6, 5, 4 and 7 and keeps mode 7, against the Python
-            # reference's bytes.
+            # The full Rust encoder and the app entry point must both reach mode 7 and return
+            # the Python reference's bytes.
             assert bc7_mode6.backend_name() == "native", "the native BC7 encoder did not load"
+            assert hok_codecs.encode_bc7(MODE7_FIXTURE[0]) == (MODE7_FIXTURE[1], len(bc7_mode6.ENCODERS))
             pixels = [tuple(MODE7_FIXTURE[0][i:i + 4]) for i in range(0, 64, 4)]
             calls = bc7_mode6.MODE7_CALLS["native"]
             assert bc7_mode6.encode_block(pixels) == MODE7_FIXTURE[1], "native BC7 search bytes differ"
             assert bc7_mode6.MODE7_CALLS["native"] == calls + 1, "encode_block did not reach native mode 7"
             assert bc7_mode6._mode7_python(pixels)[0] == MODE7_FIXTURE[1], "Python mode 7 bytes differ"
             passed.append("bc7 native search")
+            # The block scan before every atlas re-encode runs natively (rust/stale-blocks-rs), never the
+            # Python fallback, and agrees with the Python measure on one stale and one matching block.
+            import block_scan
+
+            assert block_scan.stale_blocks.__module__ == "stale_blocks_rs._native", "the native block scan did not load"
+            # An 8x4 image: the device keeps the target in block 0 and is transparent in block 1.
+            target, device, every = bytes((255,)) * 128, (bytes((255,)) * 16 + bytes(16)) * 4, bytes((1,)) * 32
+            measured = [block for block in (0, 1) if block_scan.block_mismatch(target, device, every, block, 2, 8) > 6.0]
+            assert measured == [1] and block_scan.stale_blocks(target, device, every, [0, 1], 8, 6.0) == measured
+            passed.append("native block scan")
             ok = True
         except Exception:  # noqa: BLE001 - the report records the failure; CI reads ``ok``
             traceback.print_exc()

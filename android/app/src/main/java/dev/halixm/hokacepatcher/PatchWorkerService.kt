@@ -277,10 +277,15 @@ class PatchWorkerService : Service() {
                         // The build found damaged files, and the run deleted them instead of patching.
                         if (summary.has("status")) state(summary)
                         else if (summary.has("redownload")) state(redownloadResult(summary)) else {
-                            val root = EngineAssets.prepare(this)
-                            val result = JSONObject().put("status", "complete").put("counts", JSONObject(
+                            val counts = if (BuildConfig.NATIVE_ENGINE_HOST) {
+                                NativeEngine.resultCounts(summary.toString())
+                            } else {
+                                val root = EngineAssets.prepare(this)
                                 com.chaquo.python.Python.getInstance().getModule("android_bridge").callAttr(
-                                    "result_counts", root.path, summary.toString()).toString())).put("root", rootRun)
+                                    "result_counts", root.path, summary.toString()).toString()
+                            }
+                            val result = JSONObject().put("status", "complete").put("counts", JSONObject(counts))
+                                .put("root", rootRun)
                             summary.optJSONArray("removed")?.let { result.put("removed", it.length()) }
                             state(result)
                         }

@@ -17,8 +17,8 @@ edges and tied partition scores, plus seeded random blocks. Each record holds th
 final `encode_block` bytes, then for each of `MODES` the Python reference's block and its decoded
 RGBA (`<work>/corpus/<name>.bin`, `RECORD` bytes each, with `<name>.json` beside it).
 
-``replay`` re-encodes every record's input in every mode with the chosen backend and fails on the
-first block or decoded pixel that differs; with ``--final`` it also compares `encode_block`'s bytes.
+``replay`` requires at least one record and re-encodes every record's input in every mode with the
+chosen backend. With ``--final`` it also compares `encode_block`'s bytes.
 It then times `encode_block` over each corpus. ``time-build`` runs the unprofiled cold builds, each in
 its own process and fresh work folder, then one warm re-run per language, and prints the medians.
 Capture overhead never enters a timing. Writes only under <work>.
@@ -224,10 +224,14 @@ def _corpora(work: Path) -> list[tuple[str, bytes]]:
 def replay(work: Path, backend: str, final: bool = False) -> int:
     """Parity on every record in every mode (and, with <final>, `encode_block`'s bytes), then
     `encode_block` timed over each corpus."""
+    corpora = [(name, blob) for name, blob in _corpora(work) if blob]
+    if not corpora:
+        print("No BC7 records found in corpus")
+        return 1
     encode = bc7_mode6.mode_backend(backend)
     _use(backend)
     failures = 0
-    for name, blob in _corpora(work):
+    for name, blob in corpora:
         if len(blob) % RECORD:
             print(f"{name}: {len(blob)} bytes is not a whole number of {RECORD}-byte records")
             return 1
@@ -251,7 +255,7 @@ def replay(work: Path, backend: str, final: bool = False) -> int:
               f"{'matches' if not failures else 'DIFFERS'}"
               + (f"; encode_block matches, searched {dict(bc7_mode6.SEARCH_CALLS)}, "
                  f"mode 7 {dict(bc7_mode6.MODE7_CALLS)}" if final and not failures else ""))
-    for name, blob in _corpora(work):
+    for name, blob in corpora:
         inputs = [_pixels(blob[n * RECORD:n * RECORD + 64]) for n in range(len(blob) // RECORD)]
         runs = []
         for _ in range(3):

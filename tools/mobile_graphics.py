@@ -33,17 +33,17 @@ from __future__ import annotations
 
 import math
 import os
+import sys
 from functools import lru_cache
 from pathlib import Path
 
 import astc_encoder
-import ooz
-import texture2ddecoder
+import codec_backend
 
+from block_scan import premultiplied_diff as _premultiplied_diff, stale_blocks
 from languages import ENGLISH, for_catalog, payload_path
 from sprite_table import REGION_SPRITE_ASSETS
 
-OODLE_BLOCK = 0x40000  # Oodle LZ streams are split into 256 KiB blocks
 ASTC_FOOTPRINTS = [(4, 4), (5, 5), (6, 6), (8, 8), (10, 10), (12, 12)]
 PC_FORMATS = ("bc7", "rgba32")
 # The block formats a regioned atlas can be ported in: the mobile edition's and the PC edition's.
@@ -205,6 +205,12 @@ ASTC_CACHE_ENTRIES = 512
 # settings; the full audited call sequence is byte-identical at 1-12 threads.
 ASTC_THREADS = max(1, os.cpu_count() or 1)
 
+# The ASTC encoder: "native" requires the Rust extension (`crates/hok_astc`, byte for byte with the
+# wheel on Windows, ADR-026), "python" forces the `astc_encoder` wheel; unset, native when it loads,
+# else the wheel. Checks set it so no fallback passes. The Android app ships no `hok_astc`, so the
+# phone keeps the wheel's bytes.
+ASTC_ENCODER_ENV = "HOK_ASTC_ENCODER"
+_astc_backend: dict = {}  # "name", and "encoder" for native; resolved once by `astc_backend_name`
 _contexts: dict[tuple[int, int], astc_encoder.ASTCContext] = {}
 
 
@@ -223,14 +229,11 @@ def oodle_stored(raw: bytes, decoder_type: int = 0x0C) -> bytes:
     No Oodle compressor exists for Python, only ooz's decompressor, and the game accepts stored
     blocks, so a relocated chunk keeps the container the shard expects without being recompressed.
     """
-    out = bytearray()
-    for start in range(0, len(raw), OODLE_BLOCK):
-        out += bytes((0xCC, decoder_type)) + raw[start:start + OODLE_BLOCK]
-    return bytes(out)
+    return codec_backend.oodle_stored(raw, decoder_type)
 
 
 def oodle_decompress(payload: bytes, raw_size: int) -> bytes:
-    return ooz.decompress(payload, raw_size)
+    return codec_backend.oodle_decompress(payload, raw_size)
 
 
 def astc_layout(raw_size: int, width: int, height: int) -> tuple[int, int] | None:
@@ -406,27 +409,67 @@ def _encode_astc_cached(rgba: bytes, width: int, height: int, bx: int, by: int) 
 
 
 def _encode_astc(rgba: bytes, width: int, height: int, bx: int, by: int) -> bytes:
+    if astc_backend_name() == "native":
+        return _astc_backend["encoder"].encode(rgba, width, height, bx, by)
     image = astc_encoder.ASTCImage(astc_encoder.ASTCType.U8, width, height, 1, rgba)
     return _context(bx, by).compress(image, astc_encoder.ASTCSwizzle())
+
+
+def _load_native_astc():
+    """The native ASTC module (`hok_astc`), or None when it is not built.
+
+    Frozen, it ships beside the other modules. From source it is imported when on the path, else
+    read from `build/native/hok_astc.pyd`, where `app/build_exe.py` puts it.
+    """
+    try:
+        import hok_astc
+        return hok_astc
+    except ImportError:
+        pass
+    if getattr(sys, "frozen", False):
+        return None
+    built = Path(__file__).resolve().parents[1] / "build" / "native" / "hok_astc.pyd"
+    if not built.is_file():
+        return None
+    from importlib.machinery import ExtensionFileLoader
+    from importlib.util import module_from_spec, spec_from_loader
+
+    loader = ExtensionFileLoader("hok_astc", str(built))
+    module = module_from_spec(spec_from_loader("hok_astc", loader))
+    loader.exec_module(module)
+    sys.modules["hok_astc"] = module
+    return module
+
+
+def astc_backend_name() -> str:
+    """The encoder `encode_astc` runs, chosen once: `ASTC_ENCODER_ENV` if set, else native when it
+    loads. "native" set and the extension absent raises, so a check that names it never passes on
+    the wheel."""
+    if not _astc_backend:
+        wanted = os.environ.get(ASTC_ENCODER_ENV, "").strip().lower()
+        if wanted not in ("", "native", "python"):
+            raise ValueError(f"{ASTC_ENCODER_ENV}={wanted!r}: expected native or python")
+        module = None if wanted == "python" else _load_native_astc()
+        if wanted == "native" and module is None:
+            raise RuntimeError("the native ASTC encoder (hok_astc) is not built")
+        if module is None:
+            _astc_backend["name"] = "python"
+        else:
+            _astc_backend["name"], _astc_backend["encoder"] = "native", module.Encoder(ASTC_THREADS)
+    return _astc_backend["name"]
 
 
 def decode_pc(raw: bytes, width: int, height: int, fmt: str) -> bytes:
     """PC texture data -> RGBA8, in the PC's own row order (bottom-up)."""
     if fmt == "bc7":
-        return _bgra_to_rgba(texture2ddecoder.decode_bc7(raw, width, height))
+        return codec_backend.decode_bc7(raw, width, height)
     if fmt == "rgba32":
         return raw[: width * height * 4]
     raise ValueError(f"unsupported PC format {fmt}")
 
 
 def decode_astc(raw: bytes, width: int, height: int, bx: int, by: int) -> bytes:
-    return _bgra_to_rgba(texture2ddecoder.decode_astc(raw, width, height, bx, by))
-
-
-def _bgra_to_rgba(data: bytes) -> bytes:
-    buf = bytearray(data)
-    buf[0::4], buf[2::4] = buf[2::4], buf[0::4]
-    return bytes(buf)
+    return codec_backend.decode_astc(raw, width, height, bx, by)
 
 
 def _dimensions(graphic: dict) -> tuple[int, int, str | None]:
@@ -480,8 +523,6 @@ def atlas_art(catalog: Path, texture: str, sprites: dict[str, tuple[int, int, in
     Only a sprite the device table carries at the art's own size is returned; anything else is left out,
     so a later layout that drops or resizes a sprite stops drawing it rather than drawing it wrong.
     """
-    from PIL import Image
-
     root = Path(catalog).parent / SPRITE_ART / texture
     codes = list(dict.fromkeys((for_catalog(catalog).code, ENGLISH.code, "")))
     labels = [next((path for path in (root / "labels" / code / f"{name}.png" for code in codes)
@@ -493,20 +534,11 @@ def atlas_art(catalog: Path, texture: str, sprites: dict[str, tuple[int, int, in
             box = sprites.get(path.stem)
             if box is None or not path.is_file():
                 continue
-            with Image.open(path) as image:
-                if image.size != (box[2] - box[0], box[3] - box[1]):
-                    continue
-                found[path.stem] = image.convert("RGBA").tobytes()
+            pixels = codec_backend.png_pixels(path, (box[2] - box[0], box[3] - box[1]))
+            if pixels is not None:
+                found[path.stem] = pixels
     return art
 
-
-def _premultiplied_diff(left: bytes | bytearray, right: bytes | bytearray, at: int) -> int:
-    """Largest channel difference between two RGBA pixels once each is weighted by its own alpha."""
-    la, ra = left[at + 3], right[at + 3]
-    worst = abs(la - ra)
-    for channel in range(3):
-        worst = max(worst, abs(left[at + channel] * la - right[at + channel] * ra) // 255)
-    return worst
 
 
 def port_atlas(mobile_raw: bytes, graphic: dict, catalog: Path,
@@ -664,17 +696,12 @@ def label_atlas(mobile_raw: bytes, texture: str, catalog: Path,
 
 def label_texture_art(catalog: Path, texture: str) -> bytes | None:
     """<texture>'s art (``LABEL_TEXTURES``) for <catalog>'s language, top-down RGBA, or None."""
-    from PIL import Image
-
     width, height, name = LABEL_TEXTURES[int(texture, 16)]
     labels = Path(catalog).parent / SPRITE_ART / texture / "labels"
     for code in dict.fromkeys((for_catalog(catalog).code, ENGLISH.code)):
         path = labels / code / f"{name}.png"
         if path.is_file():
-            with Image.open(path) as image:
-                if image.size != (width, height):
-                    return None
-                return image.convert("RGBA").tobytes()
+            return codec_backend.png_pixels(path, (width, height))
     return None
 
 
@@ -742,8 +769,7 @@ def _reencode(mobile_raw: bytes, target: bytearray, device_rgba: bytes, decided:
     """
     blocks_x, stride = width // 4, width * 4
     threshold = BC7_MATCH_MEAN if codec == "bc7" else BLOCK_MATCH_MEAN
-    stale = [block for block in sorted(touched)
-             if _block_mismatch(target, device_rgba, decided, block, blocks_x, width) > threshold]
+    stale = stale_blocks(bytes(target), bytes(device_rgba), bytes(decided), sorted(touched), width, threshold)
     if not stale:
         return mobile_raw
     out = bytearray(mobile_raw)
@@ -773,17 +799,6 @@ def _reencode(mobile_raw: bytes, target: bytearray, device_rgba: bytes, decided:
     return bytes(out)
 
 
-def _block_mismatch(target: bytearray, device: bytes, decided: bytearray, block: int, blocks_x: int,
-                    width: int) -> float:
-    """Mean premultiplied difference between target and device over a block's decided pixels."""
-    raw_row, column = (block // blocks_x) * 4, (block % blocks_x) * 4
-    total = count = 0
-    for row in range(raw_row, raw_row + 4):
-        for x in range(column, column + 4):
-            if decided[row * width + x]:
-                total += _premultiplied_diff(target, device, (row * width + x) * 4)
-                count += 1
-    return total / count if count else 0.0
 
 
 def _same_art(crop: bytes, device: bytes, box: tuple[int, int, int, int], damaged: set[int],

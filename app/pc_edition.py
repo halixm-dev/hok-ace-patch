@@ -49,9 +49,11 @@ the window never passes it. The engine holds the GIL for minutes and would freez
 from __future__ import annotations
 
 import ctypes
+import errno
 import hashlib
 import json
 import os
+import re
 import shutil
 import stat
 import sys
@@ -97,16 +99,51 @@ def _version() -> str:
 # ---------------------------------------------------------------------------------------------------
 # Finding the game
 
+def _launcher_config_paths(folder: Path, native, reference) -> list[Path]:
+    if not hasattr(native, "pc_launcher_config_values"):
+        return reference(folder)
+    values = native.pc_launcher_config_values(folder)
+    if values is None:
+        return reference(folder)
+    paths = []
+    for value in values:
+        value = os.path.expandvars(value.strip().strip('"'))
+        if re.match(r"^[A-Za-z]:[\\/]", value) or value.startswith("\\\\"):
+            paths.append(Path(value))
+    return paths
+
+
 def find_games(settings: Path | None = None) -> list[Path]:
     """Game roots from the remembered folder and the launcher's records; never a drive search."""
-    from wxq_patch import installation
+    from codec_backend import native_module
 
     found: list[Path] = []
     remembered = remembered_game(settings) if settings else None
     if remembered is not None:
         found.append(remembered)
     try:
-        records = installation.discover_installations(drives=())
+        native = native_module()
+        if os.environ.get("HOK_PC_WORKFLOW") == "native" and hasattr(native, "pc_discover_installed_games"):
+            records = native.pc_discover_installed_games()
+        else:
+            from wxq_patch import installation
+
+            if hasattr(native, "pc_discover_game_roots"):
+                registry = installation.registry_candidates()
+                configs = [Path(os.environ[key]) / name
+                           for key in ("LOCALAPPDATA", "APPDATA", "PROGRAMDATA") if key in os.environ
+                           for name in ("WXQLauncher", "Tencent/WXQLauncher")]
+                candidates = [path for root in (*configs, *registry)
+                              for path in _launcher_config_paths(root, native, installation.config_candidates)] + registry
+                # Keep Python's per-path quote and home handling for unusual launcher records.
+                if all(path.is_absolute() and str(path) == str(path).strip().strip('"')
+                       for path in candidates):
+                    records = native.pc_discover_game_roots(candidates)
+                else:
+                    records = installation.discover_installations(drives=(), records=registry,
+                                                                   config_roots=configs)
+            else:
+                records = installation.discover_installations(drives=())
     except OSError:
         records = []
     for record in records:
@@ -122,10 +159,17 @@ def find_games(settings: Path | None = None) -> list[Path]:
 
 def resolve(folder: Path) -> Path:
     """The game root for a picked folder or `WXQ.exe`, or `PatchError` when it is not the PC edition."""
-    from wxq_patch import installation
+    from codec_backend import native_module
 
     try:
-        root = installation.resolve_game_root(Path(folder))
+        native = native_module()
+        if native is not None and hasattr(native, "pc_resolve_game_root"):
+            selected = Path(str(Path(folder)).strip().strip('"')).expanduser()
+            root = native.pc_resolve_game_root(selected)
+        else:
+            from wxq_patch import installation
+
+            root = installation.resolve_game_root(Path(folder))
     except (OSError, ValueError, RuntimeError):
         root = None
     if not root:
@@ -166,6 +210,11 @@ class _ProcessEntry(ctypes.Structure):
 
 def running_processes() -> list[str]:
     """Every running process's executable name, through `CreateToolhelp32Snapshot`."""
+    from codec_backend import native_module
+
+    native = native_module() if os.environ.get("HOK_PC_WORKFLOW") == "native" else None
+    if hasattr(native, "pc_running_processes"):
+        return native.pc_running_processes()
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
     kernel.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
     kernel.CreateToolhelp32Snapshot.argtypes = [wintypes.DWORD, wintypes.DWORD]
@@ -190,7 +239,17 @@ def running_processes() -> list[str]:
 
 def blocking_processes(names: list[str] | None = None) -> list[str]:
     """The running game and launcher processes that stop a PC job, by name, sorted."""
+    from codec_backend import native_module
+
     names = running_processes() if names is None else names
+    native = native_module()
+    if native is not None and hasattr(native, "pc_blocking_processes"):
+        # Windows can return names containing unpaired UTF-16 surrogates. Keep those
+        # on the Python path because Rust strings require valid Unicode.
+        try:
+            return native.pc_blocking_processes(names)
+        except UnicodeEncodeError:
+            pass
     return sorted({name for name in names
                    if name.casefold().startswith(GAME_PROCESS_PREFIX) and name.casefold().endswith(".exe")
                    or name.casefold() == LAUNCHER_PROCESS.casefold()})
@@ -219,8 +278,16 @@ def state_path(work: Path, game: Path) -> Path:
 
 
 def read_state(work: Path, game: Path) -> dict | None:
+    from codec_backend import native_module
+
     try:
-        state = json.loads(state_path(work, game).read_text(encoding="utf-8"))
+        path = state_path(work, game)
+        native = native_module()
+        if native is not None and hasattr(native, "pc_read_state"):
+            fallback, text = native.pc_read_state(path)
+            if not fallback:
+                return json.loads(text) if text is not None else None
+        state = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
     return state if isinstance(state, dict) and state.get("schema") == STATE_SCHEMA else None
@@ -228,6 +295,12 @@ def read_state(work: Path, game: Path) -> dict | None:
 
 def _write_json(path: Path, value: object) -> None:
     """Write <path> whole or not at all: a sibling temporary file swapped in by `os.replace`."""
+    from codec_backend import native_module
+
+    native = native_module()
+    if native is not None and hasattr(native, "pc_write_json"):
+        native.pc_write_json(path, json.dumps(value, indent=1, ensure_ascii=False))
+        return
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(path.name + ".tmp")
     temporary.write_text(json.dumps(value, indent=1, ensure_ascii=False), encoding="utf-8")
@@ -235,6 +308,15 @@ def _write_json(path: Path, value: object) -> None:
 
 
 def _sha256(path: Path) -> str | None:
+    from codec_backend import native_module
+
+    native = native_module()
+    if native is not None and hasattr(native, "pc_file_digest"):
+        try:
+            return native.pc_file_digest(path)
+        except OSError:
+            # Let pathlib report the original OS error with Python's path and errno.
+            pass
     try:
         with path.open("rb") as handle:
             return hashlib.file_digest(handle, "sha256").hexdigest()
@@ -249,7 +331,14 @@ def _install_receipts(game: Path) -> list[dict]:
     install receipts it undid beside its own until the engine's next install or restore prunes them
     (measured 2026-11-20), so a completed restore cancels every install before it.
     """
+    from codec_backend import native_module
+
     folder = receipts_root_for(game)
+    native = native_module()
+    if native is not None and hasattr(native, "pc_install_receipts"):
+        installed = native.pc_install_receipts(folder)
+        if installed is not None:
+            return [json.loads(receipt) for receipt in installed]
     receipts: list[dict] = []
     for path in sorted(folder.glob("*/receipt.json")) if folder.is_dir() else ():
         try:
@@ -265,8 +354,18 @@ def _install_receipts(game: Path) -> list[dict]:
     return receipts
 
 
+def _native_engine_function(name: str):
+    from codec_backend import native_module
+
+    if os.environ.get("HOK_PC_WORKFLOW") == "native":
+        return getattr(native_module(), name, None)
+    return None
+
+
 def receipts_root_for(game: Path) -> Path:
     """<game>'s receipts folder, as the hooked engine sees it (`engine_hooks.install` comes first)."""
+    if root := _native_engine_function("pc_receipt_root"):
+        return Path(root(engine_hooks.pc_receipts(), game))
     from wxq_patch import adaptive
 
     return Path(adaptive.receipt_root(Path(game)))
@@ -307,8 +406,14 @@ def _matching(game: Path, files: dict[str, str | None],
 
 def title_changed(game: Path) -> bool:
     """Whether the window title file says anything but the game's own title (an earlier fork build)."""
+    from codec_backend import native_module
+
+    path = Path(game) / TITLE_FILE
+    native = native_module()
+    if native is not None and hasattr(native, "pc_title_changed"):
+        return native.pc_title_changed(path)
     try:
-        text = (Path(game) / TITLE_FILE).read_text(encoding="utf-8-sig").strip()
+        text = path.read_text(encoding="utf-8-sig").strip()
     except OSError:
         return False
     return text != GAME_TITLE
@@ -327,10 +432,13 @@ def _empty_replacements(work: Path) -> None:
 
 def _engine(action: str, game: Path, catalog: Path, work: Path) -> dict:
     """`adaptive.run`, with every failure a player can meet turned into a `PatchError`."""
-    from wxq_patch import adaptive
-
     try:
-        result = adaptive.run(action, Path(game), Path(catalog), Path(work))
+        if native_run := _native_engine_function("pc_run_native"):
+            result = engine_hooks.run_native_pc(native_run, action, game, catalog, work)
+        else:
+            from wxq_patch import adaptive
+
+            result = adaptive.run(action, Path(game), Path(catalog), Path(work))
     except PermissionError as error:
         raise PatchError("pc_file_in_use") from error
     except OSError as error:
@@ -338,7 +446,8 @@ def _engine(action: str, game: Path, catalog: Path, work: Path) -> dict:
             raise PatchError("pc_file_in_use") from error
         # A full drive: the engine stages whole packages (about 4 GB) in <work> and copies one to %TEMP%
         # to hash it; a failed `shutil` copy carries the WinError only in its text (2026-11-20).
-        if getattr(error, "winerror", None) == 112 or "WinError 112" in str(error):
+        if (error.errno == errno.ENOSPC or getattr(error, "winerror", None) == 112
+                or "WinError 112" in str(error)):
             raise PatchError("pc_disk_full", folder=work) from error
         raise PatchError("pc_engine_failed", detail=error) from error
     except RuntimeError as error:
@@ -381,7 +490,14 @@ def _stage(game: Path, work: Path, language: str, state: dict | None, log,
 def _classify(game: Path, state: dict | None, receipts: list[dict],
               observed: _ObservedFiles | None = None) -> str:
     """Identify the patch from saved file hashes and the game title."""
+    from codec_backend import native_module
+
     files = (state or {}).get("files") or _files_written(receipts)
+    native = native_module()
+    if native is not None and hasattr(native, "pc_classify"):
+        same, changed = _matching(game, files, observed) if files else ([], [])
+        return native.pc_classify(bool(state), bool(files), bool(same), bool(changed),
+                                  lambda: title_changed(game))
     if files:
         same, changed = _matching(game, files, observed)
         if not changed:
@@ -394,18 +510,22 @@ def _classify(game: Path, state: dict | None, receipts: list[dict],
 
 
 def _pending(game: Path) -> bool:
+    if pending := _native_engine_function("pc_pending_recovery"):
+        return pending(engine_hooks.pc_receipts(), game)
     from wxq_patch import adaptive
 
     return adaptive.pending_recovery(game)
 
 
 def _recover_pending(game: Path) -> bool:
-    from wxq_patch import adaptive
-
     if not _pending(game):
         return False
     guard()
     try:
+        if recover := _native_engine_function("pc_recover_pending"):
+            return recover(engine_hooks.pc_receipts(), game)
+        from wxq_patch import adaptive
+
         return bool(adaptive.recover_pending(game))
     except (OSError, RuntimeError, ValueError) as error:
         raise PatchError("pc_engine_failed", detail=error) from error
@@ -512,6 +632,72 @@ def restore(game: Path, work: Path, *, log=print) -> dict:
     return {"action": "restore", "state": NOT_INSTALLED, "language": None, "message": result.get("message", "")}
 
 
+def _workflow_backend():
+    from codec_backend import native_module
+
+    mode = os.environ.get("HOK_PC_WORKFLOW", "python")
+    if mode == "python":
+        return None
+    if mode != "native":
+        raise ValueError("HOK_PC_WORKFLOW must be native or python")
+    workflow = getattr(native_module(), "pc_workflow", None)
+    if workflow is None:
+        raise RuntimeError("HOK_PC_WORKFLOW=native requires the Rust PC workflow binding")
+    return workflow
+
+
+def _native_workflow(workflow, action: str, game: Path, work: Path, language: str, log,
+                     cycle_assets: frozenset[int], quick_status: bool) -> dict:
+    observed: _ObservedFiles = {}
+
+    def stage(state):
+        built = _stage(game, work, language, state, log, cycle_assets)
+        return {"catalog": str(built.catalog), "patched": built.patched, "skipped": built.skipped}
+
+    def verify_written(files):
+        return {relative: digest for relative, digest in files.items()
+                if _sha256(game / relative) == digest}
+
+    def log_line(line):
+        log(line)
+
+    callbacks = {
+        "empty_replacements": lambda _: _empty_replacements(work),
+        "read_state": lambda _: read_state(work, game),
+        "receipts": lambda _: _install_receipts(game),
+        "pending": lambda _: _pending(game),
+        "recover": lambda _: _recover_pending(game),
+        "classify": lambda args: _classify(game, *args, observed),
+        "files_written": _files_written,
+        "matching": lambda files: _matching(game, files, observed),
+        "stage": stage,
+        "bundled_catalog": lambda _: str(_bundled_catalog(language)),
+        "restore_catalog": lambda _: str(languages.catalog_dir(BUNDLE, languages.DEFAULT_LANGUAGE)),
+        "engine": lambda args: _engine(args[0], game, Path(args[1]), work),
+        "looks_translated": _looks_translated,
+        "version": lambda _: _version(),
+        "clear_state": lambda _: state_path(work, game).unlink(missing_ok=True),
+        "verify_written": verify_written,
+        "save_state": lambda value: _write_json(state_path(work, game), value),
+        "log": log_line,
+    }
+
+    def call(operation: str, argument: str) -> str:
+        return json.dumps(callbacks[operation](json.loads(argument)))
+
+    result = json.loads(workflow(action, language, quick_status, call))
+    match result.get("repair"):
+        case "pc_foreign_install":
+            raise PatchError("pc_foreign_install", "pc_repair_advice")
+        case "pc_receipts_mismatch":
+            raise PatchError("pc_receipts_mismatch", "pc_repair_advice")
+        case "pc_no_receipt":
+            raise PatchError("pc_no_receipt", "pc_repair_advice")
+    if "failed" in result:
+        raise PatchError("pc_engine_failed", detail=result["failed"])
+    return result["ok"]
+
+
 def run(action: str, game: Path, work: Path, language: str, *, log=print,
         cycle_assets: frozenset[int] = frozenset(), quick_status: bool = False) -> dict:
     """One PC job: `install`, `status` (Check) or `restore`, on the game at or under <game>.
@@ -523,22 +709,36 @@ def run(action: str, game: Path, work: Path, language: str, *, log=print,
     Check with <quick_status> returns the state without a coverage report.
     Every failure a player can meet raises `PatchError`.
     """
+    from bc7_mode6 import python_requested
+
     if action not in ACTIONS:
         raise ValueError(f"unknown PC action {action!r}")
     game, work = resolve(Path(game)), Path(work)
     languages.get(language)
+    if not python_requested() and (native_job := _native_engine_function("pc_job_native")):
+        from catalog_supplement import _data_dir
+
+        # This job owns its receipt paths and scans the PC installation with the stock slot map.
+        result = json.loads(native_job(action, game, work, BUNDLE, _data_dir(), _version(), language,
+                                       log, quick=quick_status, cycle_assets=sorted(cycle_assets)))
+        if "keys" in result:
+            raise PatchError.rebuilt(result["keys"], result["values"], ", ".join(result["keys"]))
+        return result["ok"]
     guard()
     engine_hooks.install(receipts=receipts_root(work), log=log)
     started = time.perf_counter()
-    if action == "status":
-        answer = check(game, work, language, log=log, cycle_assets=cycle_assets, quick_status=quick_status)
-    else:
-        try:
-            if action == "install":
-                answer = install(game, work, language, log=log, cycle_assets=cycle_assets)
-            else:
-                answer = restore(game, work, log=log)
-        finally:
+    workflow = _workflow_backend()
+    try:
+        if workflow is not None:
+            answer = _native_workflow(workflow, action, game, work, language, log, cycle_assets, quick_status)
+        elif action == "status":
+            answer = check(game, work, language, log=log, cycle_assets=cycle_assets, quick_status=quick_status)
+        elif action == "install":
+            answer = install(game, work, language, log=log, cycle_assets=cycle_assets)
+        else:
+            answer = restore(game, work, log=log)
+    finally:
+        if action != "status":
             _drop_staged(work)
     answer["seconds"] = round(time.perf_counter() - started, 1)
     if cycle_assets:

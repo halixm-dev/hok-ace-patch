@@ -1,0 +1,1285 @@
+//! `tools/mobile_graphics.py`: port the catalog's English texture edits onto the Android ASTC
+//! textures, and draw this repo's labels into the atlases and label textures the catalog has no edit
+//! for. Both atlas functions also serve the PC edition (`codec = "bc7"`).
+//!
+//! Held to `rust/harness/graphics_tap.py`. The codecs are `hokace-codecs`' (the native ones the
+//! Python runs when `hok_codecs` and `hok_astc` are built); the ASTC encoder is one process-wide
+//! `AstcEncoder`, because upstream's first block sets a quirk for the whole process, so bytes agree
+//! when the calls run in the app's order. `block_scan.stale_blocks` is ported here as written; the
+//! Python's small-input encode cache only saves time and is left out.
+
+use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::{LazyLock, Mutex};
+
+use hokace_codecs::astc_encode::AstcEncoder;
+use hokace_codecs::{bc7, png, texture};
+use indexmap::IndexMap;
+use serde_json::{Map, Value};
+
+use crate::languages::{self, ENGLISH};
+use crate::pyos::{self, Call};
+use crate::scan::PyError;
+use crate::sprite_table::REGION_SPRITE_ASSETS;
+
+pub const ASTC_FOOTPRINTS: [(usize, usize); 6] =
+    [(4, 4), (5, 5), (6, 6), (8, 8), (10, 10), (12, 12)];
+pub const PC_FORMATS: [&str; 2] = ["bc7", "rgba32"];
+pub const CODECS: [&str; 2] = ["astc", "bc7"];
+
+pub const ALIGNMENT_SEARCH: i64 = 16;
+pub const ALIGNMENT_MAX_MEAN: f64 = 12.0;
+pub const ALIGNMENT_MIN_GAIN: f64 = 0.75;
+pub const ALIGNMENT_STEP_X: usize = 8;
+pub const ALIGNMENT_STEP_ROWS: usize = 4;
+pub const LABEL_MATCH_MEAN: f64 = 12.0;
+pub const LABEL_PASSES: usize = 4;
+pub const LABEL_TEXTURE_KEEP: i32 = 2;
+pub const BLOCK_MATCH_MEAN: f64 = 6.0;
+pub const BC7_MATCH_MEAN: f64 = 14.0;
+pub const RESTORE_MATCH_MEAN: f64 = 12.0;
+pub const SPRITE_ART: &str = "sprites";
+
+/// `MISSING_METADATA`: the six bare map banners, keyed by the catalog's uppercase hash.
+pub const MISSING_METADATA: [(&str, (&str, usize, usize)); 6] = [
+    ("04D47725DE379AD7", ("rgba32", 568, 70)),
+    ("078D65B9906EAB4B", ("rgba32", 568, 70)),
+    ("6A7F8C75A66ADE07", ("rgba32", 568, 70)),
+    ("CAB4D44F77EE39BD", ("rgba32", 568, 70)),
+    ("D2317B3C316126EE", ("rgba32", 568, 70)),
+    ("EA2F803D955BE24F", ("rgba32", 568, 70)),
+];
+
+/// `DEVICE_REVISIONS`: device hash -> the catalog hash whose edit it carries.
+pub const DEVICE_REVISIONS: [(u64, u64); 3] = [
+    (0x9627_47E1_E5B7_3A93, 0x884E_0B45_81F4_7CF7),
+    (0xC71F_EF8D_6BE0_3BBF, 0x89C7_71EC_FCDC_7FBE),
+    (0x29B6_B172_4CC2_8DE0, 0x197C_C539_3D16_E3CB),
+];
+
+/// `ATLAS_LABELS`: the sprites each atlas draws from this repo's art (names only; the wording is in
+/// the Python).
+pub fn atlas_labels(texture: &str) -> &'static [&'static str] {
+    match texture {
+        "13C19E4E4486B31C" => &["Image_410780920", "Image_920603129"],
+        "0B4DA7A85D27E87A" => &[
+            "Image_608660137",
+            "Image_1014755469",
+            "Image_619949291",
+            "Image_336894947",
+            "Image_1654187633",
+            "Image_15320793",
+            "Image_1758425074",
+            "Image_963511269",
+            "Image_1771257742",
+            "Image_292161172",
+            "Image_51264393",
+            "Image_640166584",
+            "Image_1172291315",
+            "Image_1145440144",
+            "Image_347002481",
+            "Image_35289587",
+            "Image_294352053",
+            "Image_556948639",
+            "Image_578928937",
+            "Image_227256137",
+            "Image_1183072799",
+            "Image_123291907",
+            "Image_1895375504",
+            "Image_1416583751",
+            "Image_1003624714",
+            "Image_1621483037",
+            "Image_1012260797",
+            "Image_13884294",
+            "Image_2140060307",
+            "Image_68423477",
+            "Image_753932360",
+            "Image_115131202",
+        ],
+        "C9F49510F2F67402" => &["Image_2023783232", "Image_1495219937"],
+        "E86DF43167CA2143" => &["Image_1495219937"],
+        _ => &[],
+    }
+}
+
+/// `LABEL_ATLASES`: hash -> (width, height).
+pub const LABEL_ATLASES: [(u64, (usize, usize)); 1] = [(0x0B4D_A7A8_5D27_E87A, (1024, 1024))];
+/// `LABEL_TEXTURES`: hash -> (width, height, name).
+pub const LABEL_TEXTURES: [(u64, (usize, usize, &str)); 1] =
+    [(0xA71C_734D_3EFA_FBFF, (372, 102, "start_game"))];
+
+pub fn label_atlas_size(hash: u64) -> Option<(usize, usize)> {
+    LABEL_ATLASES
+        .iter()
+        .find(|(h, _)| *h == hash)
+        .map(|(_, size)| *size)
+}
+
+pub fn label_texture_size(hash: u64) -> Option<(usize, usize, &'static str)> {
+    LABEL_TEXTURES
+        .iter()
+        .find(|(h, _)| *h == hash)
+        .map(|(_, size)| *size)
+}
+
+/// A device sprite table: name -> top-down `(x0, y0, x1, y1)`, in the table's order.
+pub type Sprites = IndexMap<String, [i64; 4]>;
+/// Sprite name -> top-down RGBA art.
+pub type Art = IndexMap<String, Vec<u8>>;
+/// A catalog graphic record.
+pub type Graphic = Map<String, Value>;
+
+fn value_error(message: impl Into<String>) -> PyError {
+    PyError::value(message)
+}
+
+fn codec_error(message: String) -> PyError {
+    value_error(message)
+}
+
+static ENCODER: LazyLock<Mutex<AstcEncoder>> = LazyLock::new(|| {
+    let threads = std::thread::available_parallelism().map_or(1, usize::from);
+    Mutex::new(AstcEncoder::new(threads))
+});
+
+/// `catalog_graphics(graphics)`: plus each edit's device revision, keyed by the device's hash.
+pub fn catalog_graphics(graphics: &IndexMap<i128, Graphic>) -> IndexMap<i128, Graphic> {
+    let mut merged = graphics.clone();
+    for (device, catalog) in DEVICE_REVISIONS {
+        if let Some(graphic) = graphics.get(&i128::from(catalog)) {
+            merged
+                .entry(i128::from(device))
+                .or_insert_with(|| graphic.clone());
+        }
+    }
+    merged
+}
+
+/// `oodle_stored(raw)`: <raw> as uncompressed Oodle blocks.
+pub fn oodle_stored(raw: &[u8]) -> Vec<u8> {
+    hokace_oodle::encode_stored(raw)
+}
+
+/// `oodle_decompress(payload, raw_size)`.
+pub fn oodle_decompress(payload: &[u8], raw_size: usize) -> Result<Vec<u8>, PyError> {
+    hokace_oodle::decode(payload, raw_size).map_err(|error| value_error(format!("{error:?}")))
+}
+
+/// `astc_layout(raw_size, width, height)`.
+pub fn astc_layout(raw_size: usize, width: usize, height: usize) -> Option<(usize, usize)> {
+    ASTC_FOOTPRINTS
+        .into_iter()
+        .find(|&(bx, by)| width.div_ceil(bx) * height.div_ceil(by) * 16 == raw_size)
+}
+
+fn ints(value: &Value) -> Vec<i64> {
+    value
+        .as_array()
+        .map(|items| items.iter().map(|v| v.as_i64().unwrap_or(0)).collect())
+        .unwrap_or_default()
+}
+
+/// `label_rows(graphic, height)`: the label's rows in the bottom-up payload buffer.
+pub fn label_rows(graphic: &Graphic, height: i64) -> Option<(i64, i64)> {
+    let label = graphic.get("label_box").filter(|b| pyos::truthy(b))?;
+    let label = ints(label);
+    let (top, bottom) = (height - label[3], height - label[1]);
+    if top >= bottom || top < 0 {
+        return None;
+    }
+    Some((top, bottom))
+}
+
+/// `offset_layouts(raw_size, width, height)`: (device_height, bx, by).
+pub fn offset_layouts(raw_size: usize, width: usize, height: usize) -> Vec<(usize, usize, usize)> {
+    let mut layouts = Vec::new();
+    for (bx, by) in ASTC_FOOTPRINTS {
+        let blocks_x = width.div_ceil(bx);
+        if blocks_x == 0 || !raw_size.is_multiple_of(blocks_x * 16) {
+            continue;
+        }
+        let blocks_y = raw_size / (blocks_x * 16);
+        let tallest = (blocks_y * by) as i64;
+        let lowest = (blocks_y as i64 - 1) * by as i64 + 1;
+        let height = height as i64;
+        if lowest - ALIGNMENT_SEARCH <= height && height <= tallest + ALIGNMENT_SEARCH {
+            layouts.push((tallest as usize, bx, by));
+        }
+    }
+    layouts
+}
+
+fn byte(data: &[u8], at: usize) -> Result<i64, PyError> {
+    data.get(at)
+        .map(|&b| i64::from(b))
+        .ok_or_else(|| PyError::new("IndexError", "index out of range"))
+}
+
+fn row_diff(
+    left: &[u8],
+    right: &[u8],
+    width: usize,
+    left_row: usize,
+    right_row: usize,
+) -> Result<f64, PyError> {
+    let (left_at, right_at) = (left_row * width * 4, right_row * width * 4);
+    let (mut total, mut count) = (0i64, 0i64);
+    for x in (0..width * 4).step_by(ALIGNMENT_STEP_X * 4) {
+        for channel in 0..3 {
+            total +=
+                (byte(left, left_at + x + channel)? - byte(right, right_at + x + channel)?).abs();
+            count += 1;
+        }
+    }
+    Ok(total as f64 / count as f64)
+}
+
+/// `align_rows(...)`: the offset putting catalog row y at device row y+offset, or None.
+pub fn align_rows(
+    catalog_rgba: &[u8],
+    device_rgba: &[u8],
+    width: usize,
+    catalog_height: usize,
+    device_height: usize,
+    rows: (i64, i64),
+) -> Result<Option<i64>, PyError> {
+    let step = ALIGNMENT_STEP_ROWS;
+    let mut compared: Vec<i64> = (0..rows.0.max(0)).step_by(step).collect();
+    compared.extend((rows.1.max(0)..catalog_height as i64).step_by(step));
+    let mut scored: Vec<(i64, f64)> = Vec::new();
+    for offset in -ALIGNMENT_SEARCH..=ALIGNMENT_SEARCH {
+        let (mut total, mut count) = (0.0f64, 0.0f64);
+        for &y in &compared {
+            let target = y + offset;
+            if (0..device_height as i64).contains(&target) {
+                total += row_diff(
+                    catalog_rgba,
+                    device_rgba,
+                    width,
+                    y as usize,
+                    target as usize,
+                )?;
+                count += 1.0;
+            }
+        }
+        scored.push((
+            offset,
+            if count != 0.0 {
+                total / count
+            } else {
+                f64::INFINITY
+            },
+        ));
+    }
+    let usable: Vec<(i64, f64)> = scored
+        .into_iter()
+        .filter(|item| item.1 != f64::INFINITY)
+        .collect();
+    if usable.is_empty() {
+        return Ok(None);
+    }
+    let mut best = usable[0];
+    for &item in &usable[1..] {
+        if item.1 < best.1 {
+            best = item;
+        }
+    }
+    let mut values: Vec<f64> = usable.iter().map(|item| item.1).collect();
+    values.sort_by(f64::total_cmp);
+    let median = values[usable.len() / 2];
+    if best.1 > ALIGNMENT_MAX_MEAN || best.1 > ALIGNMENT_MIN_GAIN * median {
+        return Ok(None);
+    }
+    Ok(Some(best.0))
+}
+
+fn label_diff(
+    catalog_rgba: &[u8],
+    device_rgba: &[u8],
+    width: usize,
+    device_height: usize,
+    rows: (i64, i64),
+    label: &[i64],
+    offset: i64,
+) -> Result<Option<f64>, PyError> {
+    let stride = width as i64 * 4;
+    let left = label[0] * 4;
+    let length = (label[2] - label[0]) * 4;
+    let (mut total, mut count) = (0i64, 0i64);
+    for y in (rows.0..rows.1).step_by(2) {
+        let target = y + offset;
+        if !(0..device_height as i64).contains(&target) {
+            return Ok(None);
+        }
+        let (source_at, target_at) = (y * stride + left, target * stride + left);
+        for x in (0..length.max(0)).step_by(ALIGNMENT_STEP_X * 4) {
+            for channel in 0..3 {
+                total += (byte(catalog_rgba, (source_at + x + channel) as usize)?
+                    - byte(device_rgba, (target_at + x + channel) as usize)?)
+                .abs();
+                count += 1;
+            }
+        }
+    }
+    Ok(if count != 0 {
+        Some(total as f64 / count as f64)
+    } else {
+        None
+    })
+}
+
+fn read_payload(catalog: &Path, name: &str) -> Result<Vec<u8>, PyError> {
+    let path = languages::payload_path(catalog, name);
+    fs::read(&path).map_err(|e| pyos::os_error(&e, Call::Crt, &[&path]))
+}
+
+fn payload_name(graphic: &Graphic) -> &str {
+    graphic.get("payload").and_then(Value::as_str).unwrap_or("")
+}
+
+/// `bytearray[start:end] = value`, which inserts or shrinks when the lengths differ.
+fn assign(data: &mut Vec<u8>, start: usize, end: usize, value: &[u8]) {
+    crate::qts_relocate::assign(data, start as u64, end as u64, value);
+}
+
+fn slice(data: &[u8], start: usize, end: usize) -> &[u8] {
+    let len = data.len();
+    let start = start.min(len);
+    &data[start..end.min(len).max(start)]
+}
+
+/// `splice_label(...)`: land the label on a device texture whose geometry moved, or None.
+pub fn splice_label(
+    mobile_raw: &[u8],
+    graphic: &Graphic,
+    catalog: &Path,
+    width: usize,
+    height: usize,
+    fmt: &str,
+) -> Result<Option<Vec<u8>>, PyError> {
+    let Some(rows) = label_rows(graphic, height as i64) else {
+        return Ok(None);
+    };
+    let label = ints(&graphic["label_box"]);
+    let payload = read_payload(catalog, payload_name(graphic))?;
+    let catalog_rgba = decode_pc(&payload, width, height, fmt)?;
+    for (device_height, bx, by) in offset_layouts(mobile_raw.len(), width, height) {
+        let mut device_rgba = decode_astc(mobile_raw, width, device_height, bx, by)?;
+        let Some(offset) = align_rows(
+            &catalog_rgba,
+            &device_rgba,
+            width,
+            height,
+            device_height,
+            rows,
+        )?
+        else {
+            continue;
+        };
+        let existing = label_diff(
+            &catalog_rgba,
+            &device_rgba,
+            width,
+            device_height,
+            rows,
+            &label,
+            offset,
+        )?;
+        if existing.is_some_and(|mean| mean <= LABEL_MATCH_MEAN) {
+            return Ok(Some(mobile_raw.to_vec()));
+        }
+        let mut touched: HashSet<(i64, i64)> = HashSet::new();
+        let stride = width as i64 * 4;
+        for y in rows.0..rows.1 {
+            let target = y + offset;
+            if !(0..device_height as i64).contains(&target) {
+                return Ok(None);
+            }
+            let (source_at, target_at) =
+                (y * stride + label[0] * 4, target * stride + label[0] * 4);
+            let length = (label[2] - label[0]) * 4;
+            let piece = slice(
+                &catalog_rgba,
+                source_at as usize,
+                (source_at + length) as usize,
+            )
+            .to_vec();
+            assign(
+                &mut device_rgba,
+                target_at as usize,
+                (target_at + length) as usize,
+                &piece,
+            );
+            for x in (label[0]..label[2]).step_by(bx) {
+                touched.insert((x.div_euclid(bx as i64), target.div_euclid(by as i64)));
+            }
+        }
+        let encoded = encode_astc(&device_rgba, width, device_height, bx, by)?;
+        let blocks_x = width.div_ceil(bx) as i64;
+        let mut out = mobile_raw.to_vec();
+        for (block_x, block_y) in touched {
+            let at = ((block_y * blocks_x + block_x) * 16) as usize;
+            let piece = slice(&encoded, at, at + 16).to_vec();
+            assign(&mut out, at, at + 16, &piece);
+        }
+        return Ok(Some(out));
+    }
+    Ok(None)
+}
+
+/// `encode_astc(rgba, width, height, bx, by)`.
+pub fn encode_astc(
+    rgba: &[u8],
+    width: usize,
+    height: usize,
+    bx: usize,
+    by: usize,
+) -> Result<Vec<u8>, PyError> {
+    let mut encoder = ENCODER
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    encoder
+        .encode(rgba, width as u32, height as u32, bx as u32, by as u32)
+        .map_err(codec_error)
+}
+
+/// `decode_pc(raw, width, height, fmt)`: PC texture data -> RGBA8, bottom-up.
+pub fn decode_pc(raw: &[u8], width: usize, height: usize, fmt: &str) -> Result<Vec<u8>, PyError> {
+    texture::decode_pc(raw, width, height, fmt).map_err(codec_error)
+}
+
+/// `decode_astc(raw, width, height, bx, by)`.
+pub fn decode_astc(
+    raw: &[u8],
+    width: usize,
+    height: usize,
+    bx: usize,
+    by: usize,
+) -> Result<Vec<u8>, PyError> {
+    texture::decode_astc(raw, width, height, bx, by).map_err(codec_error)
+}
+
+fn py_int(value: Option<&Value>) -> usize {
+    match value {
+        Some(Value::Number(n)) => n.as_u64().unwrap_or(0) as usize,
+        Some(Value::String(s)) => s.trim().parse().unwrap_or(0),
+        Some(Value::Bool(b)) => usize::from(*b),
+        _ => 0,
+    }
+}
+
+/// `_dimensions(graphic)`: width, height and format, with `MISSING_METADATA`'s fallback.
+pub fn dimensions(graphic: &Graphic) -> (usize, usize, Option<String>) {
+    let (mut width, mut height) = (py_int(graphic.get("width")), py_int(graphic.get("height")));
+    let mut fmt = graphic
+        .get("format")
+        .and_then(Value::as_str)
+        .map(str::to_owned);
+    if width == 0 || height == 0 || !fmt.as_deref().is_some_and(|f| PC_FORMATS.contains(&f)) {
+        let hash = graphic.get("hash").and_then(Value::as_str).unwrap_or("");
+        if let Some((_, (f, w, h))) = MISSING_METADATA.iter().find(|(key, _)| *key == hash) {
+            (fmt, width, height) = (Some((*f).to_owned()), *w, *h);
+        }
+    }
+    (width, height, fmt)
+}
+
+fn decode(raw: &[u8], width: usize, height: usize, codec: &str) -> Result<Vec<u8>, PyError> {
+    if codec == "bc7" {
+        decode_pc(raw, width, height, "bc7")
+    } else {
+        decode_astc(raw, width, height, 4, 4)
+    }
+}
+
+fn ranges(graphic: &Graphic) -> Vec<(usize, usize)> {
+    graphic
+        .get("patch_ranges")
+        .and_then(Value::as_array)
+        .map(|items| {
+            items
+                .iter()
+                .map(|r| {
+                    (
+                        r[0].as_u64().unwrap_or(0) as usize,
+                        r[1].as_u64().unwrap_or(0) as usize,
+                    )
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn apply_blocks(raw: &[u8], graphic: &Graphic, payload: &[u8]) -> Vec<u8> {
+    let mut out = raw.to_vec();
+    let mut cursor = 0;
+    for (offset, length) in ranges(graphic) {
+        let piece = slice(payload, cursor, cursor + length).to_vec();
+        assign(&mut out, offset, offset + length, &piece);
+        cursor += length;
+    }
+    out
+}
+
+fn port_blocks(mobile_raw: &[u8], graphic: &Graphic, payload: &[u8]) -> Result<Vec<u8>, PyError> {
+    let mut out = mobile_raw.to_vec();
+    let mut cursor = 0;
+    for (offset, length) in ranges(graphic) {
+        let row = slice(payload, cursor, cursor + length).to_vec();
+        cursor += length;
+        let blocks = length / 16;
+        let rgba = decode_pc(&row, blocks * 4, 4, "bc7")?;
+        let encoded = encode_astc(&rgba, blocks * 4, 4, 4, 4)?;
+        assign(&mut out, offset, offset + length, &encoded);
+    }
+    Ok(out)
+}
+
+/// `codec_backend.png_pixels(path, size)`: RGBA when the art has the expected size.
+fn png_pixels(path: &Path, size: (i64, i64)) -> Result<Option<Vec<u8>>, PyError> {
+    let data = fs::read(path).map_err(|e| pyos::os_error(&e, Call::Crt, &[path]))?;
+    let (width, height, pixels) = png::decode_rgba(&data).map_err(codec_error)?;
+    Ok(((i64::from(width), i64::from(height)) == size).then_some(pixels))
+}
+
+fn language_codes(catalog: &Path, blank: bool) -> Vec<&'static str> {
+    let mut codes: Vec<&'static str> = Vec::new();
+    let all = [languages::for_catalog(catalog).code, ENGLISH.code, ""];
+    for code in all.into_iter().take(if blank { 3 } else { 2 }) {
+        if !codes.contains(&code) {
+            codes.push(code);
+        }
+    }
+    codes
+}
+
+/// `atlas_art(catalog, texture, sprites)`: (labels, restorations), top-down RGBA each.
+pub fn atlas_art(catalog: &Path, texture: &str, sprites: &Sprites) -> Result<(Art, Art), PyError> {
+    let root = catalog
+        .parent()
+        .unwrap_or(Path::new(""))
+        .join(SPRITE_ART)
+        .join(texture);
+    let codes = language_codes(catalog, true);
+    let mut names: Vec<&str> = atlas_labels(texture).to_vec();
+    names.sort_unstable();
+    let labels: Vec<PathBuf> = names
+        .iter()
+        .map(|name| {
+            codes
+                .iter()
+                .map(|code| {
+                    let folder = root.join("labels");
+                    let folder = if code.is_empty() {
+                        folder
+                    } else {
+                        folder.join(code)
+                    };
+                    folder.join(format!("{name}.png"))
+                })
+                .find(|path| path.is_file())
+                .unwrap_or_else(|| root.join("labels").join(format!("{name}.png")))
+        })
+        .collect();
+    // `glob("Image_*.png")`, which matches without regard to case on Windows.
+    let mut restore: Vec<PathBuf> = fs::read_dir(root.join("restore"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| {
+            let name = path
+                .file_name()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            let name = if cfg!(windows) {
+                name.to_lowercase()
+            } else {
+                name
+            };
+            let (prefix, suffix) = if cfg!(windows) {
+                ("image_", ".png")
+            } else {
+                ("Image_", ".png")
+            };
+            name.len() >= prefix.len() + suffix.len()
+                && name.starts_with(prefix)
+                && name.ends_with(suffix)
+        })
+        .collect();
+    restore.sort();
+    let mut art = (IndexMap::new(), IndexMap::new());
+    for (found, paths) in [(&mut art.0, labels), (&mut art.1, restore)] {
+        for path in paths {
+            let stem = path
+                .file_stem()
+                .map(|s| s.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            let Some(rect) = sprites.get(&stem) else {
+                continue;
+            };
+            if !path.is_file() {
+                continue;
+            }
+            if let Some(pixels) = png_pixels(&path, (rect[2] - rect[0], rect[3] - rect[1]))? {
+                found.insert(stem, pixels);
+            }
+        }
+    }
+    Ok(art)
+}
+
+/// Top-down pixel arithmetic over a bottom-up texture.
+struct Grid {
+    width: i64,
+    height: i64,
+}
+
+impl Grid {
+    fn block_of(&self, x: i64, y: i64) -> i64 {
+        (self.height - 1 - y).div_euclid(4) * (self.width / 4) + x.div_euclid(4)
+    }
+
+    fn at(&self, x: i64, y: i64) -> usize {
+        ((self.height - 1 - y) * self.width * 4 + x * 4) as usize
+    }
+}
+
+fn put4(target: &mut [u8], here: usize, source: &[u8], from: usize) -> Result<(), PyError> {
+    let value = source
+        .get(from..from + 4)
+        .ok_or_else(|| PyError::new("IndexError", "index out of range"))?;
+    target
+        .get_mut(here..here + 4)
+        .ok_or_else(|| PyError::new("IndexError", "index out of range"))?
+        .copy_from_slice(value);
+    Ok(())
+}
+
+/// `port_atlas(mobile_raw, graphic, catalog, sprites, codec)`: a regioned atlas edit ported sprite by
+/// sprite at the device's own rects, or None.
+pub fn port_atlas(
+    mobile_raw: &[u8],
+    graphic: &Graphic,
+    catalog: &Path,
+    sprites: &Sprites,
+    codec: &str,
+) -> Result<Option<Vec<u8>>, PyError> {
+    port_atlas_with_encoder(
+        mobile_raw,
+        graphic,
+        catalog,
+        sprites,
+        codec,
+        &mut bc7::encode_block,
+    )
+}
+
+/// Encodes one 4 by 4 block of RGBA pixels as BC7.
+pub type Bc7Encoder<'a> = dyn FnMut(&[u8; 64]) -> Result<[u8; 16], String> + 'a;
+
+/// Port a regioned atlas with a caller-supplied BC7 encoder.
+pub fn port_atlas_with_encoder(
+    mobile_raw: &[u8],
+    graphic: &Graphic,
+    catalog: &Path,
+    sprites: &Sprites,
+    codec: &str,
+    encode_bc7: &mut Bc7Encoder<'_>,
+) -> Result<Option<Vec<u8>>, PyError> {
+    let (width, height, fmt) = dimensions(graphic);
+    let payload_file = payload_name(graphic);
+    if !CODECS.contains(&codec)
+        || fmt.as_deref() != Some("bc7")
+        || !payload_file.ends_with(".blocks")
+        || width % 4 != 0
+        || height % 4 != 0
+        || astc_layout(mobile_raw.len(), width, height) != Some((4, 4))
+    {
+        return Ok(None);
+    }
+    let regions = graphic
+        .get("regions")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let mut moves: Vec<([i64; 4], [i64; 4])> = Vec::new();
+    for region in &regions {
+        let pc = ints(&region["box"]);
+        let pc = [pc[0], pc[1], pc[2], pc[3]];
+        let name = region.get("sprite").and_then(Value::as_str).unwrap_or("");
+        let Some(&device) = sprites.get(name) else {
+            continue;
+        };
+        if (device[2] - device[0], device[3] - device[1]) != (pc[2] - pc[0], pc[3] - pc[1]) {
+            return Ok(None);
+        }
+        moves.push((pc, device));
+    }
+    let payload = read_payload(catalog, payload_file)?;
+    let hash = graphic.get("hash").and_then(Value::as_str).unwrap_or("");
+    let (labels, restorations) = atlas_art(catalog, hash, sprites)?;
+    if moves.is_empty() && labels.is_empty() {
+        return Ok(None);
+    }
+    if moves.len() == regions.len()
+        && moves.iter().all(|(pc, d)| pc == d)
+        && labels.is_empty()
+        && restorations.is_empty()
+    {
+        return if codec == "bc7" {
+            Ok(Some(apply_blocks(mobile_raw, graphic, &payload)))
+        } else {
+            port_blocks(mobile_raw, graphic, &payload).map(Some)
+        };
+    }
+    let grid = Grid {
+        width: width as i64,
+        height: height as i64,
+    };
+    let (blocks_x, stride) = (width / 4, width * 4);
+    let mut english = vec![0u8; width * height * 4];
+    let mut damaged: BTreeSet<i64> = BTreeSet::new();
+    let mut cursor = 0;
+    for (offset, length) in ranges(graphic) {
+        let (first, count) = (offset / 16, length / 16);
+        let strip = decode_pc(
+            slice(&payload, cursor, cursor + length),
+            count * 4,
+            4,
+            "bc7",
+        )?;
+        cursor += length;
+        let (raw_row, column) = ((first / blocks_x) * 4, (first % blocks_x) * 4);
+        for row in 0..4 {
+            let start = (raw_row + row) * stride + column * 4;
+            let piece = slice(&strip, row * count * 16, (row + 1) * count * 16).to_vec();
+            assign(&mut english, start, start + count * 16, &piece);
+        }
+        damaged.extend(first as i64..(first + count) as i64);
+    }
+    for (pc, _) in &moves {
+        for y in pc[1]..pc[3] {
+            for x in pc[0]..pc[2] {
+                if !damaged.contains(&grid.block_of(x, y)) {
+                    return Ok(None);
+                }
+            }
+        }
+    }
+    let device_rgba = decode(mobile_raw, width, height, codec)?;
+    let mut target = device_rgba.clone();
+    let mut decided = vec![0u8; width * height];
+    for &block in &damaged {
+        let block = block as usize;
+        let (raw_row, column) = ((block / blocks_x) * 4, (block % blocks_x) * 4);
+        for row in raw_row..raw_row + 4 {
+            let at = row * stride + column * 4;
+            assign(&mut target, at, at + 16, &[0; 16]);
+            assign(
+                &mut decided,
+                row * width + column,
+                row * width + column + 4,
+                &[1; 4],
+            );
+        }
+    }
+    let mut owned: HashSet<&str> = regions
+        .iter()
+        .filter_map(|r| r.get("sprite").and_then(Value::as_str))
+        .collect();
+    owned.extend(labels.keys().map(String::as_str));
+    for (name, rect) in sprites {
+        if owned.contains(name.as_str()) {
+            continue;
+        }
+        let [x0, y0, x1, y1] = *rect;
+        let mut inside = Vec::new();
+        for y in y0..y1 {
+            for x in x0..x1 {
+                if damaged.contains(&grid.block_of(x, y)) {
+                    inside.push((x, y));
+                }
+            }
+        }
+        if inside.is_empty() {
+            continue;
+        }
+        let mut crop = restorations.get(name);
+        if let Some(art) = crop
+            && !same_art(art, &device_rgba, *rect, &damaged, &grid)?
+        {
+            crop = None;
+        }
+        for (x, y) in inside {
+            let here = grid.at(x, y);
+            match crop {
+                None => {
+                    put4(&mut target, here, &device_rgba, here)?;
+                    decided[here / 4] = 0;
+                }
+                Some(art) => {
+                    put4(
+                        &mut target,
+                        here,
+                        art,
+                        (((y - y0) * (x1 - x0) + x - x0) * 4) as usize,
+                    )?;
+                    decided[here / 4] = 1;
+                }
+            }
+        }
+    }
+    draw_labels(&mut target, &mut decided, &labels, sprites, width, height);
+    for (pc, device) in &moves {
+        for dy in 0..pc[3] - pc[1] {
+            for dx in 0..pc[2] - pc[0] {
+                let here = grid.at(device[0] + dx, device[1] + dy);
+                put4(&mut target, here, &english, grid.at(pc[0] + dx, pc[1] + dy))?;
+                decided[here / 4] = 1;
+            }
+        }
+    }
+    let mut boxes: Vec<[i64; 4]> = labels.keys().map(|name| sprites[name]).collect();
+    boxes.extend(moves.iter().map(|(_, d)| *d));
+    let mut touched = damaged;
+    touched.extend(box_blocks(&boxes, width, height));
+    reencode(
+        mobile_raw,
+        &target,
+        &device_rgba,
+        &decided,
+        &touched,
+        width,
+        codec,
+        encode_bc7,
+    )
+    .map(Some)
+}
+
+/// `label_atlas(mobile_raw, texture, catalog, sprites, codec)`.
+pub fn label_atlas(
+    mobile_raw: &[u8],
+    texture: &str,
+    catalog: &Path,
+    sprites: &Sprites,
+    codec: &str,
+) -> Result<Option<Vec<u8>>, PyError> {
+    label_atlas_with_encoder(
+        mobile_raw,
+        texture,
+        catalog,
+        sprites,
+        codec,
+        &mut bc7::encode_block,
+    )
+}
+
+/// Draw title labels with a caller-supplied BC7 encoder.
+pub fn label_atlas_with_encoder(
+    mobile_raw: &[u8],
+    texture: &str,
+    catalog: &Path,
+    sprites: &Sprites,
+    codec: &str,
+    encode_bc7: &mut Bc7Encoder<'_>,
+) -> Result<Option<Vec<u8>>, PyError> {
+    let hash = u64::from_str_radix(texture, 16).map_err(|e| value_error(e.to_string()))?;
+    let (width, height) =
+        label_atlas_size(hash).ok_or_else(|| PyError::new("KeyError", hash.to_string()))?;
+    if !CODECS.contains(&codec)
+        || width % 4 != 0
+        || height % 4 != 0
+        || astc_layout(mobile_raw.len(), width, height) != Some((4, 4))
+    {
+        return Ok(None);
+    }
+    let (labels, _) = atlas_art(catalog, texture, sprites)?;
+    let want: HashSet<&str> = atlas_labels(texture).iter().copied().collect();
+    if labels.is_empty() || labels.keys().map(String::as_str).collect::<HashSet<_>>() != want {
+        return Ok(None);
+    }
+    let boxes: Vec<[i64; 4]> = labels.keys().map(|name| sprites[name]).collect();
+    let touched = box_blocks(&boxes, width, height);
+    let mut raw = mobile_raw.to_vec();
+    for _ in 0..LABEL_PASSES {
+        let device_rgba = decode(&raw, width, height, codec)?;
+        let (mut target, mut decided) = (device_rgba.clone(), vec![0u8; width * height]);
+        draw_labels(&mut target, &mut decided, &labels, sprites, width, height);
+        let drawn = reencode(
+            &raw,
+            &target,
+            &device_rgba,
+            &decided,
+            &touched,
+            width,
+            codec,
+            encode_bc7,
+        )?;
+        if drawn == raw {
+            break;
+        }
+        raw = drawn;
+    }
+    Ok(Some(raw))
+}
+
+/// `label_texture_art(catalog, texture)`.
+pub fn label_texture_art(catalog: &Path, texture: &str) -> Result<Option<Vec<u8>>, PyError> {
+    let hash = u64::from_str_radix(texture, 16).map_err(|e| value_error(e.to_string()))?;
+    let (width, height, name) =
+        label_texture_size(hash).ok_or_else(|| PyError::new("KeyError", hash.to_string()))?;
+    let labels = catalog
+        .parent()
+        .unwrap_or(Path::new(""))
+        .join(SPRITE_ART)
+        .join(texture)
+        .join("labels");
+    for code in language_codes(catalog, false) {
+        let path = labels.join(code).join(format!("{name}.png"));
+        if path.is_file() {
+            return png_pixels(&path, (width as i64, height as i64));
+        }
+    }
+    Ok(None)
+}
+
+/// `label_texture(raw, texture, catalog, codec)`.
+pub fn label_texture(
+    raw: &[u8],
+    texture: &str,
+    catalog: &Path,
+    codec: &str,
+) -> Result<Option<Vec<u8>>, PyError> {
+    let hash = u64::from_str_radix(texture, 16).map_err(|e| value_error(e.to_string()))?;
+    let (width, height, _) =
+        label_texture_size(hash).ok_or_else(|| PyError::new("KeyError", hash.to_string()))?;
+    let Some(art) = label_texture_art(catalog, texture)? else {
+        return Ok(None);
+    };
+    let stride = width * 4;
+    let rows: Vec<u8> = (0..height)
+        .rev()
+        .flat_map(|row| slice(&art, row * stride, (row + 1) * stride).to_vec())
+        .collect();
+    if codec == "rgba32" {
+        return Ok((raw.len() == rows.len()).then_some(rows));
+    }
+    if codec != "astc" {
+        return Ok(None);
+    }
+    let Some((bx, by)) = astc_layout(raw.len(), width, height) else {
+        return Ok(None);
+    };
+    let new = encode_astc(&rows, width, height, bx, by)?;
+    if new != raw {
+        let (old, drawn) = (
+            decode_astc(raw, width, height, bx, by)?,
+            decode_astc(&new, width, height, bx, by)?,
+        );
+        let worst = old
+            .iter()
+            .zip(&drawn)
+            .map(|(a, b)| (i32::from(*a) - i32::from(*b)).abs())
+            .max();
+        let Some(worst) = worst else {
+            return Err(value_error("max() iterable argument is empty"));
+        };
+        if worst <= LABEL_TEXTURE_KEEP {
+            return Ok(Some(raw.to_vec()));
+        }
+    }
+    Ok(Some(new))
+}
+
+fn draw_labels(
+    target: &mut Vec<u8>,
+    decided: &mut Vec<u8>,
+    labels: &IndexMap<String, Vec<u8>>,
+    sprites: &Sprites,
+    width: usize,
+    height: usize,
+) {
+    let (width, height) = (width as i64, height as i64);
+    for (name, pixels) in labels {
+        let [x0, y0, x1, y1] = sprites[name];
+        for y in y0..y1 {
+            let row = (height - 1 - y) * width;
+            let source = ((y - y0) * (x1 - x0) * 4) as usize;
+            let piece = slice(pixels, source, source + ((x1 - x0) * 4) as usize).to_vec();
+            assign(
+                target,
+                ((row + x0) * 4) as usize,
+                ((row + x1) * 4) as usize,
+                &piece,
+            );
+            assign(
+                decided,
+                (row + x0) as usize,
+                (row + x1) as usize,
+                &vec![1u8; (x1 - x0).max(0) as usize],
+            );
+        }
+    }
+}
+
+fn box_blocks(boxes: &[[i64; 4]], width: usize, height: usize) -> BTreeSet<i64> {
+    let (blocks_x, height) = (width as i64 / 4, height as i64);
+    let mut touched = BTreeSet::new();
+    for &[x0, y0, x1, y1] in boxes {
+        for y in y0..y1 {
+            let row = (height - 1 - y).div_euclid(4) * blocks_x;
+            let mut x = x0 - x0.rem_euclid(4);
+            while x < x1 {
+                touched.insert(row + x.div_euclid(4));
+                x += 4;
+            }
+        }
+    }
+    touched
+}
+
+/// `block_scan.premultiplied_diff`.
+fn premultiplied_diff(left: &[u8], right: &[u8], at: usize) -> i64 {
+    let (la, ra) = (i64::from(left[at + 3]), i64::from(right[at + 3]));
+    let mut worst = (la - ra).abs();
+    for channel in 0..3 {
+        worst = worst.max(
+            (i64::from(left[at + channel]) * la - i64::from(right[at + channel]) * ra).abs() / 255,
+        );
+    }
+    worst
+}
+
+/// `block_scan.stale_blocks(target, device, decided, blocks, width, threshold)`.
+pub fn stale_blocks(
+    target: &[u8],
+    device: &[u8],
+    decided: &[u8],
+    blocks: &[i64],
+    width: usize,
+    threshold: f64,
+) -> Vec<i64> {
+    let blocks_x = (width / 4) as i64;
+    blocks
+        .iter()
+        .copied()
+        .filter(|&block| {
+            let (raw_row, column) = (
+                block.div_euclid(blocks_x) * 4,
+                block.rem_euclid(blocks_x) * 4,
+            );
+            let (mut total, mut count) = (0i64, 0i64);
+            for row in raw_row..raw_row + 4 {
+                for x in column..column + 4 {
+                    let pixel = (row * width as i64 + x) as usize;
+                    if decided[pixel] != 0 {
+                        total += premultiplied_diff(target, device, pixel * 4);
+                        count += 1;
+                    }
+                }
+            }
+            let mean = if count != 0 {
+                total as f64 / count as f64
+            } else {
+                0.0
+            };
+            mean > threshold
+        })
+        .collect()
+}
+
+#[allow(clippy::too_many_arguments)]
+fn reencode(
+    mobile_raw: &[u8],
+    target: &[u8],
+    device_rgba: &[u8],
+    decided: &[u8],
+    touched: &BTreeSet<i64>,
+    width: usize,
+    codec: &str,
+    encode_bc7: &mut Bc7Encoder<'_>,
+) -> Result<Vec<u8>, PyError> {
+    let (blocks_x, stride) = (width / 4, width * 4);
+    let threshold = if codec == "bc7" {
+        BC7_MATCH_MEAN
+    } else {
+        BLOCK_MATCH_MEAN
+    };
+    let blocks: Vec<i64> = touched.iter().copied().collect();
+    let stale = stale_blocks(target, device_rgba, decided, &blocks, width, threshold);
+    if stale.is_empty() {
+        return Ok(mobile_raw.to_vec());
+    }
+    let mut out = mobile_raw.to_vec();
+    if codec == "bc7" {
+        for block in stale {
+            let block = block as usize;
+            let (raw_row, column) = ((block / blocks_x) * 4, (block % blocks_x) * 4);
+            let mut pixels = [0u8; 64];
+            for (i, row) in (raw_row..raw_row + 4).enumerate() {
+                let start = row * stride + column * 4;
+                pixels[i * 16..i * 16 + 16].copy_from_slice(&target[start..start + 16]);
+            }
+            let encoded = encode_bc7(&pixels).map_err(codec_error)?;
+            assign(&mut out, block * 16, block * 16 + 16, &encoded);
+        }
+        return Ok(out);
+    }
+    let mut rows: IndexMap<usize, Vec<usize>> = IndexMap::new();
+    for block in stale {
+        let block = block as usize;
+        rows.entry(block / blocks_x)
+            .or_default()
+            .push(block % blocks_x);
+    }
+    for (block_row, columns) in rows {
+        let first = *columns.iter().min().unwrap_or(&0);
+        let last = columns.iter().max().map_or(0, |m| m + 1);
+        let mut strip = Vec::new();
+        for row in block_row * 4..block_row * 4 + 4 {
+            strip.extend_from_slice(slice(
+                target,
+                row * stride + first * 16,
+                row * stride + last * 16,
+            ));
+        }
+        let encoded = encode_astc(&strip, (last - first) * 4, 4, 4, 4)?;
+        for column in columns {
+            let block = block_row * blocks_x + column;
+            let piece = slice(&encoded, (column - first) * 16, (column - first + 1) * 16).to_vec();
+            assign(&mut out, block * 16, block * 16 + 16, &piece);
+        }
+    }
+    Ok(out)
+}
+
+fn same_art(
+    crop: &[u8],
+    device: &[u8],
+    rect: [i64; 4],
+    damaged: &BTreeSet<i64>,
+    grid: &Grid,
+) -> Result<bool, PyError> {
+    let [x0, y0, x1, y1] = rect;
+    let (mut total, mut count) = (0i64, 0i64);
+    for y in y0..y1 {
+        for x in x0..x1 {
+            if damaged.contains(&grid.block_of(x, y)) {
+                continue;
+            }
+            let (crop_at, here) = (
+                (((y - y0) * (x1 - x0) + x - x0) * 4) as usize,
+                grid.at(x, y),
+            );
+            let (la, ra) = (byte(crop, crop_at + 3)?, byte(device, here + 3)?);
+            let mut worst = (la - ra).abs();
+            for c in 0..3 {
+                worst = worst.max(
+                    (byte(crop, crop_at + c)? * la - byte(device, here + c)? * ra).abs() / 255,
+                );
+            }
+            total += worst;
+            count += 1;
+        }
+    }
+    Ok(count == 0 || total as f64 / count as f64 <= RESTORE_MATCH_MEAN)
+}
+
+fn region_atlas(hash: u64) -> bool {
+    REGION_SPRITE_ASSETS.iter().any(|(atlas, _)| *atlas == hash)
+}
+
+/// `english_raw(mobile_raw, graphic, catalog, sprites)`: the Android texture with the English edit
+/// applied, or None if unsupported.
+pub fn english_raw(
+    mobile_raw: &[u8],
+    graphic: &Graphic,
+    catalog: &Path,
+    sprites: Option<&Sprites>,
+) -> Result<Option<Vec<u8>>, PyError> {
+    let (width, height, fmt) = dimensions(graphic);
+    let Some(fmt) = fmt.filter(|f| PC_FORMATS.contains(&f.as_str())) else {
+        return Ok(None);
+    };
+    if width == 0 || height == 0 {
+        return Ok(None);
+    }
+    let hash_text = graphic
+        .get("hash")
+        .and_then(Value::as_str)
+        .filter(|h| !h.is_empty())
+        .unwrap_or("0");
+    let hash = u64::from_str_radix(hash_text, 16).map_err(|_| {
+        value_error(format!(
+            "invalid literal for int() with base 16: {}",
+            crate::catalog::py_repr(hash_text)
+        ))
+    })?;
+    if region_atlas(hash) {
+        return match sprites.filter(|s| !s.is_empty()) {
+            Some(sprites) => port_atlas(mobile_raw, graphic, catalog, sprites, "astc"),
+            None => Ok(None),
+        };
+    }
+    let payload_file = payload_name(graphic);
+    let Some((bx, by)) = astc_layout(mobile_raw.len(), width, height) else {
+        if payload_file.ends_with(".assets") {
+            return splice_label(mobile_raw, graphic, catalog, width, height, &fmt);
+        }
+        return Ok(None);
+    };
+    let payload = read_payload(catalog, payload_file)?;
+    if payload_file.ends_with(".blocks") && fmt == "bc7" && (bx, by) == (4, 4) {
+        return port_blocks(mobile_raw, graphic, &payload).map(Some);
+    }
+    if payload_file.ends_with(".blocks") {
+        if fmt != "rgba32" {
+            return Ok(None);
+        }
+        let mut rgba = decode_astc(mobile_raw, width, height, bx, by)?;
+        let mut touched: BTreeMap<(usize, usize), ()> = BTreeMap::new();
+        let mut cursor = 0;
+        for (offset, length) in ranges(graphic) {
+            let piece = slice(&payload, cursor, cursor + length).to_vec();
+            assign(&mut rgba, offset, offset + length, &piece);
+            cursor += length;
+            for pixel in offset / 4..(offset + length).div_ceil(4) {
+                touched.insert(((pixel % width) / bx, (pixel / width) / by), ());
+            }
+        }
+        let encoded = encode_astc(&rgba, width, height, bx, by)?;
+        let blocks_x = width.div_ceil(bx);
+        let mut out = mobile_raw.to_vec();
+        for (block_x, block_y) in touched.into_keys() {
+            let at = (block_y * blocks_x + block_x) * 16;
+            let piece = slice(&encoded, at, at + 16).to_vec();
+            assign(&mut out, at, at + 16, &piece);
+        }
+        return Ok(Some(out));
+    }
+    let rgba = decode_pc(&payload, width, height, &fmt)?;
+    encode_astc(&rgba, width, height, bx, by).map(Some)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn layouts_follow_the_block_count() {
+        assert_eq!(astc_layout(64 * 16, 32, 32), Some((4, 4)));
+        assert_eq!(astc_layout(17, 32, 32), None);
+        assert_eq!(
+            offset_layouts(16 * 8 * 3, 32, 12),
+            vec![(12, 4, 4), (24, 6, 6)]
+        );
+    }
+
+    #[test]
+    fn boxes_cover_their_blocks() {
+        let touched = box_blocks(&[[2, 0, 6, 1]], 8, 8);
+        assert_eq!(touched.into_iter().collect::<Vec<_>>(), vec![2, 3]);
+    }
+}

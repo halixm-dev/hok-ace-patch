@@ -1,0 +1,405 @@
+{
+ "bot_name_assets": [
+  "2D1113B0AD51A562"
+ ],
+ "safe_assets": [
+  "9E924AAB5066EE19",
+  "F79FB1A213A9DA90"
+ ],
+ "pc_safe_assets": [],
+ "config_pc_package": "1",
+ "candidate_assets": [
+  [
+   "9E924AAB5066EE19",
+   "7 of 7 (7 fields), via the supplement -- Super Weekend room perks (翻牌钻石翻倍 %d/%d, 有分同享不限亲密度, ...), the room screen's event line; sealed, resealed; mobile cleared 2026-11-21, PC cycle owed"
+  ],
+  [
+   "6A2B886E5DCF22DC",
+   "94 of 94 (196 fields), both layers -- ResRecommendLineup, 18 share codes; no screen identified yet; resealed"
+  ],
+  [
+   "C0C56FEFDCA0EA5D",
+   "36 of 36 (45 fields) override, 35 of 35 (76 fields) prime -- ResHeroStrategyDataBin, hero strategy videos, 5 share codes and the test row titles; resealed"
+  ],
+  [
+   "63922EF4D4C86526",
+   "3 of 3, and a 90-byte asset -- Transmog / Treasure Hunt / Limited Time; the cheapest honest signal there is. Its three keys are referenced by `C7052167E428F9D5` (package 1, 137 bytes) with no date window, so a screen that draws it is reachable -- unlike 3914DBBF below. Measured 2026-10-02."
+  ],
+  [
+   "4CEF98BEC79CB48C",
+   "4 of 12 (15 fields) -- Tier / Hero Faction / Keyword / Wanxiang Quiz. Holds no `#key#` rows at all: its values are inline, like the withdrawn config assets rather than like a lookup table, which is why `translate_table` refuses it"
+  ],
+  [
+   "7E3F57D727FA8625",
+   "1 of 1 -- Props"
+  ],
+  [
+   "3914DBBFECD1E54D",
+   "1 of 1 -- Highlight Expression; UNOBSERVABLE -- its only referencing row is a draw type windowed 2025-09-10 to 2025-10-10, long expired (2026-10-02)"
+  ],
+  [
+   "41974B124E0053E0",
+   "15 of 25 (42 fields) -- the newbie unlock-reward list; only a new account sees it"
+  ],
+  [
+   "7B40D34D9DF271FF",
+   "3 of 53 (65 fields) -- Damage / Invincible / Magic Damage Can Crit; the other 50 are designer shorthand"
+  ],
+  [
+   "1BAEBF0F2F2454FD",
+   "3 of 49 (59 fields) -- the same family as above"
+  ],
+  [
+   "EAF9962143676693",
+   "3 of 53 (65 fields) -- the same family as above"
+  ],
+  [
+   "A07BC11BA94A5969",
+   "5 of 10 -- no screen identified yet"
+  ],
+  [
+   "14DEEB2E14F20E3C",
+   "2 of 3, in a 115 KB asset -- two labels for the price of a big one"
+  ],
+  [
+   "8B5C239421E23186",
+   "9 of 283 -- guide step names (S1 lineup - use button): logic, not labels"
+  ],
+  [
+   "9E141D556DA884E7",
+   "23 of 596 (632 fields) -- guide triggers: the same class"
+  ],
+  [
+   "C11D0D1498204926",
+   "35 of 587 (859 fields) -- buff definitions, mostly designer shorthand"
+  ],
+  [
+   "87C2793FEEDCA60D",
+   "20 of 678 (2199 fields) -- nickname parts, and 3% of them are labels"
+  ],
+  [
+   "3F4DD9B1D383FD83",
+   "1 of 2, and it is reachable (package 4) -- but that is the package the note withdrew: its write path does not verify its own write"
+  ]
+ ],
+ "skipped_strings": [
+  "空"
+ ],
+ "unity_text_packages": [],
+ "official_fixes": [
+  [
+   "蝉儿",
+   "Chan'er"
+  ]
+ ],
+ "excluded_packages": [
+  "10",
+  "14"
+ ],
+ "script_labels": [
+  [
+   "9BD30F0DF58B1FBF",
+   [
+    [
+     "name = \"{}\"",
+     "通用"
+    ]
+   ]
+  ]
+ ],
+ "script_edits": [
+  [
+   "A7D00B2D657BB71F",
+   [
+    [
+     "---@param arg Data4UICollectionCampTabItemClass\nfunction UICollectionCampTabItemClass:CMLTSetData(arg)\n",
+     "local _campTabNameSize = {}\n\nlocal function _campTabNames()\n    local names = { Localize.GetString(\"HeroCollect_Filter_RelationAll\") }\n    local seasonId = HeroCollectData:GetSeasonId()\n    for _, relationId in pairs(HeroCollectData:GetTgtSeasonRelationArray(seasonId)) do\n        local relationCfg = PBDataManager.ResRelationConfDataBin.Get(relationId)\n        if relationCfg then\n            names[#names + 1] = relationCfg.RelationName\n        end\n    end\n    return names\nend\n\nlocal function _fitCampTabName(item)\n    local label = item.name\n    local own = label and label.text\n    local ok, err = pcall(function()\n        local size = _campTabNameSize[label:GetInstanceID()]\n        if size == nil then\n            size = label.fontSize\n            _campTabNameSize[label:GetInstanceID()] = size\n        end\n        label.fontSize = size\n        local space = math.max(tonumber(rawget(_G, \"HOKACE_CampTabSpace\")) or 0, 0)\n        local room = 195 + space - item.teamImage.rectTransform.rect.width + 16\n        local scale = 1\n        for _, name in ipairs(_campTabNames()) do\n            label.text = name\n            local width = label.preferredWidth\n            if room > 0 and width > room then\n                scale = math.min(scale, room / width)\n            end\n        end\n        label.fontSize = math.max(math.floor(size * scale), 16)\n    end)\n    if own ~= nil then\n        pcall(function() label.text = own end)\n    end\n    if not ok then\n        pcall(function() CS.UnityEngine.Debug.LogWarning(\"HOKACE camp tab fit: \" .. tostring(err)) end)\n    end\nend\n\n---@param arg Data4UICollectionCampTabItemClass\nfunction UICollectionCampTabItemClass:CMLTSetData(arg)\n"
+    ],
+    [
+     "    self:SetSelect(self._relationId == arg.selectRelationId)\nend\n",
+     "    _fitCampTabName(self)\n    self:SetSelect(self._relationId == arg.selectRelationId)\nend\n"
+    ]
+   ]
+  ],
+  [
+   "678810D31DBD5621",
+   [
+    [
+     "            self.layout.space = CSVector2((self.list:GetWidth() - (#viewData) * 195) / (#viewData - 1), 0)\n",
+     "            self.layout.space = CSVector2((self.list:GetWidth() - (#viewData) * 195) / (#viewData - 1), 0)\n            pcall(function() rawset(_G, \"HOKACE_CampTabSpace\", self.layout.space.x) end)\n"
+    ]
+   ]
+  ],
+  [
+   "EFB633FD63FC35CF",
+   [
+    [
+     "---@param data LobbyMenuItemData\nfunction UILobbyBtnItemClass:CMLTSetData(data, index, selected)\n",
+     "local _lobbyBtnNameSize = {}\nlocal _lobbyBtnItems = setmetatable({}, { __mode = \"k\" })\n\nlocal function _lobbyBtnNames()\n    local entries = {}\n    for item in pairs(_lobbyBtnItems) do\n        local cfg = item.cfg\n        if cfg and CommonUtility:NotNull(item.name) and not string.isNullOrEmpty(cfg.Name) then\n            entries[#entries + 1] = cfg\n        end\n    end\n    table.sort(entries, function(a, b) return a.Sort < b.Sort end)\n    return entries\nend\n\nlocal function _fitLobbyBtnName(item)\n    local label = item.name\n    local own = label and label.text\n    local ok, err = pcall(function()\n        local size = _lobbyBtnNameSize[label:GetInstanceID()]\n        if size == nil then\n            size = label.resizeTextForBestFit and label.resizeTextMaxSize or label.fontSize\n            _lobbyBtnNameSize[label:GetInstanceID()] = size\n        end\n        label.resizeTextForBestFit = false\n        label.horizontalOverflow = CS.UnityEngine.HorizontalWrapMode.Overflow\n        label.fontSize = size\n        local widths = {}\n        for _, cfg in ipairs(_lobbyBtnNames()) do\n            label.text = cfg.Name\n            widths[#widths + 1] = label.preferredWidth\n        end\n        local room = item._rootTf.rect.width - 16\n        local scale = 1\n        for i = 1, #widths - 1 do\n            local need = (widths[i] + widths[i + 1]) / 2\n            if room > 0 and need > room then\n                scale = math.min(scale, room / need)\n            end\n        end\n        label.fontSize = math.max(math.floor(size * scale), 16)\n    end)\n    if own ~= nil then\n        pcall(function() label.text = own end)\n    end\n    if not ok then\n        pcall(function() CS.UnityEngine.Debug.LogWarning(\"HOKACE lobby button fit: \" .. tostring(err)) end)\n    end\nend\n\n---@param data LobbyMenuItemData\nfunction UILobbyBtnItemClass:CMLTSetData(data, index, selected)\n"
+    ],
+    [
+     "    self:SetIcon(cfg.IconEnum)\n    self:SetName(cfg.Name)\n",
+     "    self:SetIcon(cfg.IconEnum)\n    self:SetName(cfg.Name)\n    _lobbyBtnItems[self] = true\n    for item in pairs(_lobbyBtnItems) do\n        if item.cfg then\n            _fitLobbyBtnName(item)\n        end\n    end\n"
+    ]
+   ]
+  ],
+  [
+   "2C5B589676763044",
+   [
+    [
+     "---@param argument LobbyMenuItemData\nfunction UILobbyMenuItemClass:CMLTSetData(argument, index, selected)\n",
+     "local _lobbyMenuSpacing = {}\n\nlocal function _tidyLobbyMenuItem(item)\n    pcall(function()\n        local group = item.name.transform.parent:GetComponent(typeof(CS.UnityEngine.UI.HorizontalLayoutGroup))\n        if not CommonUtility:NotNull(group) then\n            return\n        end\n        local spacing = _lobbyMenuSpacing[group:GetInstanceID()]\n        if spacing == nil then\n            spacing = group.spacing\n            _lobbyMenuSpacing[group:GetInstanceID()] = spacing\n        end\n        group.spacing = spacing + (item._isShowRed and 16 or 0)\n    end)\nend\n\n---@param argument LobbyMenuItemData\nfunction UILobbyMenuItemClass:CMLTSetData(argument, index, selected)\n"
+    ],
+    [
+     "    ForceRebuildLayoutImmediate(self.stackRect)\n    self.itemLayoutElement.preferredWidth = self.stackRect.sizeDelta.x\n",
+     "    _tidyLobbyMenuItem(self)\n    ForceRebuildLayoutImmediate(self.stackRect)\n    self.itemLayoutElement.preferredWidth = self.stackRect.sizeDelta.x\n"
+    ],
+    [
+     "    UIUtility:SetActive(self.effectLoader, show)\n    UIUtility:SetActive(self.dynamicIcon, not show)\nend\n",
+     "    UIUtility:SetActive(self.effectLoader, show)\n    UIUtility:SetActive(self.dynamicIcon, not show)\n    if self.cfg then\n        pcall(function()\n            _tidyLobbyMenuItem(self)\n            ForceRebuildLayoutImmediate(self.stackRect)\n            self.itemLayoutElement.preferredWidth = self.stackRect.sizeDelta.x\n        end)\n    end\nend\n"
+    ]
+   ]
+  ],
+  [
+   "FC07FFAAB85F0418",
+   [
+    [
+     "function UILobbyClass:vOnInitialize(argument)\n",
+     "local _lobbyMenuButtonX = {}\n\nlocal function _shiftLobbyMenuPart(tf, dx)\n    if tf == nil then\n        return\n    end\n    local base = _lobbyMenuButtonX[tf:GetInstanceID()]\n    if base == nil then\n        base = tf.anchoredPosition.x\n        _lobbyMenuButtonX[tf:GetInstanceID()] = base\n    end\n    tf.anchoredPosition = CSVector2(base + dx, tf.anchoredPosition.y)\nend\n\nlocal function _tidyLobbyMenuButton(lobby)\n    local ok, err = pcall(function()\n        local button = lobby.btn_Storage.transform\n        _shiftLobbyMenuPart(button:Find(\"Txt_Name\"), 18)\n        _shiftLobbyMenuPart(button.parent:Find(\"Split\"), 36)\n        _shiftLobbyMenuPart(button.parent:Find(\"Left\"), 36)\n    end)\n    if not ok then\n        pcall(function() CS.UnityEngine.Debug.LogWarning(\"HOKACE lobby menu gap: \" .. tostring(err)) end)\n    end\nend\n\nfunction UILobbyClass:vOnInitialize(argument)\n"
+    ],
+    [
+     "    self:RegistRedPoint()\n    self:GetApplyList()",
+     "    self:RegistRedPoint()\n    _tidyLobbyMenuButton(self)\n    self:GetApplyList()"
+    ]
+   ]
+  ],
+  [
+   "D752489AB26CEFC8",
+   [
+    [
+     "---@class UILobbyMenuLittleItemClass : UILobbyMenuLittleItemClass_AutoBind\n",
+     "local _mainMenuNameSize = {}\nlocal _mainMenuNames = setmetatable({}, { __mode = \"k\" })\n\nlocal function _fitMainMenuName(item)\n    local label = item.content\n    local own = label and label.text\n    local ok, err = pcall(function()\n        local size = _mainMenuNameSize[label:GetInstanceID()]\n        if size == nil then\n            size = label.resizeTextForBestFit and label.resizeTextMaxSize or label.fontSize\n            _mainMenuNameSize[label:GetInstanceID()] = size\n        end\n        local room = item._rootTf.rect.width - 12\n        if room <= 0 then\n            return\n        end\n        label.resizeTextForBestFit = false\n        label.horizontalOverflow = CS.UnityEngine.HorizontalWrapMode.Overflow\n        label.fontSize = size\n        local scale = 1\n        for other, name in pairs(_mainMenuNames) do\n            if CommonUtility:NotNull(other.content) then\n                label.text = name\n                local width = label.preferredWidth\n                if width > room then\n                    scale = math.min(scale, room / width)\n                end\n            end\n        end\n        label.fontSize = math.max(math.floor(size * scale), 16)\n    end)\n    if own ~= nil then\n        pcall(function() label.text = own end)\n    end\n    if not ok then\n        pcall(function() CS.UnityEngine.Debug.LogWarning(\"HOKACE main menu fit: \" .. tostring(err)) end)\n    end\nend\n\nlocal function _fitMainMenuNames()\n    for item in pairs(_mainMenuNames) do\n        if CommonUtility:NotNull(item.content) then\n            _fitMainMenuName(item)\n        end\n    end\nend\n\n---@class UILobbyMenuLittleItemClass : UILobbyMenuLittleItemClass_AutoBind\n"
+    ],
+    [
+     "    if data.empty or not data.cfg then\n        return\n    end\n",
+     "    _mainMenuNames[self] = nil\n    if data.empty or not data.cfg then\n        return\n    end\n"
+    ],
+    [
+     "    self:SetContent(self.cfg.Name)\n",
+     "    self:SetContent(self.cfg.Name)\n    if not string.isNullOrEmpty(self.cfg.Name) then\n        _mainMenuNames[self] = self.cfg.Name\n        pcall(_fitMainMenuNames)\n    end\n"
+    ]
+   ]
+  ],
+  [
+   "428AF2481FE35A3A",
+   [
+    [
+     "---@class UILordListClass : UILordListClass_AutoBind\n",
+     "local _lordTabSize = {}\nlocal _lordTabBase = {}\nlocal _lordCheckBase = {}\n\nlocal function _fitLordTabs(page, toggleEnd)\n    local menuTf = page.tabList.transform\n    local texts = menuTf:GetComponentsInChildren(typeof(CS.UnityEngine.UI.Text), true)\n    local items, seen = {}, {}\n    local widest = 0\n    for i = 0, texts.Length - 1 do\n        local label = texts[i]\n        local item = label.rectTransform\n        while item ~= nil and item.parent ~= menuTf do\n            item = item.parent\n        end\n        if item ~= nil then\n            local size = _lordTabSize[label:GetInstanceID()]\n            if size == nil then\n                size = label.resizeTextForBestFit and label.resizeTextMaxSize or label.fontSize\n                _lordTabSize[label:GetInstanceID()] = size\n            end\n            label.resizeTextForBestFit = false\n            label.horizontalOverflow = CS.UnityEngine.HorizontalWrapMode.Overflow\n            label.fontSize = size\n            widest = math.max(widest, label.preferredWidth)\n            if not seen[item] then\n                seen[item] = true\n                items[#items + 1] = item\n            end\n        end\n    end\n    if #items == 0 or widest <= 0 then\n        return\n    end\n    for _, item in ipairs(items) do\n        if _lordTabBase[item:GetInstanceID()] == nil then\n            _lordTabBase[item:GetInstanceID()] = { w = item.rect.width, x = item.anchoredPosition.x }\n        end\n    end\n    table.sort(items, function(a, b) return _lordTabBase[a:GetInstanceID()].x < _lordTabBase[b:GetInstanceID()].x end)\n    local first = _lordTabBase[items[1]:GetInstanceID()]\n    local width = math.max(widest + 80, first.w)\n    local baseLeft = first.x - first.w * items[1].pivot.x\n    local left = baseLeft + (first.w - width) * #items / 2\n    local function place()\n        for i, item in ipairs(items) do\n            item:SetSizeWithCurrentAnchors(CS.UnityEngine.RectTransform.Axis.Horizontal, width)\n            item.anchoredPosition = CSVector2(left + width * (i - 1) + width * item.pivot.x, item.anchoredPosition.y)\n        end\n    end\n    place()\n    if toggleEnd ~= nil then\n        local tabStart = items[1]:TransformPoint(CS.UnityEngine.Vector3(items[1].rect.xMin, 0, 0))\n        local gap = menuTf:InverseTransformPoint(toggleEnd).x + 40 - menuTf:InverseTransformPoint(tabStart).x\n        if gap > 0 then\n            left = left + gap\n            place()\n        end\n    end\n    local line = page.topTab:Find(\"WidgetCommonLine5\")\n    if line ~= nil then\n        local lineParent = line.parent\n        local tabStart = items[1]:TransformPoint(CS.UnityEngine.Vector3(items[1].rect.xMin, 0, 0))\n        local tabEnd = items[#items]:TransformPoint(CS.UnityEngine.Vector3(items[#items].rect.xMax, 0, 0))\n        local startX = lineParent:InverseTransformPoint(tabStart).x\n        local endX = lineParent:InverseTransformPoint(tabEnd).x\n        line:SetSizeWithCurrentAnchors(CS.UnityEngine.RectTransform.Axis.Horizontal, endX - startX)\n        local lineLeft = line.localPosition.x + line.rect.xMin\n        line.anchoredPosition = CSVector2(line.anchoredPosition.x + startX - lineLeft, line.anchoredPosition.y)\n    end\nend\n\nlocal function _placeLordSortToggle(page)\n    local list = page.uiLordCombatpowerListChild\n    local back = page.uiFullScreenViewTemplate_BackChild\n    if not list or not back or not list.widgetCommonCheckWithLeftTitle or not back.title then\n        return\n    end\n    local toggleTf = list.widgetCommonCheckWithLeftTitle.transform\n    local check = toggleTf.parent\n    local base = _lordCheckBase[check:GetInstanceID()]\n    if base == nil then\n        base = { checkX = check.anchoredPosition.x, toggleX = toggleTf.anchoredPosition.x }\n        _lordCheckBase[check:GetInstanceID()] = base\n    end\n    local labels = toggleTf:GetComponentsInChildren(typeof(CS.UnityEngine.UI.Text), true)\n    local labelWidth = 0\n    for i = 0, labels.Length - 1 do\n        local label = labels[i]\n        local size = _lordTabSize[label:GetInstanceID()]\n        if size == nil then\n            size = label.resizeTextForBestFit and label.resizeTextMaxSize or label.fontSize\n            _lordTabSize[label:GetInstanceID()] = size\n        end\n        label.resizeTextForBestFit = false\n        label.horizontalOverflow = CS.UnityEngine.HorizontalWrapMode.Overflow\n        label.fontSize = math.max(math.floor(size * 0.8), 16)\n        labelWidth = math.max(labelWidth, label.preferredWidth)\n    end\n    pcall(function() ForceRebuildLayoutImmediate(toggleTf) end)\n    local toggleX = math.max(base.toggleX, labelWidth + 64 + 24)\n    toggleTf.anchoredPosition = CSVector2(toggleX, toggleTf.anchoredPosition.y)\n    local title = back.title\n    local titleTf = title.rectTransform\n    local titleEnd = titleTf:TransformPoint(CS.UnityEngine.Vector3(titleTf.rect.xMin + title.preferredWidth, 0, 0))\n    local titleRight = check.parent:InverseTransformPoint(titleEnd).x\n    local baseLeft = check.localPosition.x - (check.anchoredPosition.x - base.checkX) + check.rect.xMin\n    local shift = math.max(titleRight + 24 - baseLeft, 0)\n    check.anchoredPosition = CSVector2(base.checkX + shift, check.anchoredPosition.y)\n    return check:TransformPoint(CS.UnityEngine.Vector3(check.rect.xMin + toggleX, 0, 0))\nend\n\nlocal function _fitLordHeader(page)\n    local toggleEnd = nil\n    local ok2, err2 = pcall(function()\n        toggleEnd = _placeLordSortToggle(page)\n    end)\n    local ok, err = pcall(function()\n        _fitLordTabs(page, toggleEnd)\n    end)\n    if not ok or not ok2 then\n        pcall(function() CS.UnityEngine.Debug.LogWarning(\"HOKACE chessplayer header: \" .. tostring(err) .. \" \" .. tostring(err2)) end)\n    end\nend\n\nlocal function _fitLordHeaderNowAndNext(page)\n    pcall(_fitLordHeader, page)\n    pcall(function()\n        ScheduleService:SetTimeout(function()\n            if page:Available() then\n                pcall(_fitLordHeader, page)\n            end\n        end, 0)\n        ScheduleService:SetTimeout(function()\n            if page:Available() then\n                pcall(_fitLordHeader, page)\n            end\n        end, 0.5)\n    end)\nend\n\n---@class UILordListClass : UILordListClass_AutoBind\n"
+    ],
+    [
+     "    self:SetInterfaceType(defaultToPower and UILordListClassInterfaceType.TotalLegendPoint\n        or UILordListClassInterfaceType.ChessPlayer)\nend\n",
+     "    self:SetInterfaceType(defaultToPower and UILordListClassInterfaceType.TotalLegendPoint\n        or UILordListClassInterfaceType.ChessPlayer)\n    _fitLordHeaderNowAndNext(self)\nend\n"
+    ],
+    [
+     "    self:SetInterfaceType(UILordListClassInterfaceType.TotalLegendPoint)\n",
+     "    self:SetInterfaceType(UILordListClassInterfaceType.TotalLegendPoint)\n    _fitLordHeaderNowAndNext(self)\n"
+    ]
+   ]
+  ],
+  [
+   "314286AA90A60098",
+   [
+    [
+     "    self.tabList01:SetOptions(optionList)\n    self:UnRegisterCareerBusinessCardRedDot()\n",
+     "    self.tabList01:SetOptions(optionList)\n    local function fitCareerTabs()\n        if not self:Available() then return end\n        local ui = CS.UnityEngine.UI\n        local textType = typeof(ui.Text)\n        local horizontal = CS.UnityEngine.RectTransform.Axis.Horizontal\n        local list = self.tabList01.transform\n        local items, labels = {}, {}\n        for i = 0, list.childCount - 1 do\n            local item = list:GetChild(i)\n            if item.gameObject.activeSelf then\n                items[#items + 1] = item\n            end\n        end\n        if #items == 0 then return end\n        local width, targetSize = 252, 40\n        local total = width * #items\n        local size = targetSize\n        local layout = list:GetComponent(typeof(ui.HorizontalLayoutGroup))\n        if CommonUtility:NotNull(layout) then layout.enabled = false end\n        list.parent:SetSizeWithCurrentAnchors(horizontal, total)\n        list.anchorMin = CSVector2(0.5, list.anchorMin.y)\n        list.anchorMax = CSVector2(0.5, list.anchorMax.y)\n        list:SetSizeWithCurrentAnchors(horizontal, total)\n        list.anchoredPosition = CSVector2(0, list.anchoredPosition.y)\n        for i, item in ipairs(items) do\n            item.anchorMin = CSVector2(0.5, item.anchorMin.y)\n            item.anchorMax = CSVector2(0.5, item.anchorMax.y)\n            item:SetSizeWithCurrentAnchors(horizontal, width)\n            local x = width * (i - 1 - #items / 2 + item.pivot.x)\n            item.anchoredPosition = CSVector2(x, item.anchoredPosition.y)\n            local line = item:Find(\"Group/Select/Line_Select\")\n            if CommonUtility:NotNull(line) then\n                line:SetSizeWithCurrentAnchors(horizontal, width)\n            end\n            for _, path in ipairs({ \"Group/Select/Txt_Select\", \"Group/UnSelect/Txt_UnSelect\" }) do\n                local tf = item:Find(path)\n                if CommonUtility:NotNull(tf) then\n                    local label = tf:GetComponent(textType)\n                    if CommonUtility:NotNull(label) then\n                        label.resizeTextForBestFit = false\n                        label.horizontalOverflow = CS.UnityEngine.HorizontalWrapMode.Overflow\n                        label.fontSize = targetSize\n                        if label.preferredWidth > width - 36 then\n                            size = math.min(size, math.floor(targetSize * (width - 36) / label.preferredWidth))\n                        end\n                        labels[#labels + 1] = label\n                    end\n                end\n            end\n        end\n        for _, label in ipairs(labels) do\n            label.fontSize = math.max(1, size)\n        end\n    end\n    pcall(fitCareerTabs)\n    pcall(function()\n        local options = self._optionList\n        ScheduleService:SetTimeout(function()\n            if self._optionList == options then pcall(fitCareerTabs) end\n        end, 0)\n    end)\n    self:UnRegisterCareerBusinessCardRedDot()\n"
+    ]
+   ]
+  ],
+  [
+   "C08C09E32934B2D1",
+   [
+    [
+     "    self:SetLine(true)\r\n    self:SetType(index - 1)\r\nend\r\n",
+     "    self:SetLine(true)\r\n    self:SetType(index - 1)\r\n    if not (data and data.ShowName) then return end\r\n    local function fitCareerStat()\r\n        if not self:Available() or self.data ~= data then return end\r\n        local button = self._rootTf:Find(\"Btn_CarrerDetail\")\r\n        local valueTf = button:Find(\"Txt_Num\")\r\n        if not CommonUtility:NotNull(valueTf) then\r\n            valueTf = button:Find(\"Group/Txt_Num\")\r\n            valueTf:SetParent(button, false)\r\n        end\r\n        local textType = typeof(CS.UnityEngine.UI.Text)\r\n        local value = valueTf:GetComponent(textType)\r\n        local unit = button:Find(\"Group/Txt_Title\"):GetComponent(textType)\r\n        -- Keep the title binding for localization and draw the pair with a fixed space.\r\n        if not unit.text or unit.text == \"\" then return end\r\n        local center = CSVector2(0.5, 0.5)\r\n        valueTf.anchorMin = center\r\n        valueTf.anchorMax = center\r\n        valueTf.pivot = center\r\n        valueTf:SetSizeWithCurrentAnchors(CS.UnityEngine.RectTransform.Axis.Horizontal, 172)\r\n        valueTf.anchoredPosition = CSVector2(0, 0)\r\n        value.alignment = CS.UnityEngine.TextAnchor.MiddleCenter\r\n        value.horizontalOverflow = CS.UnityEngine.HorizontalWrapMode.Overflow\r\n        value.verticalOverflow = CS.UnityEngine.VerticalWrapMode.Overflow\r\n        value.resizeTextForBestFit = false\r\n        value.supportRichText = true\r\n        -- The prefab draws the text about 20 units left of the cell center.\r\n        -- The renderer centers the padding with the text, shifting the visible text right.\r\n        local inset = \"<color=#FFFFFF00>00 </color>\"\r\n        value.text = inset .. tostring(data.value or 0) .. \" \" .. unit.text\r\n        unit.enabled = false\r\n        -- Measure all three pairs together so a long count or label cannot shrink one on its own.\r\n        local texts = self._rootTf.parent:GetComponentsInChildren(textType, false)\r\n        local stats, size = {}, 27\r\n        for i = 0, texts.Length - 1 do\r\n            local stat = texts[i]\r\n            if stat.name == \"Txt_Num\" and stat.rectTransform.parent.name == \"Btn_CarrerDetail\" then\r\n                stat.fontSize = 27\r\n                if stat.preferredWidth > 212 then\r\n                    size = math.min(size, math.floor(27 * 212 / stat.preferredWidth))\r\n                end\r\n                stats[#stats + 1] = stat\r\n            end\r\n        end\r\n        for _, stat in ipairs(stats) do\r\n            stat.fontSize = math.max(1, size)\r\n        end\r\n    end\r\n    pcall(fitCareerStat)\r\n    pcall(function()\r\n        local function refreshStat() pcall(fitCareerStat) end\r\n        ScheduleService:SetTimeout(refreshStat, 0)\r\n        ScheduleService:SetTimeout(refreshStat, 0.5)\r\n    end)\r\nend\r\n"
+    ]
+   ]
+  ],
+  [
+   "3EF1BE086B77011A",
+   [
+    [
+     "    self:_RefreshLayout()\r\nend\r\n\r\nfunction UILordOverviewInfoItemClass:_RefreshLayout()",
+     "    self:_RefreshLayout()\r\n    local function fitLordDetails()\r\n        if not self:Available() then return end\r\n        local root = self._rootTf\r\n        local ui = CS.UnityEngine.UI\r\n        local textType = typeof(ui.Text)\r\n        local horizontal = CS.UnityEngine.RectTransform.Axis.Horizontal\r\n        local overflow = CS.UnityEngine.HorizontalWrapMode.Overflow\r\n        local function fit(label, size, width)\r\n            label.resizeTextForBestFit = false\r\n            label.horizontalOverflow = overflow\r\n            label.fontSize = size\r\n            if label.preferredWidth > width then\r\n                label.fontSize = math.max(1, math.floor(size * width / label.preferredWidth))\r\n            end\r\n        end\r\n        local operation = root:Find(\"Operation\")\r\n        local tabs = { { \"Btn_Overview\", \"OverviewTxt\" }, { \"Btn_Strategy\", \"StrategyTxt\" },\r\n            { \"Btn_GrowUp\", \"GrowUpTxt\" } }\r\n        local names, buttons, available = {}, {}, operation.rect.width\r\n        local total, size = 0, 30\r\n        for i, tab in ipairs(tabs) do\r\n            buttons[i] = operation:Find(tab[1])\r\n            names[i] = buttons[i]:Find(tab[2]):GetComponent(textType)\r\n            fit(names[i], size, available)\r\n            total = total + names[i].preferredWidth\r\n        end\r\n        local textRoom = available - 22 * #tabs\r\n        if textRoom <= 0 then return end\r\n        if total > textRoom then\r\n            size = math.max(1, math.floor(size * textRoom / total))\r\n        end\r\n        total = 0\r\n        for _, label in ipairs(names) do\r\n            label.fontSize = size\r\n            total = total + label.preferredWidth\r\n        end\r\n        local padding = (available - total) / #tabs\r\n        local x = -available / 2\r\n        for i, label in ipairs(names) do\r\n            local button, tf = buttons[i], label.rectTransform\r\n            local width = label.preferredWidth + padding\r\n            button:SetSizeWithCurrentAnchors(horizontal, width)\r\n            button.anchoredPosition = CSVector2(x + width / 2, -1)\r\n            tf:SetSizeWithCurrentAnchors(horizontal, width - 12)\r\n            tf:SetSizeWithCurrentAnchors(CS.UnityEngine.RectTransform.Axis.Vertical, 46)\r\n            tf.anchoredPosition = CSVector2(0, 0)\r\n            label.alignment = CS.UnityEngine.TextAnchor.MiddleCenter\r\n            x = x + width\r\n            if i < #tabs then\r\n                local line = operation:Find(\"Line_Operation0\" .. i)\r\n                line.anchoredPosition = CSVector2(x, line.anchoredPosition.y)\r\n            end\r\n        end\r\n\r\n        local title = root:Find(\"Name/NameGroup\")\r\n        local name = title:Find(\"Txt_Name\"):GetComponent(textType)\r\n        local skin = title:Find(\"Txt_SKinName\"):GetComponent(textType)\r\n        if skin.gameObject.activeInHierarchy then\r\n            local layout = title:GetComponent(typeof(ui.HorizontalLayoutGroup))\r\n            if CommonUtility:NotNull(layout) then layout.spacing = 10 end\r\n            fit(name, 34, available * 0.42)\r\n            fit(skin, 30, available * 0.49)\r\n            UIUtility:ForceRebuildLayoutImmediate(title)\r\n        else\r\n            fit(name, 34, available)\r\n        end\r\n\r\n        if self._currentOpType == UILordOverviewInfoItemClassOperationType.GrowUp then\r\n            local detail = root:Find(\"GrowUp/CombatPower/Btn_Detail\")\r\n            local icon = detail:Find(\"DetailIcon\")\r\n            local power = detail:Find(\"Info/Txt_CombatPower\"):GetComponent(textType)\r\n            local iconLeft = icon:TransformPoint(CS.UnityEngine.Vector3(icon.rect.xMin, 0, 0))\r\n            local room = power.rectTransform:InverseTransformPoint(iconLeft).x - power.rectTransform.rect.xMin - 12\r\n            if room > 0 then fit(power, 32, room) end\r\n        end\r\n        if self._currentOpType ~= UILordOverviewInfoItemClassOperationType.Strategy then return end\r\n        local strategy = root:Find(\"Strategy/Strategy_Info\")\r\n        local strategyLabels = strategy:GetComponentsInChildren(textType, false)\r\n        local difficulty, tags = nil, {}\r\n        for i = 0, strategyLabels.Length - 1 do\r\n            local label = strategyLabels[i]\r\n            if label.name == \"Txt_Diff\" then\r\n                difficulty = label\r\n            else\r\n                tags[#tags + 1] = label\r\n            end\r\n        end\r\n        local tagRoom = math.max(20, (available - 230) / math.max(1, #tags) - 24)\r\n        for _, tag in ipairs(tags) do fit(tag, 20, tagRoom) end\r\n        if difficulty then pcall(function()\r\n            fit(difficulty, 20, 92)\r\n            local group = difficulty.rectTransform.parent\r\n            local left = 8\r\n            local tf = difficulty.rectTransform\r\n            local width = difficulty.preferredWidth\r\n            tf.anchoredPosition = CSVector2(left + width / 2, tf.anchoredPosition.y)\r\n            for _, path in ipairs({ \"Di_Diff\", \"Stage_Diff\" }) do\r\n                local markers = group:Find(path)\r\n                local scale = 0.8\r\n                markers.localScale = CS.UnityEngine.Vector3(scale, scale, 1)\r\n                local x = left + width + 10 + markers.rect.width * scale / 2\r\n                markers.anchoredPosition = CSVector2(x, markers.anchoredPosition.y)\r\n            end\r\n        end) end\r\n        local list = root:Find(\"Strategy/LordSkillList\")\r\n        local captions = list:GetComponentsInChildren(textType, true)\r\n        for i = 0, captions.Length - 1 do\r\n            local caption = captions[i]\r\n            if caption.name == \"Txt_Type\" or caption.name == \"Txt_Type_Select\" then\r\n                fit(caption, 22, 102)\r\n            end\r\n        end\r\n    end\r\n    local function fitSafely()\r\n        local ok, err = pcall(fitLordDetails)\r\n        if not ok then CS.UnityEngine.Debug.LogWarning(\"HOKACE Chessplayer detail spacing: \" .. tostring(err)) end\r\n    end\r\n    fitSafely()\r\n    pcall(function()\r\n        ScheduleService:SetTimeout(fitSafely, 0)\r\n        ScheduleService:SetTimeout(fitSafely, 0.5)\r\n    end)\r\nend\r\n\r\nfunction UILordOverviewInfoItemClass:_RefreshLayout()"
+    ]
+   ]
+  ],
+  [
+   "89729889DF8FCE3B",
+   [
+    [
+     "        self:SetPlatformType(false)\r\n    end\r\nend\r\n\r\nfunction UIPrivilegeInvitationItemClass:OnUIPrivilegeInvitationItemClickAction()\r\n",
+     "        self:SetPlatformType(false)\r\n    end\r\n    local function fitPrivilegeIcon()\r\n        if not self:Available() then return end\r\n        local group, iconPath, titlePath\r\n        if self.channelType == OSProto.EAcntType.ACNT_TYPE_QQ then\r\n            group, iconPath, titlePath = self.platformTypeRect1, \"qqIcon\", \"textTitle\"\r\n        elseif self.channelType == OSProto.EAcntType.ACNT_TYPE_WX then\r\n            group, iconPath, titlePath = self.platformTypeRect2, \"weixinIcon\", \"textTitle1\"\r\n        else\r\n            return\r\n        end\r\n        local icon = group:Find(iconPath)\r\n        local title = group:Find(titlePath)\r\n        local label = title:GetComponent(typeof(CS.UnityEngine.UI.Text))\r\n        if label.preferredWidth <= 0 then return end\r\n        local titleLeft = title:TransformPoint(CS.UnityEngine.Vector3(title.rect.center.x - label.preferredWidth / 2, 0, 0))\r\n        local iconRight = icon:TransformPoint(CS.UnityEngine.Vector3(icon.rect.xMax, 0, 0))\r\n        local delta = group:InverseTransformPoint(titleLeft).x - group:InverseTransformPoint(iconRight).x - 12\r\n        icon.anchoredPosition = CSVector2(icon.anchoredPosition.x + delta, icon.anchoredPosition.y)\r\n        local graphic = icon:GetComponent(typeof(CS.UnityEngine.UI.Graphic))\r\n        if CommonUtility:NotNull(graphic) then graphic.raycastTarget = true end\r\n    end\r\n    pcall(fitPrivilegeIcon)\r\n    pcall(function()\r\n        ScheduleService:SetTimeout(function() pcall(fitPrivilegeIcon) end, 0)\r\n    end)\r\nend\r\n\r\nfunction UIPrivilegeInvitationItemClass:OnUIPrivilegeInvitationItemClickAction()\r\n"
+    ]
+   ]
+  ],
+  [
+   "FE5A2BCACD864638",
+   [
+    [
+     "    self.mainMenu:SetOptions(optionList)\n    self.submenuListTimiList:SetSingleSelectMode()\n",
+     "    self.mainMenu:SetOptions(optionList)\n    local function fitMainMenu()\n        if not self:Available() then return end\n        local menu = self.mainMenu.transform\n        local ui = CS.UnityEngine.UI\n        local textType = typeof(ui.Text)\n        local horizontal = CS.UnityEngine.RectTransform.Axis.Horizontal\n        local items, width = {}, 344\n        for i = 0, menu.childCount - 1 do\n            local item = menu:GetChild(i)\n            local selected = item:Find(\"Select/Txt_Select\")\n            local unselected = item:Find(\"UnSelect\")\n            if item.gameObject.activeSelf and CommonUtility:NotNull(selected) and CommonUtility:NotNull(unselected) then\n                items[#items + 1] = item\n                for _, tf in ipairs({ selected, unselected }) do\n                    local label = tf:GetComponent(textType)\n                    label.resizeTextForBestFit = false\n                    label.horizontalOverflow = CS.UnityEngine.HorizontalWrapMode.Overflow\n                    label.alignment = CS.UnityEngine.TextAnchor.MiddleCenter\n                    label.fontSize = 38\n                    width = math.max(width, math.ceil(label.preferredWidth + 48))\n                end\n            end\n        end\n        if #items == 0 then return end\n        local total = width * #items\n        local layout = menu:GetComponent(typeof(ui.HorizontalLayoutGroup))\n        if CommonUtility:NotNull(layout) then layout.enabled = false end\n        menu.parent:SetSizeWithCurrentAnchors(horizontal, total)\n        menu:SetSizeWithCurrentAnchors(horizontal, total)\n        menu.anchoredPosition = CSVector2(total / 2, menu.anchoredPosition.y)\n        for i, item in ipairs(items) do\n            item.anchorMin = CSVector2(0.5, item.anchorMin.y)\n            item.anchorMax = CSVector2(0.5, item.anchorMax.y)\n            item:SetSizeWithCurrentAnchors(horizontal, width)\n            local x = width * (i - 1 - #items / 2 + item.pivot.x)\n            item.anchoredPosition = CSVector2(x, item.anchoredPosition.y)\n        end\n    end\n    pcall(fitMainMenu)\n    pcall(function()\n        ScheduleService:SetTimeout(function() pcall(fitMainMenu) end, 0)\n    end)\n    self.submenuListTimiList:SetSingleSelectMode()\n"
+    ]
+   ]
+  ],
+  [
+   "5471D39F4D9063ED",
+   [
+    [
+     "    self:LowerUIRefresh()\r\nend\r\n",
+     "    self:LowerUIRefresh()\r\n    if self._curShowTabType == ResData.V8CardType.CardType_Talent then\r\n        pcall(function() self:_FitTalentSeriesHeading() end)\r\n    end\r\nend\r\n\r\nlocal talentSeriesGradient\r\nlocal function getTalentSeriesGradient()\r\n    if CommonUtility:NotNull(talentSeriesGradient) then return talentSeriesGradient end\r\n    local unity = CS.UnityEngine\r\n    local size = 16\r\n    local texture = unity.Texture2D(size, size, unity.TextureFormat.RGBA32, false)\r\n    texture.wrapMode = unity.TextureWrapMode.Clamp\r\n    texture.filterMode = unity.FilterMode.Bilinear\r\n    -- Match the card colors above and below the series row. Keep the center opaque over the glyphs.\r\n    for y = 0, size - 1 do\r\n        local v = y / (size - 1)\r\n        for x = 0, size - 1 do\r\n            local u = x / (size - 1)\r\n            local edge = math.abs(2 * u - 1)\r\n            local red = 20 - 2 * v + 3 * edge\r\n            local green = 35 - 4 * v + (6 - 3 * v) * edge\r\n            local blue = 31 - 5 * v + (5 - 2 * v) * edge\r\n            local alpha = math.min(1, 8 * u, 8 * (1 - u), 6 * v, 6 * (1 - v))\r\n            texture:SetPixel(x, y, unity.Color(red / 255, green / 255, blue / 255, alpha))\r\n        end\r\n    end\r\n    texture:Apply(false, true)\r\n    talentSeriesGradient = texture\r\n    return texture\r\nend\r\n\r\nfunction UIGameAtlasCardInfoItemClass:_FitTalentSeriesHeading()\r\n    local ui = CS.UnityEngine.UI\r\n    local previews = self._rootTf:GetComponentsInChildren(typeof(ui.Text), false)\r\n    for i = 0, previews.Length - 1 do\r\n        local label = previews[i]\r\n        local layout = label.transform.parent\r\n        if label.name == \"Txt_OSHType\" and layout.name == \"OSHTypeLayout\" then\r\n            local capture = layout.parent.parent:Find(\"Icon_Capture\")\r\n            if CommonUtility:NotNull(capture) and capture.gameObject.activeSelf then\r\n                -- The captured card already contains the Chinese heading under this localized text.\r\n                local plate = layout:Find(\"HokAceSeriesBackground\")\r\n                if not CommonUtility:NotNull(plate) then\r\n                    local gradient = getTalentSeriesGradient()\r\n                    local object = CS.UnityEngine.GameObject(\"HokAceSeriesBackground\", typeof(CS.UnityEngine.RectTransform))\r\n                    local image = object:AddComponent(typeof(ui.RawImage))\r\n                    image.texture = gradient\r\n                    image.raycastTarget = false\r\n                    object:AddComponent(typeof(ui.LayoutElement)).ignoreLayout = true\r\n                    plate = image.rectTransform\r\n                    plate:SetParent(layout, false)\r\n                    plate:SetAsFirstSibling()\r\n                end\r\n                plate.sizeDelta = CSVector2(math.min(layout.rect.width, math.max(245, label.preferredWidth + 16)), 44)\r\n                label.color = CS.UnityEngine.Color(0.62, 0.86, 0.71, 1)\r\n            end\r\n        end\r\n    end\r\nend\r\n"
+    ]
+   ]
+  ],
+  [
+   "29FE6D03415A0971",
+   [
+    [
+     "---@class UIPVPRoomLeftDown_NormalClass : UIPVPRoomLeftDown_NormalClass_AutoBind\r\n",
+     "local _roomButtonBase = {}\r\n\r\nlocal function _fitRoomButton(button, iconName, labelName)\r\n    if not CommonUtility:NotNull(button) then\r\n        return\r\n    end\r\n    local root = button.transform\r\n    local icon = root:Find(iconName)\r\n    local labelTf = root:Find(labelName)\r\n    if icon == nil or labelTf == nil then\r\n        return\r\n    end\r\n    local label = labelTf:GetComponent(typeof(CS.Timi.TimiText))\r\n    local element = root:GetComponent(typeof(CS.UnityEngine.UI.LayoutElement))\r\n    if not CommonUtility:NotNull(label) then\r\n        return\r\n    end\r\n    local base = _roomButtonBase[root:GetInstanceID()]\r\n    if base == nil then\r\n        local width = root.rect.width\r\n        if CommonUtility:NotNull(element) and element.preferredWidth > 0 then\r\n            width = element.preferredWidth\r\n        end\r\n        base = { width = width, iconX = icon.anchoredPosition.x,\r\n                 left = labelTf.anchoredPosition.x - label.fontSize }\r\n        _roomButtonBase[root:GetInstanceID()] = base\r\n    end\r\n    local grow = math.max(math.ceil(base.left + label.preferredWidth + 30 - base.width / 2), 0)\r\n    if CommonUtility:NotNull(element) then\r\n        element.preferredWidth = base.width + grow\r\n    else\r\n        root:SetSizeWithCurrentAnchors(CS.UnityEngine.RectTransform.Axis.Horizontal, base.width + grow)\r\n    end\r\n    icon.anchoredPosition = CSVector2(base.iconX - grow / 2, icon.anchoredPosition.y)\r\n    labelTf.pivot = CSVector2(0, labelTf.pivot.y)\r\n    labelTf.anchoredPosition = CSVector2(base.left - grow / 2, labelTf.anchoredPosition.y)\r\n    pcall(function() ForceRebuildLayoutImmediate(root.parent) end)\r\nend\r\n\r\nlocal function _fitRoomButtons(view)\r\n    local ok, err = pcall(function()\r\n        _fitRoomButton(view.btnEmbattle, \"Img_EmbattleEnter\", \"Txt_Embattle\")\r\n        _fitRoomButton(view.btn_Setting, \"Img_Setting\", \"Txt_Setting\")\r\n    end)\r\n    if not ok then\r\n        pcall(function() CS.UnityEngine.Debug.LogWarning(\"HOKACE room buttons: \" .. tostring(err)) end)\r\n    end\r\nend\r\n\r\n---@class UIPVPRoomLeftDown_NormalClass : UIPVPRoomLeftDown_NormalClass_AutoBind\r\n"
+    ],
+    [
+     "    self:SetLineupSeparator(showSetting)\r\nend\r\n",
+     "    self:SetLineupSeparator(showSetting)\r\n    pcall(_fitRoomButtons, self)\r\n    pcall(function()\r\n        ScheduleService:SetTimeout(function()\r\n            if self:Available() then\r\n                pcall(_fitRoomButtons, self)\r\n            end\r\n        end, 0)\r\n    end)\r\nend\r\n"
+    ]
+   ]
+  ],
+  [
+   "7C2AE97D11BD7B4F",
+   [
+    [
+     "---@class UIPVPRoomNestedRecommendTabItemClass : UIPVPRoomNestedRecommendTabItemClass_AutoBind\r\n",
+     "local _roomTabNameSize = {}\r\nlocal _ROOM_TAB_NAME_KEYS = { \"RoomRecommendTabFriend\", \"RoomRecommendTabRecent\",\r\n    \"RoomRecommendTabPlayer\", \"RoomRecommendTabRoom\" }\r\n\r\nlocal function _fitRoomTabName(item)\r\n    local label = item.txtTitle\r\n    local own = label and label.text\r\n    local ok, err = pcall(function()\r\n        local size = _roomTabNameSize[label:GetInstanceID()]\r\n        if size == nil then\r\n            size = label.resizeTextForBestFit and label.resizeTextMaxSize or label.fontSize\r\n            _roomTabNameSize[label:GetInstanceID()] = size\r\n        end\r\n        local room = label.rectTransform.rect.width - 8\r\n        if room <= 0 then\r\n            return\r\n        end\r\n        label.resizeTextForBestFit = false\r\n        label.horizontalOverflow = CS.UnityEngine.HorizontalWrapMode.Overflow\r\n        label.fontSize = size\r\n        local scale = 1\r\n        for _, key in ipairs(_ROOM_TAB_NAME_KEYS) do\r\n            label.text = Localize.GetString(key)\r\n            local width = label.preferredWidth\r\n            if width > room then\r\n                scale = math.min(scale, room / width)\r\n            end\r\n        end\r\n        label.fontSize = math.max(math.floor(size * scale), 16)\r\n    end)\r\n    if own ~= nil then\r\n        pcall(function() label.text = own end)\r\n    end\r\n    if not ok then\r\n        pcall(function() CS.UnityEngine.Debug.LogWarning(\"HOKACE room tab fit: \" .. tostring(err)) end)\r\n    end\r\nend\r\n\r\n---@class UIPVPRoomNestedRecommendTabItemClass : UIPVPRoomNestedRecommendTabItemClass_AutoBind\r\n"
+    ],
+    [
+     "    self:SetShowSplitLine(index == count)\r\nend\r\n",
+     "    self:SetShowSplitLine(index == count)\r\n    pcall(_fitRoomTabName, self)\r\nend\r\n"
+    ]
+   ]
+  ],
+  [
+   "31A01EDC4D72FCCE",
+   [
+    [
+     "table.append(sourceDescList, table.concat(descList, \"，\"))",
+     "table.append(sourceDescList, table.concat(descList, \", \"))"
+    ],
+    [
+     "self.uiRoomTipInfoItemChild:SetTxtContent(table.concat(sourceDescList, \"，\"))",
+     "self.uiRoomTipInfoItemChild:SetTxtContent(table.concat(sourceDescList, \", \"))"
+    ]
+   ]
+  ],
+  [
+   "915E19AB90FFA1D9",
+   [
+    [
+     "---@class UISettleBattle_OSGClass : UISettleBattleClass\n",
+     "local _settleTabSize = {}\nlocal _settleTabWidth = {}\n\nlocal function _fitSettleTabs(view)\n    local listTf = view.list_Tab.transform\n    local items = {}\n    for i = 0, listTf.childCount - 1 do\n        local item = listTf:GetChild(i)\n        if item.gameObject.activeSelf then\n            items[#items + 1] = item\n        end\n    end\n    if #items == 0 then\n        return\n    end\n    local cells = {}\n    local namesWidth, baseWidth = 0, 0\n    for _, item in ipairs(items) do\n        local base = _settleTabWidth[item:GetInstanceID()]\n        if base == nil then\n            base = item.rect.width\n            if base <= 0 then\n                return\n            end\n            _settleTabWidth[item:GetInstanceID()] = base\n        end\n        local labels = item:GetComponentsInChildren(typeof(CS.UnityEngine.UI.Text), true)\n        local cell = { item = item, base = base, labels = {}, name = 0 }\n        for i = 0, labels.Length - 1 do\n            local label = labels[i]\n            local size = _settleTabSize[label:GetInstanceID()]\n            if size == nil then\n                size = label.resizeTextForBestFit and label.resizeTextMaxSize or label.fontSize\n                _settleTabSize[label:GetInstanceID()] = size\n            end\n            label.resizeTextForBestFit = false\n            label.horizontalOverflow = CS.UnityEngine.HorizontalWrapMode.Overflow\n            label.fontSize = size\n            cell.labels[#cell.labels + 1] = { label = label, size = size }\n            cell.name = math.max(cell.name, label.preferredWidth)\n        end\n        namesWidth = namesWidth + cell.name\n        baseWidth = baseWidth + base\n        cells[#cells + 1] = cell\n    end\n    local scale = 1\n    local layout = listTf:GetComponent(typeof(CS.UnityEngine.UI.HorizontalLayoutGroup))\n    local spacing = CommonUtility:NotNull(layout) and layout.spacing or 0\n    pcall(function()\n        local feedback = view.btn_Problem.transform\n        local limit = feedback:TransformPoint(CS.UnityEngine.Vector3(feedback.rect.xMax, 0, 0))\n        local barRight = listTf:TransformPoint(CS.UnityEngine.Vector3(listTf.rect.xMax, 0, 0))\n        local room = listTf:InverseTransformPoint(barRight).x - listTf:InverseTransformPoint(limit).x - 40\n        local fixed = 48 * #cells + spacing * (#cells - 1)\n        if room > fixed and namesWidth > 0 and namesWidth + fixed > room then\n            scale = (room - fixed) / namesWidth\n        end\n    end)\n    for _, cell in ipairs(cells) do\n        local name = cell.name\n        if scale < 1 then\n            name = 0\n            for _, entry in ipairs(cell.labels) do\n                entry.label.fontSize = math.max(math.floor(entry.size * scale), 16)\n                name = math.max(name, entry.label.preferredWidth)\n            end\n        end\n        local width = math.max(math.ceil(name + 48), cell.base)\n        local item = cell.item\n        local parts = item:GetComponentsInChildren(typeof(CS.UnityEngine.RectTransform), true)\n        for i = 0, parts.Length - 1 do\n            local part = parts[i]\n            if part ~= item and part.anchorMin.x == part.anchorMax.x then\n                local partBase = _settleTabWidth[part:GetInstanceID()]\n                if partBase == nil then\n                    partBase = part.rect.width\n                    _settleTabWidth[part:GetInstanceID()] = partBase\n                end\n                if math.abs(partBase - cell.base) < 1 then\n                    part:SetSizeWithCurrentAnchors(CS.UnityEngine.RectTransform.Axis.Horizontal, width)\n                end\n            end\n        end\n        item:SetSizeWithCurrentAnchors(CS.UnityEngine.RectTransform.Axis.Horizontal, width)\n        local element = item:GetComponent(typeof(CS.UnityEngine.UI.LayoutElement))\n        if CommonUtility:NotNull(element) then\n            element.preferredWidth = width\n        end\n    end\n    pcall(function() ForceRebuildLayoutImmediate(listTf) end)\nend\n\nlocal function _fitSettleTabsSafely(view)\n    local ok, err = pcall(_fitSettleTabs, view)\n    if not ok then\n        pcall(function() CS.UnityEngine.Debug.LogWarning(\"HOKACE settle tabs: \" .. tostring(err)) end)\n    end\nend\n\n---@class UISettleBattle_OSGClass : UISettleBattleClass\n"
+    ],
+    [
+     "    self.list_Tab:SetOptions(optionList)\n    self.list_Tab:SetSelect(CS.Timi.TimiMenuIndex(0), true)\nend\n",
+     "    self.list_Tab:SetOptions(optionList)\n    self.list_Tab:SetSelect(CS.Timi.TimiMenuIndex(0), true)\n    _fitSettleTabsSafely(self)\n    pcall(function()\n        ScheduleService:SetTimeout(function()\n            if self:Available() then\n                _fitSettleTabsSafely(self)\n            end\n        end, 0)\n        ScheduleService:SetTimeout(function()\n            if self:Available() then\n                _fitSettleTabsSafely(self)\n            end\n        end, 0.5)\n    end)\nend\n"
+    ]
+   ]
+  ],
+  [
+   "CC55DC213C5C6913",
+   [
+    [
+     "---@class ICreateSDKServiceClass\r\n",
+     "local function _hokaceHasCjk(text)\r\n    return type(text) == \"string\" and string.find(text, \"[\\228-\\233][\\128-\\191][\\128-\\191]\") ~= nil\r\nend\r\n\r\nlocal function _hokaceMomentTip(title, default)\r\n    local tip = tostring(Localize.GetString(\"WanXiangReportShareTips\"))\r\n    local ok, result = pcall(function()\r\n        local function tipAlone()\r\n            local text = string.gsub(tip, \"^\\239\\188\\140\", \"\")\r\n            text = string.gsub(text, \"^[%s,]+\", \"\")\r\n            return (string.gsub(text, \"^%l\", string.upper))\r\n        end\r\n        if title ~= nil then\r\n            local known = _HOKACE_MOMENT_TITLES[title]\r\n            if known ~= nil then\r\n                return known .. tip\r\n            end\r\n            if _hokaceHasCjk(title) and not _hokaceHasCjk(tip) then\r\n                return tipAlone()\r\n            end\r\n            return title .. tip\r\n        end\r\n        if _hokaceHasCjk(default) and not _hokaceHasCjk(tip) then\r\n            return tipAlone()\r\n        end\r\n        return default\r\n    end)\r\n    if ok then\r\n        return result\r\n    end\r\n    if title ~= nil then\r\n        return title .. tip\r\n    end\r\n    return default\r\nend\r\n\r\n---@class ICreateSDKServiceClass\r\n"
+    ],
+    [
+     "            self.DemandTips = data.Response.BubbleText .. Localize.GetString(\"WanXiangReportShareTips\")\r\n        else\r\n            self.DemandTips = data.Response.BubbleTextDefault\r\n",
+     "            self.DemandTips = _hokaceMomentTip(data.Response.BubbleText, nil)\r\n        else\r\n            self.DemandTips = _hokaceMomentTip(nil, data.Response.BubbleTextDefault)\r\n"
+    ]
+   ]
+  ],
+  [
+   "08C73100FB914BF2",
+   [
+    [
+     "function UIPvpSettlementRankingToastTopShowClass:RefreshBtnText()\n",
+     "function UIPvpSettlementRankingToastTopShowClass:RefreshBtnText()\n    pcall(function()\n        local label = self.widgetCommonBtn_Style3_Big:GetComponentInChildren(typeof(CS.Timi.TimiText), true)\n        if CommonUtility:NotNull(label) then\n            label.text = Localize.GetString(\"PVPSettleNowQuitBtnTxt\")\n        end\n    end)\n"
+    ]
+   ]
+  ],
+  [
+   "2D8E478FEE87C03D",
+   [
+    [
+     "function UIPvpSettlementRankingToastOtherShowClass:RefreshBtnText()\n",
+     "function UIPvpSettlementRankingToastOtherShowClass:RefreshBtnText()\n    pcall(function()\n        local label = self.widgetCommonBtn_Style3_Big:GetComponentInChildren(typeof(CS.Timi.TimiText), true)\n        if CommonUtility:NotNull(label) then\n            label.text = Localize.GetString(\"PVPSettleNowQuitBtnTxt\")\n        end\n    end)\n"
+    ]
+   ]
+  ],
+  [
+   "6CB505C6553141B4",
+   [
+    [
+     "string.format(\"%s%s\", Localize.GetString(string.format(\"RankLevel%s\", rank)), romanCArray[level])",
+     "string.format(\"%s %s\", Localize.GetString(string.format(\"RankLevel%s\", rank)), romanCArray[level])"
+    ],
+    [
+     "string.format(\"%s%s\", Localize.GetString(string.format(simple and \"SimpleRankLevel%s\" or \"RankLevel%s\", rank)), romanCArray[level])",
+     "string.format(\"%s %s\", Localize.GetString(string.format(simple and \"SimpleRankLevel%s\" or \"RankLevel%s\", rank)), romanCArray[level])"
+    ]
+   ]
+  ],
+  [
+   "3482BF89614B5ABB",
+   [
+    [
+     "apply_decoration()\n---@param parentPrefabClass UIPrefabClass | Assets.Scripts.Framework.UI.UIPrefabBaseClass\n---@param parentTf UnityEngine.Transform\nfunction UIPrefabClass:Create(mediator, parentPrefabClass, parentTf, argument, customID, addCanvas, localScale, lifeType)\n    local resourcePath = self:vGetPath()\n",
+     "local _setLineBreakFlag = nil\nlocal _lineBreakRunner = nil\n\nlocal function _resetLineBreakFlag()\n    if _setLineBreakFlag then\n        pcall(_setLineBreakFlag, false)\n    end\nend\n\napply_decoration()\n---@param parentPrefabClass UIPrefabClass | Assets.Scripts.Framework.UI.UIPrefabBaseClass\n---@param parentTf UnityEngine.Transform\nfunction UIPrefabClass:Create(mediator, parentPrefabClass, parentTf, argument, customID, addCanvas, localScale, lifeType)\n    if _setLineBreakFlag == nil then\n        _setLineBreakFlag = false\n        pcall(function() _setLineBreakFlag = CS.UnityEngine.TextRendering.SetFlag end)\n    end\n    _resetLineBreakFlag()\n    pcall(function()\n        local runner = CoroutineService:GetRunner()\n        if runner ~= nil and runner ~= _lineBreakRunner then\n            _lineBreakRunner = runner\n            CoroutineService:AddLateUpdate(_resetLineBreakFlag)\n        end\n    end)\n    local resourcePath = self:vGetPath()\n"
+    ]
+   ]
+  ]
+ ],
+ "script_translations": [
+  [
+   "CC55DC213C5C6913",
+   "_HOKACE_MOMENT_TITLES",
+   [
+    "五连绝世无人能挡"
+   ]
+  ]
+ ],
+ "script_assets": [
+  "9BD30F0DF58B1FBF",
+  "2C5B589676763044",
+  "D752489AB26CEFC8",
+  "31A01EDC4D72FCCE",
+  "7C2AE97D11BD7B4F",
+  "EFB633FD63FC35CF",
+  "C08C09E32934B2D1",
+  "314286AA90A60098",
+  "CC55DC213C5C6913",
+  "3EF1BE086B77011A",
+  "915E19AB90FFA1D9",
+  "FC07FFAAB85F0418",
+  "A7D00B2D657BB71F",
+  "678810D31DBD5621",
+  "89729889DF8FCE3B",
+  "5471D39F4D9063ED",
+  "29FE6D03415A0971",
+  "08C73100FB914BF2",
+  "6CB505C6553141B4",
+  "2D8E478FEE87C03D",
+  "3482BF89614B5ABB",
+  "428AF2481FE35A3A",
+  "FE5A2BCACD864638"
+ ],
+ "script_pc_package": "10"
+}

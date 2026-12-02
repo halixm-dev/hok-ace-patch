@@ -9,6 +9,14 @@ plugins {
 // Every codec ships by default: without the graphics bindings engine_preflight refuses to patch.
 // -PfullCodecs=false builds the minimal diagnostic baseline instead.
 val fullCodecs = findProperty("fullCodecs")?.toString()?.let { it.isEmpty() || it.toBoolean() } ?: true
+val nativeEngineHost = providers.gradleProperty("nativeEngineHost").map(String::toBoolean).getOrElse(false)
+val nativeEngineLibs = rootProject.file("wheels/native-host")
+if (nativeEngineHost) {
+    require(fullCodecs) { "The remaining Python workflows require the full codecs" }
+    require(nativeEngineLibs.resolve("arm64-v8a/libhok_android.so").isFile) {
+        "Build libhok_android.so with android/native/build_rust_host.py before using -PnativeEngineHost=true"
+    }
+}
 
 val patchVersion = rootProject.file("../VERSION").readText().trim()
 val buildVersion = providers.gradleProperty("patchVersionName").orElse(patchVersion).get()
@@ -20,7 +28,9 @@ val engineAssets = layout.buildDirectory.dir("generated/engine-assets")
 val stageEngineAssets by tasks.registering(Sync::class) {
     // The installed APK is the final executable identity. Also retain byte fingerprints
     // of bridge/app/native inputs beside the engine resource manifest for audit/readers.
-    val producerInputs = files(fileTree("src/main"), fileTree("../wheels"),
+    val producerInputs = files(fileTree("src/main"), fileTree("../wheels") {
+        if (!nativeEngineHost) exclude("native-host/**")
+    },
         "build.gradle.kts", "../build.gradle.kts", "../settings.gradle.kts")
     inputs.files(producerInputs)
     into(engineAssets)
@@ -40,6 +50,7 @@ val stageEngineAssets by tasks.registering(Sync::class) {
     from("../../tools") {
         into("engine/tools")
         include("*.py")
+        include("block_scan/*.py")
         // Research and Tencent's Windows builder are never shipped on Android.
         exclude("qts_builder.py")
         rename { "$it.payload" }
@@ -161,6 +172,7 @@ android {
         versionName = buildVersion
         ndk { abiFilters += "arm64-v8a" }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("boolean", "NATIVE_ENGINE_HOST", nativeEngineHost.toString())
     }
     // The patcher key lives outside the repo. When the signing variables are set, debug and
     // release builds both sign with it; tools/ci/sign_android.ps1 adds the rotation lineage.
@@ -182,6 +194,7 @@ android {
     // The runtime contains Python packages such as _backends; AAPT's default skips these directories.
     androidResources { ignoreAssetsPattern = "" }
     sourceSets.getByName("main").assets.srcDir(engineAssets)
+    if (nativeEngineHost) sourceSets.getByName("main").jniLibs.srcDir(nativeEngineLibs)
     sourceSets.getByName("main").res.srcDir(uiResources)
     sourceSets.getByName("main").resources.srcDir(uiClassResources)
     // Shared tiny cross-language vectors are test-only, never engine/shipping inputs.
@@ -216,8 +229,12 @@ chaquopy {
                 install("astc-encoder-py==0.1.12")
                 install("texture2ddecoder==1.0.6")
                 install("pyooz==0.0.8")
+                install(rootProject.file("wheels/hok_codecs-0.1.0-cp312-cp312-android_24_arm64_v8a.whl").absolutePath)
                 install(rootProject.file("wheels/chaquopy_freetype-2.9.1-cp312-cp312-android_24_arm64_v8a.whl").absolutePath)
                 install("pillow==11.0.0")
+                // The atlas block scan in Rust (rust/stale-blocks-rs, android/native/build_rust_wheels.py);
+                // tools/block_scan falls back to Python when it is missing.
+                install(rootProject.file("wheels/stale_blocks_rs-0.1.0-cp312-cp312-android_24_arm64_v8a.whl").absolutePath)
             }
         }
     }

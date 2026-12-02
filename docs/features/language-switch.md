@@ -84,6 +84,11 @@ from the delta's kept asset bodies ([asset-restore](asset-restore.md)), and the 
 | Re-entry | `PatchCoordinator.dispatch` continues a claimed run's own session. A clean session restarts whole stages from PREPARED (`SessionJournal.resumeConsistent`); an unfinished file change rolls back from the verified originals first; a lost install reply is audited against the installed identity (`reconcileInstall`). |
 | Reuse | A published snapshot is reused once its owner record, its rename intent and the live layer match it. A STAGED build is reused only when `inspect_build_checkpoint` proves the same measured input identity. An unfinished snapshot or build restarts in a new owned attempt; a layer the game changed retires the snapshot (kept) and takes one fresh snapshot. |
 | Pristine delta | The build's delta effect is sealed at STAGED (`android_bridge.finalization_plan`, `PristineDelta.seal`). After the payload and normal APK are verified, `PristineDelta.finalize` promotes it byte-only and idempotently, with no engine: the plan's hashes join the kept record, and Remove deletes the delta. The prior kept files are pinned beside the attempt first. COMPLETE needs `finalized`. |
+
+`HOK_BUILD_CHECKPOINT=native` opts fresh Android build checkpoints into Rust. Rust verifies
+the snapshot, creates the owned attempt, collects the staged output, rechecks the inputs, and
+decides whether to publish a reusable STAGED receipt. The bridge supplies staging, kept-record
+and producer checks, and final manifest validation. The Python orchestration is the default.
 | Unconfirmed results | A `recovered_unconfirmed` closure keeps its pristine knowledge but never counts as success: a continuation moves it to `unconfirmed_history` and must write and verify a fresh payload. |
 | Stop and retention | An interruption keeps the action continuable; an explicit Stop resolves it once it is consistent (`stopped_consistent`). Unresolved actions pin their session. Among resolved linked sessions only the newest stays as the reusable cache; release removes receipts before bytes. Legacy sessions keep their old promotion and release. |
 | Open | Every behavior above has compile checks only. Probes in `CoordinatorRecoveryProbeTest`, `FullCoordinatorProbeTest`, `RemovalRollbackProbeTest`, `SessionPublicationProbeTest`, `RunStoreProbeTest` and `AutomaticRouteProbeTest` are written and not run. |
@@ -273,6 +278,16 @@ back to the Chinese source.
 | Dropped files | A file the last install translated and the new build no longer stages goes back at its rebuilt pristine bytes |
 | Remove translation | Writes the rebuilt pristine files through the install path (Android through `GameFileTransaction`), then deletes the delta. The re-signed normal APK stays; the screen says to keep using Scan to login |
 | After an update | A package the update replaced becomes its new pristine when none of its files and none of the recorded assets is at staged bytes, and the text signal holds (`accept_replaced`); asset restore takes a partly translated one; the rest refuse with `UPDATE_MIXED`, and a stuck one with `UPDATE_STUCK`, both offering Re-download on Android |
+
+`HOK_REMOVAL=native` opts both Android removal build entry points into Rust staging.
+Rust owns the build attempt, rebuilds pristine files, and writes the payload, staged hashes,
+and empty pending delta. The bridge supplies the update check and the mixed-package decision
+it shares with Re-download. The Python staging path is the default.
+
+`HOK_REDOWNLOAD=native` uses Rust to measure the Re-download scope from the verified
+snapshot and both catalogs. It writes the review files, reads the kept evidence, and
+records completed plans after the coordinator confirms the deletion. Kotlin owns user
+approval, deletion, and rollback.
 
 ## [S3] Out of Scope
 
