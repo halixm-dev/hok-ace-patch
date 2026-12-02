@@ -17,7 +17,8 @@ The target's existing asset records stay in place. Appended records gain one key
 are updated, with only the measured single-root-leaf split supported. The appended asset is read back
 through ``QtsPackage`` before this returns: that is
 the only check this path has, because a record linked under the wrong key is invisible until the game
-fails to find it.
+fails to find it. A read-back that fails restores both files to their bytes from before the call, then
+raises.
 """
 from __future__ import annotations
 
@@ -98,16 +99,25 @@ def add_assets(package_id: str, target: Path, assets: list[dict], source, log,
         struct.pack_into("<I", record, entry.head_size + CHUNK_SIZE_AT, chunk_size)
         index.append_record(bytes(record), struct.unpack_from("<I", record, 12)[0])
         written.append(f"{file_hash:016X}")
-    shard.save()
-    index.save()
-
-    staged = QtsPackage(target)
-    slots = staged.build_slot_map()
-    for asset in assets:
-        if f"{asset['file_hash']:016X}" in written:
-            if read_raw(staged, slots, asset["file_hash"]) != asset["raw"]:
-                raise RuntimeError(f"package {package_id}: read-back differs for "
-                                   f"{asset['file_hash']:016X}")
+    if written:
+        # QtsPackage reads from disk, so the read-back needs the files saved. A read-back that fails
+        # puts both files back first: a staged copy left holding the bad record would list it as
+        # present, and the next run, which appends only what the staged copy lacks, would skip it.
+        before = {part.path: part.path.read_bytes() for part in (shard, index)}
+        shard.save()
+        index.save()
+        try:
+            staged = QtsPackage(target)
+            slots = staged.build_slot_map()
+            for asset in assets:
+                if f"{asset['file_hash']:016X}" in written:
+                    if read_raw(staged, slots, asset["file_hash"]) != asset["raw"]:
+                        raise RuntimeError(f"package {package_id}: read-back differs for "
+                                           f"{asset['file_hash']:016X}")
+        except BaseException:
+            for path, data in before.items():
+                path.write_bytes(data)
+            raise
     log(f"package {package_id}: {len(written)} translated assets added from the APK"
         + (f"; {len(refused)} could not be encoded and stay in Chinese ({', '.join(refused)})"
            if refused else ""))

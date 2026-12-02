@@ -159,7 +159,9 @@ and are counted by the app as images and as tables that stay in Chinese: one ent
 could not add to at all, plus the refused share of a package it did. A staged copy, a device index or a
 prime package that will not read is logged and skipped with no entry, because there is no count to give
 it. A read-back that disagrees **raises**, because a record linked under the wrong key is invisible until
-the game fails to find it.
+the game fails to find it. It first restores the package's two `.db` files to their bytes from before
+the call: a staged copy left holding the bad record would list it as present, and the next run, which
+appends only what the staged copy lacks, would skip it.
 
 **Verification** — every command below ran from the worktree; scripts are research scratch under
 `artifacts/probe-append/` (gitignored).
