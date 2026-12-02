@@ -183,6 +183,41 @@ Start with [the Rust migration map](rust/MAP.md) and [handoff](rust/HANDOFF.md).
 in `rust/hokace/` contains the core, codecs and Leviathan decoder. Run
 `rust/harness/pipeline_case.py` to compare pipeline output with the baselines in `rust/app-cases/`.
 The existing Windows BC7 extension and the Rust codec crate share their search implementation.
+On a disposable PC game copy, run the Rust `bc7_corpus` binary with
+`capture --game <copy> --work <dir>` to record atlas blocks or
+`time-build --game <copy> --work <dir>` to time cold and warm catalog builds.
+Run the Rust `atlas_sprites` binary with `labels --out <dir>` to generate drafts, or
+`labels --check` to verify the approved art. The Rust title drafts use unhinted font outlines.
+Run `research_checks check_mobile_snapshot` to check snapshot paths and archive streaming offline.
+Run `research_checks check_run_artifacts` to check receipt integrity and interrupted publication offline.
+Run the Rust `compare_continuation_controls` binary with `--help` to capture or compare offline staging reports.
+Run `check_lineup_cycle --game <dump> --prime <prime-layer>` to verify lineup translations in both languages.
+Run the Rust `check_pristine_delta` binary for the synthetic recovery checks. Add
+`--game <pristine-dump> --apk <apk> --work <scratch>` to check real recovery and language switches.
+Run `check_append --game <dump> --apk <apk> [--package <id>]` to verify that APK appends preserve existing assets.
+Run `cargo run --release --manifest-path rust/hokace/Cargo.toml -p hokace-qtsvfs --example check_pc_install -- --game <pristine-source> --work <new-directory>`
+to check both PC language switches and Restore. It runs on a private game copy in the new directory.
+Run `check_android_platform --adb <adb.exe> --serial <serial> --output <new-directory>`
+to check the installed development APKs against the local builds and run their codec probes. Add
+`--install` to install those development APKs first.
+Run `check_android_process_death --adb <adb.exe> --serial <serial> --output <new-directory>`
+with the development instrumentation and its disposable fixture already installed. It stops the
+idle development patcher at the fixture boundary, then checks file rollback and fixture integrity.
+Use `--recover-case <uuid>` to resume a retained case in a fresh output directory.
+Run `check_windows_remove --pristine <builtin-dir> --staged <build-output> --work <empty-directory>`
+to exercise Install and Remove on a local stand-in for the phone.
+Run `rust/harness/windows_file_transaction_parity.py <check_windows_file_transaction.exe>`
+with Python 3.12 to check the Windows transaction and rollback against the offline reference fixture.
+Run `rust/harness/windows_signing_parity.py <check_windows_signing.exe>` with Python 3.12
+to compare Windows APK signing and preparation against the offline reference fixture.
+Run `rust/harness/check_bridge_continuation_parity.py <check_bridge_continuation.exe>` with
+Python 3.12 to compare Android continuation on offline fixtures.
+Run `rust/harness/check_graphics_parity.py --bin <check_graphics.exe>` with Python 3.12 to compare
+graphics checks and encoder counts. Add `--game <clean-game> --table` to check a pristine dump.
+Run `rust/harness/check_unreachable_redownload_parity.py <check_unreachable_redownload.exe> --scratch build`
+with Python 3.12 to check offline Android Re-download planning and refusals.
+For an Android APK's ELF alignment report, run
+`cargo run --manifest-path rust/hokace/Cargo.toml -p hokace-core --bin check_android_native -- <apk> --report <json>`.
 
 If `py -3.12` is unavailable, select your Python 3.12 executable before setup:
 
