@@ -7448,3 +7448,70 @@ The two cold Rust runs per language matched the Python reference's file lists, p
   above (120.6 s native, run first; 91.5 s Python) shared the machine with other work and are not a
   comparison.
 - Device cycle on the Redmi Note 9 Pro: pending (`.scratch/android-native-astc/issues/01-device-cycle.md`).
+
+## 2026-12-02 — Mi 10T Pro baseline before the Rust ASTC switch
+
+Patcher 141 (1.12.1.1, debug, installed 13:57, carries the Rust engine host `libhok_android.so`;
+ASTC still through the `astc_encoder` wheel) on the Mi 10T Pro `f15a72e` (M2007J3SG, Snapdragon 865
+`kona`, Android 12), Wireless debugging shell provider. Fresh English patch, session `0c73f9b8`,
+after a Re-download of packages 1 and 10 earlier the same afternoon. One run, read from the app's
+`trace.log`, `journal.json` and `resource-metrics.json` (copies in `D:\scratch\timed-run\mi10tpro-baseline`).
+
+| Stage (Start pressed 14:40:01) | Time |
+|---|---:|
+| Worker connection over Wireless debugging | 16 s |
+| Recovery material, engine startup checks, language | 73 s |
+| Opening game data access, measuring space | 72 s |
+| Snapshot: `unpack_snapshot_stream` | 125.1 s |
+| Snapshot: live check between unpack and identity | 50.7 s |
+| Snapshot: `checkpoint_identity` / `snapshot_checkpoint` / estimate | 20.1 / 32.7 / 0.9 s |
+| Build: `build_checkpoint` | 205.1 s |
+| Finalization plan, then access APK install until the first write | 71 s |
+| Writing 11 package files (1.30 GB; 3 identical files skipped) | 104 s |
+| Restoring the normal game APK | 255 s |
+| Pristine delta kept, final check | 59 s |
+| **Start to complete** | **1,088 s (18 min 8 s)** |
+
+- Counts: 414 text tables and 352 textures applied, one table and zero textures skipped.
+- Metrics: elapsed 998.8 s from the coordinator's start, sampled RSS peak 1,046,076 KiB, lowest free
+  space 4.85 GB, battery at most 42.2 C, thermal status 0.
+- The build is 205 s of the 18 minutes. The normal APK reinstall (255 s), the snapshot (231 s) and the
+  connection and checks before the snapshot (161 s) together take longer than the build. A faster ASTC
+  encoder can shorten only part of the build.
+- The unpack took 125.1 s here against 58.7 s and 69.1 s in the two snapshot attempts earlier the same
+  afternoon on the same phone, so the variation between runs is large. This run is the baseline for the
+  Rust ASTC run on this phone, not a benchmark.
+
+## 2026-12-02 — Mi 10T Pro with the Rust ASTC encoder
+
+Patcher 142: the debug APK from `8baa5fa` (`claude/exciting-bohr-49ce82`) with the Rust engine host,
+signed with the patcher key by `tools/ci/sign_android.ps1`, installed in place over 141. Its
+`classes.dex` and `libhok_android.so` are byte-identical to 141's, so the coordinator and the Rust
+host are the same and only the Python side differs. Same phone, provider and game data as the baseline
+entry above; Remove, then a fresh English patch, session `5b840ad0`. One run; copies in
+`D:\scratch\timed-run\mi10tpro-rust-astc`.
+
+- `build.log` starts with `ASTC encoder: native`.
+- Output: the applied manifest (804 files with SHA-256) is byte-identical to the baseline run's, so
+  on this game data the Rust encoder wrote the same bytes as the phone's `astc_encoder` wheel. Counts:
+  414 text tables and 352 textures applied, one table skipped.
+
+| Stage | Baseline (141, wheel) | 142, native |
+|---|---:|---:|
+| Worker connection, startup checks, language | 89 s | 72 s |
+| Opening game data access, measuring space | 72 s | 63 s |
+| Snapshot: unpack / live check / identity / checkpoint / estimate | 125.1 / 50.7 / 20.1 / 32.7 / 0.9 s | 83.4 / 13.6 / 29.5 / 1.6 / 4.2 s |
+| **Build: `build_checkpoint`** | **205.1 s** | **162.9 s** |
+| Finalization plan, access APK install until the first write | 71 s | 40 s |
+| Writing 11 package files | 104 s | 49 s |
+| Restoring the normal game APK | 255 s | 33 s |
+| Pristine delta kept, final check | 59 s | 34 s |
+| **Start to complete** | **1,088 s** | **589 s (9 min 49 s)** |
+
+The build, the only stage the encoder change touches, took 42.2 s less (21%). Every other stage
+runs the same code in both builds, so their differences (the normal APK reinstall alone 222 s) are
+variation between runs on the phone, not this change. The total is therefore not a measure of the
+encoder. After the run the game reached the English lobby (screenshots `lobby3.png` and
+`lobby3-start.png` in `D:\scratch\timed-run`): the repo-drawn START GAME label rendered cleanly, and
+the top bar and bottom-right names were English. The line under START GAME, 赛季冲刺，特权开启!,
+stayed Chinese; it is not in the English catalog, so it is not from this change.
