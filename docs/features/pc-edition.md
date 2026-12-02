@@ -94,7 +94,8 @@ and `check_ui_strings.py` pass on the final branch.
   and `bc7_corpus.py replay --backend native --final`.
 - The full BC7 encoder now runs through `hok_codecs`, including the first block candidate and its
   pixel comparison. Source runs can still use `hok_bc7` for the search and etcpak for the first
-  candidate. `HOK_BC7_ENCODER=python` selects the Python reference.
+  candidate. `HOK_BC7_ENCODER=python` selects the Python atlas renderer and its reference
+  encoder, including with `HOK_PC_WORKFLOW=native`. Use a fresh working folder to measure encoding.
 - **ADR 0011 was reworded** (ticket 02): every package file the engine patches is listed in
   `LocalFileList.json`, contrary to the fork's note, so *never write a listed file* became *keep every
   listed file at its listed size*. The PC cycles confirmed the launcher compares sizes.

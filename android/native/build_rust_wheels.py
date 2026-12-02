@@ -121,6 +121,9 @@ def main() -> int:
             notices = f"{package}-{version}.dist-info/licenses"
             files[f"{notices}/GPL-3.0.txt"] = (ROOT / "android/native/licenses/GPL-3.0.txt").read_bytes()
             files[f"{notices}/NOTICE.md"] = (ROOT / "rust/hokace/oodle/NOTICE.md").read_bytes()
+            bc7_notices = ROOT / "rust/hokace/codecs/src/bc7/rustbcx"
+            for name in ("LICENSE", "NOTICE", "LICENSE-bc7enc_rdo.txt"):
+                files[f"{notices}/rustbcx/{name}"] = (bc7_notices / name).read_bytes()
         wheel = _wheel(package, version, files, output)
         report["wheels"].append({"path": wheel.name, "sha256": hashlib.sha256(wheel.read_bytes()).hexdigest(),
                                  "native_sha256": hashlib.sha256(native).hexdigest(), "aligned_16k": True})

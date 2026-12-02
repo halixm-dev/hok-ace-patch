@@ -347,16 +347,14 @@ def _windows_native_identity() -> dict:
     import ctypes
     import importlib
     from ctypes import wintypes
+    from mobile_graphics import _load_native_astc
 
     # Load every shipped transform/signing binding before enumerating dependencies.
-    # The adapter also finds the source run's extension under build/native.
+    # The codec and ASTC loaders also find source-run extensions under build/native.
     for name in ("codec_backend", "lz4.block", "zstandard", "astc_encoder", "texture2ddecoder", "ooz",
                  "PIL.Image", "PIL.ImageFont", "cryptography.hazmat.primitives.asymmetric.rsa"):
         importlib.import_module(name)
-    try:
-        importlib.import_module("hok_astc")
-    except ImportError:
-        pass
+    _load_native_astc()
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
     process = kernel.GetCurrentProcess
     process.restype = wintypes.HANDLE

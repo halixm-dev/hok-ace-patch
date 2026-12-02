@@ -104,7 +104,8 @@ For normal use, install **HOK ACE Language Patcher** and **Shizuku**. The probe 
 
 ## Build on Windows
 
-Install Android SDK platform 35, JDK 17+, and run the repository's `setup.bat` with Python 3.12.
+Install Android SDK platform 35, NDK 28.2.13676358, SDK CMake 3.22.1, JDK 17+, and Rust via
+rustup. Run the repository's `setup.bat` with Python 3.12.
 Set `ANDROID_HOME` to the SDK and `JAVA_HOME` to the JDK.
 The patcher signing key is kept outside the repository. Set `ANDROID_RELEASE_KEYSTORE` (keystore
 path), `ANDROID_RELEASE_STORE_PASSWORD`, `ANDROID_RELEASE_KEY_ALIAS` and `ANDROID_RELEASE_KEY_PASSWORD`
@@ -117,7 +118,7 @@ Keep the key stable; see [security/signing](../SECURITY.md). The checked-in Grad
 pins AGP 8.7.3, Kotlin 2.0.0, Chaquopy 17.0.0 and Shizuku API/provider 13.1.5.
 The Chaquopy build interpreter is the repository's `.venv/Scripts/python.exe`.
 
-GitHub Actions also builds all six custom native components from their pinned sources on a
+GitHub Actions also builds the custom native components from their pinned sources on a
 clean Windows runner. Pushes and pull requests produce development APK artifacts; `android-v*`
 tags produce APKs signed with the current patcher key plus `android/signing/patcher.lineage`, and draft
 releases. See [automated builds](../README.md#automated-android-builds) and [security/signing](../SECURITY.md).
@@ -130,28 +131,35 @@ The root `VERSION` file sets the default patcher version to `1.12.1.1`
 `patchVersionCode` sets Android's separate, increasing install number. CI release tags
 must match `VERSION`; CI supplies the install number from its workflow run number.
 
-```bat
-android\gradlew.bat -p android :app:assembleDebug :fixture:assembleDebug :app:assembleDebugAndroidTest
-```
-
-The default build packages every codec, so it needs the locally built wheels in
-`android\wheels` and fails at the pip step without them. `-PfullCodecs=false` builds the
+Build the wheels into `android\wheels` before running Gradle. `-PfullCodecs=false` builds the
 minimal diagnostic baseline instead: it diagnoses available Python/native modules, and its
 `engine_preflight` refuses to patch because the graphics bindings are missing. Never hand
-that build to a tester. To build the three cross-built graphics bindings:
+that build to a tester. Use the pinned Chaquopy Python target and build the graphics bindings
+and the Rust wheels (`hok_codecs` and `stale_blocks_rs`).
 
 ```bat
-.venv\Scripts\python.exe android\native\build_wheels.py --ndk <SDK>\ndk\28.2.13676358 ^
-    --python-target <Gradle-cache>\target-3.12.12-0-arm64-v8a.zip ^
-    --work <native-work-dir> --output android\wheels
+mkdir build\android-wheels
+curl.exe --fail --location --output build\android-wheels\python-target.zip ^
+    https://repo.maven.apache.org/maven2/com/chaquo/python/target/3.12.12-0/target-3.12.12-0-arm64-v8a.zip
+.venv\Scripts\python.exe android\native\build_wheels.py --ndk "%ANDROID_HOME%\ndk\28.2.13676358" ^
+    --python-target build\android-wheels\python-target.zip ^
+    --work build\android-wheels\codecs --output android\wheels
+.venv\Scripts\python.exe android\native\build_rust_wheels.py --ndk "%ANDROID_HOME%\ndk\28.2.13676358" ^
+    --python-target build\android-wheels\python-target.zip ^
+    --work build\android-wheels\rust --output android\wheels
 ```
 
-The complete-codec build also requires locally built pinned LZ4, both Zstandard bindings
-and FreeType. Run the two additional recipes in
-[`native/THIRD_PARTY.md`](native/THIRD_PARTY.md), then build:
+Gradle installs the two Rust wheels listed above. The script also builds `hok_astc` for parity
+checks. Build the pinned LZ4, Zstandard and FreeType wheels, then assemble the APKs.
 
 ```bat
-android\gradlew.bat -p android :app:assembleDebug :app:assembleDebugAndroidTest
+.venv\Scripts\python.exe android\native\build_compression_wheels.py --ndk "%ANDROID_HOME%\ndk\28.2.13676358" ^
+    --python-headers build\android-wheels\codecs\python-target\include\python3.12 ^
+    --python-libs build\android-wheels\codecs\python-target\jniLibs\arm64-v8a ^
+    --work build\android-wheels\dependencies --output android\wheels
+.venv\Scripts\python.exe android\native\build_freetype_wheel.py --ndk "%ANDROID_HOME%\ndk\28.2.13676358" ^
+    --cmake "%ANDROID_HOME%\cmake\3.22.1" --work build\android-wheels\dependencies --output android\wheels
+android\gradlew.bat -p android :app:assembleDebug :fixture:assembleDebug :app:assembleDebugAndroidTest
 .venv\Scripts\python.exe tools\research\check_android_native.py android\app\build\outputs\apk\debug\app-debug.apk --report artifacts\android-aligned-native-inventory.json
 ```
 

@@ -117,6 +117,9 @@ def build() -> None:
     ]
     for module in HIDDEN_IMPORTS:
         args += ["--hidden-import", module]
+    bc7_notices = ROOT / "rust/hokace/codecs/src/bc7/rustbcx"
+    for name in ("LICENSE", "NOTICE", "LICENSE-bc7enc_rdo.txt"):
+        args += ["--add-data", f"{bc7_notices / name}{sep}notices/rustbcx"]
     # Checkpoint readers are shipping code; research probes are deliberately not bundled.
     # Their producer identity hashes the actual onefile exe and extracted native bundle,
     # so local changes and codec bytes are covered without trusting VERSION metadata.

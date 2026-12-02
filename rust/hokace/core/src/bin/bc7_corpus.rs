@@ -314,15 +314,18 @@ fn replay(work: &Path, compare_final: bool, timing: bool) -> Result<ExitCode, Bo
     let mut failures = 0;
     let mut searched = 0;
     let mut mode7 = 0;
-    let paths = corpus_paths(work)?;
-    for path in &paths {
+    let mut checked = Vec::new();
+    for path in corpus_paths(work)? {
         let name = path.file_stem().unwrap_or_default().to_string_lossy();
-        let file = File::open(path).map_err(|error| format!("{}: {error}", path.display()))?;
+        let file = File::open(&path).map_err(|error| format!("{}: {error}", path.display()))?;
         let metadata = file.metadata()?;
         if !metadata.is_file() {
             return Err(format!("{}: expected a corpus file", path.display()).into());
         }
         let size = metadata.len();
+        if size == 0 {
+            continue;
+        }
         if !size.is_multiple_of(RECORD_BYTES as u64) {
             println!("{name}: {size} bytes is not a whole number of {RECORD_BYTES}-byte records");
             return Ok(ExitCode::FAILURE);
@@ -383,9 +386,14 @@ fn replay(work: &Path, compare_final: bool, timing: bool) -> Result<ExitCode, Bo
             );
         }
         println!();
+        checked.push(path);
+    }
+    if checked.is_empty() {
+        println!("No BC7 records found in corpus");
+        return Ok(ExitCode::FAILURE);
     }
     if timing {
-        for path in &paths {
+        for path in &checked {
             time_encoder(path)?;
         }
     }

@@ -125,8 +125,9 @@ def _fixtures(root: Path, random_blocks: int, reference: bytes) -> list[tuple[Pa
     middle = len(records) // 2
     add("valid", {"z.bin": b"".join(records[middle:]), "a.bin": b"".join(records[:middle]),
                   "blank.bin": b"", ".bin": b"", "ignored.json": b"invalid metadata"}, True, 0)
-    cases.append((root / "missing", True, 0))
-    add("empty-folder", {}, False, 0)
+    cases.append((root / "missing", True, 1))
+    add("empty-folder", {}, False, 1)
+    add("empty-files", {"a.bin": b"", "b.bin": b""}, True, 1)
     for size in (1, RECORD - 1, RECORD + 1):
         add(f"bad-size-{size}", {"a.bin": record, "b.bin": (record * 2)[:size], "z.bin": record}, True, 1)
 
@@ -162,7 +163,7 @@ def main() -> None:
         cases = _fixtures(directory, args.blocks, reference)
         for work, final, status in cases:
             _compare(binary, work, final, status)
-        for name, status in (("final-only", 1), ("mode-cutoff", 1), ("empty-folder", 0)):
+        for name, status in (("final-only", 1), ("mode-cutoff", 1), ("empty-folder", 1)):
             _compare(binary, directory / name, True, status, timing=True)
         print("PASS: replay timing checks, including the mismatch cutoff", flush=True)
     finally:

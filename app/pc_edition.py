@@ -709,11 +709,13 @@ def run(action: str, game: Path, work: Path, language: str, *, log=print,
     Check with <quick_status> returns the state without a coverage report.
     Every failure a player can meet raises `PatchError`.
     """
+    from bc7_mode6 import python_requested
+
     if action not in ACTIONS:
         raise ValueError(f"unknown PC action {action!r}")
     game, work = resolve(Path(game)), Path(work)
     languages.get(language)
-    if native_job := _native_engine_function("pc_job_native"):
+    if not python_requested() and (native_job := _native_engine_function("pc_job_native")):
         from catalog_supplement import _data_dir
 
         # This job owns its receipt paths and scans the PC installation with the stock slot map.

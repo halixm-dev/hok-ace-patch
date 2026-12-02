@@ -446,6 +446,11 @@ def mode7_backend(name: str | None = None) -> Callable[[bytes], bytes]:
     return lambda rgba: encode(rgba, 7)[0]
 
 
+def python_requested() -> bool:
+    """Whether the caller explicitly requested the Python BC7 reference."""
+    return os.environ.get(ENCODER_ENV, "").strip().lower() == "python"
+
+
 def backend_name() -> str:
     """The backend `encode_block` searches with, chosen once: `ENCODER_ENV` if set, else native
     when it loads."""

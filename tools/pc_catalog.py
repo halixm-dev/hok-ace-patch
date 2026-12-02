@@ -172,12 +172,13 @@ def build(game: Path, resources: Path, language: str, work: Path, *, version: st
     `PC_SAFE_ASSETS`; a stage built with other ones is not reused. Never writes into <game> or <resources>.
     """
     import languages
+    from bc7_mode6 import python_requested
     from codec_backend import native_module
     from engine_hooks import game_id, install
 
     install()  # the loader the Lua pass reads the catalog through: supplement and glossary
     native = native_module() if os.environ.get("HOK_PC_WORKFLOW") == "native" else None
-    if hasattr(native, "pc_catalog_build"):
+    if hasattr(native, "pc_catalog_build") and not python_requested():
         from wxq_patch.qtsvfs import QtsPackage
 
         follow_btree = getattr(QtsPackage.build_slot_map, "_btree_aware", False)
@@ -358,13 +359,14 @@ def block_runs(old: bytes, new: bytes) -> list[list[int]]:
 
 def _render_atlas(source: bytes, table: bytes | None, bundle: Path, entry: dict, *, title: bool = False) -> bytes | None:
     import mobile_graphics as mg
+    from bc7_mode6 import python_requested
     from codec_backend import native_module
     from sprite_table import sprite_rects
 
     width, height = int(entry["width"]), int(entry["height"])
     if not table:
         return None
-    render = getattr(native_module(), "pc_catalog_render_atlas", None)
+    render = None if python_requested() else getattr(native_module(), "pc_catalog_render_atlas", None)
     if render is not None:
         return render(source, table, bundle, json.dumps(entry), (width, height), title)
     sprites = sprite_rects(table, width, height)

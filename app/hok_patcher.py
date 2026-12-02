@@ -934,7 +934,7 @@ class App(ctk.CTk):
                     pc_edition.remember_game(SETTINGS, root)
                 except OSError as error:
                     self.log(f"PC edition: the game folder was not saved: {error}")
-        except (PatchError, OSError, ValueError) as error:
+        except Exception as error:
             self.log(f"PC edition: finding the game failed: {error}")
             self.messages.put(("pc-found", (None, error)))
         else:
