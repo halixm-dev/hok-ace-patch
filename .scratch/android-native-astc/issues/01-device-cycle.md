@@ -1,6 +1,11 @@
 # Device cycle: the Rust ASTC encoder on Android
 
-Status: ready-for-human
+Status: done
+
+Passed on the Mi 10T Pro (`f15a72e`, Wireless debugging) on 2026-12-02 instead of the Redmi:
+`ASTC encoder: native` in `build.log`, every applied file byte-identical to the wheel's run, build
+162.9 s against 205.1 s, and the English lobby rendered (lab notebook, "Mi 10T Pro with the Rust ASTC
+encoder").
 
 The Android app now installs `hok_astc` (`crates/hok_astc`, the Arm astcenc port) and encodes ASTC
 with it; the `astc-encoder-py` wheel stays installed as the fallback. The phone's texture bytes

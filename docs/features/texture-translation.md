@@ -34,10 +34,12 @@ returns `mode: "graphics"` summary entries totalling the textures written.
 `tools/codec_backend.py` uses the Rust extension when available to read Oodle chunks, decode
 ASTC and BC7 blocks, and read sprite PNGs. Invalid ASTC block parameters use the decoder's magenta
 error color so the label splice can reject unrelated art. Both apps encode ASTC through Rust
-(`crates/hok_astc`), with the `astc_encoder` wheel as the fallback. On Android this changes the
-texture bytes: the phone's old wheel was built with `-ffp-contract=fast`, and the Rust port gives
-the Windows bytes. The first line of each phone build's `build.log` names the encoder that ran
-(`ASTC encoder: native`). The device cycle for the Rust encoder on Android is pending.
+(`crates/hok_astc`), with the `astc_encoder` wheel as the fallback. On Android the texture bytes may
+differ: the phone's old wheel was built with `-ffp-contract=fast`, and the Rust port gives the
+Windows bytes. The first line of each phone build's `build.log` names the encoder that ran
+(`ASTC encoder: native`). The device cycle passed on the Mi 10T Pro (lab notebook,
+2026-12-02): every applied file matched the wheel's run byte for byte, and the build took 162.9 s
+against 205.1 s.
 
 `build_patch` calls it after the text loop, and that is what makes a texture-only run install: an
 empty package list used to short-circuit the push. `count_translated` returns `(text tables, textures)`

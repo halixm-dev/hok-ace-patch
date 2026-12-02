@@ -150,7 +150,7 @@ curl.exe --fail --location --output build\android-wheels\python-target.zip ^
 ```
 
 Gradle installs the three Rust wheels listed above. `hok_astc` encodes ASTC in place of the
-`astc-encoder-py` wheel, which stays installed as its fallback; its device cycle is pending. Build the pinned LZ4, Zstandard and FreeType wheels, then assemble the APKs.
+`astc-encoder-py` wheel, which stays installed as its fallback; its device cycle passed on the Mi 10T Pro (2026-12-02). Build the pinned LZ4, Zstandard and FreeType wheels, then assemble the APKs.
 
 ```bat
 .venv\Scripts\python.exe android\native\build_compression_wheels.py --ndk "%ANDROID_HOME%\ndk\28.2.13676358" ^

@@ -10,7 +10,7 @@ its own DT_NEEDED libraries) with 16 KiB load alignment, and writes
 site-packages, as it does from ``<crate>/python`` on Windows. A wheel built here ships only once
 ``android/app/build.gradle.kts`` installs it; it installs all three. ``hok_astc`` replaces the phone's
 ``astc_encoder`` wheel, which stays installed as the fallback; that wheel gives other bytes
-(``-ffp-contract=fast``), so the switch changes the phone's textures and its device cycle is pending.
+(``-ffp-contract=fast``) in principle; the Mi 10T Pro device cycle (2026-12-02) found every applied file identical.
 
     .venv\\Scripts\\python.exe android\\native\\build_rust_wheels.py --ndk <sdk>\\ndk\\28.2.13676358
         --python-target <gradle cache>\\target-3.12.12-0-arm64-v8a.zip --work <dir> --output android\\wheels

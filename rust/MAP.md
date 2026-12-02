@@ -58,7 +58,7 @@ bridge it (as `tools/block_scan` did).
 | Pinyin table generator (ADR-014) | done: `rust/generators/pinyin_table.py` -> `core/data/pinyin.tsv.gz` (2026-11-27) |
 | App case: offline pipeline on the 2026-11-25 dump, both languages (`rust/harness/pipeline_case.py`) | done: `rust/app-cases/pipeline/en.json`, `id.json`; two runs each identical (2026-11-27) |
 | App cases: `--smoketest`, `--pc-selftest` | Frozen smoke passed in Wave 1. The PC selftest passed for both languages in Wave 7. The release lift checks its own packaged builds. |
-| Android ARM64 wheel build for unit crates (ADR-019) | done: `android/native/build_rust_wheels.py`, `stale_blocks_rs` and `hok_astc` wheels 16 KiB aligned; both installed in the app, `hok_astc` since 2026-12-02 with the `astc_encoder` wheel kept as its fallback; `hok_astc`'s device cycle is pending |
+| Android ARM64 wheel build for unit crates (ADR-019) | done: `android/native/build_rust_wheels.py`, `stale_blocks_rs` and `hok_astc` wheels 16 KiB aligned; both installed in the app, `hok_astc` since 2026-12-02 with the `astc_encoder` wheel kept as its fallback; `hok_astc`'s device cycle passed on the Mi 10T Pro (2026-12-02) |
 
 ### Wave 1: codecs (ADR-005, ADR-010)
 
@@ -68,7 +68,7 @@ bridge it (as `tools/block_scan` did).
 | zstd decode and compress | done in `hokace-codecs`: 151 dump frames match Python, Rust encoder round-trips in the codec test |
 | ooz (Oodle) decode | done in `hokace-oodle`: 60,684 dump and 108,118 APK chunks match Python exactly |
 | texture2ddecoder (ASTC, BC7 and the formats the pipeline decodes) | done in `hokace-codecs`: pipeline decodes and 124 HDR fixtures match Python exactly |
-| ASTC encoder (ADR-026) | ported in `hokace-astcenc`: every call of both language taps (1,272 English, 1,275 Indonesian, 749,778 blocks) matches Python byte for byte at 1, 3 and 12 threads; `hokace-codecs` encodes through it (`AstcEncoder`, both taps match through the codec tap replay); wired into the Windows app through `crates/hok_astc` (`mobile_graphics` falls back to the wheel; both taps match through `_encode_astc`; frozen `--smoketest` checks it); its Android wheel builds (`build_rust_wheels.py`) and the Android app installs and runs it (2026-12-02; the `astc_encoder` wheel stays as the fallback, and `build.log` names the encoder); device cycle pending |
+| ASTC encoder (ADR-026) | ported in `hokace-astcenc`: every call of both language taps (1,272 English, 1,275 Indonesian, 749,778 blocks) matches Python byte for byte at 1, 3 and 12 threads; `hokace-codecs` encodes through it (`AstcEncoder`, both taps match through the codec tap replay); wired into the Windows app through `crates/hok_astc` (`mobile_graphics` falls back to the wheel; both taps match through `_encode_astc`; frozen `--smoketest` checks it); its Android wheel builds (`build_rust_wheels.py`) and the Android app installs and runs it (2026-12-02; the `astc_encoder` wheel stays as the fallback, and `build.log` names the encoder); device cycle passed on the Mi 10T Pro, output byte-identical to the wheel's (2026-12-02) |
 | BC7 encoder (`bc7_mode6`) | done in `hokace-codecs`: both PC catalog builds match 76,535 blocks exactly, and the existing extension passes its 20,057-case replay |
 | PNG decode (`png`) | done in `hokace-codecs`: 105 repo PNGs match Pillow |
 
@@ -76,7 +76,7 @@ Wave 1 passed its offline checkpoint on 2026-11-27. The app codecs have Python f
 Windows smoke test passed, and the Android debug APK contains the aligned `hok_codecs` wheel.
 English and Indonesian match their baselines with native codecs forced, after accounting for the
 recorded scratch paths. See [the handoff](HANDOFF.md) for the verification record. The Android
-app installs the Rust ASTC encoder since 2026-12-02; its device cycle is still pending. The user approved Wave 2 (ADR-007).
+app installs the Rust ASTC encoder since 2026-12-02; its device cycle passed on the Mi 10T Pro the same day. The user approved Wave 2 (ADR-007).
 
 ### Wave 2: runtime parsing
 
