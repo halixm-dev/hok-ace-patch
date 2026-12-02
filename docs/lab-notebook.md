@@ -7264,3 +7264,114 @@ at their new boxes, so the real layout moves nothing there. A third layer was ma
 own `relayout`: each title's `was` and `now` swapped, then each card's `Title` box set back to its
 recorded `was`. The real layout moves all 35 changed assets of that layer back to the dump's
 bytes, byte for byte.
+
+## 2026-11-30 — Rust PC live cycle, English passed
+
+- Launcher `26111.0.4.30004`, game data `1.12.0.3`, `HOK_PC_WORKFLOW=native`.
+- The live English install reported Installed after 949 seconds. `LocalFileList.json` kept its SHA-256 and all 1,256 listed files kept their sizes.
+- The user reported that the launcher opened without issue, the game reached the lobby in English, and the card, Career and match checks were fine. Post-launch Check reported Installed English.
+- Restore returned all 598 package files to their original SHA-256 hashes and preserved the launcher list and all 1,256 listed file sizes. Check reported Not installed. The user confirmed that the launcher reached Start without asking for repair after Restore. Live job results are in `build/pc-live-1.12.0.3/`.
+
+## 2026-11-30 — Standalone PC job and Android checkpoint parity
+
+- `pc_workflow_smoke.py --jobs` compared the Python workflow, the opt-in app entry point with Python workflow and runtime callbacks disabled, and the standalone `pc_engine job` executable. The harness copied packages 0 and 10, the installed QtsVFS DLLs and the launcher file list from game data `1.12.0.3`. All six steps matched reports, logs, saved state bytes and file hashes through English Install, Indonesian Switch and Restore. Restore returned the fixture to its original hashes. The 16 mocked workflow cases and the interrupted-recovery fixture also passed.
+- `android_checkpoint_smoke.py` matched all 18 cases with Python input audit and manifest writing disabled on the Rust path. This includes receipt reuse, retained stager reports and refusals for changed input or output. `android_removal_smoke.py` matched all 22 cases with the Python update guard disabled on the Rust path, including Watchdog, Re-download and mixed restore on the November 25 package 10 fixture.
+- The updated ARM64 wheel built with NDK 28.2.13676358. Gradle assembled the debug and instrumented-test APKs and passed the JVM tests. `zipalign -c -P 16 4` passed for both APKs. The debug APK contains the exact rebuilt codec binary. Rust and Python produced identical alignment reports for all 88 ELF libraries, with zero failures. Phone verification of this build is pending.
+
+## 2026-11-30 — Android mixed-package selection and restore
+
+- The Windows parity harness matched all 18 Android build checkpoint cases, including kept-delta publication for Translate and Remove with the Python helpers disabled. A changed staged file left the kept records intact. A matching Re-download record was cleared, while a changed record and a copied result preserved it. All 11 reset and snapshot attempt cases passed in both modes. The 71 Rust core tests, 29 Python continuation tests and ARM64 build check also passed.
+- Fresh native checkpoint staging matched the Python stager for English, Indonesian switch and Remove on a private QtsVFS fixture. The fixture matched staged payload hashes and delta bytes, verified each published receipt and compared finalization plans and summaries after masking attempt IDs. It checked that snapshot and kept files retained their hashes. The Indonesian switch carried its Re-download claim into the plan. The native path ran with the Python staging helpers disabled.
+
+- With `HOK_MIXED=native`, the Rust binding selects and restores mixed packages for Android build, removal and Re-download planning. `android_removal_smoke.py` matched all 23 cases with the Python selector and asset restore disabled on the native path. The mixed fixtures cover a removed package, an unprovable update, successful restore of carried-over assets from package 10, the prior translated-text refusal and repeat Re-download planning. The harness checks staged hashes and delta bytes and verifies that the kept records and snapshot are unchanged.
+
+- `android_scratch_smoke.py` matched nine Python and Rust scratch attempts under `HOK_SCRATCH`. The English and Indonesian text fixtures and trusted-input variant matched logs, summary, staged file hashes and fresh checkpoint delta bytes. The driver also checks the missing APK, occupied work folder, parent path, source and APK drift, and the non-pristine text refusal. It disables Python staging on the Rust path. Elapsed metrics are checked for presence and validity. The scratch build's ARM64 wheels passed the 16 KiB alignment check. Phone execution of this build is pending.
+
+- `android_translation_smoke.py` matched 14 desktop cases. First English and the retained-delta Indonesian switch matched reports, logs, output bytes, staged hashes, input control and pending delta bytes. The switch carries a rebuilt package index that Indonesian staging does not write. Both paths preserve the private snapshot and kept hashes. The fixture also checks occupied sessions, an accepted mixed replacement, a mixed-package refusal, a stale delta, three text-signal refusals and four update or kept-record refusals, including the original cause for a damaged delta. A modified copy of November 25 package 10 matched when staged translation output had to carry its restored shard. The Rust entry point calls back for mixed-decision evidence and uses the host clock. The updated ARM64 wheels passed 16 KiB alignment. Phone execution is pending.
+
+- `android_mixed_cache_smoke.py` matched 23 desktop cases with the Python cache and selector disabled on the Rust path. Results and counter deltas match for reuse between Re-download planning and build refusal, fresh copies after a successful plan, changes to each of the four kept records and the engine or snapshot manifest, ignored Python bytecode, incomplete evidence, four-entry eviction and worker restart. The 15 relocation and Re-download checks passed in both modes. Translation and removal again passed all 14 and 23 cases, including the November 25 package 10 fixture. The bridge still invokes Rust decision handling and maps the verdict.
+- The direct Rust translation staging path matched the 23 mixed-cache cases with the Python decision and confirmation helpers disabled. The Rust removal and translation paths matched all 23 and 14 cases with those helpers disabled, including November 25 package 10. The asset restore also matched with Rust translation or removal staging and the Python decision backend. The checkpoint replay matched all 18 scenarios and checked exact finalization JSON, changed payload refusal, boolean claim size refusal and copied-output claim suppression with the Python finalization helpers disabled.
+- The Android checkpoint replay again matched all 18 scenarios after wiring Rust inspection and completed-output copy. Translate and Remove both re-opened the copied result and matched its receipt bytes, kept the original unchanged, suppressed its Re-download claim and never called the stager during reuse. The replay checks noncanonical attempt IDs, wrong snapshot and attempt owners, request and readiness drift, and tampered source and staged output. The 29 bridge continuation tests passed. The Android ARM64 target passed `cargo check`.
+
+## 2026-11-30 — Native Android Re-download planning
+
+- `android_redownload_smoke.py` matched 11 Python and Rust cases using real synthetic package indexes and shard trees. It compared the review and kept evidence, exact staged-hash and summary files, and the completed plan's marker. The private delta rebuild recovered a texture slot, the mixed refusal joined a separate texture failure, and an incomplete scan published no deletion scope. Each plan left the snapshot and kept files unchanged. The checkpoint regression replay also passed all 18 orchestration, 11 reset and snapshot, and 3 real staging cases.
+- All 72 Rust core tests, all 15 Python relocation and Re-download checks, and Clippy passed. Gradle assembled the ARM64 debug and instrumented-test APKs. Both passed 16 KiB ZIP alignment, and the debug APK contains the exact rebuilt `hok_codecs` wheel binary. The Rust and Python ELF reports matched for all 88 libraries, with zero failures. No Android phone was attached for device verification.
+
+## 2026-11-30 — Native Android APK preparation
+
+- The desktop bridge matched Python on 14 cases with the Python APK and manifest helpers disabled on the Rust path. The harness checked exact APK bytes for signing alone and reused normal recovery, manifest and entry equality for rewrites, archive alignment, and rollback when either signing role fails. Android SDK `apksigner` verified six Rust APK outputs. The desktop test uses an RSA callback with the Java signer's input and output shape. The device probe is required to verify the actual Java callback.
+- All 72 Rust core tests passed with the test temp directory inside the workspace. Clippy passed with warnings denied. Gradle built the ARM64 debug and instrumented-test APKs. Both passed 16 KiB ZIP alignment. The debug APK contains the exact rebuilt Rust wheel binary, and the Rust and Python ELF reports match for all 88 libraries. No phone was connected for the signing probe.
+
+## 2026-11-30 — Android checkpoint identity measurement
+
+- The Rust bridge matched Python on all 16 identity measurement cases. It returned the same identity for Translate and Remove, disabled reuse when producer evidence was absent, refused changed game or engine files, and preserved the damaged delta's error cause. The 18 build checkpoint cases, 11 reset and snapshot attempt cases, and three real staging flows also matched. All 72 Rust core tests, Clippy, 29 Python continuation tests and the 14 APK preparation cases passed.
+- The removal instrumentation fixture compares identities built by both backends before staging. Its embedded fixture passed on desktop. Phone verification remains pending.
+- The ARM64 wheel and both debug APKs built successfully. Both APKs passed 16 KiB ZIP alignment, the debug APK carried the exact rebuilt Rust binary, and the ELF inventories matched across all 88 libraries. No phone was connected.
+
+## 2026-11-30 — Native Android engine startup checks
+
+- `android_engine_preflight_smoke.py` matched 499 text tables in each catalog and 398 textures against the Python startup check. The Rust entry point ran on the two catalog files alone and left them byte-identical. LZ4 and Oodle stored round-tripped, a known Zstandard frame decoded, and ASTC and BC7 blocks round-tripped. The native bridge still passed with Python diagnostics, catalog loading and compression disabled. Six refusals passed, including missing and corrupt catalogs. All 72 Rust core tests and Clippy passed. The Android instrumentation probe checks the same counts and codec results. No phone was connected.
+- All 29 bridge continuation checks passed. Gradle built both ARM64 APKs and compiled the instrumentation probe. Both archives passed 16 KiB ZIP alignment. The debug APK contains the exact rebuilt `hok_codecs` wheel binary, and both ELF inspectors generated identical reports for all 88 libraries.
+
+## 2026-11-30 — Direct Android Rust startup host
+
+- The opt-in Android build calls the startup check through JNI. A plain JVM with `-Xcheck:jni` matched the complete native bridge report and left all catalog bytes intact. It handled a Unicode path and returned the expected missing and corrupt catalog errors. Clippy and all 29 Python bridge continuation checks passed.
+- Both opt-in ARM64 APKs built and passed 16 KiB ZIP alignment. Gradle reported 173 unit tests and zero failures. Both ELF inspectors reported identical results for all 89 libraries. The packaged JNI library retained its startup export and links only Android system libraries. No phone was connected for instrumentation.
+
+## 2026-11-30 — Direct Android Rust snapshot host
+
+- A plain JVM with `-Xcheck:jni` matched Python on a 5.12 MB snapshot's byte count, stream digest, extracted files, manifest and checkpoint receipt. Budget overflow and a Java I/O failure left no partial snapshot. Changed inputs, a wrong owner and a damaged receipt were refused. Reset was idempotent. The bridge regressions also matched all 16 identity cases, 18 build checkpoint cases, 11 reset and snapshot cases and three real staging flows. JNI Clippy passed with warnings denied.
+- Both opt-in ARM64 APKs built and passed 16 KiB ZIP alignment. Gradle reported 171 passed, two skipped and zero failed JVM tests. Rust and Python reported identical ELF inventories for 89 libraries with zero alignment failures. The packaged JNI binary carried all five exports and links only Android system libraries. The Android snapshot probe compiled. No phone was connected to run it.
+
+## 2026-11-30 — Direct Android saved build and finalization plan
+
+- The plain JVM matched the Python saved-build inspection report, counts, and exact Translate and Remove finalization JSON. Completed output copied into a different run matched every Python output file and receipt byte. The copy could be inspected under its new owner. A wrong owner, missing stage report and changed staged file were refused. Only fresh attempt IDs and their paths differed in the copy comparison.
+- All 72 Rust core tests passed. The PyO3 fallback compiled against the shared counters. Both opt-in ARM64 APKs built and passed 16 KiB ZIP alignment. Gradle reported 171 passed, two skipped and zero failed JVM tests. The identical Rust and Python ELF inventories cover 89 libraries, with zero alignment failures. The packaged JNI library matched the stripped build, retained all four new exports and links only Android system libraries. No phone was connected for the instrumentation probe.
+
+## 2026-11-30 — Direct Android checkpoint identity and storage budgets
+
+- The plain JVM with `-Xcheck:jni` matched Python on measured checkpoint identities, English and Indonesian storage estimates, and a nonzero Remove budget. It refused changed input, a damaged delta and an unfinished download. The existing bridge replay matched 16 identity cases, 18 build checkpoint cases, 11 reset cases and three real staging fixtures. All 72 Rust core tests and JNI Clippy passed.
+- Both opt-in ARM64 APKs built and passed 16 KiB ZIP alignment. Gradle reported 171 passed, two skipped and zero failed JVM tests. The identical ELF reports covered 89 libraries with zero alignment failures. The packaged JNI library matched the stripped build, retained all three new exports and links only Android system libraries. No phone was connected for instrumentation.
+
+## 2026-11-30 — Direct Android fresh build
+
+- The JVM with `-Xcheck:jni` matched Python on a fresh English build, a switch to Indonesian and Remove. The staged file hashes, delta and finalization plans matched. A wrong pinned APK digest was refused before staging. A failing Java clock preserved the original exception and published no receipt. The existing PyO3 staging fixtures and checkpoint regressions still passed.
+- Both opt-in ARM64 APKs passed 16 KiB ZIP alignment. Gradle reported 171 passes, two skips and zero failures. Python and Rust produced identical ELF reports on 89 libraries. The packaged host matched the stripped build, exports the fresh-build entry point and links only Android system libraries.
+- The matching-signer debug patcher and test APK installed in place on Android 15. The four private Engine and Snapshot probes passed in 12.921 s. This exercised direct startup and snapshot extraction on ARM64. The phone's game was outside the probes.
+- `NativeCheckpointProbeTest` passed in 0.854 s. On ARM64, fresh English, Indonesian switch and Remove matched the desktop Python payload hashes. The probe re-opened all three receipts, rejected a wrong APK digest before producing an attempt and verified that Python stayed stopped. The synthetic fixture was removed from the phone after the test. Live game apply and recovery are separate gates.
+
+## 2026-11-30 — Direct Android Re-download and retained deltas
+
+- The JVM with `-Xcheck:jni` matched all 11 Python Re-download cases, including refusals. It also matched legacy delta promotion and Remove, refused a changed payload, and verified that refusal did not change kept files.
+- Both APKs passed 16 KiB ZIP alignment. Gradle reported 171 passed, two skipped and zero failed JVM tests. The Rust and Python ELF reports were identical for all 89 libraries.
+- The same-signer debug build ran two private ARM64 tests in 0.899 s. The combined Watchdog and texture fixture matched the Python review, retained evidence and kept marker. English, Indonesian switch and Remove matched reference output hashes and promoted or cleared the legacy kept delta. Python stayed stopped, the private fixture was removed, and no game files were written.
+
+## 2026-11-30 — Direct Android APK preparation
+
+- The desktop harness matched all 14 APK preparation cases against Python and verified the reference signatures with the Android SDK. Both debug APKs passed 16 KiB ZIP alignment. Gradle reported 171 passed, two skipped and zero failed JVM tests.
+- `SigningProbeTest#testDirectRustApkPreparation` passed in 2.046 s on ARM64 Android 15 with Python stopped. Rust used the real Java stable-key signer. The outputs matched the Python fixture entry by entry and the Android SDK verified both signatures and the expected certificate. A forced failure on the access signature preserved the original Java exception and removed the incomplete output. The source hash stayed unchanged, the phone fixture was removed and no game APK was installed.
+
+## 2026-11-30 — Rust BC7 capture and PC build timing
+
+Tested English and Indonesian on a disposable copy of the PC packages used for catalog staging. The installed game was outside the test. Both Rust corpora matched the Python reference byte for byte, including every hand-written mode, decoded block and final block.
+
+| Language | Records | Corpus SHA-256 | Rust cold build median | Rust warm build |
+|---|---:|---|---:|---:|
+| English | 9,070 | `265793cb50f0a6099121d80a5f7637d2f020e99dbfc77422eac47f20d942f15b` | 30.68 s | 0.02 s |
+| Indonesian | 9,021 | `4e711a331b4630372cc7a5b2e95ca9b7a6c4135d6ae4aed8ca0658edd11cbc36` | 27.76 s | 0.01 s |
+
+The two cold Rust runs per language matched the Python reference's file lists, payload bytes, decompressed catalog JSON and stage reports. Each staged catalog had 465 files. The warm builds reused the last cold run's catalog. Concurrent verification jobs shared the machine during the timings. The synthetic and replay harness passed 16 scenarios and all 2,013 synthetic records.
+
+## 2026-12-01 — Rust atlas drafts and mobile snapshot checks
+
+- The atlas draft commands emitted identical names, sizes and progress lines for 34 RGBA PNGs. Both Career drafts matched pixel for pixel. Across the 32 unhinted title drafts, the smallest overlap of pixels above half opacity was 94.8%, measured against their union. Visible bounds differed by at most one pixel. The Rust tool refused a draft destination in the approved art tree. The shipped-label check still matched Python for 40 PNGs and the damaged-art fixture.
+- The Rust mobile snapshot checker and the eight Python reference tests passed. The check verifies the stream digest covers TAR padding and that truncated, oversized and link-containing archives leave no partial snapshot. All 72 Rust core unit tests passed.
+
+## 2026-12-02 — Android Rust host on the Redmi Note 9 Pro
+
+- The matching-signer native-host debug app and test APKs upgraded in place on ARM64 Android 15 with 4 KiB pages. The phone passed nine engine, codec, package I/O and Rust snapshot tests, plus the direct APK role and signing test. Two test fixture fixes read dictionary keys and place the temporary archive under the canonical app cache. The desktop JVM suite had 171 passes and two skips.
+- The game started with APK 1.1.1 (774472), layer 1.12.0.3 revision 0, and zero bytes left to download. All 804 regular files in the package and Watchdog backup were hashed. The starting files matched none of the previous translation's saved hashes. The Root provider reused the verified game APK copy and reclaimed 4.2 GB from resolved sessions for the new snapshot.
+- The live English run applied 414 text tables and 352 textures. One table and zero textures were skipped. All 804 live package hashes matched the apply manifest, with 11 files changed from baseline. The game APK hash stayed identical and the game reached the English login screen. Backgrounding and reopening the patcher during staging reattached to the same run.
+- The Indonesian switch completed on the phone after USB disconnected. After reconnecting, all 804 package files matched the apply manifest, five differed from English, and the game APK hash stayed identical. The game reached the Indonesian login screen with zero bytes left to download.
+- The live Remove restored 11 files from the pristine delta and cleared that delta. All 804 package hashes matched the pre-test baseline byte for byte, Watchdog was empty as at the start, and the game APK hash stayed identical. The restored game reached the Chinese login screen with zero bytes left to download. Automated visual checks stopped at login. The user separately confirmed that the lobby looked right during their manual check.
