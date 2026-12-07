@@ -1,0 +1,92 @@
+# Game data coverage by version
+
+Historical coverage record. Counts, limitations, and pending checks describe the recorded versions. See the [coverage ledger](../translation-progress.md) for the latest recorded results.
+
+## 2026-11-05: game data 1.9.0.1
+
+The pristine `1.9.0.1` revision `0` layer and unchanged APK have **213 distinct missing strings in
+640 catalog-table rows**, identical in English and Indonesian. Both languages now receive these
+supplement entries: Black & White Central Plains blind boxes, Faction Highlights, Double Energy Storage
+missions, and reworded card and skill effects. Two more missing descriptions in the allowed Official
+recommendation lineup bin are supplied in `1.9.1.2`, for **215 new sources** total. The supplement log
+rises from 2310 to 2525 strings. Creators' 27 nicknames stay as written.
+
+Fresh offline builds succeed in both languages. Corrected read-back checks the actual effective bytes
+of **498 readable catalogued tables** and the allowed lineup bin. The 213 newly missing catalog-table
+strings and two lineup descriptions are translated. **One existing encoder-refused Chinese row remains
+per language**; both rows already have catalog translations. One ambiguous catalogued asset is reported
+separately. Uncatalogued tables, prefabs and server text are outside this result.
+
+| Fresh offline result | English | Indonesian |
+|---|---:|---:|
+| Text tables applied (`count_translated`) | 391 | 391 |
+| Textures applied | 398 | 398 |
+| `text_skipped` / `graphics_skipped` | 0 / 0 | 0 / 0 |
+| Prime-only encoder refusals (`append_skipped`) | 1 | 1 |
+| Chinese rows remaining in readable catalog tables | 1 | 1 |
+| Chinese descriptions remaining in the allowed lineup bin (excluding nicknames) | 0 | 0 |
+
+The earlier zero-Chinese result re-translated the staged bytes; the first build counts also reused an
+output folder. These corrected results use empty generated output folders and inspect saved bytes
+directly. They do not claim a complete translation. No catalog table or config-bin permission was added.
+Screen acceptance on 1.9.0.1 remains pending. See [the feature record](../features/data-1.9.0.1.md) and the
+dated lab evidence.
+
+## 2026-11-12: game data 1.10.0.1
+
+The saved phone snapshot and cached APK census find 158 missing sources in 929 rows across 44
+catalogued override tables, identical in English and Indonesian. Both languages now receive those
+supplement entries. The supplement log rises from 2529 to 2687 strings.
+
+| Package-1 offline result | English | Indonesian |
+|---|---:|---:|
+| Newly translated sources | 158 | 158 |
+| New rows verified in actual staged bytes | 929 | 929 |
+| New rows remaining Chinese | 0 | 0 |
+| Override text tables staged (96 in place + 11 relocated) | 107 | 107 |
+| Unknown rows in the override staging scan | 0 | 0 |
+
+Initial census: 107 override + 391 prime-only readable catalogued tables. The allowed Official
+recommendation lineups have no missing translations; the existing ambiguous table stays refused.
+Staging checks use package `1` only, without the APK, and do not change the full-install or texture
+counts above. No phone files were written; screen acceptance remains pending.
+See [the feature record](../features/data-1.10.0.1.md) and the dated lab evidence.
+
+## 2026-11-19: game data 1.11.0.1
+
+The census of package `1` as the game re-downloaded it, with the cached APK, finds 203 missing sources
+in 292 rows across 49 catalogued override tables, identical in English and Indonesian. Both languages
+now receive those supplement entries. The supplement log rises from 2687 to 2890 strings.
+
+| Package-1 offline result | English | Indonesian |
+|---|---:|---:|
+| Newly translated sources | 203 | 203 |
+| New rows verified in actual staged bytes | 292 | 292 |
+| New rows remaining Chinese | 0 | 0 |
+| Override text tables staged (98 in place + 11 relocated) | 109 | 109 |
+| Unknown rows in the override staging scan | 0 | 0 |
+
+Census: 109 override + 389 prime-only readable catalogued tables; with the change, no catalogued string
+stays Chinese. The allowed Official recommendation lineups have no missing translations; the existing
+ambiguous table stays refused. Staging checks use package `1` only, without the APK, and do not change
+the full-install or texture counts above.
+See [the feature record](../features/data-1.11.0.1.md) and the dated lab evidence.
+
+## 2026-11-25. Game data 1.12.0.1
+
+The re-downloaded phone data reports 1.12.0.1 revision 0. The census reads 111 catalogued
+override tables and 389 prime-only tables from the cached APK. The supplement adds 68 sources
+for the Hall of Glory, Quick Match, Surprise Gacha, Super Weekend, Starry Brocade gifting,
+and cross-game status.
+
+| Package `1` offline check | English | Indonesian |
+|---|---:|---:|
+| New sources translated | 68 | 68 |
+| New rows verified in staged bytes | 94 | 94 |
+| Tables with verified new rows | 22 | 22 |
+| Missing translations in readable catalogued tables | 0 | 0 |
+
+All nine tables that failed to parse in the mixed package now parse and reveal no additional
+missing translations. The existing ambiguous asset `4B15FC0D7596513F` remains refused.
+The allowed Official recommendation lineups have no missing translations. Lobby verification
+with the new translations remains pending.

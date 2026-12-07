@@ -351,11 +351,14 @@ Restore through the existing app. The Python workflow remains the default pendin
 | Change languages or regenerate language-specific catalog edits | [Indonesian language](docs/features/indonesian-language.md) |
 | Investigate untranslated content | [Diagnose an untranslated string](docs/runbooks/diagnose-untranslated.md) |
 | Investigate a game crash | [Read a crash](docs/runbooks/read-a-crash.md) |
-| Find asset browsing, rendering and research commands | [Lab notebook: offline tooling](docs/lab-notebook.md#10-offline-tooling) |
+| Find asset browsing, rendering and research commands | [Lab notebook: offline tooling](docs/evidence/early-tools-and-housekeeping.md#10-offline-tooling) |
 | Check past measurements or retained artifacts | [Lab notebook](docs/lab-notebook.md) |
 | Work on the Android app | [Local Android build and wheel commands](android/README.md#build-on-windows), [app-private engine checks](android/README.md#device-boundary-checks), [dependency notices and release requirements](android/native/THIRD_PARTY.md) |
-| Learn project terms or constraints | [Glossary](GLOSSARY.md), [agent instructions](AGENTS.md), [decisions](docs/adr/) |
+| Find the right code, rules, or checks for a task | [Agent instructions](AGENTS.md), [workspace map](CONTEXT.md) |
+| Learn project terms or decisions | [Glossary](GLOSSARY.md), [decisions](docs/adr/) |
+| Use or review agent memory | [Memory index](docs/agents/memory/CONTEXT.md) |
 | Continue unfinished work | `.scratch/`; [local issue tracker](docs/agents/issue-tracker.md) |
+| Find design source files | [Design sources](.scratch/design-sources/CONTEXT.md) |
 
 ### Resource layout
 

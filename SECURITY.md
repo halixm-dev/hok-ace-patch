@@ -50,7 +50,7 @@ Dependabot checks action updates weekly. Gitleaks scans full history on pushes a
 The one scanner exception matches only historical prose about adopting verified recovery material.
 
 The pre-publication history and committed-source scans found no detected credentials after
-reviewing the documented false positives. See the [lab notebook evidence](docs/lab-notebook.md#2026-10-17--public-repository-and-android-release-automation).
+reviewing the documented false positives. See the [lab notebook evidence](docs/evidence/2026-10-16-to-17.md#2026-10-17--public-repository-and-android-release-automation).
 The wrapper JAR matches Gradle's published checksum. The Android manifest and
 exported worker/recovery providers were inspected for access restrictions. This is a targeted
 review, not a complete audit of the app, compiled runtime, dependencies or bundled native binaries.

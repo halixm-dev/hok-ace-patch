@@ -210,7 +210,7 @@ Private transaction, Remove, recovery, policy parser/large-manifest and full-coo
 | Early and late engine-tree reads inside checkpoint identity | One engine tree digest must match the producer and is bound as the translation identity. The build measures the engine again at entry and before publishing reusable output. |
 | Root claim refused an APK link made by storage cleanup | The claim accepts a link through plain folders to a read-only file in the patcher's private storage. It still verifies the preparation receipt and saved APK identity. |
 
-The phone baseline and profiles are in the [lab notebook](../lab-notebook.md#2026-11-20--root-re-patch-baseline-on-ebad528e).
+The phone baseline and profiles are in the [lab notebook](../evidence/2026-11-20-to-22.md#2026-11-20--root-re-patch-baseline-on-ebad528e).
 
 | Hypothesis | Evidence from the baseline and offline profiles |
 |---|---|
@@ -264,4 +264,4 @@ reported 398 tables, 318 applied textures, one skipped table and zero skipped te
 
 Force-stopping during the Root claim, checkpoint identity, snapshot checkpoint and build
 checkpoint each recovered on opening the patcher. The same run completed without another
-Start tap. [Candidate trace and verification record](../lab-notebook.md#2026-11-20--timed-root-candidate-on-ebad528e)
+Start tap. [Candidate trace and verification record](../evidence/2026-11-20-to-22.md#2026-11-20--timed-root-candidate-on-ebad528e)
