@@ -214,6 +214,9 @@ SIL Open Font License 1.1; ship `resources/fonts/OFL.txt` beside the fonts. The 
 | `Barlow-SemiBold.ttf` | `86577cb32f8abe3673db53ca0f4221e6856751a4f6730c867e00f720f8bb1fc5` |
 | `BarlowCondensed-ExtraBold.ttf` | `724c9c25952d5f4a2d87185d9767aa006144c5f0d944dc05bf7d5d603551c260` |
 
+Secret Skill title artwork uses `BarlowCondensed-Bold.ttf` from the same `ofl/barlowcondensed`
+directory under the same license. Its SHA-256 is `e476562ec9c1e16cf16475895b511f08c804f438cc9a9f80a44ea50a0eeb5b65`.
+
 The Stitch revamp adds the following SIL Open Font License 1.1 fonts from
 [Google Fonts](https://github.com/google/fonts/tree/main/ofl). The Hubot Sans and Commissioner
 files are static instances of the variable fonts. The original license notices ship with each

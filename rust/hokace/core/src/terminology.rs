@@ -309,6 +309,16 @@ fn english_terms() -> Vec<Term> {
             &[],
             true,
         ),
+        Term::new(
+            "命运馈赠",
+            "Fate's Favor",
+            &[
+                (r"(?i:\bfate(?:[’']s)? gifts\b)", text("Fate's Favor cards")),
+                (r"(?i:\bfate(?:[’']s)? gift\b)", text("Fate's Favor")),
+            ],
+            &[],
+            true,
+        ),
     ]);
     terms
 }
@@ -639,5 +649,28 @@ mod tests {
         let mut data = json!({"unique": {"整备系列": "Prepare Series and blazing series"}});
         apply(&mut data, terms).unwrap();
         assert_eq!(data["unique"]["整备系列"], "Seri Prepare and Seri Blazing");
+    }
+
+    #[test]
+    fn fates_favor_renames_both_spellings_in_both_languages() {
+        for terms in [english_terms_and_card_names(), indonesian_terms()] {
+            let mut data = json!({"unique": {
+                "命运馈赠": "Fate Gift",
+                "命运馈赠·阴": "Fate's Gift: Yin",
+                "获得<b>命运馈赠</b>": "Gain <b>Fate’s Gift</b>",
+                "其他": "Fate Gift"
+            }});
+            assert_eq!(
+                apply(&mut data, terms).unwrap().get("Fate's Favor"),
+                Some(&3)
+            );
+            assert_eq!(data["unique"]["命运馈赠"], "Fate's Favor");
+            assert_eq!(data["unique"]["命运馈赠·阴"], "Fate's Favor: Yin");
+            assert_eq!(
+                data["unique"]["获得<b>命运馈赠</b>"],
+                "Gain <b>Fate's Favor</b>"
+            );
+            assert_eq!(data["unique"]["其他"], "Fate Gift");
+        }
     }
 }
