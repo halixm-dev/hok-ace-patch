@@ -7,7 +7,7 @@ use ab_glyph::{Font, FontVec, OutlinedGlyph, PxScaleFont, Rect, ScaleFont, point
 use super::super::{Result, image::Image};
 
 const SCALE: usize = 4;
-const FONT: &str = "resources/fonts/BarlowCondensed-ExtraBold.ttf";
+const FONT: &str = "resources/fonts/BarlowCondensed-Bold.ttf";
 const EDGE: [[u8; 4]; 4] = [
     [100, 96, 86, 60],
     [40, 38, 34, 100],

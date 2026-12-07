@@ -301,7 +301,7 @@ Technique card.
   name for it (2026-11-11: eleven cards, such as FRIENDS GALORE for `朋友多多`), in caps, in `ATLAS_LABELS`
   with its Chinese beside it. The card text carries the same names through `terminology.CARD_NAMES`
   ([terminology-table](terminology-table.md)). `tools/research/atlas_sprites.py labels --out`
-  (`title_label`) draws it in the repo's own Barlow Condensed ExtraBold, at 4x and reduced
+  (`title_label`) draws it in Barlow Condensed Bold, at 4x and reduced
   premultiplied. Over the black fill go four edge layers, bottom up: a 3 px ring (`TITLE_EDGE`), a dark
   copy moved 1 px up (`TITLE_SHADE`), a light copy moved 1 px down (`TITLE_LIGHT`) and a 1 px outline
   (`TITLE_OUTLINE`), so the edge reads dark above and gold below, as the Chinese does (the user's
@@ -398,6 +398,10 @@ against its measured source SHA-256. An already translated face is accepted by i
 and a changed source is skipped. The blank card face has no title and needs no edit.
 On the 1.11.0.2 phone build, **MAKE IT MY WAY** displayed in English when earned, held, and zoomed
 in ACE Tournament Battle Simulation.
+
+On 2026-12-07 the collection and in-match titles switched to Barlow Condensed Bold at 36, with
+the same 25 px capital height. Both render **FATE'S FAVOR** for `命运馈赠`. All 32 Android hand
+edits were verified against the captured 1.12.0.1 source textures.
 
 ### A standalone label the catalog lacks: the event start button (2026-11-21)
 

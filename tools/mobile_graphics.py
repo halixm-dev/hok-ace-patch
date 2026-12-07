@@ -108,7 +108,7 @@ ATLAS_LABELS: dict[str, dict[str, str]] = {
     },
     # LordSkillCardAtlas: the Secret Technique cards' baked titles, in capitals: the English catalog's
     # name for the card, or the user's own name for it (2026-11-11), which terminology.CARD_NAMES also
-    # gives the card's text. Font renders (Barlow Condensed ExtraBold, black with a grey edge like the
+    # gives the card's text. Font renders (Barlow Condensed Bold, black with a grey edge like the
     # Chinese art; the six bevelled ones also carry its gold top highlight), sized to fill the box.
     "0B4DA7A85D27E87A": {
         "Image_608660137": "SYMPHONY OF TIDES",               # 潮汐的交响
@@ -137,7 +137,7 @@ ATLAS_LABELS: dict[str, dict[str, str]] = {
         "Image_1416583751": "MAKE IT MY WAY",                 # 为我所用
         "Image_1003624714": "MOMENT OF SANCTIFICATION",       # 封神一瞬
         "Image_1621483037": "INSPIRATION BURST",              # 灵感爆发
-        "Image_1012260797": "FATE GIFT",                      # 命运馈赠
+        "Image_1012260797": "FATE'S FAVOR",                   # 命运馈赠
         "Image_13884294": "HEART'S GRAVITY",                  # 心之引力
         "Image_2140060307": "ULTIMATE DECREE",                # 至高决策
         "Image_68423477": "FRIENDS GALORE",                   # 朋友多多

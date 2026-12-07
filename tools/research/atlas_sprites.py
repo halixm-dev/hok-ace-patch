@@ -65,7 +65,7 @@ CAREER = "13C19E4E4486B31C"
 SECRET_TITLES = "0B4DA7A85D27E87A"  # LordSkillCardAtlas, the Secret Technique cards' titles
 # The Super Weekend start-button labels, cream like the event art: the lobby atlas and the ready atlas.
 CREAM_LABELS = {"C9F49510F2F67402", "E86DF43167CA2143"}
-TITLE_FONT = ROOT / "resources" / "fonts" / "BarlowCondensed-ExtraBold.ttf"
+TITLE_FONT = ROOT / "resources" / "fonts" / "BarlowCondensed-Bold.ttf"
 # Measured on the 32 Chinese titles: black fill and a ~2 px edge, grey near (102, 99, 89) at alpha ~165.
 # The edge is shaded, measured by distance from the ink (2026-11-11): a 1 px dark outline all round, a
 # darker shade above each stroke and a light band 2-3 px below it, which the card's gold tint turns bright

@@ -127,6 +127,10 @@ next. On the English catalog the `夺取` link label is "Steal" 7 times, "Plunde
   card and is left alone. Only `ENGLISH` carries them: Indonesian keeps its own card names in text,
   while its atlas titles draw the English. One exception: Indonesian's own name for `至高决策` was already
   English ("Supreme Decision"), so `INDONESIAN_TERMS` gives it Ultimate Decree too.
+- **Fate's Favor (2026-12-07).** Both languages use this English name for `命运馈赠`, including its Yin and Yang
+  variants. The shared glossary replaces Fate Gift and Fate's Gift in loaded text. The supplement and
+  catalog additions use the new spelling as well. Offline table translation verified 12 references per
+  language. The collection and in-match title artwork also reads FATE'S FAVOR.
 - **Ying Lu's decree (2026-11-11).** The user asked that the names around Ultimate Decree match it. His
   skill `最高决策者` ("Supreme Decision Maker" in both catalogs) reads **Ultimate Decree Maker**, and
   `决策颁布者`, the player who enacted the decree, named in each decree's privilege line, reads **Decree

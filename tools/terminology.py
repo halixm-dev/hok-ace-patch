@@ -164,6 +164,11 @@ ENGLISH_TERMS: tuple[Term, ...] = (
         (r"\bPrivileged Decisions\b", "Privileged Decrees"),
         (r"\bPrivileged Decision\b", "Privileged Decree"),
     ), proper=True),
+    # Both catalogs use the English name for this card and its Yin and Yang variants.
+    Term("命运馈赠", "Fate's Favor", (
+        (r"(?i:\bfate(?:[’']s)? gifts\b)", "Fate's Favor cards"),
+        (r"(?i:\bfate(?:[’']s)? gift\b)", "Fate's Favor"),
+    ), proper=True),
 )
 
 # Secret Technique card names the user renamed (2026-11-11), so the text reads as the card's title art

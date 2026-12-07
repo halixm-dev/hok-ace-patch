@@ -46,7 +46,7 @@ pub const TITLES: &[(&str, &str)] = &[
     ("Image_1416583751", "MAKE IT MY WAY"),
     ("Image_1003624714", "MOMENT OF SANCTIFICATION"),
     ("Image_1621483037", "INSPIRATION BURST"),
-    ("Image_1012260797", "FATE GIFT"),
+    ("Image_1012260797", "FATE'S FAVOR"),
     ("Image_13884294", "HEART'S GRAVITY"),
     ("Image_2140060307", "ULTIMATE DECREE"),
     ("Image_68423477", "FRIENDS GALORE"),
