@@ -260,9 +260,15 @@ pub fn career(report: &mut Report, catalog: &CatalogData) -> Result<()> {
     let hash = field(graphic, "hash");
     let (labels, restorations) = mg::atlas_art(Path::new(CATALOG), hash, &sprites)?;
     let drawn = label_worst(&labels, &sprites, &decoded, w, h);
+    // The recorded layout is a 1.x one: S2's re-packed sprites are not in it.
+    let recorded: Vec<&str> = mg::atlas_labels(hash)
+        .iter()
+        .copied()
+        .filter(|name| sprites.contains_key(*name))
+        .collect();
     report.check(
         "this repo's labels are drawn at their device boxes",
-        names_match(&labels, mg::atlas_labels(hash)) && drawn <= mg::BLOCK_MATCH_MEAN,
+        names_match(&labels, &recorded) && drawn <= mg::BLOCK_MATCH_MEAN,
         format!("{}, worst {drawn:.2}", art_names(&labels)),
     );
     report.check(
@@ -482,11 +488,27 @@ pub fn label_texture(report: &mut Report) -> Result<()> {
         let (Some(english), Some(id)) = (english, id) else {
             continue;
         };
-        report.check(
-            format!("{name}: Indonesian draws its own art, not the English"),
-            english != id,
-            "",
-        );
+        let own_art = catalog
+            .parent()
+            .unwrap_or(catalog)
+            .join(mg::SPRITE_ART)
+            .join(&name)
+            .join("labels")
+            .join("id")
+            .is_dir();
+        if own_art {
+            report.check(
+                format!("{name}: Indonesian draws its own art, not the English"),
+                english != id,
+                "",
+            );
+        } else {
+            report.check(
+                format!("{name}: Indonesian, with no art of its own, draws the English"),
+                english == id,
+                "",
+            );
+        }
         let device = device_bytes(w, h, 6, 6)?;
         let draw = |raw: &[u8], codec| mg::label_texture(raw, &name, catalog, codec);
         let drawn = draw(&device, "astc")?;
@@ -525,8 +547,59 @@ pub fn label_texture(report: &mut Report) -> Result<()> {
                 && draw(&pc[..pc.len() - 4], "rgba32")?.is_none(),
             "",
         );
+        if (w, h) != (380, 120) {
+            continue;
+        }
+        let bc7 = hokace_codecs::bc7::encode_block(&[0; 64])?.repeat(w * h / 16);
+        let blocks = draw(&bc7, "bc7")?;
+        report.check(
+            format!("{name}: the PC's BC7 texture is redrawn at its own size"),
+            blocks
+                .as_ref()
+                .is_some_and(|b| b.len() == bc7.len() && *b != bc7),
+            "",
+        );
+        if let Some(blocks) = blocks {
+            let visible = visible_diff(
+                &vertical_flip(&mg::decode_pc(&blocks, w, h, "bc7")?, w),
+                &english,
+            );
+            report.check(
+                format!("{name}: its BC7 blocks decode to the art"),
+                visible < 2.0,
+                format!("visible mean {visible:.2}"),
+            );
+            report.check(
+                format!("{name}: a BC7 re-run over its own output changes nothing"),
+                draw(&blocks, "bc7")?.as_ref() == Some(&blocks),
+                "",
+            );
+        }
+        report.check(
+            format!("{name}: a BC7 texture of another size returns None"),
+            draw(&bc7[..bc7.len() - 16], "bc7")?.is_none(),
+            "",
+        );
     }
     Ok(())
+}
+
+/// Mean difference of alpha-premultiplied RGBA, so colour under zero alpha does not count.
+fn visible_diff(a: &[u8], b: &[u8]) -> f64 {
+    let total: u64 = a
+        .chunks_exact(4)
+        .zip(b.chunks_exact(4))
+        .map(|(p, q)| {
+            let (pa, qa) = (u32::from(p[3]), u32::from(q[3]));
+            u64::from(p[3].abs_diff(q[3]))
+                + (0..3)
+                    .map(|c| {
+                        u64::from((u32::from(p[c]) * pa / 255).abs_diff(u32::from(q[c]) * qa / 255))
+                    })
+                    .sum::<u64>()
+        })
+        .sum();
+    total as f64 / a.len() as f64
 }
 
 fn fixture(hash: u64) -> Result<Vec<u8>> {

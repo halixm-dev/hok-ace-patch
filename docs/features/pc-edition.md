@@ -21,7 +21,8 @@ The activity log spans the window below. The setup moves below the actions in a 
 
 PC preflight hashes each distinct game file once when comparing the saved state and receipts.
 Post-install verification reads the new bytes. The Windows UI receives log lines and results from
-a worker that monitors the child process.
+a worker that monitors the child process. If the child exits with an error before writing its
+result, the UI shows its exit code. The job log is kept beside the expected result under `pc/jobs`.
 
 | What Check finds | Next action |
 |---|---|
@@ -33,13 +34,28 @@ a worker that monitors the child process.
 
 ## Report
 
-### S2 standalone buttons
+### S2 PC package staging
 
-PC catalog staging used to abort with a `KeyError` when it reached an S2 standalone button because
-the native renderer knew only the earlier event button. Its registry now includes the S2 445×120 room
-buttons and 380×120 lobby buttons. Textures with a different RGBA32 size are skipped during staging.
-The frozen smoke test compares the bundled art rendered by Python and Rust in both languages
-and checks that the native renderer refuses a different size. A live v2.x PC cycle is pending.
+On game data 2.1.2.1, Windows recorded `0xC0000374` during the Indonesian package 1 metadata
+build. The child exited before publishing `install.json`. On a copy of the same game, the old
+builder emitted five shards in the package 1 metadata batch. The PC build now passes the same
+1 GiB shard limit and `AllInOne: false` as the standalone QtsVFS builder. Replaying the failed
+batch through the updated PC hook built all 534 assets into one shard. On the copied game,
+the patched package 1 stage read back and verified all 534 replacements through QtsVFS.
+
+### S2 package 19 artwork
+
+The S2 PC install stores the 445×120 room buttons as RGBA32 and the 380×120 lobby buttons as BC7.
+Both catalog builders select BC7 for the registered lobby labels when the byte count matches. The
+native atlas registry now includes the S2 Career and ready sprites and the Taotie Apocalypse title.
+When every original catalog sprite has left a PC atlas, the new art is drawn only over its own boxes.
+
+The 1024×512 S2 LobbyAtlas has dropped all four old button sprites. The stage omits that edit after
+checking the installed sprite table. The translations for those buttons come from the standalone
+textures. Stage schema 2 rebuilds catalogs cached before the fix.
+
+Read-only staging on the installed S2 PC data rebuilt 18 of the formerly refused textures at their
+original byte lengths and staged all 35 Secret Technique layout edits. A live PC screen check is pending.
 
 ### What landed
 
@@ -158,7 +174,10 @@ Read from the fork and from `resources/runtime/` on 2026-11-20. Not yet measured
 
 The Windows patcher gets a target choice, *Phone over USB* or *PC game on this computer*. The language card is shared, and it still sets the interface language.
 
-The PC target has a game-folder row and three actions: **Install**, **Check** and **Remove translation**. Check runs by itself when the target opens and shows one of four states: *installed*, *not installed*, *replaced by an update* or *partly installed*.
+The PC target finds the game folder on open and waits for a click. **Check** shows the translation
+state and also runs after a translation job. Close the game and launcher before running Install,
+Check or Remove translation. If the launcher stays in the system tray, right-click its icon and
+choose `退出` (Exit).
 
 Behind it, the runtime engine writes the files. This repo builds the per-install catalog the engine reads, holds the receipts in the working folder, and owns every hook into the engine.
 

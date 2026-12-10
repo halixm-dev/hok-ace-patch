@@ -15,6 +15,7 @@ pub use assembly::{BuildRequest, Stage, build, build_with_bc7, render_atlas};
 
 type Slots = HashMap<u64, BTreeMap<u32, Slot>>;
 type Log<'a> = &'a mut dyn FnMut(String) -> Result<(), PyError>;
+const STAGE_SCHEMA: u32 = 2;
 
 fn package_name(name: &str) -> bool {
     let mut parts = Path::new(name).components();
@@ -251,9 +252,7 @@ pub fn cache_candidate(
     let Ok(record @ Value::Object(_)) = serde_json::from_str::<Value>(&text) else {
         return CacheCandidate::Reference;
     };
-    let schema_ok = record
-        .get("schema")
-        .is_some_and(|value| value.as_f64() == Some(1.0) || value.as_bool() == Some(true));
+    let schema_ok = record.get("schema").and_then(Value::as_f64) == Some(f64::from(STAGE_SCHEMA));
     let cycle_ok = record
         .get("cycle_assets")
         .map_or(cycle.is_empty(), |value| {

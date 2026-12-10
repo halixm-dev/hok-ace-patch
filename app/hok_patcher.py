@@ -908,17 +908,15 @@ class App(ctk.CTk):
 
     # ---------- the PC target ----------
     def open_pc(self) -> None:
-        """Find the game (the remembered folder, then the launcher's records) and run Check on it."""
+        """Load the remembered game folder or find it in the launcher's records."""
         self.pc_opened = True
-        if self.pc_game is not None:
-            self.run_pc("status")
-            return
-        self._find_pc(None)
+        if self.pc_game is None:
+            self._find_pc(None)
 
     def _find_pc(self, folder: Path | None) -> None:
         if self.pc_busy:
             return
-        self.pc_action = "status"
+        self.pc_action = "find"
         self.pc_job = threading.Thread(target=self._read_pc_folder, args=(folder,), name="pc-game-discovery")
         self.pc_job.start()
         self.show_start()
@@ -981,7 +979,8 @@ class App(ctk.CTk):
             child = pc_edition.start_job(action, game, work, answer, language)
             offset = 0
             while True:
-                finished = child.poll() is not None
+                exit_code = child.poll()
+                finished = exit_code is not None
                 last_line = ""
                 try:
                     with log_path.open("rb") as stream:
@@ -1003,10 +1002,10 @@ class App(ctk.CTk):
                 except OSError:
                     pass  # The child may still be opening the log.
                 self.messages.put(("pc-clock", (time.monotonic(), last_line)))
-                if finished:
+                if exit_code is not None:
                     break
                 time.sleep(PC_TICK / 1000)
-            result = pc_edition.read_answer(answer)
+            result = pc_edition.read_answer(answer, exit_code=exit_code)
         except (OSError, PatchError) as error:
             failure = error if isinstance(error, PatchError) else PatchError("pc_engine_failed", detail=error)
             self.messages.put(("pc-done", ({}, failure)))
@@ -1050,7 +1049,7 @@ class App(ctk.CTk):
 
     def _pc_view(self) -> tuple[str, str]:
         """Heading and next step for the current PC state."""
-        if self.pc_busy:
+        if self.pc_busy and self.pc_action != "find":
             heading = {"install": "pc_installing", "restore": "pc_removing"}.get(self.pc_action, "pc_checking")
             return ui_text(heading), ui_text("pc_busy_note")
         kind, seconds = self.pc_result or ("", 0.0)
@@ -1086,7 +1085,7 @@ class App(ctk.CTk):
 
     def _pc_state_line(self) -> tuple[str, str]:
         """Check's state as the status row reads it, with its dot colour."""
-        if self.pc_busy:
+        if self.pc_busy and self.pc_action != "find":
             return ui_text("pc_state_checking") if self.pc_action == "status" else ui_text("pc_state_working"), MUTED
         state = self.pc_state
         if state == pc_edition.INSTALLED:
@@ -1112,10 +1111,11 @@ class App(ctk.CTk):
         self.pc_state_label.configure(text=text, text_color=color, fg_color=fill)
         self._show(self.pc_state_label, not attention_heading)
         busy = self.pc_busy
+        working = busy and self.pc_action != "find"
         self._show(self.pc_checklist, not busy and self.pc_state in (None, pc_edition.NOT_INSTALLED, pc_edition.REPLACED)
                    and self.pc_game is not None and self.pc_result is None)
-        self._show(self.pc_actions, not busy)
-        self._show(self.pc_progress_view, busy)
+        self._show(self.pc_actions, not working)
+        self._show(self.pc_progress_view, working)
         ready = not busy and self.pc_game is not None
         state = self.pc_state
         install_text = ui_text("pc_install")
@@ -1138,7 +1138,7 @@ class App(ctk.CTk):
         _style_button(self.pc_remove_button, "secondary", ready and state == pc_edition.INSTALLED)
         _style_button(self.pc_game_button, "secondary", not busy)
         _style_button(self.pc_folder_button, "secondary", not busy)
-        if busy:
+        if working:
             self.pc_elapsed_line.configure(
                 text=ui_text("pc_elapsed", elapsed=_elapsed(time.monotonic() - self.pc_started)))
         if self.pc_error is not None and not busy:
@@ -1176,14 +1176,14 @@ class App(ctk.CTk):
             path = path / "HOK ACE Patcher Data"
         self.work_dir = path
         save_work_dir(path)
+        if self.target == PC and self.pc_game is not None:
+            # The saved result belongs to the working folder that supplied the receipts.
+            self.pc_state = self.pc_language = self.pc_version = None
+            self.pc_recoverable = False
+            self.pc_result = self.pc_error = None
         self.show_work_dir()
         self.show_language_card()
         self.show_start()
-        if self.target == PC and self.pc_game is not None:
-            # The receipts live in the working folder, so Check reads the game against the new one.
-            self.pc_state = self.pc_language = self.pc_version = None
-            self.pc_recoverable = False
-            self.run_pc("status")
 
     def save_log(self) -> None:
         chosen = filedialog.asksaveasfilename(parent=self, title=ui_text("save_log_for_help"),
@@ -1286,7 +1286,7 @@ class App(ctk.CTk):
                     elif root is not None and self.target == PC and not self.busy:
                         self.pc_game, self.pc_state, self.pc_language, self.pc_version = root, None, None, None
                         self.pc_recoverable = False
-                        self.run_pc("status")
+                        self.pc_result = self.pc_error = None
                     self.show_start()
                 elif kind == "pc-done":
                     self.finish_pc(*value)
@@ -1378,7 +1378,7 @@ class App(ctk.CTk):
             self.start(remove=True)
 
     def discover_saved_work(self) -> None:
-        """Startup dispatch requires a durable intent; no pending run means idle."""
+        """Show saved work at startup and leave dispatch to the player."""
         if self.busy or self.closing:
             return
         if self.driver_busy:
@@ -1396,7 +1396,9 @@ class App(ctk.CTk):
                 self.language = saved["language"]
                 set_interface_language(self.language)
                 self.retext()
-                self.start(remove=saved["action"] == "remove", automatic=True)
+                self.show_work_dir()
+                self.show_language_card()
+                self.show_start()
             elif pending:
                 self.finish("failed", PatchError("error_run_pending", detail=pending[0]["root"]))
             elif self.target == PC and not self.pc_opened:
@@ -1433,7 +1435,7 @@ class App(ctk.CTk):
         # Core re-reads the record under its locks and never falls through to a fresh patch.
         self.start(remove=record.get("action") == "remove", recovery_only=True)
 
-    def start(self, remove: bool = False, *, automatic: bool = False, recovery_only: bool = False) -> None:
+    def start(self, remove: bool = False, *, recovery_only: bool = False) -> None:
         if (self.busy or self.driver_busy or self.closing
                 or self.worker_thread is not None and self.worker_thread.is_alive()):
             return
@@ -1447,7 +1449,7 @@ class App(ctk.CTk):
         self.step_index = 0
         self.progress.set(0)
         self.patcher = Patcher(self, self.work_dir, self.language, remove=remove,
-                               retry=self.pending_work and not automatic, recovery_only=recovery_only)
+                               retry=self.pending_work, recovery_only=recovery_only)
         if self.pending_stop:
             self.patcher.queue_control(stop=True)
         _style_button(self.stop_button, "secondary", not self.pending_stop)
@@ -1714,6 +1716,11 @@ def smoketest(out: Path) -> None:
                     assert hok_codecs.pc_catalog_render_label(raw[:-4], name, catalog) is None, (
                         f"native PC label accepts a different size for {code}: {name}"
                     )
+                    if (width, height) == (380, 120):
+                        bc7 = bc7_mode6.encode_block([(0, 0, 0, 0)] * 16) * (width * height // 16)
+                        expected = mobile_graphics.label_texture(bc7, name, catalog, codec="bc7")
+                        assert expected is not None and expected != bc7 and len(expected) == len(bc7)
+                        assert hok_codecs.pc_catalog_render_label(bc7, name, catalog, "bc7") == expected
             passed.append("native PC label textures")
             pixels = [(200, 100, 50, 255)] * 16
             decoded = mobile_graphics.decode_pc(bc7_mode6.encode_block(pixels), 4, 4, "bc7")

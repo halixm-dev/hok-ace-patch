@@ -476,7 +476,7 @@ S2 redrew the lobby and room buttons and re-packed three atlases of package 19. 
 | Ready atlas `E86DF43167CA2143` | 继续游戏, 取消准备, 段位不符, 正在匹配 at new sprite names | `ATLAS_LABELS`; 段位不符 is in `GREY_LABELS` |
 | Secret Technique titles `0B4DA7A85D27E87A` | 灵感爆发 replaced by 饕餮灭世 (`Image_1554394989`) | TAOTIE APOCALYPSE; `layout.json` regenerated from S2 |
 | Career atlas `13C19E4E4486B31C` | rank names left it; 成就点数 (two sizes), 藏品数量, 上榜棋手 at new names | `ATLAS_LABELS`; the big header is in `SHADED_LABELS` |
-| Lobby atlas `C9F49510F2F67402` | now 1024x512 | still skipped: `port_atlas` needs 1024x1024 |
+| Lobby atlas `C9F49510F2F67402` | now 1024x512 and its four old button sprites are gone | the PC stage recognizes the new layout and uses the standalone labels. Mobile staging still reports this atlas as skipped |
 
 - **English art** is the catalog's own 372x102 renders scaled by 120/102 into 445x120
   (`.scratch/s2-artwork/make_labels.py`). The Career words reuse the catalog's Career glyphs

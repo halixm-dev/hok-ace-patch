@@ -10,8 +10,9 @@ ten measured source digests and keeps the source-script path for earlier builds.
 
 The lobby's bottom-right button names (`EFB633FD63FC35CF`, `UILobbyBtnItemClass`) are the eleventh
 measured S2 script. A hook after `SetName` in `CMLTSetData` gives Challenge, Chessplayer, Card and
-Lineup one shared size, by the 1.x rule (`_lobby_btn_names_fit`): the tightest neighbouring pair sets
-the size. `tools/research/check_s2_lua.py` needs `lupa` (`pip install lupa`).
+Lineup one shared size. The tightest neighbouring pair sets the size using one cell's width plus
+8 layout units from the space between cells. `tools/research/check_s2_lua.py` needs `lupa`
+(`pip install lupa`).
 
 The Chessplayer page header (`428AF2481FE35A3A`, `UILordListClass`) is the twelfth. A hook at the end
 of `SetInterfaceType`, which runs on every tab switch, applies the 1.x header fit

@@ -234,14 +234,16 @@ pub(crate) fn pc_catalog_render_atlas<'py>(
 }
 
 #[pyfunction]
+#[pyo3(signature = (source, texture, bundle, codec="rgba32"))]
 pub(crate) fn pc_catalog_render_label<'py>(
     py: Python<'py>,
     source: &[u8],
     texture: &str,
     bundle: PathBuf,
+    codec: &str,
 ) -> PyResult<Option<Bound<'py, PyBytes>>> {
     let result = py
-        .detach(|| hokace_core::mobile_graphics::label_texture(source, texture, &bundle, "rgba32"))
+        .detach(|| hokace_core::mobile_graphics::label_texture(source, texture, &bundle, codec))
         .map_err(|error| python_error(py, error))?;
     Ok(result.map(|data| PyBytes::new(py, &data)))
 }

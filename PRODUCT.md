@@ -41,7 +41,7 @@ affiliated with Tencent.
     translation, restore game.
   - **PC**: the patcher finds the game from the launcher's records or a folder
     the player picks (it remembers the folder), and offers **Install**, **Check** and **Remove
-    translation**. Check runs when the target opens and after every job, and says *installed*, *not
+    translation**. Check runs on request and after a translation job, and says *installed*, *not
     installed*, *replaced by an update* or *partly installed*; a game another patcher translated is
     refused with the launcher's *Repair* as the next step. The game and its launcher must stay closed.
     A PC job cannot be stopped part-way (no Stop safely); an install takes about 10 minutes, Check
@@ -65,7 +65,8 @@ affiliated with Tencent.
   interrupted twice, is not deleted again by itself: the main card shows it for review above
   **Delete and re-download**.
 - A run can be stopped safely and continued. Saved work is continued or recovered before anything
-  new: while it waits, the Start button becomes its recovery action (*Continue saved work*, *Finish
+  new: on Windows, opening the patcher shows saved USB work and waits for the player. The Start button
+  becomes its recovery action (*Continue saved work*, *Finish
   stopping safely*, *Restore interrupted patch* …), and the screen names the state (*Working*,
   *Continuing*, *Stopping safely*, *Restoring*, *Waiting for you*, *Recovery needs attention*).
   Only a verified run reads as complete. Afterwards the player logs in with *Scan to login*, because re-signing breaks direct

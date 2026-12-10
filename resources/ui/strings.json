@@ -2838,8 +2838,8 @@
       "platforms": [
         "windows"
       ],
-      "en": "Finishing safe cleanup. Reopen the patcher to continue.",
-      "id": "Menyelesaikan pemulihan aman. Buka kembali patcher untuk melanjutkan.",
+      "en": "Finishing safe cleanup. Reopen the patcher and choose the saved work action.",
+      "id": "Menyelesaikan pemulihan aman. Buka kembali patcher dan pilih tindakan untuk proses tersimpan.",
       "draft": true
     },
     "continuing_saved_work": {
@@ -3111,8 +3111,8 @@
       "platforms": [
         "windows"
       ],
-      "en": "Close the game and its launcher first ({processes}), then try again.",
-      "id": "Tutup game dan launcher-nya dulu ({processes}), lalu coba lagi.",
+      "en": "Close the game and its launcher first ({processes}). If the launcher is in the system tray, choose Exit from its tray icon, then try again.",
+      "id": "Tutup game dan launcher-nya dulu ({processes}). Jika launcher ada di baki sistem, pilih Keluar dari ikonnya, lalu coba lagi.",
       "draft": true
     },
     "pc_file_in_use": {
@@ -3129,6 +3129,14 @@
       ],
       "en": "The translation could not be written: {detail}",
       "id": "Terjemahan tidak dapat ditulis: {detail}",
+      "draft": true
+    },
+    "pc_job_exited": {
+      "platforms": [
+        "windows"
+      ],
+      "en": "The PC patching process stopped unexpectedly (code {code}).",
+      "id": "Proses patch PC berhenti tiba-tiba (kode {code}).",
       "draft": true
     },
     "pc_no_receipt": {
