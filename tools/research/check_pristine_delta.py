@@ -24,6 +24,8 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -167,6 +169,33 @@ class Synthetic(unittest.TestCase):
             summary(94, [("full", 80), ("relocated-text", 11)], [{"dropped_count": 3}])))
         self.assertIn("no Chinese", pristine_delta.text_not_pristine(summary(387, [("graphics", 3)])))
         self.assertIn("2 of the 387", pristine_delta.text_not_pristine(summary(387, [("relocated-text", 2)])))
+
+    def test_scan_excludes_only_uncatalogued_noop_tables(self):
+        from build_device_patch import _scan_text
+        from wxq_patch import adaptive
+
+        catalog = SimpleNamespace(known={1, 2})
+
+        def translate(_raw, asset, _catalog, *, build_output):
+            return None, ({"records": 2, "already_english": 2} if asset == 2 else
+                          {"records": 6, "unknown": 6} if asset == 3 else
+                          {"records": 1, "translated": 1})
+
+        def scan(_game, _catalog, _work, *, materialize):
+            for asset in (1, 2, 3):
+                adaptive.translate_table(b"", asset, catalog, build_output=materialize)
+            return [], {}, {"tables": 3, "records": 9, "translated": 1,
+                            "unknown": 6, "already_english": 2}, []
+
+        with patch.object(adaptive, "translate_table", translate), patch.object(adaptive, "scan", scan):
+            _, _, counts, _ = _scan_text(self.root, self.root, self.root)
+            self.assertIs(adaptive.translate_table, translate)
+
+        self.assertEqual(counts, {"tables": 2, "records": 3, "translated": 1,
+                                  "unknown": 0, "already_english": 2})
+        self.assertIn("1 of the 2", pristine_delta.text_not_pristine({
+            "counts": counts, "packages": [{"mode": "full", "stage_report": {"replacement_count": 1}}],
+        }))
 
     def test_layer_verdict_follows_the_one_order(self):
         Layer, verdict, Report = pristine_delta.Layer, pristine_delta.layer_verdict, pristine_delta.RebuildReport
