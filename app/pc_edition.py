@@ -768,11 +768,13 @@ def start_job(action: str, game: Path, work: Path, answer: Path, language: str):
                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def read_answer(answer: Path) -> dict:
+def read_answer(answer: Path, *, exit_code: int) -> dict:
     """A finished child's answer, or the `PatchError` it raised; a child that left none failed outright."""
     try:
         data = json.loads(Path(answer).read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
+        if isinstance(error, FileNotFoundError) and exit_code:
+            raise PatchError("pc_job_exited", code=f"0x{exit_code & 0xFFFFFFFF:08X}") from error
         raise PatchError("pc_engine_failed", detail=error) from error
     if not data.get("ok"):
         raise PatchError.rebuilt(data.get("keys") or [], data.get("values") or {}, str(data.get("error", "")))

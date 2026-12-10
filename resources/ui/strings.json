@@ -3131,6 +3131,14 @@
       "id": "Terjemahan tidak dapat ditulis: {detail}",
       "draft": true
     },
+    "pc_job_exited": {
+      "platforms": [
+        "windows"
+      ],
+      "en": "The PC patching process stopped unexpectedly (code {code}).",
+      "id": "Proses patch PC berhenti tiba-tiba (kode {code}).",
+      "draft": true
+    },
     "pc_no_receipt": {
       "platforms": [
         "windows"

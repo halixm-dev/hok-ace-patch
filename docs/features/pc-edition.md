@@ -21,7 +21,8 @@ The activity log spans the window below. The setup moves below the actions in a 
 
 PC preflight hashes each distinct game file once when comparing the saved state and receipts.
 Post-install verification reads the new bytes. The Windows UI receives log lines and results from
-a worker that monitors the child process.
+a worker that monitors the child process. If the child exits with an error before writing its
+result, the UI shows its exit code. The job log is kept beside the expected result under `pc/jobs`.
 
 | What Check finds | Next action |
 |---|---|
