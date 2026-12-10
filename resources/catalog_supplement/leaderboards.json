@@ -7,5 +7,15 @@
       "上周战力巅峰排行榜排名第": ["Ranked No. {n} on the Peak Combat Power leaderboard last week", "Peringkat No. {n} di leaderboard Peak Combat Power minggu lalu"],
       "上周%s%s棋手代言榜排名第": ["Ranked No. {n} on the %s%s Chessplayer Spokesperson leaderboard last week", "Peringkat No. {n} di leaderboard Spokesperson Chessplayer %s%s minggu lalu"]
     }
+  },
+  {
+    "note": "S2 season leaderboard titles. %s is the season and {n} is the rank.",
+    "texts": {
+      "%s成就第{n}人": ["%s Achievement Rank {n}", "Peringkat Prestasi %s No. {n}"],
+      "%s钻石第{n}人": ["%s Diamond Rank {n}", "Peringkat Diamond %s No. {n}"],
+      "%s战力第{n}人": ["%s Combat Power Rank {n}", "Peringkat Combat Power %s No. {n}"],
+      "%s藏家第{n}人": ["%s Collector Rank {n}", "Peringkat Kolektor %s No. {n}"],
+      "%s人气第{n}人": ["%s Popularity Rank {n}", "Peringkat Popularitas %s No. {n}"]
+    }
   }
 ]

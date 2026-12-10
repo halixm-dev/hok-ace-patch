@@ -4353,5 +4353,17 @@
  "决策颁布": {
   "en": "Decree Issued",
   "id": "Decree Diberlakukan"
+ },
+ "获得3{LordExp}，棋手升级时再次获得。": {
+  "en": "Gain 3 {LordExp}. Gain 3 more when your Chessplayer levels up.",
+  "id": "Dapatkan 3 {LordExp}. Dapatkan 3 lagi saat Chessplayer-mu naik level."
+ },
+ "获得3棋手经验，升级时再次获得。": {
+  "en": "Gain 3 Chessplayer EXP. Gain 3 more when your Chessplayer levels up.",
+  "id": "Dapatkan 3 EXP Chessplayer. Dapatkan 3 lagi saat Chessplayer-mu naik level."
+ },
+ "战斗结束时，你每存活1名英雄，获得1{Energy}。": {
+  "en": "At the end of battle, gain 1 {Energy} for each of your surviving Heroes.",
+  "id": "Di akhir Pertempuran, dapatkan 1 {Energy} untuk setiap Hero milikmu yang masih bertahan."
  }
 }

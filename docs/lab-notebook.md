@@ -22,3 +22,4 @@ The early topic notes were distilled on 2026-10-03 from sessions through 2026-10
 | [2026-11-20 to 11-22](evidence/2026-11-20-to-22.md) | PC edition bring-up, Root timing, lobby and atlas checks |
 | [2026-11-26 to 11-30](evidence/2026-11-26-to-30.md) | BC7, snapshot cost, Rust parity, PC live cycle |
 | [2026-12-01 to 12-02](evidence/2026-12-01-to-02.md) | Android migration and Rust ASTC phone comparison |
+| [2026-12-10](evidence/2026-12-10-s2-apk.md) | S2 download and installed Android APK comparison |
