@@ -1,0 +1,60 @@
+name: Discord release notification
+
+# CI only drafts a release (android.yml). This runs when a maintainer publishes the draft.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    if: startsWith(github.event.release.tag_name, 'android-v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Send Discord Notification
+        shell: bash
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          # Release fields pass through env, never inline in the script, so notes cannot inject shell.
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          RELEASE_NAME: ${{ github.event.release.name }}
+          RELEASE_URL: ${{ github.event.release.html_url }}
+          RELEASE_BODY: ${{ github.event.release.body }}
+          RELEASE_PRERELEASE: ${{ github.event.release.prerelease }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [ -z "${DISCORD_WEBHOOK_URL:-}" ]; then
+            echo "::warning::DISCORD_WEBHOOK_URL secret is not set; skipping the Discord notification."
+            exit 0
+          fi
+          title="${RELEASE_NAME:-$RELEASE_TAG}"
+          if [ "$RELEASE_PRERELEASE" = "true" ]; then title="$title (pre-release)"; fi
+          # Discord caps an embed description at 4096 characters.
+          body="${RELEASE_BODY:-No release notes.}"
+          if [ "${#body}" -gt 3900 ]; then body="${body:0:3900}…"$'\n\n'"Full notes on GitHub."; fi
+          payload="$(jq -n \
+            --arg title "$title" \
+            --arg url "$RELEASE_URL" \
+            --arg desc "$body" \
+            --arg repo "$REPO" \
+            --arg tag "$RELEASE_TAG" \
+            '{
+              username: "HOK ACE Patch",
+              content: "A new patch release is out.",
+              allowed_mentions: {parse: []},
+              embeds: [{
+                title: $title,
+                url: $url,
+                description: $desc,
+                color: 5793266,
+                footer: {text: ($repo + " · " + $tag)}
+              }]
+            }')"
+          curl --fail-with-body --silent --show-error --retry 3 \
+            -H "Content-Type: application/json" \
+            --data "$payload" \
+            "$DISCORD_WEBHOOK_URL"
