@@ -422,7 +422,7 @@ class RunStore(private val context: Context) {
         if (run.failedOperation in SAFETY_OPERATIONS) { value.remove("failure"); value.remove("waiting") }
     }
 
-    /** A source changed during a pending action: stable hashes alone never establish update readiness. */
+    /** A new APK or changed snapshot during a pending action requires checking the game's downloads. */
     fun requireSourceDownloads(id: String, snapshotSha256: String): Run = update(id) { value, run ->
         check(run.mayContinue && HASH.matches(snapshotSha256))
         val kept = value.optJSONObject("source_download")

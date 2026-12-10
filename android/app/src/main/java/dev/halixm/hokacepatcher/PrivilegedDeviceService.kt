@@ -21,7 +21,7 @@ open class PrivilegedDeviceService : IPrivilegedDeviceService.Stub() {
     companion object {
         const val GAME = "com.tencent.tmgp.osgame"
         const val FIXTURE = "io.github.hokace.fixture"
-        const val PROTOCOL_VERSION = 12
+        const val PROTOCOL_VERSION = 13
         /** Root writes the game's files itself; an APK install or removal under root is a bug, refused here. */
         const val ROOT_INSTALLS = "Root never installs or removes the game app"
         /** The UI matches on it; keep it free of any shell provider's name and of "permission". */
@@ -185,6 +185,40 @@ open class PrivilegedDeviceService : IPrivilegedDeviceService.Stub() {
             apk.lastModified() == beforeTime && gameApk().path == apk.path) { "APK changed during streaming" }
         return JSONObject().put("bytes", size)
             .put("sha256", hash.digest().joinToString("") { "%02x".format(it) }).toString()
+    }
+
+    @Synchronized override fun copyS2Update(destination: ParcelFileDescriptor?): Boolean {
+        try {
+            requireInstalls()
+            check(installerPackage == GAME && dataPackage == GAME)
+            val download = File("/storage/emulated/0/Android/data/$GAME/files/Temp", S2Update.APK_NAME)
+            if (!download.exists()) return false
+            check(download.canonicalFile == download && download.isFile && download.length() == S2Update.BYTES) {
+                "The S2 APK download is incomplete. Finish the download in the game and try again."
+            }
+            if (destination == null) return true
+            val fd = android.system.Os.open(download.path, android.system.OsConstants.O_RDONLY or
+                android.system.OsConstants.O_NOFOLLOW or android.system.OsConstants.O_NONBLOCK, 0)
+            try {
+                java.io.FileInputStream(fd).use { input ->
+                    check(android.system.OsConstants.S_ISREG(android.system.Os.fstat(fd).st_mode))
+                    ParcelFileDescriptor.AutoCloseOutputStream(destination).use { output ->
+                        val buffer = ByteArray(1024 * 1024)
+                        var remaining = S2Update.BYTES
+                        while (remaining > 0) {
+                            val count = input.read(buffer, 0, minOf(buffer.size.toLong(), remaining).toInt())
+                            check(count > 0) { "The S2 APK download changed during copying" }
+                            output.write(buffer, 0, count)
+                            remaining -= count
+                        }
+                        check(input.read() == -1) { "The S2 APK download changed during copying" }
+                    }
+                }
+            } finally {
+                if (fd.valid()) android.system.Os.close(fd)
+            }
+            return true
+        } finally { runCatching { destination?.close() } }
     }
 
     @Synchronized override fun probeFixture(payload: ByteArray): ByteArray {

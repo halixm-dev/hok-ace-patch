@@ -19,7 +19,7 @@
 
 ## Check
 
-- Run `setup.bat`, `run.bat`, or `build.bat` from the root as needed. See the [Windows commands](../README.md) and [Windows CI](../.github/workflows/windows.yml).
+- Run `setup.bat`, `run.bat`, or `build.bat` from the root as needed. See the [Windows commands](../docs/runbooks/build-from-source.md) and [Windows CI](../.github/workflows/windows.yml).
 - For USB, use the [device cycle](../docs/runbooks/device-cycle.md) or the frozen `--selftest <game-dir> <out-dir>` against a dump. For PC, run `--pc-selftest <game-copy> <out-dir>` to stage both languages without editing the copy. Use `tools/research/check_pc_install.py --game <copy> --work <dir>` for install, switch, and restore, and follow the [PC cycle](../docs/runbooks/pc-cycle.md) for live checks.
 - For packaging, run the frozen `--smoketest <out-dir>` without a dump. For user-facing string changes, run `tools/research/check_ui_strings.py`.
 

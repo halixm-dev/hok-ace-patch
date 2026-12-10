@@ -45,6 +45,12 @@ After Start, pending emergency verification comes first, followed by interrupted
 setup recovery or the fresh-download checkpoint. Clean state starts preparation automatically.
 Fresh preparation is fully loaded/verified before automatically choosing first-setup consent or
 the final translation update confirmation. No preparation-date picker is needed in this flow.
+If the in-game S2 APK installer fails on a game previously signed by the patcher, leave the download
+in place and tap **Start patching** with Shizuku or Wireless debugging. The patcher verifies the known
+Tencent S2 download, signs it with the existing patcher key and installs it over the old game.
+Choose **Open game**, finish the resource update and restart if prompted. Close the game and tap
+**Downloads finished** to apply the selected language. The **Root** provider keeps its no-APK-install
+workflow. For an already re-signed game, use Shizuku or Wireless debugging for S2 APK recovery.
 After a recovery or setup checkpoint succeeds, the flow continues automatically; failure/cancel
 stops continuation. Download completion and data-loss/login consent still require unchecked
 acknowledgments. **Open game** is available at the setup download checkpoint only when the
@@ -121,12 +127,12 @@ The Chaquopy build interpreter is the repository's `.venv/Scripts/python.exe`.
 GitHub Actions also builds the custom native components from their pinned sources on a
 clean Windows runner. Pushes and pull requests produce development APK artifacts; `android-v*`
 tags produce APKs signed with the current patcher key plus `android/signing/patcher.lineage`, and draft
-releases. See [automated builds](../README.md#automated-android-builds) and [security/signing](../SECURITY.md).
+releases. See [automated builds](../docs/runbooks/release.md#automated-builds-and-releases) and [security/signing](../SECURITY.md).
 The lineage lets installs signed with the previous, public key update in place.
 Local release builds are unsigned unless the four signing environment variables documented
 there are supplied. The launcher name is **HOK ACE Patch**.
 The root `VERSION` file sets the default patcher version to `1.12.1.2`
-(three game version numbers plus patch revision); see [patch versions](../README.md#patch-versions).
+(three game version numbers plus patch revision); see [patch versions](../docs/runbooks/release.md#patch-versions).
 `patchVersionName` can override it with another four-part numeric version, and
 `patchVersionCode` sets Android's separate, increasing install number. CI release tags
 must match `VERSION`; CI supplies the install number from its workflow run number.

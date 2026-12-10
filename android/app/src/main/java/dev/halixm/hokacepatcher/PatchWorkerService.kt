@@ -233,10 +233,16 @@ class PatchWorkerService : Service() {
                         val run = checkNotNull(activeRunId) { "Durable Start required before preparation" }
                         val authority = RunStore(this).load(run)
                         check(authority.mayContinue && authority.provider == provider) { "Preparation authorization is stopped" }
-                        RunStore(this).beginAttempt(run, "preparation")
                         val checkpoint = { check(!cancelRequested.get() && !retiring.get() && RunStore(this).load(run).mayContinue) { "Preparation cancelled" } }
+                        val root = WorkerAccess.of(device) == WorkerAccess.ROOT
+                        if (!root && S2Update(this, device).waitForDownloads(authority, { show(it) }, checkpoint)) {
+                            state(JSONObject().put("status", "waiting").put("action", "prepare")
+                                .put("reason", PatchCoordinator.SOURCE_DOWNLOADS))
+                            return@coordinator
+                        }
+                        RunStore(this).beginAttempt(run, "preparation")
                         // Root installs no APK, so it prepares only a copy of the installed game app (ADR 0007).
-                        val result = if (WorkerAccess.of(device) == WorkerAccess.ROOT) {
+                        val result = if (root) {
                             val prepared = ApkPreparation(this).prepareRoot(device, { message -> show(message) }, checkpoint)
                             // A Stop during the last preparation step reads as a cancel, not as a refused bind.
                             checkpoint()

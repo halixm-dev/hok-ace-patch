@@ -16,7 +16,7 @@ updated: 2026-10-19
 **Versioning (2026-10-17):** local and CI builds default to the root `VERSION` file,
 currently `1.8.1.2` (three game version numbers plus patch revision). Release tags must
 match that file. Android's install `versionCode` remains separate and increasing;
-see [patch versions](../../README.md#patch-versions). The launcher name is
+see [patch versions](../runbooks/release.md#patch-versions). The launcher name is
 **HOK ACE Patch**. The update checker compares four-part versions and normalizes
 legacy five-part tags by omitting the extra middle zero.
 

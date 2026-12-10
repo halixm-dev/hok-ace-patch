@@ -8,6 +8,13 @@ updated: 2026-11-18
 
 ## Report
 
+### S2 APK recovery (2026-12-10)
+
+Shizuku and Wireless debugging can copy the known S2 download and apply an
+in-place update when the installed game already has the patcher signer. The
+Root provider continues to patch the installed game directly under ADR 0007.
+See [S2 APK recovery](standalone-patcher-app.md#s2-apk-recovery-on-android-2026-12-10).
+
 ### Root real interruption cycles (2026-11-18, KernelSU phone `ebad528e`)
 
 Redmi Note 9 Pro, Android 15, KernelSU; Android patcher `cda1f22`, then `c921bf9` for the Re-download

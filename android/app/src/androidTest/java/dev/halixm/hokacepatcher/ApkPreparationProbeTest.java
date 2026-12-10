@@ -68,6 +68,7 @@ public final class ApkPreparationProbeTest {
         @Override public String estimateGameSnapshot() { throw new UnsupportedOperationException("No snapshot measurement in this fixture"); }
         @Override public void forceStopGame() { throw unsupported(); }
         @Override public String reinstallFixture(boolean abandon) { throw unsupported(); }
+        @Override public boolean copyS2Update(ParcelFileDescriptor destination) { return false; }
         @Override public String replaceGameApk(ParcelFileDescriptor source, long length) { throw unsupported(); }
         @Override public String probeGame(byte[] payload) { throw unsupported(); }
         @Override public String snapshotGame(ParcelFileDescriptor destination, long maximum) { throw unsupported(); }
