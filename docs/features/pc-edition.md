@@ -174,7 +174,10 @@ Read from the fork and from `resources/runtime/` on 2026-11-20. Not yet measured
 
 The Windows patcher gets a target choice, *Phone over USB* or *PC game on this computer*. The language card is shared, and it still sets the interface language.
 
-The PC target has a game-folder row and three actions: **Install**, **Check** and **Remove translation**. Check runs by itself when the target opens and shows one of four states: *installed*, *not installed*, *replaced by an update* or *partly installed*.
+The PC target finds the game folder on open and waits for a click. **Check** shows the translation
+state and also runs after a translation job. Close the game and launcher before running Install,
+Check or Remove translation. If the launcher stays in the system tray, right-click its icon and
+choose `退出` (Exit).
 
 Behind it, the runtime engine writes the files. This repo builds the per-install catalog the engine reads, holds the receipts in the working folder, and owns every hook into the engine.
 

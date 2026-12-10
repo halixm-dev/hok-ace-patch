@@ -104,7 +104,7 @@ Design confirmed by the user on 2026-11-11 (grilling Q1–Q10); `AGENTS.md` and 
 
 | ID | Decision |
 |---|---|
-| Q1 | Resume on reopen or reconnect while open. No OS startup tasks or Android boot services. |
+| Q1 | Android can resume on reopen or reconnect while open. Windows shows saved USB work on reopen and waits for a click. No OS startup tasks or Android boot services. |
 | Q2 | Include translation, Remove translation, and unfinished first setup/Re-download approved for an exact scope. Ask before new first-setup data deletion. Re-download deletion is automatic by the user's decision of 2026-11-13: a Start/automatic run deletes the measured damaged package files without a review, at most once per package per run; a package still damaged after its own download, or a deletion interrupted twice, waits for the user's review. |
 | Q3 | One combined release. Safety before speed; keep an optimization only after verification. An investigation may conclude no safe improvement. |
 | Q4 | Recover consistency after changed game/translation inputs, then automatically redo invalidated stages once update readiness is established. |
