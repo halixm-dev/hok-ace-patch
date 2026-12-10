@@ -108,6 +108,9 @@ impl<B: OfficialPackageBuilder> OfficialStage for PcStage<'_, B> {
         let layout = Value::Object(pyos::object([
             ("Version", json!("1.0.6.65")),
             ("BuildID", json!(1)),
+            // The builder can read an uninitialized shard size when MaxStorageSize is absent.
+            ("MaxStorageSize", json!(1 << 30)),
+            ("AllInOne", json!(false)),
             ("InternalPackage", json!(package_id)),
             ("ExtraExportDataPackage", json!("")),
             ("WriteVersion", json!(true)),

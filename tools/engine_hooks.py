@@ -17,6 +17,8 @@ same way), so the replacement is seen by every caller:
 - `qtsvfs`: Rust reads package indexes, shard headers and asset payloads when the extension loads.
 - `query_package_hash`, `stage_package_hash_metadata_batch`, `verify_staged_package`: Rust queries
   the game's DLLs, stages the internal index and verifies staged packages in PC jobs.
+- `unity_package_installer._load_qtsvfs`: PC metadata builds set the same storage layout options as
+  the standalone QtsVFS builder before calling the game's DLL.
 - `run`: Windows PC jobs use the Rust transaction engine with callbacks into the scan and package
   staging hooks.
 - `translate_table`: the Rust wire reader and validator translate whole tables when the extension
@@ -98,10 +100,42 @@ def install(*, receipts: Path | None = None, log=print) -> None:
         adaptive.scan = _scan_hook(adaptive.scan, getattr(native, "pc_scan", None))
     if not getattr(adaptive.receipt_root, "_engine_hooks", False):
         adaptive.receipt_root = _receipt_root
+    _install_pc_builder_layout()
     if native is not None:
         _install_pc_package_hooks(native)
         if getattr(native, "pc_run", None) is not None:
             adaptive.run = native.pc_run
+
+
+def _install_pc_builder_layout() -> None:
+    from wxq_patch import unity_package_installer
+
+    from qts_builder import MAX_STORAGE_SIZE
+
+    load_qtsvfs = unity_package_installer._load_qtsvfs
+    if getattr(load_qtsvfs, "_engine_hooks", False):
+        return
+
+    def load(game: Path):
+        dll, cookie, bin_dir = load_qtsvfs(game)
+        build_package = dll.VFS_BuildPackage
+
+        def build(source: bytes, output: bytes, config: bytes, package_id: bytes) -> bool:
+            layout = Path(config.decode("utf-8")) / "qts_layout_desc.json"
+            data = json.loads(layout.read_text(encoding="utf-8"))
+            # The DLL can read an uninitialized shard size when this field is omitted.
+            data.setdefault("MaxStorageSize", MAX_STORAGE_SIZE)
+            data.setdefault("AllInOne", False)
+            layout.write_text(json.dumps(data), encoding="utf-8")
+            build_package.argtypes = build.argtypes
+            build_package.restype = build.restype
+            return build_package(source, output, config, package_id)
+
+        dll.VFS_BuildPackage = build
+        return dll, cookie, bin_dir
+
+    load._engine_hooks = True
+    unity_package_installer._load_qtsvfs = load
 
 
 def _install_pc_package_hooks(native) -> None:

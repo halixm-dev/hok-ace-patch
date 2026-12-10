@@ -981,7 +981,8 @@ class App(ctk.CTk):
             child = pc_edition.start_job(action, game, work, answer, language)
             offset = 0
             while True:
-                finished = child.poll() is not None
+                exit_code = child.poll()
+                finished = exit_code is not None
                 last_line = ""
                 try:
                     with log_path.open("rb") as stream:
@@ -1003,10 +1004,10 @@ class App(ctk.CTk):
                 except OSError:
                     pass  # The child may still be opening the log.
                 self.messages.put(("pc-clock", (time.monotonic(), last_line)))
-                if finished:
+                if exit_code is not None:
                     break
                 time.sleep(PC_TICK / 1000)
-            result = pc_edition.read_answer(answer)
+            result = pc_edition.read_answer(answer, exit_code=exit_code)
         except (OSError, PatchError) as error:
             failure = error if isinstance(error, PatchError) else PatchError("pc_engine_failed", detail=error)
             self.messages.put(("pc-done", ({}, failure)))

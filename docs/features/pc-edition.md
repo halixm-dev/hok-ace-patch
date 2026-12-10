@@ -21,7 +21,8 @@ The activity log spans the window below. The setup moves below the actions in a 
 
 PC preflight hashes each distinct game file once when comparing the saved state and receipts.
 Post-install verification reads the new bytes. The Windows UI receives log lines and results from
-a worker that monitors the child process.
+a worker that monitors the child process. If the child exits with an error before writing its
+result, the UI shows its exit code. The job log is kept beside the expected result under `pc/jobs`.
 
 | What Check finds | Next action |
 |---|---|
@@ -32,6 +33,16 @@ a worker that monitors the child process.
 | The launcher left a mix of translated and updated files, or Check finds another patcher's files | Use **Repair** in the game launcher, close it and run **Check**. |
 
 ## Report
+
+### S2 PC package staging
+
+On game data 2.1.2.1, Windows recorded `0xC0000374` during the Indonesian package 1 metadata
+build. The child exited before publishing `install.json`. On a copy of the same game, the old
+builder emitted five shards in the package 1 metadata batch. The PC build now passes the same
+1 GiB shard limit and `AllInOne: false` as the standalone QtsVFS builder. Replaying the failed
+batch through the updated PC hook built all 534 assets into one shard. On the copied game,
+the patched package 1 stage read back and verified all 534 replacements through QtsVFS, and a
+full Indonesian install completed and verified (580,548 strings, 219 graphics, 296 s).
 
 ### S2 standalone buttons
 
