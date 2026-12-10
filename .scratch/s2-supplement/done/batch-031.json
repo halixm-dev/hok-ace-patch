@@ -1,0 +1,322 @@
+{
+ "强化普攻状态期间额外获得[0]%攻击速度": [
+  "Gain an extra [0]% Attack Speed during Enhanced Basic Attack state",
+  "Dapatkan [0]% Attack Speed ekstra selama Status Serangan Dasar Diperkuat"
+ ],
+ "强化飞弹伤害提升，进入快速发射并扩充储能": [
+  "Enhanced Missile Damage Up; enter Rapid Fire and expand Energy Storage",
+  "Damage Missile Diperkuat Meningkat; masuk Rapid Fire dan perluas Penyimpanan Energi"
+ ],
+ "护盾提升至[0]点，且梦域作用于全体友军": [
+  "Shield increased to [0], and the Dream Domain affects all allies",
+  "Shield meningkat jadi [0], dan Dream Domain berlaku ke semua ally"
+ ],
+ "持续期间内还会每秒恢复友军[0]点法力值": [
+  "Also restores [0] Mana to allies per second during the duration",
+  "Juga memulihkan [0] Mana ke ally per detik selama durasi"
+ ],
+ "旋转混天绫，对周围1格敌人造成2次灼烧。": [
+  "Spin the Universe Ribbon, applying 2 Burns to enemies within 1 tile.",
+  "Putar Universe Ribbon, menerapkan 2 Burn ke musuh dalam 1 petak."
+ ],
+ "普攻对拥有护盾的角色造成伤害增加[0]%": [
+  "Basic Attacks deal [0]% more Damage to characters with Shields",
+  "Serangan Dasar memberi [0]% lebih banyak Damage ke karakter ber-Shield"
+ ],
+ "横扫伤害提升至[0]+[1]%物理攻击力": [
+  "Sweep Damage increased to [0]+[1]% Physical Attack",
+  "Damage Sapuan meningkat jadi [0]+[1]% Physical Attack"
+ ],
+ "能量球伤害和恢复效果提升至5%最大生命值": [
+  "Energy Orb Damage and Healing increased to 5% Max HP",
+  "Damage dan Pemulihan Energy Orb meningkat jadi 5% Max HP"
+ ],
+ "轻剑：持续至目标阵亡\n重剑：获得伤害减免": [
+  "Light Sword: lasts until the target is Defeated\nHeavy Sword: gain Damage Reduction",
+  "Light Sword: bertahan hingga target Dikalahkan\nHeavy Sword: dapatkan Damage Reduction"
+ ],
+ "释放技能还可能召唤出因缘图腾和往生图腾。": [
+  "Casting a Skill may also Summon a Destiny Totem and an Afterlife Totem.",
+  "Melepas Skill juga bisa Summon Destiny Totem dan Afterlife Totem."
+ ],
+ "释放技能还可能召唤出虚妄图腾和命运图腾。": [
+  "Casting a Skill may also Summon an Illusion Totem and a Destiny Totem.",
+  "Melepas Skill juga bisa Summon Illusion Totem dan Destiny Totem."
+ ],
+ "钩锁伤害提升至[0]+[1]%法术攻击力": [
+  "Hook Damage increased to [0]+[1]% Magic Attack",
+  "Damage Hook meningkat jadi [0]+[1]% Magic Attack"
+ ],
+ "低生命值时传送，获得护盾并造成范围法术伤害": [
+  "Teleport at low Health, gain a Shield, and deal area Magic Damage",
+  "Teleportasi saat Health rendah, dapatkan Shield, dan beri Magic Damage area"
+ ],
+ "冻结触发凛冬已至：生成暴风雪并持续造成伤害": [
+  "Freeze Triggers Winter Is Coming: Generate a blizzard that deals continuous Damage",
+  "Beku Memicu Winter Is Coming: Buat badai salju yang terus memberi Damage"
+ ],
+ "反击伤害提升至[1395362p1q1]点": [
+  "Counterattack Damage increased to [1395362p1q1]",
+  "Damage Serangan Balik meningkat jadi [1395362p1q1]"
+ ],
+ "对身前敌人造成范围伤害，并恢复队友生命值。": [
+  "Deals area Damage to enemies in front and restores allies' Health.",
+  "Memberi Damage area ke musuh di depan dan memulihkan Health ally."
+ ],
+ "施放技能后5秒内物理和法术防御提高[0]点": [
+  "Gain [0] Physical and Magic Defense for 5s after casting a Skill",
+  "Dapatkan [0] Physical dan Magic Defense selama 5 dtk setelah melepas Skill"
+ ],
+ "能量球伤害提升至[0]+[1]%法术攻击力": [
+  "Energy Ball Damage increased to [0]+[1]% Magic Attack",
+  "Damage Energy Ball meningkat jadi [0]+[1]% Magic Attack"
+ ],
+ "裂隙数量提升；能量臂形态每5次普攻获得强化": [
+  "Rift Count Up; Energy Arm form is Enhanced every 5 Basic Attacks",
+  "Jumlah Rift Bertambah; Wujud Energy Arm Diperkuat tiap 5 Serangan Dasar"
+ ],
+ "释放技能可召唤铁骑突击并击退，自身获得免控": [
+  "Casting a Skill Summons an Iron Cavalry charge that Knocks Back enemies, and grants Control Immunity",
+  "Melepas Skill Summon serbuan Iron Cavalry yang memberi Knockback, dan memberi Kebal Kontrol"
+ ],
+ "不可移动，每秒对1格内敌人施加1层电流效果。": [
+  "Cannot move; applies 1 Current stack to enemies within 1 tile every second.",
+  "Tidak bisa bergerak; menerapkan 1 lapis Arus ke musuh dalam 1 petak tiap detik."
+ ],
+ "云缨上挑下劈，并强化下次普通攻击，附加灼烧。": [
+  "Ying performs an upward slash and downward cleave, Enhancing the next Basic Attack to add Burn.",
+  "Ying melakukan tebasan atas dan bawah, memperkuat Serangan Dasar berikutnya dengan Burn."
+ ],
+ "傀儡释放扩张电场，已带电流的敌人受到双倍伤害": [
+  "The puppet releases an expanding electric field; enemies already carrying Current take double Damage",
+  "Boneka melepas medan listrik yang meluas; musuh yang sudah membawa Arus menerima Damage dua kali lipat"
+ ],
+ "双防提升至[0]点物理防御和[1]点法术防御": [
+  "Dual Defense increased to [0] Physical Defense and [1] Magic Defense",
+  "Dual Defense meningkat jadi [0] Physical Defense dan [1] Magic Defense"
+ ],
+ "反击伤害提升至[0]+[1]%自身最大生命值": [
+  "Counterattack Damage increased to [0]+[1]% of own Max HP",
+  "Damage Serangan Balik meningkat jadi [0]+[1]% Max HP sendiri"
+ ],
+ "持续恢复效果提升至[159102p1q1]点": [
+  "Healing Over Time increased to [159102p1q1]",
+  "Healing Over Time meningkat jadi [159102p1q1]"
+ ],
+ "王昭君、甄姬释放技能时极寒冰晶同步释放技能。": [
+  "When Wang Zhaojun and Lady Zhen cast Skills, Deepfreeze Crystal casts its Skill in sync.",
+  "Saat Wang Zhaojun dan Lady Zhen melepas Skill, Deepfreeze Crystal ikut melepas Skill."
+ ],
+ "纯净能量伤害提升至[0]+[1]%法术攻击力": [
+  "Pure Energy Damage increased to [0]+[1]% Magic Attack",
+  "Damage Energi Murni meningkat jadi [0]+[1]% Magic Attack"
+ ],
+ "终点爆炸伤害提升至[0]+[1]%法术攻击力": [
+  "End Point Explosion Damage increased to [0]+[1]% Magic Attack",
+  "Damage Ledakan Titik Akhir meningkat jadi [0]+[1]% Magic Attack"
+ ],
+ "魔铠状态下击败敌人恢复已损生命并提升斩击范围": [
+  "In Demon Armor state, defeating an enemy restores lost Health and increases Slash range",
+  "Dalam Status Demon Armor, mengalahkan musuh memulihkan Health yang hilang dan menambah jangkauan Slash"
+ ],
+ "击败目标恢复生命值；连续攻击同一个目标提升攻速": [
+  "Defeating a target restores HP; attacking the same target repeatedly grants Attack Speed",
+  "Mengalahkan target memulihkan HP; menyerang target sama berulang memberi Attack Speed"
+ ],
+ "印记引爆后，获得[0]%额外攻速，最多叠加5层": [
+  "After a Mark detonates, gain [0]% extra Attack Speed, Stacking up to 5 times",
+  "Setelah Tanda meledak, dapatkan [0]% Attack Speed ekstra, Stacking hingga 5 lapis"
+ ],
+ "反击概率提升时间增加至5秒，反击冷却下降至1秒": [
+  "Counterattack Chance duration increased to 5s, Counterattack Cooldown reduced to 1s",
+  "Durasi Peluang Serangan Balik meningkat jadi 5 dtk, Cooldown Serangan Balik turun jadi 1 dtk"
+ ],
+ "命中敌人时恢复生命值，并对周围敌人造成法术伤害": [
+  "Restore HP when hitting enemies, and deal Magic Damage to nearby enemies",
+  "Pulihkan HP saat mengenai musuh, dan beri Magic Damage ke musuh di sekitar"
+ ],
+ "四处驰骋，普攻最近敌人并对其周围造成物理伤害。": [
+  "Gallop around, Basic Attacking the nearest enemy and dealing Physical Damage around them.",
+  "Berlari ke sana kemari, Serangan Dasar ke musuh terdekat dan memberi Physical Damage di sekitarnya."
+ ],
+ "强化普攻回复量提升至[0]+[1]%最大生命值": [
+  "Enhanced Basic Attack Healing increased to [0]+[1]% Max HP",
+  "Pemulihan Serangan Dasar Diperkuat meningkat jadi [0]+[1]% Max HP"
+ ],
+ "恢复的总生命值提升至[0]+[1]%最大生命值": [
+  "Total Healing increased to [0]+[1]% Max HP",
+  "Total Pemulihan meningkat jadi [0]+[1]% Max HP"
+ ],
+ "技能对目标造成更多伤害：每格增加10%伤害增幅": [
+  "Skill deals more Damage to the target: +10% Damage Amplification per tile",
+  "Skill memberi lebih banyak Damage ke target: +10% Amplifikasi Damage per petak"
+ ],
+ "技能标记目标并降低双防，目标阵亡后进入狂暴状态": [
+  "Skill Marks the target and reduces Dual Defense; when the target is Defeated, enter Berserk state",
+  "Skill Menandai target dan mengurangi Dual Defense; saat target Dikalahkan, masuk Status Berserk"
+ ],
+ "箭雨及挥砍伤害提升至（45+90%物理攻击力）": [
+  "Arrow Rain and Slash Damage increased to (45+90% Physical Attack)",
+  "Damage Arrow Rain dan Tebasan meningkat jadi (45+90% Physical Attack)"
+ ],
+ "哪吒旋转混天绫，对周围1格内的敌人造成2次灼烧。": [
+  "Nezha spins the Universe Ribbon, applying 2 Burns to enemies within 1 tile.",
+  "Nezha memutar Universe Ribbon, menerapkan 2 Burn ke musuh dalam 1 petak."
+ ],
+ "在场地周围召唤分身，释放技能时分身朝目标释放激光": [
+  "Summon Clones around the field; when a Skill is cast, the Clones fire lasers at the target",
+  "Summon Klon di sekitar arena; saat Skill dilepas, Klon menembakkan laser ke target"
+ ],
+ "对周围敌人造成物理伤害，普攻命中回复自身生命值。": [
+  "Deals Physical Damage to nearby enemies, and Basic Attack hits restore own Health.",
+  "Memberi Physical Damage ke musuh di sekitar, dan Serangan Dasar yang mengenai memulihkan Health sendiri."
+ ],
+ "技能持续时间延长；参与击败敌方英雄获得物理攻击力": [
+  "Skill Duration extended; participating in Defeating an Enemy Hero grants Physical Attack",
+  "Durasi Skill diperpanjang; ikut serta Mengalahkan Hero Musuh memberi Physical Attack"
+ ],
+ "死亡时对周围敌人造成100%法术攻击力的法术伤害": [
+  "On death, deal Magic Damage equal to 100% Magic Attack to nearby enemies",
+  "Saat mati, beri Magic Damage sebesar 100% Magic Attack ke musuh di sekitar"
+ ],
+ "重击额外伤害提升至[0]+[1]%额外物理攻击力": [
+  "Heavy Strike Extra Damage increased to [0]+[1]% extra Physical Attack",
+  "Damage Ekstra Heavy Strike meningkat jadi [0]+[1]% Physical Attack ekstra"
+ ],
+ "魔种真身状态下普攻变为强化版，造成范围伤害和击飞": [
+  "In The First Lands True Form state, Basic Attacks become Enhanced, dealing area Damage and Knock Up",
+  "Dalam Status Wujud Sejati The First Lands, Serangan Dasar menjadi Diperkuat, memberi Damage area dan Knock Up"
+ ],
+ "上挑下劈伤害提升至（[0]+[1]%物理攻击力）。": [
+  "Upward Slash and Downward Cleave Damage increased to ([0]+[1]% Physical Attack).",
+  "Damage Tebasan Atas dan Tebasan Bawah meningkat jadi ([0]+[1]% Physical Attack)."
+ ],
+ "挑飞伤害提升；参与击杀时立刻冲锋触发挑飞并撕裂目标": [
+  "Knock Up Damage Up; on participating in a Kill, immediately charge to Trigger Knock Up and Rend the target",
+  "Damage Knock Up Meningkat; saat ikut serta dalam Kill, langsung menyerbu untuk Picu Knock Up dan Rend target"
+ ],
+ "施放技能时在焦土内唤出火焰风暴，造成法术伤害和眩晕": [
+  "Casting a Skill Summons a firestorm in the scorched earth, dealing Magic Damage and Stun",
+  "Melepas Skill memanggil badai api di tanah hangus, memberi Magic Damage dan Stun"
+ ],
+ "释放技能时获得[101509120p1q2]点护盾": [
+  "Gain [101509120p1q2] Shield when casting a Skill",
+  "Dapatkan [101509120p1q2] Shield saat melepas Skill"
+ ],
+ "剑气会对沿途的敌人造成1秒击飞且剑气会摧毁所有飞行物": [
+  "Sword Qi Knocks Up enemies along its path for 1s and destroys all projectiles",
+  "Sword Qi menyebabkan Knock Up 1 dtk ke musuh di sepanjang jalur dan menghancurkan semua proyektil"
+ ],
+ "增益时间延长5秒，强化状态下普攻会施放出可穿透的剑气": [
+  "Buff Duration +5s; in Enhanced state, Basic Attacks launch piercing Sword Qi",
+  "Durasi Buff +5 dtk; dalam Status Diperkuat, Serangan Dasar melepas Sword Qi penembus"
+ ],
+ "定身延长至2.5秒，强化普攻还会削减目标30点法力值": [
+  "Root extended to 2.5s; Enhanced Basic Attacks also drain 30 of the target's Mana",
+  "Root diperpanjang jadi 2,5 dtk; Serangan Dasar Diperkuat juga menguras 30 Mana target"
+ ],
+ "开战召唤强化魔铠，释放技能也可强化刀刃并解锁究极形态": [
+  "At Start Battle, Summon Enhanced Demon Armor; casting Skills also Enhances the blade and Unlocks the Ultimate Form",
+  "Saat Mulai Battle, Summon Demon Armor Diperkuat; melepas Skill juga memperkuat bilah dan Buka Wujud Ultimate"
+ ],
+ "弹射段数提高，巡航期间造成击飞，飞船爆炸控制时间提高": [
+  "Bounce count increased; Knocks Up during cruise; spaceship explosion Control duration increased",
+  "Jumlah pantulan bertambah; Knock Up selama jelajah; durasi Kontrol ledakan pesawat bertambah"
+ ],
+ "技能伤害和恢复效果均提升至[0]+[1]%法术攻击力": [
+  "Skill Damage and Healing both increased to [0]+[1]% Magic Attack",
+  "Damage Skill dan Pemulihan sama-sama meningkat jadi [0]+[1]% Magic Attack"
+ ],
+ "攻击速度增益提升至[169011p1q2/100]%": [
+  "Attack Speed Addition increased to [169011p1q2/100]%",
+  "Tambahan Attack Speed meningkat jadi [169011p1q2/100]%"
+ ],
+ "释放技能恢复10%最大生命值；受控时仅减少15点法力": [
+  "Casting a Skill restores 10% Max HP; when controlled, only 15 Mana is reduced",
+  "Melepas Skill memulihkan 10% Max HP; saat terkena Kontrol, hanya 15 Mana yang dikurangi"
+ ],
+ "首次释放技能后，普攻额外提供2点法力值，暴击提供4点": [
+  "After the first Skill cast, Basic Attacks grant 2 extra Mana, Critical hits grant 4",
+  "Setelah Skill pertama dilepas, Serangan Dasar memberi 2 Mana ekstra, Critical hit memberi 4"
+ ],
+ "恢复提升至[511221p1q5/100]%最大生命值": [
+  "Healing increased to [511221p1q5/100]% Max HP",
+  "Pemulihan meningkat jadi [511221p1q5/100]% Max HP"
+ ],
+ "普攻后下次普攻变为“极刃”，额外造成法术伤害并获得护盾": [
+  "After a Basic Attack, the next Basic Attack becomes \"Extreme Blade\", dealing extra Magic Damage and granting a Shield",
+  "Setelah Serangan Dasar, Serangan Dasar berikutnya menjadi \"Extreme Blade\", memberi Magic Damage ekstra dan Shield"
+ ],
+ "每次施放技能时，恢复[0]+[1]%物理攻击力的生命值": [
+  "Each time a Skill is cast, restore Health equal to [0]+[1]% Physical Attack",
+  "Tiap kali Skill dilepas, pulihkan Health sebesar [0]+[1]% Physical Attack"
+ ],
+ "空空儿额外释放分身，分身旋转造成伤害并减少敌人法力值。": [
+  "Kongkong'er releases extra Clones; the Clones spin to deal Damage and reduce enemies' Mana.",
+  "Kongkong'er melepas Klon ekstra; Klon berputar memberi Damage dan mengurangi Mana musuh."
+ ],
+ "即将死亡时在战场中弹射造成物理伤害，结束时造成击飞并眩晕": [
+  "When about to die, bounce around the Battlefield dealing Physical Damage; at the end, Knock Up and Stun",
+  "Saat hampir mati, memantul di Battlefield memberi Physical Damage; di akhir, Knock Up dan Stun"
+ ],
+ "发射结束后展开全屏高能屏障，造成法术伤害和眩晕并获得霸体": [
+  "After firing ends, Expand a full-screen high-energy barrier that deals Magic Damage and Stun, and gain Super Armor",
+  "Setelah penembakan berakhir, Perluas penghalang energi tinggi satu layar yang memberi Magic Damage dan Stun, serta dapatkan Super Armor"
+ ],
+ "钩镰钩住目标，玄策突进造成伤害并强化对钩住目标的普攻伤害": [
+  "The hook catches the target; Xuanzang Sprints in to deal Damage and Enhances Basic Attack Damage against the hooked target",
+  "Hook menangkap target; Xuanzang Sprint memberi Damage dan memperkuat Damage Serangan Dasar ke target yang terkait"
+ ],
+ "伤害提升至[0]+[1]%物理攻击力，额外附带1层电流效果": [
+  "Damage increased to [0]+[1]% Physical Attack, additionally applying 1 Current stack",
+  "Damage meningkat jadi [0]+[1]% Physical Attack, plus menerapkan 1 lapis Efek Arus"
+ ],
+ "对周围敌人造成物理伤害，随后8秒内普攻命中回复自身生命值。": [
+  "Deals Physical Damage to nearby enemies; for the next 8s, Basic Attack hits restore own Health.",
+  "Memberi Physical Damage ke musuh di sekitar; selama 8 dtk berikutnya, Serangan Dasar yang mengenai memulihkan Health sendiri."
+ ],
+ "巨盾对敌人造成的伤害提升至[101509101p1q1]点": [
+  "Great Shield Damage to enemies increased to [101509101p1q1]",
+  "Damage Great Shield ke musuh meningkat jadi [101509101p1q1]"
+ ],
+ "技能持续期间获得[144314p1q2/100]%伤害减免": [
+  "Gain [144314p1q2/100]% Damage Reduction while the Skill lasts",
+  "Dapatkan [144314p1q2/100]% Damage Reduction selama Skill berlangsung"
+ ],
+ "技能范围扩大，恢复效果提升；毒奶提供攻速增益并降低敌方攻速": [
+  "Skill Range Up, Recovery Effect Up; Toxic Heal Provides an Attack Speed Bonus and reduces Enemy Attack Speed",
+  "Jangkauan Skill Meningkat, Efek Pemulihan Meningkat; Toxic Heal Memberikan Bonus Attack Speed dan mengurangi Attack Speed Musuh"
+ ],
+ "护盾提升至[113304p1q1]点，且梦域作用于全体友军": [
+  "Shield increased to [113304p1q1], and the Dream Domain affects all allies",
+  "Shield meningkat jadi [113304p1q1], dan Dream Domain berlaku ke semua ally"
+ ],
+ "持续期间内还会每秒恢复友军[159103p2q2]点法力值": [
+  "Also restores [159103p2q2] Mana to allies per second during the duration",
+  "Juga memulihkan [159103p2q2] Mana ke ally per detik selama durasi"
+ ],
+ "施法后5秒内提升[0]%攻击速度，额外获得[1]%基础攻速": [
+  "For 5s after casting, gain [0]% Attack Speed and an extra [1]% Base Attack Speed",
+  "Selama 5 dtk setelah Cast, dapatkan [0]% Attack Speed dan [1]% Base Attack Speed ekstra"
+ ],
+ "施法立即恢复[144313p1q5/100]%已损失生命值": [
+  "Casting immediately restores [144313p1q5/100]% of lost Health",
+  "Cast langsung memulihkan [144313p1q5/100]% Health yang hilang"
+ ],
+ "法阵期间普攻发射更多额外子弹；首次开启法阵后转换为超远形态": [
+  "During the magic circle, Basic Attacks fire more extra bullets; after Turning On the circle the first time, switch to Long-Range Form",
+  "Selama lingkaran sihir, Serangan Dasar menembak lebih banyak peluru ekstra; setelah pertama kali Menyalakan lingkaran, beralih ke Wujud Jarak Jauh"
+ ],
+ "导弹替换为巨型榴弹，伤害提升，命中时爆炸并对身后敌人造成伤害": [
+  "Missiles Replaced with giant grenades; Damage Up; on hit they explode and deal Damage to enemies behind",
+  "Missile Diganti dengan granat raksasa; Damage Meningkat; saat mengenai meledak dan memberi Damage ke musuh di belakang"
+ ],
+ "满蓝释放并变身，获得护盾、霸体与无敌；变身期间怒意持续衰减。": [
+  "At full Mana, cast and Transform to gain a Shield, Super Armor, and Invincibility; Rage decays continuously during Transformation.",
+  "Saat Mana penuh, lepas dan Berubah untuk mendapat Shield, Super Armor, dan Invincible; Rage terus menurun selama Transformasi."
+ ],
+ "狼魂提供的攻击力上限提升至40%，攻击速度上限提升至160%": [
+  "Wolf Soul's Attack cap increased to 40%, Attack Speed cap increased to 160%",
+  "Batas Attack dari Wolf Soul meningkat jadi 40%, batas Attack Speed meningkat jadi 160%"
+ ]
+}

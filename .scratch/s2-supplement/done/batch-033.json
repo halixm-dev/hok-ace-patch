@@ -1,0 +1,322 @@
+{
+ "施放炽热光辉，对路径上的敌人持续造成<color=#d487e4>法术伤害</color>。": [
+  "Cast Blazing Radiance, continuously dealing <color=#d487e4>Magic Damage</color> to enemies in its path.",
+  "Lepas Blazing Radiance, terus memberi <color=#d487e4>Magic Damage</color> ke musuh di jalurnya."
+ ],
+ "火焰的伤害和恢复提升至[0]+[1]%法术攻击力，焦土恢复效果的法术攻击力部分提升至[2]%": [
+  "Flame Damage and Healing increased to [0]+[1]% Magic Attack; the Magic Attack portion of scorched earth Healing is increased to [2]%",
+  "Damage dan Pemulihan Api meningkat jadi [0]+[1]% Magic Attack; bagian Magic Attack dari Pemulihan tanah hangus meningkat jadi [2]%"
+ ],
+ "重击额外伤害提升至[117101p1q1]+[117101p1q2/100]%额外物理攻击力": [
+  "Heavy Strike Extra Damage increased to [117101p1q1]+[117101p1q2/100]% extra Physical Attack",
+  "Damage Ekstra Heavy Strike meningkat jadi [117101p1q1]+[117101p1q2/100]% Physical Attack ekstra"
+ ],
+ "伤害提升至[101123102p1q1]+[101123102p1q5/10000]×当前等级": [
+  "Damage increased to [101123102p1q1]+[101123102p1q5/10000]× Current Level",
+  "Damage meningkat jadi [101123102p1q1]+[101123102p1q5/10000]× Level Saat Ini"
+ ],
+ "士兵分担伤害比例提升至[5274023p1q1/100*5274023p1q2/10000]%": [
+  "Soldier Damage sharing ratio increased to [5274023p1q1/100*5274023p1q2/10000]%",
+  "Rasio pembagian Damage Soldier meningkat jadi [5274023p1q1/100*5274023p1q2/10000]%"
+ ],
+ "太乙阵亡时的爆炸范围扩大1格，并附带自身[186508p1q5/100]%最大生命值的法术伤害": [
+  "When Taiyi is Defeated, the explosion range expands by 1 tile and carries Magic Damage equal to [186508p1q5/100]% of his own Max HP",
+  "Saat Taiyi Dikalahkan, jangkauan ledakan bertambah 1 petak dan membawa Magic Damage sebesar [186508p1q5/100]% Max HP-nya sendiri"
+ ],
+ "恢复的总生命值提升至[120701p1q1*10]+[120701p1q5/10]%最大生命值": [
+  "Total Healing increased to [120701p1q1*10]+[120701p1q5/10]% Max HP",
+  "Total Pemulihan meningkat jadi [120701p1q1*10]+[120701p1q5/10]% Max HP"
+ ],
+ "绕场飞行发射4枚炮弹，命中范围爆炸造成<color=#d487e4>法术伤害</color>。": [
+  "Fly around the field firing 4 cannonballs that explode on hit, dealing <color=#d487e4>Magic Damage</color>.",
+  "Terbang keliling arena menembakkan 4 bola meriam yang meledak saat mengenai, memberi <color=#d487e4>Magic Damage</color>."
+ ],
+ "若钩锁目标在5秒内阵亡则所有参与击败的友军获得[0]%攻速以及[1]%伤害增幅，持续到回合结束": [
+  "If the hooked target is Defeated within 5s, all allies participating in the Defeat gain [0]% Attack Speed and [1]% Damage Amplification until the end of the Round",
+  "Jika target terkait Dikalahkan dalam 5 dtk, semua ally yang ikut serta dalam Kekalahan mendapat [0]% Attack Speed dan [1]% Amplifikasi Damage hingga Ronde berakhir"
+ ],
+ "霸道之力持续至回合结束；拥有霸道之力的英雄参与击败敌方英雄时获得可叠加的[0]%基础物理攻击力": [
+  "Overlord's Power lasts until the end of the Round; Heroes with Overlord's Power gain a stackable [0]% Base Physical Attack when participating in Defeating an Enemy Hero",
+  "Overlord's Power bertahan hingga Ronde berakhir; Hero yang Memiliki Overlord's Power mendapat [0]% Base Physical Attack yang bisa ditumpuk saat ikut serta Mengalahkan Hero Musuh"
+ ],
+ "技能伤害和恢复效果均提升至[534102p1q1]+[534102p1q3/100]%法术攻击力": [
+  "Skill Damage and Healing both increased to [534102p1q1]+[534102p1q3/100]% Magic Attack",
+  "Damage Skill dan Pemulihan sama-sama meningkat jadi [534102p1q1]+[534102p1q3/100]% Magic Attack"
+ ],
+ "技能变为凌霄·真龙：敖隐化身白龙并进入不可选中状态，向前方大范围吐息，对范围内敌人施加2层冰霜。": [
+  "Skill becomes Skyward · True Dragon: Ao'yin transforms into a white dragon and Enters an untargetable state, breathes over a large area in front, applying 2 Frost stacks to enemies in range.",
+  "Skill menjadi Skyward · True Dragon: Ao'yin berubah menjadi naga putih dan Masuk Status tak bisa ditarget, menyemburkan napas ke area luas di depan, menerapkan 2 lapis Frost ke musuh dalam jangkauan."
+ ],
+ "推出能量球，对敌人造成<color=#d487e4>法术伤害</color>，并且强化下次普攻。": [
+  "Push out an Energy Ball, dealing <color=#d487e4>Magic Damage</color> to enemies and Enhancing the next Basic Attack.",
+  "Dorong Energy Ball, memberi <color=#d487e4>Magic Damage</color> ke musuh dan memperkuat Serangan Dasar berikutnya."
+ ],
+ "每次召唤2个机械仆从（上限提升至2）；攻击伤害提升至[504041p1q3/100]%法术攻击力": [
+  "Summon 2 Mechanical Minions each time (cap increased to 2); Attack Damage increased to [504041p1q3/100]% Magic Attack",
+  "Summon 2 Mechanical Minion tiap kali (batas meningkat jadi 2); Damage Attack meningkat jadi [504041p1q3/100]% Magic Attack"
+ ],
+ "法阵伤害提升至[101136302p1q1]+[101136302p1q3/100]%法术攻击力": [
+  "Magic Circle Damage increased to [101136302p1q1]+[101136302p1q3/100]% Magic Attack",
+  "Damage Lingkaran Sihir meningkat jadi [101136302p1q1]+[101136302p1q3/100]% Magic Attack"
+ ],
+ "狙击伤害提升至[101196113p1q1]+[101196113p1q2/100]%物理攻击力": [
+  "Snipe Damage increased to [101196113p1q1]+[101196113p1q2/100]% Physical Attack",
+  "Damage Snipe meningkat jadi [101196113p1q1]+[101196113p1q2/100]% Physical Attack"
+ ],
+ "瞄准远处连续狙击，对路径上的首个敌人造成<color=#dfa15e>物理伤害</color>。": [
+  "Aim far away and Snipe repeatedly, dealing <color=#dfa15e>Physical Damage</color> to the first enemy in the path.",
+  "Bidik jauh dan Snipe berulang, memberi <color=#dfa15e>Physical Damage</color> ke musuh pertama di jalur."
+ ],
+ "召唤小型飞船出击，对当前敌人造成<color=#d487e4>法术伤害</color>并附带电流。": [
+  "Summon a small spaceship to strike, dealing <color=#d487e4>Magic Damage</color> to the Current enemy and applying Current.",
+  "Summon pesawat kecil untuk menyerang, memberi <color=#d487e4>Magic Damage</color> ke musuh Saat Ini dan menerapkan Arus."
+ ],
+ "定身延长至2.5秒，强化普攻还会<color=#86ccfd>削减目标30点法力值</color>": [
+  "Root extended to 2.5s; Enhanced Basic Attacks also <color=#86ccfd>drain 30 of the target's Mana</color>",
+  "Root diperpanjang jadi 2,5 dtk; Serangan Dasar Diperkuat juga <color=#86ccfd>menguras 30 Mana target</color>"
+ ],
+ "每次施放技能时，恢复[117150p1q1]+[117150p1q5/100]%物理攻击力的生命值": [
+  "Each time a Skill is cast, restore Health equal to [117150p1q1]+[117150p1q5/100]% Physical Attack",
+  "Tiap kali Skill dilepas, pulihkan Health sebesar [117150p1q1]+[117150p1q5/100]% Physical Attack"
+ ],
+ "惩戒射击期间每支箭矢伤害提升至[169003p1q1]+[169003p1q2/100]%物理攻击力": [
+  "During Punishing Shot, each arrow's Damage increased to [169003p1q1]+[169003p1q2/100]% Physical Attack",
+  "Selama Punishing Shot, Damage tiap panah meningkat jadi [169003p1q1]+[169003p1q2/100]% Physical Attack"
+ ],
+ "操控傀儡移动至敌人密集处，造成范围<color=#d487e4>法术伤害</color>并附带电流。": [
+  "Control the puppet to move into a dense enemy cluster, dealing area <color=#d487e4>Magic Damage</color> and applying Current.",
+  "Kendalikan boneka bergerak ke titik musuh terpadat, memberi <color=#d487e4>Magic Damage</color> area dan menerapkan Arus."
+ ],
+ "强化普攻命中时额外造成[126030p2q1]+[126030p2q2/100]%物理攻击力的真实伤害": [
+  "Enhanced Basic Attacks deal an extra [126030p2q1]+[126030p2q2/100]% Physical Attack True Damage on hit",
+  "Serangan Dasar Diperkuat memberi True Damage ekstra sebesar [126030p2q1]+[126030p2q2/100]% Physical Attack saat mengenai"
+ ],
+ "推出能量球，对敌人造成<color=#d487e4>法术伤害</color>和定身，并且强化下次普攻。": [
+  "Push out an Energy Ball, dealing <color=#d487e4>Magic Damage</color> and Root to enemies, and Enhancing the next Basic Attack.",
+  "Dorong Energy Ball, memberi <color=#d487e4>Magic Damage</color> dan Root ke musuh, serta memperkuat Serangan Dasar berikutnya."
+ ],
+ "斩击伤害提升至150%物理攻击力，同时每次斩击恢复自身50+10%物理攻击力的生命值，并获得300点护盾": [
+  "Slash Damage increased to 150% Physical Attack; each slash restores 50+10% Physical Attack Health to self and grants a 300 Shield",
+  "Damage Slash meningkat jadi 150% Physical Attack; tiap tebasan memulihkan 50+10% Physical Attack Health ke diri sendiri dan memberi 300 Shield"
+ ],
+ "魔铠状态下每击败2名敌人（或1名英雄）会恢复自身15%已损失生命值并强化刀刃：极刃风暴范围提升，最多3次": [
+  "In Demon Armor state, every 2 enemies Defeated (or 1 Hero) restores 15% of own lost Health and Enhances the blade: Blade Storm range increases, up to 3 times",
+  "Dalam Status Demon Armor, tiap 2 musuh Dikalahkan (atau 1 Hero) memulihkan 15% Health sendiri yang hilang dan memperkuat bilah: jangkauan Blade Storm bertambah, maksimal 3 kali"
+ ],
+ "增加6点物理和法术防御力；毒奶改为造成10+45%法术攻击力的法术伤害，恢复10+45%法术攻击力的生命值": [
+  "Increases Physical and Magic Defense by 6; Toxic Heal now deals Magic Damage equal to 10+45% Magic Attack, and restores Health equal to 10+45% Magic Attack",
+  "Menambah Physical dan Magic Defense 6; Toxic Heal kini memberi Magic Damage sebesar 10+45% Magic Attack, dan memulihkan Health sebesar 10+45% Magic Attack"
+ ],
+ "恢复效果提升至[534110p1q1]+[534110p1q3/100]%法术攻击力，击飞并眩晕延长至2秒": [
+  "Recovery Effect increased to [534110p1q1]+[534110p1q3/100]% Magic Attack; Knock Up and Stun extended to 2s",
+  "Efek Pemulihan meningkat jadi [534110p1q1]+[534110p1q3/100]% Magic Attack; Knock Up dan Stun diperpanjang jadi 2 dtk"
+ ],
+ "无双状态时，挥斩扩大为3格范围；每命中1名敌人获得[101123204p1q5/100]%最大生命值的护盾": [
+  "In Peerless state, the slash expands to a 3-tile area; each enemy hit grants a Shield equal to [101123204p1q5/100]% Max HP",
+  "Dalam Status Peerless, tebasan meluas jadi area 3 petak; tiap musuh yang terkena memberi Shield sebesar [101123204p1q5/100]% Max HP"
+ ],
+ "机械仆从获得其自身150%法术攻击的额外生命值；机械仆从到达上限后，再次施放技能还会恢复仆从们的所有生命值": [
+  "Mechanical Minions gain extra Health equal to 150% of their own Magic Attack; once Mechanical Minions reach the cap, casting the Skill again also restores all the minions' Health",
+  "Mechanical Minion mendapat Health ekstra sebesar 150% Magic Attack-nya sendiri; setelah Mechanical Minion mencapai batas, melepas Skill lagi juga memulihkan seluruh Health minion"
+ ],
+ "每次施放技能时，获得[117140p1q1]+[117140p1q2/100]%物理攻击力的护盾，持续5秒": [
+  "Each time a Skill is cast, gain a Shield equal to [117140p1q1]+[117140p1q2/100]% Physical Attack for 5s",
+  "Tiap kali Skill dilepas, dapatkan Shield sebesar [117140p1q1]+[117140p1q2/100]% Physical Attack selama 5 dtk"
+ ],
+ "羽箭每命中1名敌人则恢复自身[506115p1q1]+[506115p1q2/100]%物理攻击力的生命值": [
+  "Each enemy hit by a feather arrow restores [506115p1q1]+[506115p1q2/100]% Physical Attack Health to self",
+  "Tiap musuh yang terkena panah bulu memulihkan [506115p1q1]+[506115p1q2/100]% Physical Attack Health ke diri sendiri"
+ ],
+ "提供30点双攻及10点双防；护盾提升至[505311p1q1]+[505311p1q5/100]%最大生命值": [
+  "Provides 30 dual Attack and 10 dual Defense; Shield Boost to [505311p1q1]+[505311p1q5/100]% Max HP",
+  "Memberi 30 dual Attack dan 10 dual Defense; Shield Boost menjadi [505311p1q1]+[505311p1q5/100]% Max HP"
+ ],
+ "伤害和电涌力场范围提升至2格；并额外施展横扫，<color=#9ff5d0>恢复[0]点生命值</color>": [
+  "Damage and Surge Force Field range increased to 2 tiles; also performs an extra Sweep, <color=#9ff5d0>restoring [0] Health</color>",
+  "Damage dan jangkauan Surge Force Field meningkat jadi 2 petak; juga melakukan Sapuan ekstra, <color=#9ff5d0>memulihkan [0] Health</color>"
+ ],
+ "施法后5秒内提升[149213p1q2/100]%攻击速度，额外获得[149221p1q2/100]%基础攻速": [
+  "For 5s after casting, gain [149213p1q2/100]% Attack Speed and an extra [149221p1q2/100]% Base Attack Speed",
+  "Selama 5 dtk setelah Cast, dapatkan [149213p1q2/100]% Attack Speed dan [149221p1q2/100]% Base Attack Speed ekstra"
+ ],
+ "每10次普攻布下法阵，对范围内敌人造成击飞并眩晕1秒和[507606p1q2/100]%物理攻击力的物理伤害。": [
+  "Every 10 Basic Attacks, place a magic circle that Knocks Up and Stuns enemies in range for 1s, dealing Physical Damage equal to [507606p1q2/100]% Physical Attack.",
+  "Tiap 10 Serangan Dasar, pasang lingkaran sihir yang Knock Up dan Stun musuh dalam jangkauan selama 1 dtk, memberi Physical Damage sebesar [507606p1q2/100]% Physical Attack."
+ ],
+ "法阵期间普攻额外发射2枚子弹，造成[0]%伤害；并为己方所有棋子提供[1]%暴击率，为自身提供[2]%暴击伤害": [
+  "During the magic circle, Basic Attacks fire 2 extra bullets, dealing [0]% Damage; grants [1]% Crit Rate to all Own side pieces and [2]% Crit Damage to self",
+  "Selama lingkaran sihir, Serangan Dasar menembak 2 peluru ekstra, memberi [0]% Damage; memberi [1]% Crit Rate ke semua bidak Pihak sendiri dan [2]% Crit Damage ke diri sendiri"
+ ],
+ "每命中1名敌人，额外恢复自身[511223p1q5/100]%最大生命值，并对周围敌人造成恢复量60%的法术伤害": [
+  "Each enemy hit restores an extra [511223p1q5/100]% of own Max HP, and deals Magic Damage equal to 60% of the Healing to surrounding enemies",
+  "Tiap musuh yang terkena memulihkan [511223p1q5/100]% Max HP sendiri ekstra, dan memberi Magic Damage sebesar 60% dari Pemulihan ke musuh di sekitar"
+ ],
+ "法阵期间普攻额外发射4枚子弹，造成[0]%伤害；首次开启法阵后，本场战斗转换为超远形态，普攻攻击离自己最远的角色": [
+  "During the magic circle, Basic Attacks fire 4 extra bullets, dealing [0]% Damage; after Turning On the circle the first time, switch to Long-Range Form for this battle, and Basic Attacks target the character farthest from you",
+  "Selama lingkaran sihir, Serangan Dasar menembak 4 peluru ekstra, memberi [0]% Damage; setelah pertama kali Menyalakan lingkaran, beralih ke Wujud Jarak Jauh untuk pertarungan ini, dan Serangan Dasar menargetkan karakter terjauh darimu"
+ ],
+ "伤害提升至[101107012p1q1]+[101107012p1q2/100]%物理攻击力，额外附带1层电流效果": [
+  "Damage increased to [101107012p1q1]+[101107012p1q2/100]% Physical Attack, additionally applying 1 Current stack",
+  "Damage meningkat jadi [101107012p1q1]+[101107012p1q2/100]% Physical Attack, plus menerapkan 1 lapis Efek Arus"
+ ],
+ "发动一次横斩攻击，对范围内所有敌方造成<color=#dfa15e>250%物理攻击力的物理伤害</color>。": [
+  "Performs a horizontal slash, dealing <color=#dfa15e>250% Physical Attack Physical Damage</color> to all Enemies in range.",
+  "Melakukan tebasan horizontal, memberi <color=#dfa15e>250% Physical Attack Physical Damage</color> ke semua Musuh dalam jangkauan."
+ ],
+ "生命恢复降低效果提升至[136313p1q2/100]%，同时使目标护盾效果降低[136313p2q1/100]%": [
+  "Health Regeneration reduction increased to [136313p1q2/100]%, and reduces the target's Shield Effect by [136313p2q1/100]%",
+  "Pengurangan Regenerasi Health meningkat jadi [136313p1q2/100]%, dan mengurangi Efek Shield target sebesar [136313p2q1/100]%"
+ ],
+ "天眼攻击会穿透敌人造成范围伤害，生命恢复提升至[178015p1q1]+[178015p1q5/100]%最大生命值": [
+  "Third Eye Attack pierces enemies to deal area Damage; Health Regeneration increased to [178015p1q1]+[178015p1q5/100]% Max HP",
+  "Third Eye Attack menembus musuh dan memberi Damage area; Regenerasi Health meningkat jadi [178015p1q1]+[178015p1q5/100]% Max HP"
+ ],
+ "翻滚跃过目标，砸出劈棍对路径上敌人造成<color=#dfa15e>物理伤害</color>，随后再次翻滚砸出重棍。": [
+  "Roll over the target and slam down a staff cleave, dealing <color=#dfa15e>Physical Damage</color> to enemies along the path, then roll again and slam a heavy staff.",
+  "Berguling melewati target dan hantamkan tebasan tongkat, memberi <color=#dfa15e>Physical Damage</color> ke musuh di jalur, lalu berguling lagi dan hantamkan tongkat berat."
+ ],
+ "霸道之力持续至回合结束；拥有霸道之力的英雄参与击败敌方英雄时获得可叠加的[128311p1q2/100]%物理攻击力": [
+  "Overlord's Power lasts until the end of the Round; Heroes with Overlord's Power gain a stackable [128311p1q2/100]% Physical Attack when participating in Defeating an Enemy Hero",
+  "Overlord's Power bertahan hingga Ronde berakhir; Hero yang Memiliki Overlord's Power mendapat [128311p1q2/100]% Physical Attack yang bisa ditumpuk saat ikut serta Mengalahkan Hero Musuh"
+ ],
+ "对自身2格内的全部敌人施放技能，并额外造成<color=#dfa15e>【玉刃】层数x25点物理伤害</color>。": [
+  "Casts a Skill on All enemies within 2 tiles of self, dealing extra <color=#dfa15e>Physical Damage equal to [Jade Blade] stacks ×25</color>.",
+  "Melepas Skill ke Semua musuh dalam 2 petak dari diri, memberi <color=#dfa15e>Physical Damage ekstra sebesar lapis [Jade Blade] ×25</color>."
+ ],
+ "提升己方的灼烧效果伤害，期间共造成[180014p1q1]+[180014p1q2/100]%哪吒物理攻击力的物理伤害": [
+  "Increases Own side's Burn Effect Damage; over its duration, it deals a total of [180014p1q1]+[180014p1q2/100]% of Nezha's Physical Attack as Physical Damage",
+  "Meningkatkan Damage Efek Burn Pihak sendiri; selama durasinya, total memberi [180014p1q1]+[180014p1q2/100]% Physical Attack Nezha sebagai Physical Damage"
+ ],
+ "裂隙伤害提升至[529133p1q1]+[529133p1q2/100]%物理攻击力；进入能量臂形态所需普攻降低为6次": [
+  "Rift Damage increased to [529133p1q1]+[529133p1q2/100]% Physical Attack; Basic Attacks needed to Enter Energy Arm form reduced to 6",
+  "Damage Rift meningkat jadi [529133p1q1]+[529133p1q2/100]% Physical Attack; Serangan Dasar untuk Masuk wujud Energy Arm turun jadi 6"
+ ],
+ "霸道之力持续至回合结束；拥有霸道之力的英雄参与击败敌方英雄时获得可叠加的[128311p1q2/100]%基础物理攻击力": [
+  "Overlord's Power lasts until the end of the Round; Heroes with Overlord's Power gain a stackable [128311p1q2/100]% Base Physical Attack when participating in Defeating an Enemy Hero",
+  "Overlord's Power bertahan hingga Ronde berakhir; Hero yang Memiliki Overlord's Power mendapat [128311p1q2/100]% Base Physical Attack yang bisa ditumpuk saat ikut serta Mengalahkan Hero Musuh"
+ ],
+ "召唤魔神发动一次横斩攻击，对范围内所有敌方造成<color=#dfa15e>250%物理攻击力的物理伤害</color>。": [
+  "Summon the Demon God to perform a horizontal slash, dealing <color=#dfa15e>250% Physical Attack Physical Damage</color> to all Enemies in range.",
+  "Panggil Dewa Iblis untuk melakukan tebasan horizontal, memberi <color=#dfa15e>250% Physical Attack Physical Damage</color> ke semua Musuh dalam jangkauan."
+ ],
+ "在目标处生成法力漩涡，对2格内敌人每秒造成[515107p1q3/100]%法术攻击力的法术伤害并削减8点法力值，持续4秒": [
+  "Generate a Mana Vortex at the target, dealing Magic Damage equal to [515107p1q3/100]% Magic Attack and reducing 8 Mana per second to enemies within 2 tiles, for 4s",
+  "Buat Mana Vortex di target, memberi Magic Damage sebesar [515107p1q3/100]% Magic Attack dan mengurangi 8 Mana per detik ke musuh dalam 2 petak, selama 4 dtk"
+ ],
+ "朝最远敌人划出笔墨，对沿途敌人造成<color=#d487e4>法术伤害</color>并挂上墨迹，墨迹会降低攻速和移速。": [
+  "Slashes ink toward the farthest enemy, dealing <color=#d487e4>Magic Damage</color> to enemies along the path and applying Ink, which reduces Attack Speed and Movement Speed.",
+  "Menebaskan tinta ke musuh terjauh, memberi <color=#d487e4>Magic Damage</color> ke musuh di sepanjang jalur dan menempelkan Tinta, yang mengurangi Attack Speed dan Movement Speed."
+ ],
+ "火焰的伤害和恢复提升至[0]+[1]%法术攻击力，焦土恢复效果的最大生命值系数提升至[2]%，战斗开始时将整个战场化为焦土": [
+  "Flame Damage and Healing increased to [0]+[1]% Magic Attack; the Max HP scaling of scorched earth Healing is increased to [2]%; at the start of combat, turn the entire Battlefield into scorched earth",
+  "Damage dan Pemulihan Api meningkat jadi [0]+[1]% Magic Attack; skala Max HP dari Pemulihan tanah hangus meningkat jadi [2]%; di awal pertarungan, ubah seluruh Battlefield menjadi tanah hangus"
+ ],
+ "击败目标时恢复[507614p1q5/100]%最大生命值；每次普攻攻速提升[507605p1q2/100]%，切换目标刷新": [
+  "Defeating a target restores [507614p1q5/100]% Max HP; each Basic Attack grants [507605p1q2/100]% Attack Speed, refreshed when switching targets",
+  "Mengalahkan target memulihkan [507614p1q5/100]% Max HP; tiap Serangan Dasar memberi [507605p1q2/100]% Attack Speed, di-Refresh saat berganti target"
+ ],
+ "技能伤害和恢复效果均提升至[534103p1q1]+[534103p1q3/100]%法术攻击力，并对敌人造成击飞并眩晕1秒": [
+  "Skill Damage and Healing both increased to [534103p1q1]+[534103p1q3/100]% Magic Attack, and Knocks Up enemies and Stuns for 1s",
+  "Damage Skill dan Pemulihan sama-sama meningkat jadi [534103p1q1]+[534103p1q3/100]% Magic Attack, serta Knock Up musuh dan Stun 1 dtk"
+ ],
+ "主动：强化下1次普攻为重击。重击额外造成<color=#dfa15e>100+50%额外物理攻击力的物理伤害</color>。": [
+  "Active: Enhances the next Basic Attack into Heavy Strike. Heavy Strike deals extra <color=#dfa15e>Physical Damage equal to 100+50% extra Physical Attack</color>.",
+  "Aktif: Memperkuat Serangan Dasar berikutnya menjadi Heavy Strike. Heavy Strike memberi <color=#dfa15e>Physical Damage ekstra sebesar 100+50% Physical Attack ekstra</color>."
+ ],
+ "墨子驾驶机甲快速绕场飞行发射4枚炮弹，炮弹命中敌人时会发生范围爆炸造成<color=#d487e4>法术伤害</color>。": [
+  "Mozi pilots the mech to fly quickly around the field firing 4 cannonballs; on hitting an enemy, they explode in an area, dealing <color=#d487e4>Magic Damage</color>.",
+  "Mozi mengemudikan mecha terbang cepat keliling arena menembakkan 4 bola meriam; saat mengenai musuh, bola meledak di area, memberi <color=#d487e4>Magic Damage</color>."
+ ],
+ "每3次技能会额外斩出一道剑气，对路径上的敌人造成[530000p1q2/100]%物理攻击力的物理伤害和50%的减速，持续3秒": [
+  "Every 3 Skills also launches an extra Sword Qi, dealing Physical Damage equal to [530000p1q2/100]% Physical Attack and a 50% slow to enemies along the path for 3s",
+  "Tiap 3 Skill juga melepas Sword Qi ekstra, memberi Physical Damage sebesar [530000p1q2/100]% Physical Attack dan slow 50% ke musuh di jalur selama 3 dtk"
+ ],
+ "生命恢复降低效果提升至[101136312p1q2/100]%，同时使目标护盾效果降低[101136312p2q1/100]%": [
+  "Health Regeneration reduction increased to [101136312p1q2/100]%, and reduces the target's Shield Effect by [101136312p2q1/100]%",
+  "Pengurangan Regenerasi Health meningkat jadi [101136312p1q2/100]%, dan mengurangi Efek Shield target sebesar [101136312p2q1/100]%"
+ ],
+ "自身<color=#9ff5d0>恢复生命值</color>，5秒内提升<color=#dfa15e>攻击力</color>。": [
+  "<color=#9ff5d0>Restores HP</color> for self, increasing <color=#dfa15e>Attack</color> for 5s.",
+  "<color=#9ff5d0>Memulihkan HP</color> untuk diri sendiri, menambah <color=#dfa15e>Attack</color> selama 5 dtk."
+ ],
+ "对敌人造成多次<color=#dfa15e>物理伤害</color>并<color=#9ff5d0>恢复生命值</color>。": [
+  "Deals multiple instances of <color=#dfa15e>Physical Damage</color> to enemies and <color=#9ff5d0>Restores HP</color>.",
+  "Memberi beberapa kali <color=#dfa15e>Physical Damage</color> ke musuh dan <color=#9ff5d0>Memulihkan HP</color>."
+ ],
+ "挑飞伤害提升至[150105p1q1]+[150105p1q2/100]%物理攻击力；参与击杀敌人时立刻冲锋触发挑飞，并撕裂目标": [
+  "Knock Up Damage increased to [150105p1q1]+[150105p1q2/100]% Physical Attack; on participating in a Kill, immediately charge to Trigger Knock Up and Rend the target",
+  "Damage Knock Up meningkat jadi [150105p1q1]+[150105p1q2/100]% Physical Attack; saat ikut serta dalam Kill, langsung menyerbu untuk Picu Knock Up dan Rend target"
+ ],
+ "短暂蓄力后挥出次元斩。物理伤害由场上所有可选中的敌方英雄和召唤物分摊，并按目标身上的电流层数额外造成法术伤害。蓄力期间免疫控制。": [
+  "After a brief charge, unleash a Dimension Slash. The Physical Damage is shared among all selectable Enemy Heroes and Summons on the field, and extra Magic Damage is dealt based on the target's Current stacks. Crowd Control Immunity during the charge.",
+  "Setelah isi daya singkat, lepas Dimension Slash. Physical Damage dibagi ke semua Hero Musuh dan Summon yang bisa dipilih di arena, dan Magic Damage ekstra diberikan berdasarkan lapis Arus target. Kebal Crowd Control selama isi daya."
+ ],
+ "云缨在受到致命伤害后，会清除自身负面效果，对前方范围内敌人发起横扫，造成（[0]+[1]%物理攻击力）的物理伤害，并附加一层灼烧。": [
+  "After taking lethal Damage, Ying Clears her own negative Effects, performs a Sweep on enemies in the area in front, dealing ([0]+[1]% Physical Attack) Physical Damage and applying 1 Burn stack.",
+  "Setelah menerima Damage fatal, Ying Menghapus Efek negatif miliknya, melakukan Sapuan ke musuh di area depan, memberi ([0]+[1]% Physical Attack) Physical Damage dan menerapkan 1 lapis Burn."
+ ],
+ "保护自身和友军抵挡<color=#ffffffbf>控制</color>，提供<color=#ffffff>护盾</color>。": [
+  "Protects self and allies against <color=#ffffffbf>Control</color>, providing a <color=#ffffff>Shield</color>.",
+  "Melindungi diri sendiri dan ally dari <color=#ffffffbf>Kontrol</color>, memberikan <color=#ffffff>Shield</color>."
+ ],
+ "元歌操控傀儡释放逐渐扩张的电场，对经过的敌人额外造成200%法术攻击力的法术伤害；若目标已处于电流效果，则此次伤害提升至400%。": [
+  "Yuange controls the puppet to release a gradually expanding electric field, dealing an extra 200% Magic Attack as Magic Damage to enemies it passes; if the target already has Current, this Damage is increased to 400%.",
+  "Yuange mengendalikan boneka untuk melepas medan listrik yang perlahan meluas, memberi Magic Damage ekstra sebesar 200% Magic Attack ke musuh yang dilewati; jika target sudah memiliki Efek Arus, Damage ini meningkat jadi 400%."
+ ],
+ "宫本武藏对目标造成三连斩击，每段造成<color=#dfa15e>[0]点物理伤害（[1]+[2]%物理攻击力）</color>。": [
+  "Musashi Miyamoto performs three consecutive slashes on the target, each dealing <color=#dfa15e>[0] Physical Damage ([1]+[2]% Physical Attack)</color>.",
+  "Musashi Miyamoto melakukan tiga tebasan beruntun ke target, masing-masing memberi <color=#dfa15e>[0] Physical Damage ([1]+[2]% Physical Attack)</color>."
+ ],
+ "每秒失去8点能量；每0.5秒对敌人造成[101114110p1q1]+[101114110p1q2/100]%物理攻击力的物理伤害": [
+  "Lose 8 Energy per second; every 0.5s, deal Physical Damage equal to [101114110p1q1]+[101114110p1q2/100]% Physical Attack to enemies",
+  "Kehilangan 8 Energy per detik; tiap 0,5 dtk, beri Physical Damage sebesar [101114110p1q1]+[101114110p1q2/100]% Physical Attack ke musuh"
+ ],
+ "沈梦溪向敌人密集处投掷1枚炸弹，造成<color=#d487e4>[0]点法术伤害（[1]+[2]%法术攻击力）</color>。": [
+  "Shen Mengxi throws a bomb at a dense enemy cluster, dealing <color=#d487e4>[0] Magic Damage ([1]+[2]% Magic Attack)</color>.",
+  "Shen Mengxi melempar bom ke titik musuh terpadat, memberi <color=#d487e4>[0] Magic Damage ([1]+[2]% Magic Attack)</color>."
+ ],
+ "狐火伤害提升至[109011p1q1]+[109011p1q3/100]%法术攻击力，法术防御降低提升至[109016p1q2]点": [
+  "Fox Fire Damage increased to [109011p1q1]+[109011p1q3/100]% Magic Attack, and Magic Defense reduction increased to [109016p1q2]",
+  "Damage Fox Fire meningkat jadi [109011p1q1]+[109011p1q3/100]% Magic Attack, dan pengurangan Magic Defense meningkat jadi [109016p1q2]"
+ ],
+ "自身获得<color=#ffffffbf>护盾</color>并对敌人造成<color=#dfa15e>物理伤害</color>。": [
+  "Gain a <color=#ffffffbf>Shield</color> for self and deal <color=#dfa15e>Physical Damage</color> to enemies.",
+  "Dapatkan <color=#ffffffbf>Shield</color> untuk diri sendiri dan beri <color=#dfa15e>Physical Damage</color> ke musuh."
+ ],
+ "释放后失去<color=#86ccfd>能量</color>，旋转攻击造成<color=#dfa15e>物理伤害</color>。": [
+  "Loses <color=#86ccfd>Energy</color> after casting, and spins to Attack, dealing <color=#dfa15e>Physical Damage</color>.",
+  "Kehilangan <color=#86ccfd>Energy</color> setelah dilepas, dan berputar menyerang, memberi <color=#dfa15e>Physical Damage</color>."
+ ],
+ "技能累计命中具有冰霜效果的敌人5次时，继续追加1次技能；命中被冻结的敌人，加速释放技能2秒。释放时清空法力，技能持续期间无法回复法力。": [
+  "When the Skill has hit enemies with Frost 5 times in total, cast 1 more Skill; hitting a Frozen enemy accelerates Skill casting for 2s. Mana is Cleared on cast, and Mana cannot be restored while the Skill lasts.",
+  "Saat Skill telah mengenai musuh dengan Efek Frost 5 kali total, lepas 1 Skill lagi; mengenai musuh Beku mempercepat pelepasan Skill selama 2 dtk. Mana Dihapus saat dilepas, dan Mana tidak bisa dipulihkan selama Skill berlangsung."
+ ],
+ "施放狐火攻击敌人，造成<color=#d487e4>法术伤害</color>并降低<color=#d487e4>法术防御</color>": [
+  "Cast Fox Fire to Attack enemies, dealing <color=#d487e4>Magic Damage</color> and reducing <color=#d487e4>Magic Defense</color>",
+  "Lepas Fox Fire untuk menyerang musuh, memberi <color=#d487e4>Magic Damage</color> dan mengurangi <color=#d487e4>Magic Defense</color>"
+ ],
+ "狂铁挥舞2次武器，每次挥击对身前的敌人造成<color=#dfa15e>[0]点物理伤害（[1]+[2]%物理攻击力）</color>。": [
+  "Biron swings his weapon 2 times, each swing dealing <color=#dfa15e>[0] Physical Damage ([1]+[2]% Physical Attack)</color> to enemies in front.",
+  "Biron mengayunkan senjatanya 2 kali, tiap ayunan memberi <color=#dfa15e>[0] Physical Damage ([1]+[2]% Physical Attack)</color> ke musuh di depan."
+ ],
+ "法阵期间普攻额外发射4枚子弹，造成[508012p1q2/100]%伤害；首次开启法阵后，本场战斗转换为超远形态，普攻攻击离自己最远的角色": [
+  "During the magic circle, Basic Attacks fire 4 extra bullets, dealing [508012p1q2/100]% Damage; after Turning On the circle the first time, switch to Long-Range Form for this battle, and Basic Attacks target the character farthest from you",
+  "Selama lingkaran sihir, Serangan Dasar menembak 4 peluru ekstra, memberi [508012p1q2/100]% Damage; setelah pertama kali Menyalakan lingkaran, beralih ke Wujud Jarak Jauh untuk pertarungan ini, dan Serangan Dasar menargetkan karakter terjauh darimu"
+ ],
+ "获得[139522p1q2/100]%伤害减免并在反击时恢复自身[139537p1q1]+[139537p1q5/100]%自身最大生命值": [
+  "Gain [139522p1q2/100]% Damage Reduction, and restore [139537p1q1]+[139537p1q5/100]% of own Max HP on counterattack",
+  "Dapatkan [139522p1q2/100]% Damage Reduction, dan pulihkan [139537p1q1]+[139537p1q5/100]% Max HP sendiri saat serangan balik"
+ ],
+ "跃入敌人密集处破坏阵型并造成<color=#d487e4>法术伤害</color>和<color=#ffffffbf>眩晕</color>。": [
+  "Leaps into a dense enemy cluster to disrupt their Formation, dealing <color=#d487e4>Magic Damage</color> and <color=#ffffffbf>Stun</color>.",
+  "Melompat ke titik musuh terpadat untuk mengacaukan Formasi, memberi <color=#d487e4>Magic Damage</color> dan <color=#ffffffbf>Stun</color>."
+ ],
+ "强化普攻回复量提升至[126120p1q1+126121p1q1]+[126120p1q5/100+126121p1q5/100]%最大生命值": [
+  "Enhanced Basic Attack Healing increased to [126120p1q1+126121p1q1]+[126120p1q5/100+126121p1q5/100]% Max HP",
+  "Pemulihan Serangan Dasar Diperkuat meningkat jadi [126120p1q1+126121p1q1]+[126120p1q5/100+126121p1q5/100]% Max HP"
+ ],
+ "跃起下坠对附近敌人造成<color=#d487e4>法术伤害</color>，并<color=#9ff5d0>恢复最大生命值</color>。": [
+  "Leaps up and slams down to deal <color=#d487e4>Magic Damage</color> to nearby enemies, and <color=#9ff5d0>restores Max HP</color>.",
+  "Melompat dan menghantam ke bawah untuk memberi <color=#d487e4>Magic Damage</color> ke musuh di sekitar, dan <color=#9ff5d0>memulihkan Max HP</color>."
+ ]
+}

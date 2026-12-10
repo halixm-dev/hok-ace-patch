@@ -1,0 +1,322 @@
+{
+ "<color=#ffffffbf>被动：</color>可获得女娲神力。\n<color=#ffffffbf>主动：</color>施放一道纯净能量对敌人造成<color=#d487e4>法术伤害</color>。": [
+  "<color=#ffffffbf>Passive:</color> Can obtain Nuwa's divine power.\n<color=#ffffffbf>Active:</color> Casts a pure energy to deal <color=#d487e4>Magic Damage</color> to enemies.",
+  "<color=#ffffffbf>Pasif:</color> Dapat memperoleh kekuatan ilahi Nuwa.\n<color=#ffffffbf>Aktif:</color> Melepas energi murni untuk memberi <color=#d487e4>Magic Damage</color> ke musuh."
+ ],
+ "<color=#ffffffbf>被动：</color>触发牺牲获得增益。\n<color=#ffffffbf>主动：</color>向前方挥出1道剑气，造成<color=#dfa15e>物理伤害</color>。": [
+  "<color=#ffffffbf>Passive:</color> Trigger Sacrifice to obtain Addition.\n<color=#ffffffbf>Active:</color> Slash out 1 Sword Qi forward, dealing <color=#dfa15e>Physical Damage</color>.",
+  "<color=#ffffffbf>Pasif:</color> Picu Sacrifice untuk mendapatkan Tambahan.\n<color=#ffffffbf>Aktif:</color> Menebaskan 1 Sword Qi ke depan, memberi <color=#dfa15e>Physical Damage</color>."
+ ],
+ "额外发射能量炮，造成<color=#d487e4>[101190102p1q3/100]%法术攻击力的法术伤害</color>。每引爆1层电流，能量炮伤害提升[101190107p1q2/100]%（最多3层）。": [
+  "Fires an extra Energy Cannon, dealing <color=#d487e4>[101190102p1q3/100]% Magic Attack Magic Damage</color>. Each detonated Current stack increases Energy Cannon Damage by [101190107p1q2/100]% (up to 3 stacks).",
+  "Menembakkan Energy Cannon ekstra, memberi <color=#d487e4>[101190102p1q3/100]% Magic Attack Magic Damage</color>. Tiap lapis Arus yang diledakkan menaikkan Damage Energy Cannon [101190107p1q2/100]% (maksimal 3 lapis)."
+ ],
+ "敌方进入热能陷阱所在格及其左右1格时触发，对周围1格的敌方单位造成50%当前生命值的真实伤害并眩晕2秒，触发后消失。\n\n<color=#86888A>点击技能描述面板，查看<b>眩晕</b>详细解释</color>": [
+  "Triggered when an Enemy Enters the tile with the Thermal Trap or 1 tile to its left or right, dealing True Damage equal to 50% of Current Health to enemy units within 1 tile and stunning them for 2s. Disappears after triggering.\n\n<color=#86888A>Tap the Skill description panel to View detailed explanations of <b>Stun</b></color>",
+  "Dipicu saat Musuh Masuk ke petak Thermal Trap dan 1 petak di kiri-kanannya, memberi True Damage sebesar 50% Health Saat Ini ke unit musuh dalam 1 petak dan men-Stun selama 2 dtk. Menghilang setelah Picu.\n\n<color=#86888A>Ketuk panel Deskripsi skill untuk Lihat penjelasan rinci <b>Stun</b></color>"
+ ],
+ "优先选择与自身相距1格、且周围1格内敌人数量最多的目标，若其身后有空位，则快速冲锋至其身后，否则不冲锋。对路径上的敌人造成<color=#d487e4>法术伤害</color>并强化自身普攻，同时获得25%基础攻速。": [
+  "Preference is given to a target 1 tile away from self with the most enemies within 1 tile around it; if there is an Empty slot behind it, quickly charge behind it, otherwise do not charge. Deals <color=#d487e4>Magic Damage</color> to enemies along the path, Enhances own Basic Attacks, and grants 25% Base Attack Speed.",
+  "Preferensi diberikan ke target berjarak 1 petak dari diri sendiri dengan jumlah musuh terbanyak dalam 1 petak di sekitarnya; jika ada Slot kosong di belakangnya, segera menyerbu ke belakangnya, jika tidak maka tidak menyerbu. Memberi <color=#d487e4>Magic Damage</color> ke musuh di jalur, memperkuat Serangan Dasar sendiri, dan mendapat 25% Base Attack Speed."
+ ],
+ "孙悟空翻滚跃过目标，砸出劈棍对路径上敌人造成<color=#dfa15e>[0]点物理伤害</color><color=#dfa15e>（[1]+[2]%物理攻击力）</color>，随后再次翻滚砸出重棍造成相同伤害。": [
+  "Wukong rolls over the target and slams down a staff cleave, dealing <color=#dfa15e>[0] Physical Damage</color><color=#dfa15e> ([1]+[2]% Physical Attack)</color> to enemies along the path, then rolls again and slams a heavy staff for the same Damage.",
+  "Wukong berguling melewati target dan hantamkan tebasan tongkat, memberi <color=#dfa15e>[0] Physical Damage</color><color=#dfa15e> ([1]+[2]% Physical Attack)</color> ke musuh di jalur, lalu berguling lagi dan hantamkan tongkat berat dengan Damage sama."
+ ],
+ "强化飞弹对主目标伤害提升至[5450262p1q2/100]%物理攻击力，对周围敌人伤害提升至[5450263p1q2/100]%物理攻击力。施法进入快速发射模式：立即发射5枚强化飞弹；并将储能层数扩充到10层，持续5秒": [
+  "Enhanced Missile Damage to the main target increased to [5450262p1q2/100]% Physical Attack, and to surrounding enemies increased to [5450263p1q2/100]% Physical Attack. Casting Enters Rapid Fire Mode: immediately fire 5 Enhanced Missiles; expand Energy storage to 10 stacks for 5s",
+  "Damage Missile Diperkuat ke target utama meningkat jadi [5450262p1q2/100]% Physical Attack, dan ke musuh sekitar meningkat jadi [5450263p1q2/100]% Physical Attack. Cast Masuk Mode Rapid Fire: langsung tembak 5 Missile Diperkuat; perluas penyimpanan Energi jadi 10 lapis selama 5 dtk"
+ ],
+ "会在起点额外产生一次爆炸，对范围内敌人造成<color=#d487e4>[0]点法术伤害</color><color=#d487e4>（[1]+[2]%法术攻击力）</color>，并在6秒内为其中友军分摊15%受到的伤害": [
+  "Also creates an extra explosion at the starting point, dealing <color=#d487e4>[0] Magic Damage</color><color=#d487e4> ([1]+[2]% Magic Attack)</color> to enemies in range, and shares 15% of Damage taken by allies within for 6s",
+  "Juga membuat ledakan ekstra di titik awal, memberi <color=#d487e4>[0] Magic Damage</color><color=#d487e4> ([1]+[2]% Magic Attack)</color> ke musuh dalam jangkauan, dan membagi 15% Damage yang diterima ally di dalamnya selama 6 dtk"
+ ],
+ "对附近敌人造成<color=#d487e4>法术伤害</color>并<color=#9ff5d0>恢复自身生命值</color>。生成焦土，持续<color=#9ff5d0>恢复生命值</color>并对其中敌人施加灼烧。": [
+  "Deals <color=#d487e4>Magic Damage</color> to nearby enemies and <color=#9ff5d0>Restores own Health</color>. Generates scorched earth that continuously <color=#9ff5d0>Restores Health</color> and applies Burn to enemies within.",
+  "Memberi <color=#d487e4>Magic Damage</color> ke musuh di sekitar dan <color=#9ff5d0>Memulihkan Health sendiri</color>. Membuat tanah hangus yang terus <color=#9ff5d0>Memulihkan Health</color> dan menerapkan Burn ke musuh di dalamnya."
+ ],
+ "纯净能量伤害提升至[0]+[1]%法术攻击力；纯净能量额外引动神力，打击所有敌人造成<color=#d487e4>[2]点法术伤害</color><color=#d487e4>（[3]+[4]%法术攻击力）</color>。": [
+  "Pure Energy Damage increased to [0]+[1]% Magic Attack; Pure Energy also triggers Divine Power, striking all enemies for <color=#d487e4>[2] Magic Damage</color><color=#d487e4> ([3]+[4]% Magic Attack)</color>.",
+  "Damage Energi Murni meningkat jadi [0]+[1]% Magic Attack; Energi Murni juga memicu Kekuatan Ilahi, menghantam semua musuh dan memberi <color=#d487e4>[2] Magic Damage</color><color=#d487e4> ([3]+[4]% Magic Attack)</color>."
+ ],
+ "当法力值到达100时，张飞怒吼形成狂风通路，获得100+20%最大生命值护盾，怒吼期间获得霸体和无敌(持续0.5秒)，并进入魔种真身。魔种真身状态下使用怒意值，初始100点；怒意值不为0时持续处于变身状态，每秒降低10点怒意值。": [
+  "When Mana reaches 100, Zhang Fei roars and forms a gale pathway, gaining a 100+20% Max HP Shield, gaining Super Armor and Invincible during the roar (lasting 0.5s), and Enters The First Lands True Form. In The First Lands True Form, Rage is used, starting at 100; while Rage is not 0 he stays transformed, losing 10 Rage per second.",
+  "Saat Mana mencapai 100, Zhang Fei meraung dan membentuk jalur angin kencang, mendapat Shield sebesar 100+20% Max HP, mendapat Super Armor dan Tak Terkalahkan selama meraung (bertahan 0,5 dtk), dan Masuk ke Wujud Sejati The First Lands. Dalam Wujud Sejati The First Lands, Rage digunakan, Awal 100; selama Rage tidak 0 ia terus berubah wujud, kehilangan 10 Rage per detik."
+ ],
+ "获得<color=#ffffffbf>[0]%</color>伤害减免并在反击时<color=#9ff5d0>恢复自身[1]点生命值</color><color=#9ff5d0>（[2]+[3]%自身最大生命值）</color>": [
+  "Gains <color=#ffffffbf>[0]%</color> Damage Reduction and on counterattack <color=#9ff5d0>Restores [1] Health to self</color><color=#9ff5d0> ([2]+[3]% of own Max HP)</color>",
+  "Mendapat <color=#ffffffbf>[0]%</color> Damage Reduction dan saat serangan balik <color=#9ff5d0>Memulihkan [1] Health ke diri sendiri</color><color=#9ff5d0> ([2]+[3]% Max HP sendiri)</color>"
+ ],
+ "伽罗张开持续6秒的法阵，期间普攻距离提升，普攻每有一枚子弹提高<color=#ffffffbf>[508603p1q2/100]%基础攻击速度</color>。（伽罗装备日渊时，日渊的飞箭数量减至一枚，但替换为伽罗自己的普攻效果）": [
+  "Garo opens a magic circle lasting 6s; during it, Basic Attack range increases, and each bullet of a Basic Attack increases <color=#ffffffbf>[508603p1q2/100]% Base Attack Speed</color>. (When Garo has Sun Abyss equipped, Sun Abyss's arrow count is reduced to one, but Replaced with Garo's own Basic Attack Effect)",
+  "Garo membuka lingkaran sihir selama 6 dtk; selama itu, jangkauan Serangan Dasar bertambah, dan tiap peluru Serangan Dasar menambah <color=#ffffffbf>[508603p1q2/100]% Base Attack Speed</color>. (Saat Garo memakai Sun Abyss, Jumlah panah Sun Abyss berkurang jadi satu, tetapi Diganti dengan Efek Serangan Dasar Garo sendiri)"
+ ],
+ "<color=#ffffffbf>被动：</color>普攻对目标施加伤口。\n<color=#ffffffbf>主动：</color>向周围1格射出羽箭，对命中的敌人造成<color=#dfa15e>物理伤害</color>和伤口。": [
+  "<color=#ffffffbf>Passive:</color> Basic Attacks apply Wound to the target.\n<color=#ffffffbf>Active:</color> Fires feathered arrows at 1 surrounding tile, dealing <color=#dfa15e>Physical Damage</color> and Wound to enemies hit.",
+  "<color=#ffffffbf>Pasif:</color> Serangan Dasar menerapkan Wound ke target.\n<color=#ffffffbf>Aktif:</color> Menembakkan panah bulu ke 1 petak sekitar, memberi <color=#dfa15e>Physical Damage</color> dan Wound ke musuh yang terkena."
+ ],
+ "<color=#ffffffbf>被动：</color>普攻施加伤口。\n<color=#ffffffbf>主动：</color>变身猛虎获得增益，若已在虎形态则猛击目标敌人造成<color=#dfa15e>物理伤害</color>。": [
+  "<color=#ffffffbf>Passive:</color> Basic Attacks apply Wound.\n<color=#ffffffbf>Active:</color> Transforms into a tiger to obtain Addition; if already in tiger form, pounces on the target enemy to deal <color=#dfa15e>Physical Damage</color>.",
+  "<color=#ffffffbf>Pasif:</color> Serangan Dasar menerapkan Wound.\n<color=#ffffffbf>Aktif:</color> Berubah menjadi harimau untuk mendapatkan Tambahan; jika sudah dalam bentuk harimau, menghantam musuh target untuk memberi <color=#dfa15e>Physical Damage</color>."
+ ],
+ "战斗开始让左右1格的友军每次普攻对目标施加1层伤口。暃对触发撕裂的目标造成1次<color=#dfa15e>[0]点物理伤害</color><color=#dfa15e>（[1]%物理攻击力）</color>，可以触发必定击败效果。": [
+  "The battle begins by making allies 1 tile to the left and right apply 1 Wound stack to the target with each Basic Attack. Fei deals 1 instance of <color=#dfa15e>[0] Physical Damage</color><color=#dfa15e> ([1]% Physical Attack)</color> to a target Triggering Rend, which can Trigger the guaranteed Defeat Effect.",
+  "Pertarungan dimulai dengan membuat ally 1 petak di kiri dan kanan menerapkan 1 lapis Wound ke target tiap Serangan Dasar. Fei memberi 1 kali <color=#dfa15e>[0] Physical Damage</color><color=#dfa15e> ([1]% Physical Attack)</color> ke target yang Memicu Rend, yang bisa Picu Efek Defeat pasti."
+ ],
+ "王昭君在密集敌人处施放冰爆，对范围内敌人造成<color=#d487e4>[0]的法术伤害</color><color=#d487e4>（[1]+[2]%法术攻击力）</color>，使其3秒内攻速和移速降低20%，并施加1层冰霜。": [
+  "Wang Zhaojun casts an Ice Blast at a dense enemy cluster, dealing <color=#d487e4>[0] Magic Damage</color><color=#d487e4> ([1]+[2]% Magic Attack)</color> to enemies in range, reducing their Attack Speed and Movement Speed by 20% for 3s, and applying 1 Frost stack.",
+  "Wang Zhaojun melepas Ice Blast di titik musuh terpadat, memberi <color=#d487e4>[0] Magic Damage</color><color=#d487e4> ([1]+[2]% Magic Attack)</color> ke musuh dalam jangkauan, mengurangi Attack Speed dan Movement Speed mereka 20% selama 3 dtk, dan menerapkan 1 lapis Frost."
+ ],
+ "后羿进入【惩戒射击】状态（持续5秒）：获得<color=#ffffffbf>[0]%的攻击速度</color>。普攻会射出3道箭矢（视为一次普攻），每支箭矢造成<color=#dfa15e>原本普攻[1]%的物理伤害</color>。": [
+  "Hou Yi Enters [Punishing Shot] state (lasting 5s): gains <color=#ffffffbf>[0]% Attack Speed</color>. Basic Attacks fire 3 arrows (counted as one Basic Attack), each arrow dealing <color=#dfa15e>[1]% of the original Basic Attack Physical Damage</color>.",
+  "Hou Yi Masuk ke status [Punishing Shot] (bertahan 5 dtk): mendapat <color=#ffffffbf>[0]% Attack Speed</color>. Serangan Dasar menembakkan 3 panah (dihitung sebagai satu Serangan Dasar), tiap panah memberi <color=#dfa15e>[1]% dari Physical Damage Serangan Dasar asli</color>."
+ ],
+ "每10次普攻布下法阵，对范围内敌人造成<color=#ffffffbf>击飞并眩晕1秒</color>和<color=#dfa15e>[0]点物理伤害</color><color=#dfa15e>（[1]%物理攻击力）</color>。": [
+  "Every 10 Basic Attacks lays down a magic circle, dealing <color=#ffffffbf>Knock Up and Stun for 1s</color> and <color=#dfa15e>[0] Physical Damage</color><color=#dfa15e> ([1]% Physical Attack)</color> to enemies in range.",
+  "Tiap 10 Serangan Dasar memasang lingkaran sihir, memberi <color=#ffffffbf>Knock Up dan Stun selama 1 dtk</color> dan <color=#dfa15e>[0] Physical Damage</color><color=#dfa15e> ([1]% Physical Attack)</color> ke musuh dalam jangkauan."
+ ],
+ "马可波罗掏出华丽左轮朝当前方向连续射出8颗子弹，每颗子弹造成<color=#dfa15e>[132100p1q1]+[132100p1q2/100]%物理攻击力的物理伤害</color>，通过技能击败敌人后，下1次技能额外增加8发子弹。": [
+  "Marco Polo draws his Fancy Revolver and fires 8 consecutive bullets in the Current direction, each bullet dealing <color=#dfa15e>[132100p1q1]+[132100p1q2/100]% Physical Attack Physical Damage</color>. After Defeating an enemy with a Skill, the next Skill fires 8 extra bullets.",
+  "Marco Polo mengeluarkan Fancy Revolver dan menembakkan 8 peluru berturut-turut ke arah Saat Ini, tiap peluru memberi <color=#dfa15e>[132100p1q1]+[132100p1q2/100]% Physical Attack Physical Damage</color>. Setelah Mengalahkan musuh dengan Skill, Skill berikutnya menembak 8 peluru Ekstra."
+ ],
+ "<color=#ffffffbf>被动：</color>庇佑友方英雄获得伤害减免。\n<color=#ffffffbf>主动：</color>扔出紧箍困住敌军，持续造成范围<color=#d487e4>法术伤害</color>并限制其移动。": [
+  "<color=#ffffffbf>Passive:</color> Blesses allied Heroes to obtain Damage Reduction.\n<color=#ffffffbf>Active:</color> Throws the Golden Headband to trap enemy troops, continuously dealing area <color=#d487e4>Magic Damage</color> and restricting their movement.",
+  "<color=#ffffffbf>Pasif:</color> Memberkati Hero ally agar mendapat Damage Reduction.\n<color=#ffffffbf>Aktif:</color> Melempar Golden Headband untuk menjebak pasukan musuh, terus memberi <color=#d487e4>Magic Damage</color> area dan membatasi pergerakan mereka."
+ ],
+ "<color=#ffffffbf>被动：</color>每第3次普攻击飞敌人1秒，击败敌人获得0.1%攻击速度。\n<color=#ffffffbf>主动：</color>挑飞敌人并造成<color=#dfa15e>物理伤害</color>。": [
+  "<color=#ffffffbf>Passive:</color> Every 3rd Basic Attack Knocks Up enemies for 1s; Defeating an enemy grants 0.1% Attack Speed.\n<color=#ffffffbf>Active:</color> Knocks Up enemies and deals <color=#dfa15e>Physical Damage</color>.",
+  "<color=#ffffffbf>Pasif:</color> Tiap Serangan Dasar ke-3 Knock Up musuh selama 1 dtk; Mengalahkan musuh memberi 0.1% Attack Speed.\n<color=#ffffffbf>Aktif:</color> Knock Up musuh dan memberi <color=#dfa15e>Physical Damage</color>."
+ ],
+ "姜子牙变为天人形态，获得免控效果，并向最远敌人蓄力2秒，发射1道冲击波，造成<color=#d487e4>[148110p1q1]+[148110p1q3/100]%法术攻击力的法术伤害</color>，同一单位被多道冲击波命中时伤害衰减。": [
+  "Ziya transforms into Celestial form, obtains Control Immunity, and charges for 2s toward the farthest enemy, firing 1 Shockwave that deals <color=#d487e4>[148110p1q1]+[148110p1q3/100]% Magic Attack Magic Damage</color>; when the same unit is hit by multiple Shockwaves, the Damage is reduced.",
+  "Ziya berubah menjadi wujud Celestial, mendapat Kebal Kontrol, dan mengisi daya 2 dtk ke arah musuh terjauh, menembakkan 1 Shockwave yang memberi <color=#d487e4>[148110p1q1]+[148110p1q3/100]% Magic Attack Magic Damage</color>; saat unit yang sama terkena beberapa Shockwave, Damage berkurang."
+ ],
+ "施放3道裂隙（重复命中只造成75%的伤害）；能量臂形态每攻击5次，下次普攻召唤正义之手，缴械目标1秒并额外造成<color=#dfa15e>[0]点物理伤害</color><color=#dfa15e>（[1]%物理攻击力）</color>": [
+  "Cast 3 Rifts (repeated hits deal only 75% Damage); in Energy Arm form, every 5 Attacks the next Basic Attack Summons Hand of Justice, disarming the target for 1s and dealing extra <color=#dfa15e>[0] Physical Damage</color><color=#dfa15e> ([1]% Physical Attack)</color>",
+  "Lepas 3 Rift (hit berulang hanya memberi 75% Damage); dalam wujud Energy Arm, tiap 5 Attack Serangan Dasar berikutnya Summon Hand of Justice, melucuti senjata target 1 dtk dan memberi <color=#dfa15e>[0] Physical Damage</color><color=#dfa15e> ([1]% Physical Attack)</color> ekstra"
+ ],
+ "跳至战场角落蓄力戳出贯穿战场的重棍，造成[1671033p1q1]+[1671033p1q2/100]%物理攻击力的物理伤害；最后跳向最近敌人施展劈棍，造成[1671034p1q1]+[1671034p1q2/100]%物理攻击力的物理伤害": [
+  "Leaps to the corner of the Battlefield and charges a heavy staff thrust that pierces the Battlefield, dealing [1671033p1q1]+[1671033p1q2/100]% Physical Attack Physical Damage; finally leaps toward the nearest enemy to perform a staff cleave, dealing [1671034p1q1]+[1671034p1q2/100]% Physical Attack Physical Damage",
+  "Melompat ke sudut Battlefield dan mengisi daya tusukan tongkat berat yang menembus Battlefield, memberi [1671033p1q1]+[1671033p1q2/100]% Physical Attack Physical Damage; terakhir melompat ke musuh terdekat untuk menebas tongkat, memberi [1671034p1q1]+[1671034p1q2/100]% Physical Attack Physical Damage"
+ ],
+ "向目标施展3次斩击造成<color=#dfa15e>物理伤害</color>，期间获得<color=#ffffffbf>霸体</color>，第2段<color=#ffffffbf>击飞</color>敌人，第3段对低生命值敌人造成额外伤害。": [
+  "Performs 3 slashes on the target, dealing <color=#dfa15e>Physical Damage</color>, gaining <color=#ffffffbf>Super Armor</color> during it, the 2nd hit <color=#ffffffbf>Knocks Up</color> enemies, and the 3rd hit deals extra Damage to low-Health enemies.",
+  "Melakukan 3 tebasan ke target, memberi <color=#dfa15e>Physical Damage</color>, mendapat <color=#ffffffbf>Super Armor</color> selama itu, bagian ke-2 <color=#ffffffbf>Knock Up</color> musuh, dan bagian ke-3 memberi Damage ekstra ke musuh ber-Health rendah."
+ ],
+ "猪八戒跃起震击地面，对附近1格敌人造成<color=#d487e4>[0]点法术伤害</color>，并<color=#9ff5d0>恢复自身[1]点生命值</color><color=#9ff5d0>（[2]%最大生命值）</color>。": [
+  "Zhu Bajie leaps up and slams the ground, dealing <color=#d487e4>[0] Magic Damage</color> to enemies within 1 tile and <color=#9ff5d0>Restores [1] Health to self</color><color=#9ff5d0> ([2]% Max HP)</color>.",
+  "Zhu Bajie melompat dan menghantam tanah, memberi <color=#d487e4>[0] Magic Damage</color> ke musuh dalam 1 petak dan <color=#9ff5d0>Memulihkan [1] Health ke diri sendiri</color><color=#9ff5d0> ([2]% Max HP)</color>."
+ ],
+ "随机解锁\"薄日掌火\"与\"擎天司雨\"两种武器中的一个，造成范围伤害\n薄日掌火：普攻和技能附带[519103p1q2/100]%物理攻击力的真实伤害\n擎天司雨：普攻恢复[519107p1q1]点生命值，施放技能恢复[519109p1q1]点生命值": [
+  "Randomly Unlocks one of two weapons, \"Sunfire Blade\" or \"Rainbringer\", dealing area Damage\nSunfire Blade: Basic Attacks and Skills deal extra True Damage equal to [519103p1q2/100]% Physical Attack\nRainbringer: Basic Attacks Restore [519107p1q1] Health, casting Skills Restores [519109p1q1] Health",
+  "Secara Acak Membuka salah satu dari dua senjata, \"Sunfire Blade\" atau \"Rainbringer\", memberi Damage area\nSunfire Blade: Serangan Dasar dan Skill memberi True Damage ekstra sebesar [519103p1q2/100]% Physical Attack\nRainbringer: Serangan Dasar memulihkan [519107p1q1] Health, melepas Skill memulihkan [519109p1q1] Health"
+ ],
+ "在目标处生成法力漩涡，对2格内敌人每秒造成<color=#d487e4>[0]点法术伤害</color><color=#d487e4>（[1]%法术攻击力）</color>并<color=#86ccfd>削减8点法力值</color>，持续4秒": [
+  "Generates a Mana vortex at the target, dealing <color=#d487e4>[0] Magic Damage</color><color=#d487e4> ([1]% Magic Attack)</color> per second to enemies within 2 tiles and <color=#86ccfd>draining 8 Mana</color> for 4s",
+  "Membuat Mana vortex di target, memberi <color=#d487e4>[0] Magic Damage</color><color=#d487e4> ([1]% Magic Attack)</color> per detik ke musuh dalam 2 petak dan <color=#86ccfd>menguras 8 Mana</color> selama 4 dtk"
+ ],
+ "施放技能时会对焦土内的敌人唤出火焰风暴，造成<color=#d487e4>[0]点法术伤害</color><color=#d487e4>（[1]+[2]%法术攻击力）</color>和1.5秒<color=#ffffffbf>眩晕</color>": [
+  "When casting a Skill, summons a firestorm on enemies within the scorched earth, dealing <color=#d487e4>[0] Magic Damage</color><color=#d487e4> ([1]+[2]% Magic Attack)</color> and <color=#ffffffbf>Stun</color> for 1.5s",
+  "Saat melepas Skill, memanggil badai api ke musuh di tanah hangus, memberi <color=#d487e4>[0] Magic Damage</color><color=#d487e4> ([1]+[2]% Magic Attack)</color> dan <color=#ffffffbf>Stun</color> 1,5 dtk"
+ ],
+ "<color=#ffffffbf>被动：</color>携带蔚蓝神兽之力，战斗开始后，自身每秒恢复[206600p1q2]点法力值。\n<color=#ffffffbf>主动：</color>使等级最高的1名其他友方英雄获得蔚蓝神兽之力，持续10秒。": [
+  "<color=#ffffffbf>Passive:</color> Carries the power of the Azure Divine Beast; after The battle begins, Restores [206600p1q2] Mana per second.\n<color=#ffffffbf>Active:</color> Grants the power of the Azure Divine Beast to the 1 Other allied Hero with the Highest Level for 10s.",
+  "<color=#ffffffbf>Pasif:</color> Membawa kekuatan Azure Divine Beast; setelah Pertarungan dimulai, memulihkan [206600p1q2] Mana per detik.\n<color=#ffffffbf>Aktif:</color> Memberi kekuatan Azure Divine Beast ke 1 Hero ally Lainnya dengan Level Tertinggi selama 10 dtk."
+ ],
+ "嬴政展示王权，锁定最近的敌人，在5秒内号令80把飞剑朝其冲击，每把飞剑造成<color=#d487e4>[110300p1q1]+[110300p1q3/100]%法术攻击力的法术伤害</color>。若当前路径上没有敌人，嬴政会立即转向下个目标。": [
+  "Ying Zheng exhibits royal authority, Locks onto the nearest enemy, and commands 80 flying swords to strike them over 5s, each sword dealing <color=#d487e4>[110300p1q1]+[110300p1q3/100]% Magic Attack Magic Damage</color>. If there are no enemies on the Current path, Ying Zheng immediately turns to the next target.",
+  "Ying Zheng memamerkan otoritas kerajaan, Mengunci musuh terdekat, dan memerintah 80 pedang terbang menyerangnya selama 5 dtk, tiap pedang memberi <color=#d487e4>[110300p1q1]+[110300p1q3/100]% Magic Attack Magic Damage</color>. Jika tidak ada musuh di jalur Saat Ini, Ying Zheng langsung beralih ke target berikutnya."
+ ],
+ "被动：刘备的攻击会向目标方向发射三颗弹丸，每颗弹丸造成<color=#dfa15e>[0]%物理伤害</color>。\n主动：刘备向远离目标的方向位移，并获得<color=#ffffffbf>[0]%物理攻击力</color>加成，最多叠加10层。": [
+  "Passive: Liu Bei's Attacks fire three projectiles toward the target, each projectile dealing <color=#dfa15e>[0]% Physical Damage</color>.\nActive: Liu Bei dashes away from the target and gains <color=#ffffffbf>[0]% Physical Attack</color> Addition, Stacking up to 10 times.",
+  "Pasif: Attack Liu Bei menembakkan tiga proyektil ke arah target, tiap proyektil memberi <color=#dfa15e>[0]% Physical Damage</color>.\nAktif: Liu Bei berpindah menjauh dari target dan mendapat Tambahan <color=#ffffffbf>[0]% Physical Attack</color>, Stacking hingga 10 lapis."
+ ],
+ "主动：夏侯惇对周围敌人造成[126100p1q1]+[126100p1q2/100]%物理攻击力的物理伤害。接下来8秒，每次普攻命中会回复自身[126120p1q1]点生命值（[126120p1q1]+[126120p1q5/100]%最大生命值）。": [
+  "Active: Dun deals [126100p1q1]+[126100p1q2/100]% Physical Attack Physical Damage to surrounding enemies. For the next 8s, each Basic Attack hit Restores [126120p1q1] Health to self ([126120p1q1]+[126120p1q5/100]% Max HP).",
+  "Aktif: Dun memberi [126100p1q1]+[126100p1q2/100]% Physical Attack Physical Damage ke musuh di sekitar. Selama 8 dtk berikutnya, tiap Serangan Dasar yang mengenai memulihkan [126120p1q1] Health ke diri sendiri ([126120p1q1]+[126120p1q5/100]% Max HP)."
+ ],
+ "盾山张开巨盾砸向地面，对周围敌人造成<color=#e8774a>[101509100p1q1]点物理伤害</color>，随后巨盾向前飞行，击飞触碰的敌人并造成<color=#e8774a>[101509110p1q1]点物理伤害</color>。": [
+  "Dunshan spreads the Great Shield and slams it into the ground, dealing <color=#e8774a>[101509100p1q1] Physical Damage</color> to surrounding enemies; the Great Shield then flies forward, Knocking Up enemies it touches and dealing <color=#e8774a>[101509110p1q1] Physical Damage</color>.",
+  "Dunshan membentangkan Great Shield dan menghantamkannya ke tanah, memberi <color=#e8774a>[101509100p1q1] Physical Damage</color> ke musuh di sekitar; Great Shield lalu terbang ke depan, Knock Up musuh yang disentuh dan memberi <color=#e8774a>[101509110p1q1] Physical Damage</color>."
+ ],
+ "被动：百里守约释放技能时与目标距离每隔一格造成的伤害提升7%。\n主动：百里守约锁定最远处的敌人（英雄优先）对其进行狙击（次数受子弹数影响），对首名命中敌人造成[101196110p1q1]+[101196110p1q2/100]%物理攻击力的物理伤害。": [
+  "Passive: When Shouyue casts a Skill, the Damage dealt increases by 7% for every tile of distance from the target.\nActive: Shouyue Locks onto the farthest enemy (Heroes first) and Snipes them (number of times affected by bullet count), dealing [101196110p1q1]+[101196110p1q2/100]% Physical Attack Physical Damage to the first enemy hit.",
+  "Pasif: Saat Shouyue melepas Skill, Damage yang diberikan meningkat 7% tiap petak jarak dari target.\nAktif: Shouyue Mengunci musuh terjauh (Hero didahulukan) dan Snipe mereka (jumlahnya dipengaruhi jumlah peluru), memberi [101196110p1q1]+[101196110p1q2/100]% Physical Attack Physical Damage ke musuh pertama yang terkena."
+ ],
+ "蒙恬召唤出<color=#ffffffbf>1名</color>玄雍士兵列阵作战（持续20秒，至多2名）。每名士兵会分担蒙恬<color=#ffffffbf>[527402p1q1/100*527402p1q2/10000]%</color>受到的伤害。": [
+  "Meng Tian Summons <color=#ffffffbf>1</color> Xuanyong Soldier to form a battle array (lasting 20s, up to 2). Each soldier shares <color=#ffffffbf>[527402p1q1/100*527402p1q2/10000]%</color> of the Damage Meng Tian takes.",
+  "Meng Tian Summon <color=#ffffffbf>1</color> Xuanyong Soldier untuk membentuk barisan tempur (bertahan 20 dtk, maksimal 2). Tiap prajurit membagi <color=#ffffffbf>[527402p1q1/100*527402p1q2/10000]%</color> Damage yang diterima Meng Tian."
+ ],
+ "释放技能对当前目标造成伤害的同时进行标记，被标记的敌人降低[195509p1q2]点物理及[195509p2q2]点法术防御力，若其阵亡，玄策进入狂暴状态（攻速提高[195512p1q2/100]%，移速提高[195515p1q2/100]%），持续7秒": [
+  "Casting a Skill damages and Marks the Current target; Marked enemies lose [195509p1q2] Physical and [195509p2q2] Magic Defense; if they are Defeated, Xuance Enters Berserk Status (Attack Speed +[195512p1q2/100]%, Movement Speed +[195515p1q2/100]%), lasting 7s",
+  "Melepas Skill memberi Damage sekaligus Menandai target Saat Ini; musuh yang Ditandai kehilangan [195509p1q2] Physical dan [195509p2q2] Magic Defense; jika mereka Dikalahkan, Xuance Masuk Status Berserk (Attack Speed +[195512p1q2/100]%, Movement Speed +[195515p1q2/100]%), selama 7 dtk"
+ ],
+ "云缨举枪将目标挑飞0.5秒并劈下，每段造成[538010p1q1]+[538010p1q2/100]%物理攻击力的物理伤害，并将下次普通攻击替换为3段戳刺，每段造成[538020p1q1]+[538020p1q2/100]%物理攻击力的物理伤害并附加一层灼烧。": [
+  "Ying raises her spear, Knocking Up the target for 0.5s and slamming down; each hit deals [538010p1q1]+[538010p1q2/100]% Physical Attack Physical Damage, and Replaces the next Basic Attack with 3 stabs, each dealing [538020p1q1]+[538020p1q2/100]% Physical Attack Physical Damage and applying 1 Burn stack.",
+  "Ying mengangkat tombak, Knock Up target selama 0,5 dtk lalu menghantam; tiap bagian memberi [538010p1q1]+[538010p1q2/100]% Physical Attack Physical Damage, dan Mengganti Serangan Dasar berikutnya dengan 3 tusukan, tiap tusukan memberi [538020p1q1]+[538020p1q2/100]% Physical Attack Physical Damage dan menerapkan 1 lapis Burn."
+ ],
+ "百里玄策舞动钩镰对目标敌人造成<color=#dfa15e>[0]点物理伤害</color><color=#dfa15e>（[1]%物理攻击力）</color>。\n\n<color=#86888A>点击技能描述面板，查看<b>眩晕</b>详细解释</color>": [
+  "Xuance swings his hook scythe to deal <color=#dfa15e>[0] Physical Damage</color><color=#dfa15e> ([1]% Physical Attack)</color> to the target enemy.\n\n<color=#86888A>Tap the Skill description panel to View detailed explanations of <b>Stun</b></color>",
+  "Xuance mengayunkan sabit pengait untuk memberi <color=#dfa15e>[0] Physical Damage</color><color=#dfa15e> ([1]% Physical Attack)</color> ke musuh target.\n\n<color=#86888A>Ketuk panel Deskripsi skill untuk Lihat penjelasan rinci <b>Stun</b></color>"
+ ],
+ "<color=#ffffffbf>被动：</color>根据灼烧效果获得<color=#ffffff>护盾</color>。\n<color=#ffffffbf>主动：</color>打击邻格敌人造成<color=#dfa15e>物理伤害</color>并施加灼烧。": [
+  "<color=#ffffffbf>Passive:</color> Obtains a <color=#ffffff>Shield</color> based on the Burn Effect.\n<color=#ffffffbf>Active:</color> Strikes adjacent enemies, dealing <color=#dfa15e>Physical Damage</color> and applying Burn.",
+  "<color=#ffffffbf>Pasif:</color> Mendapat <color=#ffffff>Shield</color> berdasarkan Efek Burn.\n<color=#ffffffbf>Aktif:</color> Menghantam musuh petak bersebelahan, memberi <color=#dfa15e>Physical Damage</color> dan menerapkan Burn."
+ ],
+ "<color=#ffffffbf>被动：</color>获得物理吸血。\n<color=#ffffffbf>主动：</color>自身<color=#9ff5d0>恢复生命值</color>，并提升自身和友方<color=#dfa15e>物理攻击力</color>。": [
+  "<color=#ffffffbf>Passive:</color> Gains Physical Lifesteal.\n<color=#ffffffbf>Active:</color> <color=#9ff5d0>Restores Health</color> to self and increases own and allies' <color=#dfa15e>Physical Attack</color>.",
+  "<color=#ffffffbf>Pasif:</color> Mendapat Physical Lifesteal.\n<color=#ffffffbf>Aktif:</color> <color=#9ff5d0>Memulihkan Health</color> diri sendiri dan menambah <color=#dfa15e>Physical Attack</color> diri sendiri dan ally."
+ ],
+ "每次受到攻击获得1层坚毅。每层坚毅提供<color=#ffffffbf>[0]点护甲</color>和<color=#ffffffbf>[1]点抗性</color>。达到25层时，本场战斗刘禅的<color=#9ff5d0>最大生命值提高[2]点</color>。": [
+  "Gains 1 Resolve stack each time an Attack is taken. Each Resolve stack provides <color=#ffffffbf>[0] Armor</color> and <color=#ffffffbf>[1] Resistance</color>. At 25 stacks, Liu Shan's <color=#9ff5d0>Max HP increases by [2]</color> for this Battle.",
+  "Mendapat 1 lapis Resolve tiap menerima Attack. Tiap lapis Resolve memberi <color=#ffffffbf>[0] Armor</color> dan <color=#ffffffbf>[1] Resistance</color>. Saat mencapai 25 lapis, <color=#9ff5d0>Max HP Liu Shan bertambah [2]</color> untuk Pertempuran ini."
+ ],
+ "<color=#ffffffbf>主动技能变为融合技：</color>李元芳和公孙离抛出武器，纸伞将飞镖切为3发旋刃，每发在敌人和伞中间随机弹射5次，造成<color=#dfa15e>物理伤害</color>并添加爆炸印记。击中伞后的旋刃下次弹射造成1秒击退和眩晕。": [
+  "<color=#ffffffbf>Active Skill becomes a Fusion Skill:</color> Fang and Arli throw their weapons; the paper umbrella splits the darts into 3 Spinning Blades, each bouncing Randomly 5 times between the enemy and the umbrella, dealing <color=#dfa15e>Physical Damage</color> and adding an explosion Mark. A Spinning Blade that hits the umbrella causes 1s knockback and Stun on its next bounce.",
+  "<color=#ffffffbf>Skill aktif menjadi Fusion Skill:</color> Fang dan Arli melempar senjata mereka; payung kertas memotong anak panah menjadi 3 Spinning Blade, masing-masing memantul secara Acak 5 kali antara musuh dan payung, memberi <color=#dfa15e>Physical Damage</color> dan menambahkan Tanda ledakan. Spinning Blade yang mengenai payung menyebabkan knockback dan Stun 1 dtk pada pantulan berikutnya."
+ ],
+ "王昭君在密集敌人处施放冰爆，对范围内敌人造成<color=#d487e4>[152100p1q1]+[152100p1q3/100]%法术攻击力的法术伤害</color><color=#d487e4></color>，使其3秒内攻速和移速降低20%，并施加1层冰霜。": [
+  "Wang Zhaojun casts an Ice Blast at a dense enemy cluster, dealing <color=#d487e4>[152100p1q1]+[152100p1q3/100]% Magic Attack Magic Damage</color><color=#d487e4></color> to enemies in range, reducing their Attack Speed and Movement Speed by 20% for 3s, and applying 1 Frost stack.",
+  "Wang Zhaojun melepas Ice Blast di titik musuh terpadat, memberi <color=#d487e4>[152100p1q1]+[152100p1q3/100]% Magic Attack Magic Damage</color><color=#d487e4></color> ke musuh dalam jangkauan, mengurangi Attack Speed dan Movement Speed mereka 20% selama 3 dtk, dan menerapkan 1 lapis Frost."
+ ],
+ "妲己施放5团狐火，随机攻击范围内敌人，造成<color=#d487e4>[0]点法术伤害</color><color=#d487e4>（[1]+[2]%法术攻击力）</color>，并降低<color=#d487e4>[3]点法术防御</color>，持续到战斗结束。": [
+  "Daji casts 5 fox fires to Attack Random enemies in range, dealing <color=#d487e4>[0] Magic Damage</color><color=#d487e4> ([1]+[2]% Magic Attack)</color>, and reducing <color=#d487e4>[3] Magic Defense</color> until the end of the Battle.",
+  "Daji melepas 5 Fox Fire untuk menyerang musuh Acak dalam jangkauan, memberi <color=#d487e4>[0] Magic Damage</color><color=#d487e4> ([1]+[2]% Magic Attack)</color>, dan mengurangi <color=#d487e4>[3] Magic Defense</color> hingga Pertempuran berakhir."
+ ],
+ "跳至战场角落蓄力戳出贯穿战场的重棍，对路径上的敌人造成<color=#dfa15e>[0]点物理伤害（[1]+[2]%物理攻击力）</color>，随后跳向最近敌人施展劈棍，造成<color=#dfa15e>[3]点物理伤害（[4]+[5]%物理攻击力）</color>": [
+  "Leaps to the corner of the Battlefield and charges a heavy staff thrust that pierces the Battlefield, dealing <color=#dfa15e>[0] Physical Damage ([1]+[2]% Physical Attack)</color> to enemies along the path, then leaps toward the nearest enemy to perform a staff cleave, dealing <color=#dfa15e>[3] Physical Damage ([4]+[5]% Physical Attack)</color>",
+  "Melompat ke sudut Battlefield dan mengisi daya tusukan tongkat berat yang menembus Battlefield, memberi <color=#dfa15e>[0] Physical Damage ([1]+[2]% Physical Attack)</color> ke musuh di jalur, lalu melompat ke musuh terdekat untuk menebas tongkat, memberi <color=#dfa15e>[3] Physical Damage ([4]+[5]% Physical Attack)</color>"
+ ],
+ "老夫子爆发气场，3秒内获得<color=#ffffffbf>[139520p1q2/100]%</color>伤害减免，受到普攻伤害时会反击，造成<color=#dfa15e>[1395361p1q1]点自身最大生命值的物理伤害</color>。每次普攻只能触发1次反击。": [
+  "Fuzi Bursts his aura, gaining <color=#ffffffbf>[139520p1q2/100]%</color> Damage Reduction for 3s; when taking Basic Attack Damage he counterattacks, dealing <color=#dfa15e>[1395361p1q1] Physical Damage of his own Max HP</color>. Each Basic Attack can only Trigger 1 counterattack.",
+  "Fuzi meledakkan auranya, mendapat <color=#ffffffbf>[139520p1q2/100]%</color> Damage Reduction selama 3 dtk; saat menerima Damage Serangan Dasar ia melakukan serangan balik, memberi <color=#dfa15e>[1395361p1q1] Physical Damage dari Max HP sendiri</color>. Tiap Serangan Dasar hanya bisa Picu 1 serangan balik."
+ ],
+ "妲己施放5团狐火，随机攻击范围内敌人，造成<color=#d487e4>[109010p1q1]+[109010p1q3/100]%法术攻击力的法术伤害</color>，并降低<color=#d487e4>[109012p1q2]点法术防御</color>，持续到战斗结束。": [
+  "Daji casts 5 fox fires to Attack Random enemies in range, dealing <color=#d487e4>[109010p1q1]+[109010p1q3/100]% Magic Attack Magic Damage</color>, and reducing <color=#d487e4>[109012p1q2] Magic Defense</color> until the end of the Battle.",
+  "Daji melepas 5 Fox Fire untuk menyerang musuh Acak dalam jangkauan, memberi <color=#d487e4>[109010p1q1]+[109010p1q3/100]% Magic Attack Magic Damage</color>, dan mengurangi <color=#d487e4>[109012p1q2] Magic Defense</color> hingga Pertempuran berakhir."
+ ],
+ "姜子牙变为天人形态，获得免控效果，并向最远敌人蓄力2秒，发射1道冲击波，造成<color=#d487e4>[0]点法术伤害</color><color=#d487e4>（[1]+[2]%法术攻击力）</color>。同一单位被多道冲击波命中时，伤害每次衰减15%，至多60%。": [
+  "Ziya transforms into Celestial form, obtains Control Immunity, and charges for 2s toward the farthest enemy, firing 1 Shockwave that deals <color=#d487e4>[0] Magic Damage</color><color=#d487e4> ([1]+[2]% Magic Attack)</color>. When the same unit is hit by multiple Shockwaves, the Damage is reduced by 15% per hit, up to a maximum of 60%.",
+  "Ziya berubah menjadi wujud Celestial, mendapat Kebal Kontrol, dan mengisi daya 2 dtk ke arah musuh terjauh, menembakkan 1 Shockwave yang memberi <color=#d487e4>[0] Magic Damage</color><color=#d487e4> ([1]+[2]% Magic Attack)</color>. Saat unit yang sama terkena beberapa Shockwave, Damage berkurang 15% per hit, maksimal 60%."
+ ],
+ "<color=#ffffffbf>被动：</color>韩信每第3次普攻击飞敌人1秒，并且每击败1名敌军增加10%基础攻击速度。\n<color=#ffffffbf>主动：</color>韩信枪挑敌人造成击飞并且造成<color=#dfa15e>100点物理伤害</color>。": [
+  "<color=#ffffffbf>Passive:</color> Every 3rd Basic Attack by Han Xin Knocks Up enemies for 1s, and each enemy Defeated increases Base Attack Speed by 10%.\n<color=#ffffffbf>Active:</color> Han Xin spears enemies into the air, causing Knockup and dealing <color=#dfa15e>100 Physical Damage</color>.",
+  "<color=#ffffffbf>Pasif:</color> Tiap Serangan Dasar ke-3 Han Xin Knock Up musuh selama 1 dtk, dan tiap musuh yang Dikalahkan menambah Base Attack Speed 10%.\n<color=#ffffffbf>Aktif:</color> Han Xin melontarkan musuh dengan tombak, menyebabkan Knockup dan memberi <color=#dfa15e>100 Physical Damage</color>."
+ ],
+ "<color=#ffffffbf>主动：</color>鬼谷子在全场随机空格召唤1个与自身等级相同的随机图腾。\n<color=#ffffffbf>被动：</color>鬼谷子受到致命伤害时，若场上存在己方图腾，则遁入随机1个己方图腾，继承其当前生命值并将其摧毁，随后在该位置出现。": [
+  "<color=#ffffffbf>Active:</color> Guiguzi Summons 1 Random Totem of the same Level as self on a Random empty slot across the field.\n<color=#ffffffbf>Passive:</color> When Guiguzi takes lethal Damage, if an Own side Totem exists on the field, he dives into 1 Random Own side Totem, inherits its Current Health and destroys it, then appears at that position.",
+  "<color=#ffffffbf>Aktif:</color> Guiguzi Summon 1 Unit Totem Acak dengan Level sama dengan diri sendiri di slot kosong Acak di seluruh arena.\n<color=#ffffffbf>Pasif:</color> Saat Guiguzi menerima Damage fatal, jika ada Totem Pihak sendiri di arena, ia menyelam ke 1 Unit Totem Pihak sendiri Acak, mewarisi Health Saat Ini dan menghancurkannya, lalu muncul di posisi itu."
+ ],
+ "云缨的每第二次戳刺替换为燎原百斩，朝距离最远的敌人发出一道冲击波，对沿途敌人造成[538040p1q1]+[538040p1q2/100]%物理攻击力的物理伤害并附加一层灼烧，如果敌人已经被灼烧，则伤害提升至[538041p1q1]+[538041p1q2/100]%物理攻击力。": [
+  "Ying's every second stab is Replaced with Wildfire Hundred Slashes, firing a Shockwave at the farthest enemy, dealing [538040p1q1]+[538040p1q2/100]% Physical Attack Physical Damage to enemies along the path and applying 1 Burn stack; if the enemy is already Burning, the Damage is increased to [538041p1q1]+[538041p1q2/100]% Physical Attack.",
+  "Tusukan kedua Ying Diganti dengan Wildfire Hundred Slashes, melepas Shockwave ke musuh terjauh, memberi [538040p1q1]+[538040p1q2/100]% Physical Attack Physical Damage ke musuh di jalur dan menerapkan 1 lapis Burn; jika musuh sudah terkena Burn, Damage meningkat jadi [538041p1q1]+[538041p1q2/100]% Physical Attack."
+ ],
+ "<color=#ffffffbf>被动：</color>造成伤害时叠加印记，引爆时造成额外<color=#dfa15e>物理伤害</color>。\n<color=#ffffffbf>主动：</color>自身和最近友军获得<color=#ffffffbf>攻击速度</color>。": [
+  "<color=#ffffffbf>Passive:</color> Stacking Marks when dealing Damage; detonating them deals extra <color=#dfa15e>Physical Damage</color>.\n<color=#ffffffbf>Active:</color> Self and the nearest ally obtain <color=#ffffffbf>Attack Speed</color>.",
+  "<color=#ffffffbf>Pasif:</color> Stacking Tanda saat memberi Damage; meledakkannya memberi <color=#dfa15e>Physical Damage</color> ekstra.\n<color=#ffffffbf>Aktif:</color> Diri sendiri dan ally terdekat mendapat <color=#ffffffbf>Attack Speed</color>."
+ ],
+ "铠向目标施展3次斩击，期间获得<color=#ffffffbf>霸体</color>，每次造成<color=#dfa15e>物理伤害</color>。第2段斩击对敌人造成1秒<color=#ffffffbf>击飞</color>，第3段斩击对低于30%生命值的敌人额外造成40%伤害。": [
+  "Kai performs 3 slashes on the target, gaining <color=#ffffffbf>Super Armor</color> during it, each dealing <color=#dfa15e>Physical Damage</color>. The 2nd slash <color=#ffffffbf>Knocks Up</color> enemies for 1s, and the 3rd slash deals extra 40% Damage to enemies below 30% Health.",
+  "Kai melakukan 3 tebasan ke target, mendapat <color=#ffffffbf>Super Armor</color> selama itu, masing-masing memberi <color=#dfa15e>Physical Damage</color>. Tebasan ke-2 <color=#ffffffbf>Knock Up</color> musuh selama 1 dtk, dan tebasan ke-3 memberi Damage ekstra 40% ke musuh di bawah 30% Health."
+ ],
+ "后羿进入【惩戒射击】状态（持续5秒）：获得<color=#ffffffbf>[169010p1q2/100]%的攻击速度</color>。普攻会射出3道箭矢（视为一次普攻），每支箭矢造成<color=#dfa15e>原本普攻[169001p1q2/100]%的物理伤害</color>。": [
+  "Hou Yi Enters [Punishing Shot] state (lasting 5s): gains <color=#ffffffbf>[169010p1q2/100]% Attack Speed</color>. Basic Attacks fire 3 arrows (counted as one Basic Attack), each arrow dealing <color=#dfa15e>[169001p1q2/100]% of the original Basic Attack Physical Damage</color>.",
+  "Hou Yi Masuk ke status [Punishing Shot] (bertahan 5 dtk): mendapat <color=#ffffffbf>[169010p1q2/100]% Attack Speed</color>. Serangan Dasar menembakkan 3 panah (dihitung sebagai satu Serangan Dasar), tiap panah memberi <color=#dfa15e>[169001p1q2/100]% dari Physical Damage Serangan Dasar asli</color>."
+ ],
+ "姬小满快速打出三拳，每拳造成目标<color=#dfa15e>[0]点物理伤害</color><color=#dfa15e>（[1]+[2]%物理攻击力）</color>。\n\n<color=#86888A>点击技能描述面板，查看<b>击飞</b>，<b>击退</b>详细解释</color>": [
+  "Mayene quickly throws three punches, each dealing <color=#dfa15e>[0] Physical Damage</color><color=#dfa15e> ([1]+[2]% Physical Attack)</color> to the target.\n\n<color=#86888A>Tap the Skill description panel to View detailed explanations of <b>Knock Up</b> and <b>Knockback</b></color>",
+  "Mayene cepat melepas tiga pukulan, masing-masing memberi <color=#dfa15e>[0] Physical Damage</color><color=#dfa15e> ([1]+[2]% Physical Attack)</color> ke target.\n\n<color=#86888A>Ketuk panel Deskripsi skill untuk Lihat penjelasan rinci <b>Knock Up</b> dan <b>Knockback</b></color>"
+ ],
+ "甄姬引导水流攻击目标敌人，水流命中后会弹向3格内冰霜层数最多的敌人，最多弹射4次，每次造成<color=#d487e4>[127200p1q1]+[127200p1q3/100]%法术攻击力的法术伤害</color>并附带1层冰霜。若目标附近无其他敌人则直接对其造成3倍水流伤害和3层冰霜。": [
+  "Lady Zhen guides a water flow to Attack the target enemy; on hit it bounces to the enemy within 3 tiles with the most Frost stacks, bouncing up to 4 times, each dealing <color=#d487e4>[127200p1q1]+[127200p1q3/100]% Magic Attack Magic Damage</color> and applying 1 Frost stack. If there are no Other enemies near the target, it directly takes 3 times the water Damage and 3 Frost stacks.",
+  "Lady Zhen mengarahkan aliran air untuk menyerang musuh target; saat mengenai, air memantul ke musuh dalam 3 petak dengan lapis Frost terbanyak, memantul maksimal 4 kali, tiap pantulan memberi <color=#d487e4>[127200p1q1]+[127200p1q3/100]% Magic Attack Magic Damage</color> dan menerapkan 1 lapis Frost. Jika tidak ada musuh Lainnya di dekat target, target langsung menerima 3 kali Damage air dan 3 lapis Frost."
+ ],
+ "老夫子爆发气场，3秒内获得<color=#ffffffbf>[0]%</color>伤害减免，受到普攻伤害时会反击，造成<color=#dfa15e>[1]点物理伤害</color><color=#dfa15e>（[2]+[3]%自身最大生命值）</color>。每次普攻只能触发1次反击。": [
+  "Fuzi Bursts his aura, gaining <color=#ffffffbf>[0]%</color> Damage Reduction for 3s; when taking Basic Attack Damage he counterattacks, dealing <color=#dfa15e>[1] Physical Damage</color><color=#dfa15e> ([2]+[3]% of own Max HP)</color>. Each Basic Attack can only Trigger 1 counterattack.",
+  "Fuzi meledakkan auranya, mendapat <color=#ffffffbf>[0]%</color> Damage Reduction selama 3 dtk; saat menerima Damage Serangan Dasar ia melakukan serangan balik, memberi <color=#dfa15e>[1] Physical Damage</color><color=#dfa15e> ([2]+[3]% Max HP sendiri)</color>. Tiap Serangan Dasar hanya bisa Picu 1 serangan balik."
+ ],
+ "召唤魔铠武装自身，对周围敌人造成<color=#dfa15e>物理伤害</color>，获得<color=#ffffffbf>霸体</color>、<color=#ffffffbf>伤害减免</color>与属性增益，并将技能替换为<color=#ffffffbf>极刃风暴</color>。": [
+  "Summons the Demon Armor to arm himself, dealing <color=#dfa15e>Physical Damage</color> to surrounding enemies, gaining <color=#ffffffbf>Super Armor</color>, <color=#ffffffbf>Damage Reduction</color>, and Property Addition, and Replaces the Skill with <color=#ffffffbf>Blade Storm</color>.",
+  "Summon Demon Armor untuk mempersenjatai diri, memberi <color=#dfa15e>Physical Damage</color> ke musuh di sekitar, mendapat <color=#ffffffbf>Super Armor</color>, <color=#ffffffbf>Damage Reduction</color>, dan Tambahan Properti, serta Mengganti Skill dengan <color=#ffffffbf>Blade Storm</color>."
+ ],
+ "<color=#ffffffbf>被动：</color>亚瑟的普攻不再追击敌人，改为为生命值最低的圣殿骑士回复<color=#9ff5d0>10%自身最大生命值</color>的生命值。\n<color=#ffffffbf>主动：</color>亚瑟指挥场上的所有圣殿骑士，使他们向随机敌人冲锋。": [
+  "<color=#ffffffbf>Passive:</color> Arthur's Basic Attacks no longer chase enemies, instead Restoring Health to the Templar Knight with the lowest Health equal to <color=#9ff5d0>10% of his Max HP</color>.\n<color=#ffffffbf>Active:</color> Arthur commands all Templar Knights on the field, causing them to charge at Random enemies.",
+  "<color=#ffffffbf>Pasif:</color> Serangan Dasar Arthur tidak lagi mengejar musuh, melainkan memulihkan Health Templar Knight dengan Health terendah sebesar <color=#9ff5d0>10% Max HP-nya</color>.\n<color=#ffffffbf>Aktif:</color> Arthur memerintahkan semua Templar Knight di arena untuk menyerbu musuh Acak."
+ ],
+ "<color=#ffffffbf>被动：</color>拥有无限攻击距离，不会受到碰撞影响。\n<color=#ffffffbf>主动：</color>远离并连续射击目标8次，造成<color=#dfa15e>物理伤害</color>，并恢复<color=#9ff5d0>生命值</color>。": [
+  "<color=#ffffffbf>Passive:</color> Owns Infinite Attack Range, Won't be affected by collisions.\n<color=#ffffffbf>Active:</color> Moves away and continuously shoots the target 8 times, dealing <color=#dfa15e>Physical Damage</color> and Restoring <color=#9ff5d0>Health</color>.",
+  "<color=#ffffffbf>Pasif:</color> Memiliki Jangkauan Serangan Tak Terbatas, Nggak akan terpengaruh tabrakan.\n<color=#ffffffbf>Aktif:</color> Menjauh dan terus menembak target 8 kali, memberi <color=#dfa15e>Physical Damage</color> dan memulihkan <color=#9ff5d0>Health</color>."
+ ],
+ "<color=#ffffffbf>被动：</color>普攻会发射三颗弹丸，每颗命中都会造成<color=#dfa15e>物理伤害</color>。\n<color=#ffffffbf>主动：</color>刘备远离目标后退并获得可叠加的<color=#dfa15e>物理攻击力</color>加成。": [
+  "<color=#ffffffbf>Passive:</color> Basic Attacks fire three projectiles, each hit dealing <color=#dfa15e>Physical Damage</color>.\n<color=#ffffffbf>Active:</color> Liu Bei retreats away from the target and gains a Stacking <color=#dfa15e>Physical Attack</color> Addition.",
+  "<color=#ffffffbf>Pasif:</color> Serangan Dasar menembakkan tiga proyektil, tiap mengenai memberi <color=#dfa15e>Physical Damage</color>.\n<color=#ffffffbf>Aktif:</color> Liu Bei mundur menjauh dari target dan mendapat Tambahan <color=#dfa15e>Physical Attack</color> yang bisa Stacking."
+ ],
+ "孙策连续三次劈砍目标，每次造成<color=#dfa15e>[0]点物理伤害</color><color=#dfa15e>（[1]+[2]%物理攻击力）</color>，最后一段<color=#ffffffbf>击飞</color>并<color=#ffffffbf>眩晕</color>目标1秒。": [
+  "Sun Ce slashes the target three times in a row, each dealing <color=#dfa15e>[0] Physical Damage</color><color=#dfa15e> ([1]+[2]% Physical Attack)</color>, the final hit <color=#ffffffbf>Knocks Up</color> and <color=#ffffffbf>Stuns</color> the target for 1s.",
+  "Sun Ce menebas target tiga kali berturut-turut, masing-masing memberi <color=#dfa15e>[0] Physical Damage</color><color=#dfa15e> ([1]+[2]% Physical Attack)</color>, bagian terakhir <color=#ffffffbf>Knock Up</color> dan <color=#ffffffbf>Stun</color> target selama 1 dtk."
+ ],
+ "孙策连续三次劈砍目标，每次造成<color=#dfa15e>[101510101p1q1]+[101510101p1q2/100]%物理攻击力的物理伤害</color>，最后一段<color=#ffffffbf>击飞</color>并<color=#ffffffbf>眩晕</color>目标1秒。": [
+  "Sun Ce slashes the target three times in a row, each dealing <color=#dfa15e>[101510101p1q1]+[101510101p1q2/100]% Physical Attack Physical Damage</color>, the final hit <color=#ffffffbf>Knocks Up</color> and <color=#ffffffbf>Stuns</color> the target for 1s.",
+  "Sun Ce menebas target tiga kali berturut-turut, masing-masing memberi <color=#dfa15e>[101510101p1q1]+[101510101p1q2/100]% Physical Attack Physical Damage</color>, bagian terakhir <color=#ffffffbf>Knock Up</color> dan <color=#ffffffbf>Stun</color> target selama 1 dtk."
+ ],
+ "被动：百里守约释放技能时与目标距离每隔一格造成的伤害提升7%。\n主动：百里守约锁定最远处的敌人（英雄优先）对其进行狙击（次数受子弹数影响），对首名命中敌人造成<color=#dfa15e>[0]点物理伤害</color><color=#dfa15e>（[1]+[2]%物理攻击力）</color>。": [
+  "Passive: When Shouyue casts a Skill, the Damage dealt increases by 7% for every tile of distance from the target.\nActive: Shouyue Locks onto the farthest enemy (Heroes first) and Snipes them (number of times affected by bullet count), dealing <color=#dfa15e>[0] Physical Damage</color><color=#dfa15e> ([1]+[2]% Physical Attack)</color> to the first enemy hit.",
+  "Pasif: Saat Shouyue melepas Skill, Damage yang diberikan meningkat 7% tiap petak jarak dari target.\nAktif: Shouyue Mengunci musuh terjauh (Hero didahulukan) dan Snipe mereka (jumlahnya dipengaruhi jumlah peluru), memberi <color=#dfa15e>[0] Physical Damage</color><color=#dfa15e> ([1]+[2]% Physical Attack)</color> ke musuh pertama yang terkena."
+ ],
+ "空空儿向前释放分身(持续5秒)对落点周围敌人造成<color=#dfa15e>[550101p1q1]+[550101p1q2/100]%物理攻击力的物理伤害</color>并获得并获得150生命回复，并获得一次强化普攻【诡手】\n【诡手】会额外造成150物理伤害并随机禁用目标的一个装备效果，持续5s": [
+  "Kongkong'er releases a Clone forward (lasting 5s) that deals <color=#dfa15e>[550101p1q1]+[550101p1q2/100]% Physical Attack Physical Damage</color> to enemies around the landing point, gains 150 Life regeneration, and obtains one Enhanced Basic Attack [Cunning Hand]\n[Cunning Hand] deals an extra 150 Physical Damage and Randomly Bans one of the target's Equipment Effects for 5s",
+  "Kongkong'er melepas Klon ke depan (bertahan 5 dtk) yang memberi <color=#dfa15e>[550101p1q1]+[550101p1q2/100]% Physical Attack Physical Damage</color> ke musuh di sekitar titik pendaratan, mendapat 150 Regenerasi nyawa, dan mendapat satu Serangan Dasar Diperkuat [Cunning Hand]\n[Cunning Hand] memberi 150 Physical Damage ekstra dan Ban Acak salah satu Efek Equipment target selama 5 dtk"
+ ],
+ "<color=#ffffffbf>被动：</color>战斗开始时下潜到敌方生命值最低的英雄面前跃出袭击，造成<color=#dfa15e>物理伤害</color>。\n<color=#ffffffbf>主动：</color>挥舞匕首对1格内敌人造成<color=#dfa15e>物理伤害</color>。": [
+  "<color=#ffffffbf>Passive:</color> At The battle begins, Dives in front of the Enemy Hero with the lowest Health, leaps out to attack, dealing <color=#dfa15e>Physical Damage</color>.\n<color=#ffffffbf>Active:</color> Swings daggers to deal <color=#dfa15e>Physical Damage</color> to enemies within 1 tile.",
+  "<color=#ffffffbf>Pasif:</color> Saat Pertarungan dimulai, Menyelam ke depan Hero Musuh dengan Health terendah, melompat keluar menyerang, memberi <color=#dfa15e>Physical Damage</color>.\n<color=#ffffffbf>Aktif:</color> Mengayunkan belati untuk memberi <color=#dfa15e>Physical Damage</color> ke musuh dalam 1 petak."
+ ],
+ "<color=#ffffffbf>被动：</color>女娲获得等同当前等级的女娲神力。\n<color=#ffffffbf>主动：</color>女娲向密集敌人施放纯净能量，造成<color=#d487e4>[179100p1q1]+[179100p1q3/100]%法术攻击力的法术伤害</color>。": [
+  "<color=#ffffffbf>Passive:</color> Nuwa obtains Nuwa's divine power equal to her Current Level.\n<color=#ffffffbf>Active:</color> Nuwa casts pure energy at a dense enemy cluster, dealing <color=#d487e4>[179100p1q1]+[179100p1q3/100]% Magic Attack Magic Damage</color>.",
+  "<color=#ffffffbf>Pasif:</color> Nuwa mendapat kekuatan ilahi Nuwa sebesar Level Saat Ini.\n<color=#ffffffbf>Aktif:</color> Nuwa melepas energi murni ke titik musuh terpadat, memberi <color=#d487e4>[179100p1q1]+[179100p1q3/100]% Magic Attack Magic Damage</color>."
+ ],
+ "<color=#ffffffbf>被动：</color>跳跃移动，躲避首次普攻。击败敌人提升<color=#dfa15e>物理攻击力</color>。\n<color=#ffffffbf>主动：</color>对敌人造成多次<color=#dfa15e>物理伤害</color>并可以直接击败生命值低的敌人。": [
+  "<color=#ffffffbf>Passive:</color> Moves by jumping, dodging the first Basic Attack. Defeating enemies increases <color=#dfa15e>Physical Attack</color>.\n<color=#ffffffbf>Active:</color> Deals multiple instances of <color=#dfa15e>Physical Damage</color> to enemies and can directly Defeat low-Health enemies.",
+  "<color=#ffffffbf>Pasif:</color> Bergerak dengan melompat, menghindari Serangan Dasar pertama. Mengalahkan musuh menambah <color=#dfa15e>Physical Attack</color>.\n<color=#ffffffbf>Aktif:</color> Memberi beberapa kali <color=#dfa15e>Physical Damage</color> ke musuh dan bisa langsung Mengalahkan musuh ber-Health rendah."
+ ],
+ "赵云跃向空中组装机械光矛，朝当前目标掷出并跳向光矛所在位置，对周围1格造成<color=#dfa15e>[0]点物理伤害</color><color=#dfa15e>（[1]+[2]%物理攻击力）</color>和<color=#ffffffbf>1秒击飞</color>，并形成电涌力场施加1层电流效果。": [
+  "Zilong leaps into the air and assembles a mechanical light spear, throws it at the Current target and jumps to the spear's position, dealing <color=#dfa15e>[0] Physical Damage</color><color=#dfa15e> ([1]+[2]% Physical Attack)</color> and <color=#ffffffbf>1s Knock Up</color> to within 1 surrounding tile, and forms a Surge Force Field that applies 1 Current Effect.",
+  "Zilong melompat ke udara dan merakit tombak cahaya mekanik, melemparnya ke target Saat Ini dan melompat ke posisi tombak, memberi <color=#dfa15e>[0] Physical Damage</color><color=#dfa15e> ([1]+[2]% Physical Attack)</color> dan <color=#ffffffbf>1 dtk Knock Up</color> ke 1 petak sekitar, serta membentuk Surge Force Field yang menerapkan 1 Efek Arus."
+ ],
+ "赵云跃向空中组装机械光矛，朝当前目标掷出并跳向光矛所在位置，对周围1格造成<color=#dfa15e>[101107011p1q1]+[101107011p1q2/100]%物理攻击力的物理伤害</color>和<color=#ffffffbf>1秒击飞</color>，并形成电涌力场施加1层电流效果。": [
+  "Zilong leaps into the air and assembles a mechanical light spear, throws it at the Current target and jumps to the spear's position, dealing <color=#dfa15e>[101107011p1q1]+[101107011p1q2/100]% Physical Attack Physical Damage</color> and <color=#ffffffbf>1s Knock Up</color> to within 1 surrounding tile, and forms a Surge Force Field that applies 1 Current Effect.",
+  "Zilong melompat ke udara dan merakit tombak cahaya mekanik, melemparnya ke target Saat Ini dan melompat ke posisi tombak, memberi <color=#dfa15e>[101107011p1q1]+[101107011p1q2/100]% Physical Attack Physical Damage</color> dan <color=#ffffffbf>1 dtk Knock Up</color> ke 1 petak sekitar, serta membentuk Surge Force Field yang menerapkan 1 Efek Arus."
+ ],
+ "甄姬引导水流攻击目标敌人，水流命中后会弹向3格内冰霜层数最多的敌人，最多弹射4次，每次造成<color=#d487e4>[0]点法术伤害</color><color=#d487e4>（[1]+[2]%法术攻击力）</color>并施加1层冰霜。若目标附近无其他敌人，则直接对其造成3倍水流伤害并施加3层冰霜。": [
+  "Lady Zhen guides a water flow to Attack the target enemy; on hit it bounces to the enemy within 3 tiles with the most Frost stacks, bouncing up to 4 times, each dealing <color=#d487e4>[0] Magic Damage</color><color=#d487e4> ([1]+[2]% Magic Attack)</color> and applying 1 Frost stack. If there are no Other enemies near the target, it directly takes 3 times the water Damage and 3 Frost stacks.",
+  "Lady Zhen mengarahkan aliran air untuk menyerang musuh target; saat mengenai, air memantul ke musuh dalam 3 petak dengan lapis Frost terbanyak, memantul maksimal 4 kali, tiap pantulan memberi <color=#d487e4>[0] Magic Damage</color><color=#d487e4> ([1]+[2]% Magic Attack)</color> dan menerapkan 1 lapis Frost. Jika tidak ada musuh Lainnya di dekat target, target langsung menerima 3 kali Damage air dan 3 lapis Frost."
+ ],
+ "<color=#ffffffbf>被动：</color>即死时进入无双，锁定为1滴血并获得<color=#ffffff>护盾</color>。\n<color=#ffffffbf>主动：</color>不会普攻，每隔2秒消耗生命挥斩，造成<color=#dfa15e>物理伤害</color>。无双时不消耗生命。": [
+  "<color=#ffffffbf>Passive:</color> On instant death, Enters Peerless, Locked at 1 Health and obtains a <color=#ffffff>Shield</color>.\n<color=#ffffffbf>Active:</color> Won't perform Basic Attacks; every 2s Costs Health to swing a slash, dealing <color=#dfa15e>Physical Damage</color>. In Peerless, no Health is Cost.",
+  "<color=#ffffffbf>Pasif:</color> Saat kematian instan, Masuk Peerless, Dikunci pada 1 Health dan mendapat <color=#ffffff>Shield</color>.\n<color=#ffffffbf>Aktif:</color> Nggak akan melakukan Serangan Dasar; tiap 2 dtk mengorbankan Health untuk menebas, memberi <color=#dfa15e>Physical Damage</color>. Saat Peerless, Health tidak dikorbankan."
+ ],
+ "武则天以女帝权威施行制裁，持续吟唱8秒，每隔0.4秒随机选择1名敌人，在其脚下召唤法阵并引爆，命中时造成<color=#d487e4>[136301p1q1]+[136301p1q3/100]%法术攻击力的法术伤害</color>，并使其生命恢复效果降低[136310p1q2/100]%，持续6秒（不可叠加）。": [
+  "Wu Zetian enforces judgment with Empress authority, chanting continuously for 8s; every 0.4s she Randomly Selects 1 enemy, Summons a magic circle beneath them and detonates it, dealing <color=#d487e4>[136301p1q1]+[136301p1q3/100]% Magic Attack Magic Damage</color> on hit and reducing their Health recovery Effect by [136310p1q2/100]% for 6s (does not Stacking).",
+  "Wu Zetian menjalankan penghakiman dengan otoritas Empress, terus bernyanyi mantra selama 8 dtk; tiap 0,4 dtk ia memilih 1 musuh Acak, Summon lingkaran sihir di bawahnya dan meledakkannya, saat mengenai memberi <color=#d487e4>[136301p1q1]+[136301p1q3/100]% Magic Attack Magic Damage</color> dan mengurangi Efek pemulihan Health mereka [136310p1q2/100]% selama 6 dtk (tidak bisa Stacking)."
+ ],
+ "空空儿向前释放分身(持续5秒)对落点周围敌人造成<color=#dfa15e>[0]点物理伤害</color><color=#dfa15e>（[1]+[2]%物理攻击力）</color>并获得并获得150生命回复，并获得一次强化普攻【诡手】\n【诡手】会额外造成150物理伤害并随机禁用目标的一个装备效果，持续5s": [
+  "Kongkong'er releases a Clone forward (lasting 5s) that deals <color=#dfa15e>[0] Physical Damage</color><color=#dfa15e> ([1]+[2]% Physical Attack)</color> to enemies around the landing point, gains 150 Life regeneration, and obtains one Enhanced Basic Attack [Cunning Hand]\n[Cunning Hand] deals an extra 150 Physical Damage and Randomly Bans one of the target's Equipment Effects for 5s",
+  "Kongkong'er melepas Klon ke depan (bertahan 5 dtk) yang memberi <color=#dfa15e>[0] Physical Damage</color><color=#dfa15e> ([1]+[2]% Physical Attack)</color> ke musuh di sekitar titik pendaratan, mendapat 150 Regenerasi nyawa, dan mendapat satu Serangan Dasar Diperkuat [Cunning Hand]\n[Cunning Hand] memberi 150 Physical Damage ekstra dan Ban Acak salah satu Efek Equipment target selama 5 dtk"
+ ],
+ "<color=#ffffffbf>被动：</color>拥有轻剑和重剑两种形态。\n<color=#ffffffbf>主动：</color>轻剑形态下，发起多段斩击造成<color=#dfa15e>物理伤害</color>。\n重剑形态下，蓄力击飞前方区域，造成<color=#dfa15e>物理伤害</color>。": [
+  "<color=#ffffffbf>Passive:</color> Owns two forms: Light Sword and Heavy Sword.\n<color=#ffffffbf>Active:</color> In Light Sword form, launches multiple slashes dealing <color=#dfa15e>Physical Damage</color>.\nIn Heavy Sword form, charges to Knock Up the area ahead, dealing <color=#dfa15e>Physical Damage</color>.",
+  "<color=#ffffffbf>Pasif:</color> Dimiliki dua bentuk: Light Sword dan Heavy Sword.\n<color=#ffffffbf>Aktif:</color> Dalam bentuk Light Sword, melancarkan beberapa tebasan yang memberi <color=#dfa15e>Physical Damage</color>.\nDalam bentuk Heavy Sword, mengisi daya untuk Knock Up area depan, memberi <color=#dfa15e>Physical Damage</color>."
+ ],
+ "<color=#ffffffbf>被动：</color>吸收友军法力值转化为<color=#ffffff>护盾</color>。\n<color=#ffffffbf>主动：</color>保护自身和友军抵挡<color=#ffffffbf>控制</color>，提供<color=#ffffff>护盾</color>。": [
+  "<color=#ffffffbf>Passive:</color> Absorbs allied Mana and converts it into a <color=#ffffff>Shield</color>.\n<color=#ffffffbf>Active:</color> Provides Protection for self and allies against <color=#ffffffbf>Control</color>, providing a <color=#ffffff>Shield</color>.",
+  "<color=#ffffffbf>Pasif:</color> Menyerap Mana ally dan mengubahnya menjadi <color=#ffffff>Shield</color>.\n<color=#ffffffbf>Aktif:</color> Memberi Perlindungan untuk diri sendiri dan ally terhadap <color=#ffffffbf>Kontrol</color>, memberikan <color=#ffffff>Shield</color>."
+ ],
+ "<color=#ffffffbf>被动：</color>损失生命值提高法术攻击力并在阵亡时爆炸造成<color=#d487e4>法术伤害</color>和眩晕。\n<color=#ffffffbf>主动：</color>将自身拉向最远目标，嘲讽附近敌人并爆炸造成<color=#d487e4>法术伤害</color>。": [
+  "<color=#ffffffbf>Passive:</color> Losing Health Increases Magic Attack, and when Defeated explodes, dealing <color=#d487e4>Magic Damage</color> and Stun.\n<color=#ffffffbf>Active:</color> Pulls self toward the farthest target, taunts nearby enemies and explodes, dealing <color=#d487e4>Magic Damage</color>.",
+  "<color=#ffffffbf>Pasif:</color> Kehilangan Health Meningkatkan Magic Attack, dan saat Dikalahkan meledak, memberi <color=#d487e4>Magic Damage</color> dan Stun.\n<color=#ffffffbf>Aktif:</color> Menarik diri ke target terjauh, taunt musuh di sekitar dan meledak, memberi <color=#d487e4>Magic Damage</color>."
+ ],
+ "<color=#ffffffbf>被动：</color>女娲获得等同当前等级的女娲神力。\n<color=#ffffffbf>主动：</color>女娲向密集敌人施放纯净能量，造成<color=#d487e4>[0]点法术伤害</color><color=#d487e4>（[1]+[2]%法术攻击力）</color>。": [
+  "<color=#ffffffbf>Passive:</color> Nuwa obtains Nuwa's divine power equal to her Current Level.\n<color=#ffffffbf>Active:</color> Nuwa casts pure energy at a dense enemy cluster, dealing <color=#d487e4>[0] Magic Damage</color><color=#d487e4> ([1]+[2]% Magic Attack)</color>.",
+  "<color=#ffffffbf>Pasif:</color> Nuwa mendapat kekuatan ilahi Nuwa sebesar Level Saat Ini.\n<color=#ffffffbf>Aktif:</color> Nuwa melepas energi murni ke titik musuh terpadat, memberi <color=#d487e4>[0] Magic Damage</color><color=#d487e4> ([1]+[2]% Magic Attack)</color>."
+ ]
+}
