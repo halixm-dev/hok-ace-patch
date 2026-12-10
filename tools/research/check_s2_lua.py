@@ -82,7 +82,7 @@ _LOBBY_BTN = """
 function(item)
     -- The lobby's bottom-right buttons (Challenge, Chessplayer, Card, Lineup) set their names to best
     -- fit, so "Chessplayer" shrank. Every bound button shares the size the tightest neighbouring pair
-    -- leaves room for (extra_text._lobby_btn_names_fit, measured on 1.9.2.4).
+    -- leaves room for. S2 lets the labels use 8 units of the space between cells.
     local state = rawget(_G, "HOKACE_LobbyBtnFit")
     if state == nil then
         state = {sizes = {}, items = setmetatable({}, {__mode = "k"})}
@@ -126,7 +126,8 @@ function(item)
                     label.text = cfg.Name
                     widths[#widths + 1] = label.preferredWidth
                 end
-                local room = cellWidth(other) - 16
+                local cell = cellWidth(other)
+                local room = cell > 0 and cell + 8 or 0
                 local scale = 1
                 for i = 1, #widths - 1 do
                     local need = (widths[i] + widths[i + 1]) / 2
@@ -638,14 +639,14 @@ _MOCKS = {
             items[i] = item(i)
             setData(items[i], {entryJumpCfg = {Name = name, Sort = i, RedName = ''}})
         end
-        -- Challenge + Chessplayer is the widest pair: (9 + 11) / 2 * 33 * 0.5 = 165 against 120 of room.
+        -- Challenge + Chessplayer is the widest pair: (9 + 11) / 2 * 33 * 0.5 = 165 against 144 of room.
         for i, it in ipairs(items) do
             assert(it.name.text == names[i], it.name.text)
-            assert(it.name.fontSize == math.floor(33 * 120 / 165), it.name.fontSize)
+            assert(it.name.fontSize == 28, it.name.fontSize)
             assert(it.name.resizeTextForBestFit == false and it.name.horizontalOverflow == 1)
         end
         setData(items[2], {entryJumpCfg = {Name = 'Chessplayer', Sort = 2, RedName = ''}})
-        assert(items[2].name.fontSize == math.floor(33 * 120 / 165) and items[2].name.text == 'Chessplayer')
+        assert(items[2].name.fontSize == 28 and items[2].name.text == 'Chessplayer')
     """,
     s2_lua.LORD_LIST: b"""
         local setType = ...
