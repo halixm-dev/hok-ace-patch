@@ -189,6 +189,7 @@ LABEL_ATLASES: dict[int, tuple[int, int]] = {
 # (``label_texture``). Unlike the atlas labels it is drawn per language: the art is
 # resources/<SPRITE_ART>/<HASH>/labels/<language code>/<name>.png, top-down RGBA at the texture's own
 # size, and a language with no art of its own draws the English one. Hash -> (width, height, name).
+# Keep in sync with LABEL_TEXTURES in rust/hokace/core/src/mobile_graphics.rs.
 LABEL_TEXTURES: dict[int, tuple[int, int, str]] = {
     # 开始游戏 on the Super Weekend skin of the lobby's start button (package 19, UIResources/GameCenter;
     # phone data 1.10.1.2 on, PC 1.11.0.2). A warm-tinted twin of the catalog's START GAME

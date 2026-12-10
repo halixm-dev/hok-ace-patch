@@ -1701,6 +1701,20 @@ def smoketest(out: Path) -> None:
             assert adaptive.stage_package_hash_metadata_batch is hok_codecs.pc_stage_package_hash_metadata_batch
             assert native_verify.verify_staged_package is hok_codecs.pc_verify_staged_package
             passed.append("native PC package hooks")
+            for code in languages.LANGUAGES:
+                catalog = languages.catalog_dir(BUNDLE, code)
+                for texture, (width, height, _name) in mobile_graphics.LABEL_TEXTURES.items():
+                    name = f"{texture:016X}"
+                    raw = bytes(width * height * 4)
+                    expected = mobile_graphics.label_texture(raw, name, catalog, codec="rgba32")
+                    assert expected is not None, f"PC label art missing for {code}: {name}"
+                    assert hok_codecs.pc_catalog_render_label(raw, name, catalog) == expected, (
+                        f"native PC label differs for {code}: {name}"
+                    )
+                    assert hok_codecs.pc_catalog_render_label(raw[:-4], name, catalog) is None, (
+                        f"native PC label accepts a different size for {code}: {name}"
+                    )
+            passed.append("native PC label textures")
             pixels = [(200, 100, 50, 255)] * 16
             decoded = mobile_graphics.decode_pc(bc7_mode6.encode_block(pixels), 4, 4, "bc7")
             assert max(abs(a - b) for a, b in zip(decoded, bytes(c for p in pixels for c in p))) <= 8
