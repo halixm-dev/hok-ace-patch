@@ -33,3 +33,19 @@ rust/*/target/
 rust/*/cases.jsonl
 rust/*/test-inputs.jsonl
 rust/*/TASK.md
+
+# Agent worktrees and per-machine agent settings
+.claude/worktrees/
+.claude/settings.local.json
+
+# Impeccable critique reports, regenerated on each run
+.impeccable/critique/
+
+# Stitch mock export and its QA kit: emulator image, logs, captures (about 3 GB)
+.scratch/stitch/
+
+# Comparison copy of the game's HYQiHei font: keep it out of the shipped resources
+resources/fonts/sub.ttf
+
+# Test and run logs at the repo root (tracked stage logs live under .scratch/)
+/*.log
