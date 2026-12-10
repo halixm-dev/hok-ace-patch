@@ -1,0 +1,322 @@
+{
+ "激光伤害提高30%。": [
+  "Laser Damage increased by 30%.",
+  "Damage Laser meningkat 30%."
+ ],
+ "激光伤害提高60%。": [
+  "Laser Damage increased by 60%.",
+  "Damage Laser meningkat 60%."
+ ],
+ "激光伤害提高90%。": [
+  "Laser Damage increased by 90%.",
+  "Damage Laser meningkat 90%."
+ ],
+ "激光伤害的累计提高。": [
+  "Accumulated increase of Laser Damage.",
+  "Peningkatan akumulatif Damage Laser."
+ ],
+ "燃烧伤害的累计提高。": [
+  "Accumulated increase of Burn Damage.",
+  "Peningkatan akumulatif Damage Burn."
+ ],
+ "技能冷却缩减的累计值。": [
+  "Accumulated value of Skill Cooldown Reduction.",
+  "Nilai akumulatif Cooldown Reduction Skill."
+ ],
+ "施法次数{0}/{1}": [
+  "Cast Count{0}/{1}",
+  "Jumlah Cast{0}/{1}"
+ ],
+ "目标数+{0}/{1}": [
+  "Number of Targets+{0}/{1}",
+  "Jumlah Target+{0}/{1}"
+ ],
+ "充能缩减{0}/{1}%": [
+  "Charge Reduction{0}/{1}%",
+  "Pengurangan Charge{0}/{1}%"
+ ],
+ "冲击距离+{0}/{1}": [
+  "Impact Distance+{0}/{1}",
+  "Jarak Hentaman+{0}/{1}"
+ ],
+ "冷却缩减{0}/{1}%": [
+  "Cooldown Reduction{0}/{1}%",
+  "Cooldown Reduction{0}/{1}%"
+ ],
+ "分身冲击距离的累计增加。": [
+  "Accumulated increase of Clone Impact Distance.",
+  "Peningkatan akumulatif Jarak Hentaman Clone."
+ ],
+ "分身冲撞伤害的累计提高。": [
+  "Accumulated increase of Clone Charge Damage.",
+  "Peningkatan akumulatif Damage Hentaman Clone."
+ ],
+ "分身数量+{0}/{1}": [
+  "Clone Quantity+{0}/{1}",
+  "Jumlah Clone+{0}/{1}"
+ ],
+ "导弹数量+{0}/{1}": [
+  "Missile Quantity+{0}/{1}",
+  "Jumlah Missile+{0}/{1}"
+ ],
+ "导弹易伤幅度的累计增加。": [
+  "Accumulated increase of Missile Vulnerability.",
+  "Peningkatan akumulatif Vulnerability Missile."
+ ],
+ "弹射次数+{0}/{1}": [
+  "Bounce Count+{0}/{1}",
+  "Jumlah Pantulan+{0}/{1}"
+ ],
+ "打出后获得3张电磁弹簧。": [
+  "Obtain 3 Electromagnetic Springs after Playing.",
+  "Setelah Dimainkan, dapatkan 3 Electromagnetic Spring."
+ ],
+ "攻击目标+{0}/{1}": [
+  "Attack Target+{0}/{1}",
+  "Target Serangan+{0}/{1}"
+ ],
+ "每轮导弹数量的累计增加。": [
+  "Accumulated increase of Missile Quantity per Round.",
+  "Peningkatan akumulatif Jumlah Missile per Ronde."
+ ],
+ "水流弹射次数的累计增加。": [
+  "Accumulated increase of Water Bounce Count.",
+  "Peningkatan akumulatif Jumlah Pantulan Aliran Air."
+ ],
+ "激光充能时间减少60%。": [
+  "Laser Charge Time reduced by 60%.",
+  "Waktu Charge Laser berkurang 60%."
+ ],
+ "激光弹射次数的累计增加。": [
+  "Accumulated increase of Laser Bounce Count.",
+  "Peningkatan akumulatif Jumlah Pantulan Laser."
+ ],
+ "激光持续时间的累计提高。": [
+  "Accumulated increase of Laser Duration.",
+  "Peningkatan akumulatif Durasi Laser."
+ ],
+ "火焰伤害范围的累计提高。": [
+  "Accumulated increase of Flame Damage Range.",
+  "Peningkatan akumulatif Jangkauan Damage Flame."
+ ],
+ "火焰数量+{0}/{1}": [
+  "Flame Quantity+{0}/{1}",
+  "Jumlah Flame+{0}/{1}"
+ ],
+ "衰减减免+{0}/{1}": [
+  "Decay Reduction+{0}/{1}",
+  "Pengurangan Pelemahan+{0}/{1}"
+ ],
+ "伤害范围+{0}/{1}%": [
+  "Damage Range+{0}/{1}%",
+  "Jangkauan Damage+{0}/{1}%"
+ ],
+ "同时攻击目标数的累计增加。": [
+  "Accumulated increase of Simultaneous Attack Targets.",
+  "Peningkatan akumulatif Target Serangan Bersamaan."
+ ],
+ "持续时间+{0}/{1}%": [
+  "Duration+{0}/{1}%",
+  "Durasi+{0}/{1}%"
+ ],
+ "每次施法目标数的累计增加。": [
+  "Accumulated increase of Number of Targets per Cast.",
+  "Peningkatan akumulatif Jumlah Target per Cast."
+ ],
+ "激光充能时间缩减的累计值。": [
+  "Accumulated value of Laser Charge Time Reduction.",
+  "Nilai akumulatif Pengurangan Waktu Charge Laser."
+ ],
+ "激光持续时间增加100%。": [
+  "Laser Duration increased by 100%.",
+  "Durasi Laser meningkat 100%."
+ ],
+ "激光持续时间增加200%。": [
+  "Laser Duration increased by 200%.",
+  "Durasi Laser meningkat 200%."
+ ],
+ "同目标伤害衰减减免的累计值。": [
+  "Accumulated value of Damage Decay Reduction against the same target.",
+  "Nilai akumulatif Pengurangan Pelemahan Damage ke target yang sama."
+ ],
+ "每次施法分身数量的累计增加。": [
+  "Accumulated increase of Clone Quantity per Cast.",
+  "Peningkatan akumulatif Jumlah Clone per Cast."
+ ],
+ "每次施法火焰数量的累计增加。": [
+  "Accumulated increase of Flame Quantity per Cast.",
+  "Peningkatan akumulatif Jumlah Flame per Cast."
+ ],
+ "每轮连续施法增加的累计次数。": [
+  "Accumulated Count increased by consecutive Casts each Round.",
+  "Jumlah akumulatif yang bertambah dari Cast beruntun tiap Ronde."
+ ],
+ "激光弹射次数增加2次，激光伤害降低20%。": [
+  "Laser Bounce Count +2, Laser Damage reduced by 20%.",
+  "Jumlah Pantulan Laser +2, Damage Laser berkurang 20%."
+ ],
+ "激光弹射次数增加3次，激光伤害降低30%。": [
+  "Laser Bounce Count +3, Laser Damage reduced by 30%.",
+  "Jumlah Pantulan Laser +3, Damage Laser berkurang 30%."
+ ],
+ "同时攻击目标数增加2个，激光伤害降低35%。": [
+  "Simultaneous Attack Targets +2 Units, Laser Damage reduced by 35%.",
+  "Target Serangan Bersamaan +2 Unit, Damage Laser berkurang 35%."
+ ],
+ "激光充能时间减少30%，激光伤害提高15%。": [
+  "Laser Charge Time reduced by 30%, Laser Damage increased by 15%.",
+  "Waktu Charge Laser berkurang 30%, Damage Laser meningkat 15%."
+ ],
+ "指定格创建满蓝吕布，释放一次固定100伤害大招后移除。": [
+  "Create a full-Mana Lu Bu at the Targeted tile; after casting one fixed 100 Damage Ultimate, he is Removed.",
+  "Buat Lu Bu Mana penuh di petak yang Ditargetkan; setelah melepas satu Ultimate dengan 100 Damage tetap, ia Dihapus."
+ ],
+ "在指定位置构筑1个热能陷阱。敌方进入触发范围后立即爆炸。": [
+  "Build a Thermal Trap at the Targeted location. It explodes immediately after Enemies Enter the Trigger range.",
+  "Bangun Thermal Trap di lokasi target. Meledak segera setelah Musuh Masuk jangkauan Picu."
+ ],
+ "指定格创建满蓝姜子牙，释放一次固定100伤害大招后移除。": [
+  "Create a full-Mana Ziya at the Targeted tile; after casting one fixed 100 Damage Ultimate, he is Removed.",
+  "Buat Ziya Mana penuh di petak yang Ditargetkan; setelah melepas satu Ultimate dengan 100 Damage tetap, ia Dihapus."
+ ],
+ "在指定位置构筑1个电磁弹簧。敌方踩中时触发，将其弹至场地最右侧，触发1次后消失。": [
+  "Construct an Electromagnetic Spring at the specified location. Triggers when an Enemy steps on it, bouncing them to the far right of the field; disappears after 1 Trigger.",
+  "Bangun 1 Electromagnetic Spring di lokasi yang ditentukan. Picu saat Musuh menginjaknya, memantulkannya ke sisi paling kanan arena; hilang setelah 1 kali Picu."
+ ],
+ "召唤香香英雄，继承当前OSC激光的100点伤害、1.5秒充能与持续、20米攻击范围及弹射逻辑。": [
+  "Summon the Xiangxiang Hero, inheriting the Current OSC Laser's 100 Damage, 1.5s Charge and Duration, 20m Attack Range, and bounce logic.",
+  "Summon Hero Xiangxiang, mewarisi 100 Damage, Charge dan Durasi 1,5 dtk, jangkauan Attack 20 m, serta logika pantulan OSC Laser Saat Ini."
+ ],
+ "指定1名英雄等级升至999级。": [
+  "Raise 1 Targeted Hero Level to 999.",
+  "Naikkan Level Hero yang Ditargetkan ke 999."
+ ],
+ "天赋卡-金色扭蛋": [
+  "Talent Card - Golden Gacha",
+  "Kartu Talent - Gacha Emas"
+ ],
+ "效果卡-金色扭蛋": [
+  "Effect Card - Golden Gacha",
+  "Kartu Efek - Gacha Emas"
+ ],
+ "战斗开始时，如果所剩能量刚好为0，则抽一次扭蛋。（每次拍卖后奖励升级！）": [
+  "At The battle begins, if the remaining Energy is exactly 0, draw a Gacha once. (Rewards are Upgraded after each Auction!)",
+  "Saat Pertarungan dimulai, jika Energy tersisa tepat 0, tarik Gacha sekali. (Hadiah di-Upgrade setelah tiap Lelang!)"
+ ],
+ "攻击速度+100%。": [
+  "Attack Speed +100%.",
+  "Attack Speed +100%."
+ ],
+ "每秒回复8点法力值。": [
+  "Restore 8 Mana per second.",
+  "Pulihkan 8 Mana per detik."
+ ],
+ "按目标生命增伤，普攻附带真伤。": [
+  "Damage increases based on the target's Health; Basic Attacks carry True Damage.",
+  "Damage meningkat berdasarkan Health target; Serangan Dasar membawa True Damage."
+ ],
+ "生命值高于60%时获得50%伤害减免。": [
+  "When Health is above 60%, Obtain 50% Damage Reduction.",
+  "Saat Health di atas 60%, dapatkan 50% Damage Reduction."
+ ],
+ "将受到伤害的40%以真实伤害回敬给目标。": [
+  "Reflect 40% of Damage taken to the target as True Damage.",
+  "Pantulkan 40% Damage yang diterima ke target sebagai True Damage."
+ ],
+ "每8秒为穿戴者和己方生命最低的英雄加护盾。": [
+  "Every 8s, add a Shield to the Wearer and the allied Hero with the lowest Health.",
+  "Tiap 8 dtk, tambahkan Shield ke pemakai dan Hero pihak sendiri dengan Health terendah."
+ ],
+ "仅伽罗可装备；与后羿共享攻速、暴击并同步射击。": [
+  "Only Garo can Equip; shares Attack Speed and Critical hit with Hou Yi and fires in sync.",
+  "Hanya Garo yang bisa memakai; membagikan Attack Speed dan Critical hit dengan Hou Yi serta menembak serempak."
+ ],
+ "战斗开始及之后每过6秒，快速进行6次普通攻击。": [
+  "At The battle begins and every 6s after, rapidly perform 6 Basic Attacks.",
+  "Saat Pertarungan dimulai dan tiap 6 dtk setelahnya, lakukan 6 Serangan Dasar dengan cepat."
+ ],
+ "承受伤害+100%，生命恢复和护盾效果-50%。": [
+  "Damage taken +100%, Health recovery and Shield effects -50%.",
+  "Damage diterima +100%, pemulihan Health dan Efek Shield -50%."
+ ],
+ "敌方英雄阵亡时，获得8点法力值和5点法术防御穿透。": [
+  "When an Enemy Hero is Fallen, Obtain 8 Mana and 5 Magic Penetration.",
+  "Saat Hero Musuh Tumbang, dapatkan 8 Mana dan 5 Magic Penetration."
+ ],
+ "每2秒获得20点法术攻击力，同时清除自身负面状态。": [
+  "Every 2s Obtain 20 Magic Attack, while Clearing own negative Status.",
+  "Tiap 2 dtk dapatkan 20 Magic Attack, sekaligus Hapus Status negatif diri sendiri."
+ ],
+ "增加15%最大生命值，生命恢复和护盾效果提升50%。": [
+  "Increase Max HP by 15%, Health recovery and Shield effects increased by 50%.",
+  "Tambah Max HP 15%, pemulihan Health dan Efek Shield meningkat 50%."
+ ],
+ "暴击率+40%，暴击效果+80%。暴击效果不可叠加。": [
+  "Crit Rate +40%, Crit Damage +80%. Crit Damage cannot Stacking.",
+  "Crit Rate +40%, Crit Damage +80%. Crit Damage tidak bisa Stacking."
+ ],
+ "穿戴者首次受到致命伤害时会进入无敌和不可选中状态，持续3秒。": [
+  "The Wearer Enters Invincible and Untargetable Status for 3s when first taking fatal Damage.",
+  "Pemakai Masuk Status Tak Terkalahkan dan Tidak bisa ditarget selama 3 dtk saat pertama kali menerima Damage fatal."
+ ],
+ "释放技能时，50%概率重复释放一次。每有5级，额外提升1%概率。": [
+  "When casting a Skill, 50% Probability to cast it again. Every 5 Levels, Extra +1% Probability.",
+  "Saat melepas Skill, 50% Peluang melepasnya lagi. Tiap 5 Level, tambahan +1% Peluang."
+ ],
+ "每2秒对周围1格敌人造成自身4%最大生命值的法术伤害，并施加灼烧。": [
+  "Every 2s deal Magic Damage equal to 4% of own Max HP to enemies within 1 surrounding tile and apply Burn.",
+  "Tiap 2 dtk beri Magic Damage sebesar 4% Max HP diri sendiri ke musuh dalam 1 petak sekitar dan terapkan Burn."
+ ],
+ "受到伤害时会为自身和周围1格的己方单位恢复8%最大生命值，冷却2秒。": [
+  "When taking Damage, Restore 8% Max HP to self and allies within 1 surrounding tile, Cooldown 2s.",
+  "Saat menerima Damage, pulihkan 8% Max HP ke diri sendiri dan unit pihak sendiri dalam 1 petak sekitar, Cooldown 2 dtk."
+ ],
+ "周围1格有且仅有敌军时，攻击速度提高60%，每秒恢复4%最大生命值。": [
+  "When there are enemies and only enemies within 1 surrounding tile, Attack Speed increases by 60% and Restore 4% Max HP per second.",
+  "Saat dalam 1 petak sekitar hanya ada musuh, Attack Speed meningkat 60% dan pulihkan 4% Max HP per detik."
+ ],
+ "法力值上限-10。释放技能后获得30%基础法术攻击力，最多叠加8层。": [
+  "Max Mana -10. After casting a Skill, Obtain 30% Base Magic Attack, up to 8 stacks.",
+  "Max Mana -10. Setelah melepas Skill, dapatkan 30% Base Magic Attack, maksimal 8 lapis."
+ ],
+ "受击时额外获得15点法力值，最多100点。达到上限后恢复50%最大生命值。": [
+  "When hit, Extra Obtain 15 Mana, up to 100. Upon reaching the cap, Restore 50% Max HP.",
+  "Saat terkena serangan, dapatkan tambahan 15 Mana, maksimal 100. Setelah mencapai batas, pulihkan 50% Max HP."
+ ],
+ "每次释放技能后，<color=#ffffff>沉默自身2秒</color>。": [
+  "After each Skill cast, <color=#ffffff>Silence self for 2s</color>.",
+  "Setelah tiap melepas Skill, <color=#ffffff>Bisukan diri sendiri selama 2 dtk</color>."
+ ],
+ "限定远程英雄。普通攻击会释放飞箭，对目标附近的3名敌人造成70%的物理伤害。": [
+  "Limited to remote Heroes. Basic Attacks fire a flying arrow, dealing 70% Physical Damage to 3 enemies near the target.",
+  "Khusus Hero jarak jauh. Serangan Dasar melepas panah terbang, memberi 70% Physical Damage ke 3 musuh di dekat target."
+ ],
+ "降低周围1格敌人15点物理防御力以及15%物理攻击力，自身获得总量一半的数值。": [
+  "Reduce enemies' within 1 surrounding tile Physical Defense by 15 and Physical Attack by 15%; Obtain half of the Total value for self.",
+  "Kurangi Physical Defense musuh dalam 1 petak sekitar 15 dan Physical Attack 15%; dapatkan setengah dari nilai totalnya untuk diri sendiri."
+ ],
+ "受到普攻时，降低目标30%攻击速度，持续3秒。每被普攻两次对攻击者添加1层冰霜。": [
+  "When hit by a Basic Attack, reduce the target's Attack Speed by 30% for 3s. Every 2 Basic Attacks received Add 1 Frost stack to the attacker.",
+  "Saat terkena Serangan Dasar, kurangi Attack Speed target 30% selama 3 dtk. Tiap 2 kali terkena Serangan Dasar, Tambah 1 lapis Frost ke penyerang."
+ ],
+ "单次技能命中2个及以上的敌人，每秒对目标造成60%法术攻击力的真实伤害，持续4秒。": [
+  "When a Single Skill hits 2 Units and above, deal True Damage equal to 60% Magic Attack to the target every second for 4s.",
+  "Saat satu Skill mengenai 2 Unit ke atas, beri True Damage sebesar 60% Magic Attack ke target tiap detik selama 4 dtk."
+ ],
+ "首次受到控制效果时，获得500点护盾并在接下来的20秒内免疫控制效果（压制除外）。": [
+  "When first receiving a Control Effect, Obtain 500 Shield and gain Crowd Control Immunity for the next 20s (except Suppress).",
+  "Saat pertama kali menerima Efek Kontrol, dapatkan 500 Shield dan Kebal Crowd Control selama 20 dtk berikutnya (kecuali Suppress)."
+ ],
+ "战斗开始时，周围1格己方英雄获得15点物理和法术防御，穿戴者获得双倍效果，不可叠加。": [
+  "At The battle begins, allied Heroes within 1 surrounding tile Obtain 15 Physical and Magic Defense; the Wearer Obtains double Effect; cannot Stacking.",
+  "Saat Pertarungan dimulai, Hero pihak sendiri dalam 1 petak sekitar dapatkan 15 Physical dan Magic Defense; Pemakai dapatkan Efek ganda; tidak bisa Stacking."
+ ],
+ "生命值高于70%时，<color=#ffffff>受到的伤害提高40%</color>。": [
+  "When Health is above 70%, <color=#ffffff>Damage taken increased by 40%</color>.",
+  "Saat Health di atas 70%, <color=#ffffff>Damage yang diterima meningkat 40%</color>."
+ ],
+ "<color=#ffffff>承受伤害+30%</color>，生命恢复和护盾效果降低50%。": [
+  "<color=#ffffff>Damage taken +30%</color>, Health recovery and Shield effects reduced by 50%.",
+  "<color=#ffffff>Damage diterima +30%</color>, pemulihan Health dan Efek Shield berkurang 50%."
+ ]
+}

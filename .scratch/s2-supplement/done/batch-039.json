@@ -1,0 +1,318 @@
+{
+ "每承受30%最大生命值的伤害，提升20点双抗、40%伤害加成，持续6秒，重复触发刷新持续时间。": [
+  "Every time 30% Max HP worth of Damage is taken, increase Dual Defense by 20 and Damage Addition by 40% for 6s; repeated Triggers Refresh the Duration.",
+  "Tiap menerima Damage sebesar 30% Max HP, tingkatkan Dual Defense 20 dan Damage Addition 40% selama 6 dtk; Picu berulang me-Refresh Durasi."
+ ],
+ "获得40%（+30%法术攻击力）攻击速度。每次普通攻击附带30（+40%法术攻击力）点法术伤害。": [
+  "Obtain 40% (+30% Magic Attack) Attack Speed. Each Basic Attack carries 30 (+40% Magic Attack) Magic Damage.",
+  "Dapatkan 40% (+30% Magic Attack) Attack Speed. Tiap Serangan Dasar membawa 30 (+40% Magic Attack) Magic Damage."
+ ],
+ "造成伤害时降低目标50%生命恢复及护盾效果，持续10秒，不可叠加。若为普通攻击，效果提升至90%。": [
+  "When dealing Damage, reduce the target's Health recovery and Shield effects by 50% for 10s, cannot Stacking. If it is a Basic Attack, the Effect increases to 90%.",
+  "Saat memberi Damage, kurangi pemulihan Health dan Efek Shield target 50% selama 10 dtk, tidak bisa Stacking. Jika Serangan Dasar, Efek meningkat jadi 90%."
+ ],
+ "战斗开始时，周围1格友方单位物理防御和法术防御各-15，穿戴者减少双倍。与原版近卫荣耀可以同时生效。": [
+  "At The battle begins, allies within 1 surrounding tile have Physical Defense and Magic Defense -15 each; the Wearer is reduced double. Can take Effect simultaneously with the original Guardian's Glory.",
+  "Saat Pertarungan dimulai, unit pihak sendiri dalam 1 petak sekitar mendapat Physical Defense dan Magic Defense masing-masing -15; Pemakai berkurang ganda. Bisa berlaku bersamaan dengan Guardian's Glory asli."
+ ],
+ "每次普通攻击降低目标5点物防，持续5秒。目标物防首次降为0时，附加1次目标30%最大生命值的物理伤害。": [
+  "Each Basic Attack reduces the target's Physical Defense by 5 for 5s. When the target's Physical Defense first drops to 0, apply 1 instance of Physical Damage equal to 30% of the target's Max HP.",
+  "Tiap Serangan Dasar mengurangi Physical Defense target 5 selama 5 dtk. Saat Physical Defense target pertama kali turun ke 0, berikan 1 kali Physical Damage sebesar 30% Max HP target."
+ ],
+ "法术攻击力+30%，远程穿戴者每消耗30点法力值（近战60点法力值）会将随机1名敌人变成小猪，持续2秒。": [
+  "Magic Attack +30%; remote Wearers every 30 Mana Cost (Melee 60 Mana) turn 1 Random enemy into a piglet for 2s.",
+  "Magic Attack +30%; Pemakai jarak jauh tiap mengonsumsi 30 Mana (Jarak Dekat 60 Mana) mengubah 1 musuh Acak menjadi babi kecil selama 2 dtk."
+ ],
+ "普通攻击会释放飞箭，<color=#ffffff>对目标附近的3名敌人造成70%的物理伤害</color>。": [
+  "Basic Attacks release a flying arrow, <color=#ffffff>dealing 70% Physical Damage to 3 enemies near the target</color>.",
+  "Serangan Dasar melepas panah terbang, <color=#ffffff>memberi 70% Physical Damage ke 3 musuh di dekat target</color>."
+ ],
+ "普通攻击减少目标20%移速，持续5秒，最多叠加7层。叠满后目标受到的伤害提高35%，持续5秒，冷却时间7秒。": [
+  "Basic Attacks reduce the target's Movement Speed by 20% for 5s, up to 7 stacks. Once full, the target's Damage taken increases by 35% for 5s; Cooldown 7s.",
+  "Serangan Dasar mengurangi Movement Speed target 20% selama 5 dtk, maksimal 7 lapis. Setelah penuh, Damage yang diterima target meningkat 35% selama 5 dtk, Cooldown 7 dtk."
+ ],
+ "战斗开始时，周围1格友方单位物理防御和法术防御各<color=#ffffff>-15</color>，穿戴者减少双倍。": [
+  "At The battle begins, allies within 1 surrounding tile have Physical Defense and Magic Defense <color=#ffffff>-15</color> each; the Wearer is reduced double.",
+  "Saat Pertarungan dimulai, unit pihak sendiri dalam 1 petak sekitar mendapat Physical Defense dan Magic Defense masing-masing <color=#ffffff>-15</color>; Pemakai berkurang ganda."
+ ],
+ "<color=#ffffff>法术攻击力-50%</color>。每消耗30点法力值（近战60点），自身变成小猪，持续2秒。": [
+  "<color=#ffffff>Magic Attack -50%</color>. Every 30 Mana Cost (Melee 60), self turns into a piglet for 2s.",
+  "<color=#ffffff>Magic Attack -50%</color>. Tiap mengonsumsi 30 Mana (Jarak Dekat 60), diri sendiri berubah menjadi babi kecil selama 2 dtk."
+ ],
+ "首次受到控制时，受到<color=#ffffff>300点真实伤害</color>，并且接下来15秒内受到的伤害提高50%。": [
+  "When first receiving Control, take <color=#ffffff>300 True Damage</color>, and Damage taken increases by 50% for the next 15s.",
+  "Saat pertama kali menerima Kontrol, terima <color=#ffffff>300 True Damage</color>, dan Damage yang diterima meningkat 50% selama 15 dtk berikutnya."
+ ],
+ "战斗开始时，法力值+20，同时眩晕敌方等级最高3名英雄中的随机1名，持续2秒。目标每有10级，眩晕时间增加0.8秒，上限8秒。": [
+  "At The battle begins, Mana +20, and Stun 1 Random among the 3 Enemy Heroes with the Highest Level for 2s. For every 10 Levels the target has, Stun duration increases by 0.8s, up to 8s.",
+  "Saat Pertarungan dimulai, Mana +20, sekaligus Stun 1 Hero Acak dari 3 Hero Musuh dengan Level Tertinggi selama 2 dtk. Tiap 10 Level target, durasi Stun bertambah 0,8 dtk, maksimal 8 dtk."
+ ],
+ "降低周围1格己方英雄<color=#ffffff>15点物理防御力以及15%物理攻击力</color>，自身降低这些值的总量。": [
+  "Reduce allied Heroes' within 1 surrounding tile <color=#ffffff>Physical Defense by 15 and Physical Attack by 15%</color>; self is reduced by the Total of these values.",
+  "Kurangi <color=#ffffff>Physical Defense 15 dan Physical Attack 15%</color> Hero pihak sendiri dalam 1 petak sekitar; diri sendiri berkurang sebesar total nilai itu."
+ ],
+ "<color=#ffffff>法术防御力-30</color>。3秒内连续受到法术伤害，法术防御力再降低7点，持续5秒，最多叠加4层。": [
+  "<color=#ffffff>Magic Defense -30</color>. When taking consecutive Magic Damage within 3s, Magic Defense is further reduced by 7 for 5s, up to 4 stacks.",
+  "<color=#ffffff>Magic Defense -30</color>. Jika menerima Magic Damage beruntun dalam 3 dtk, Magic Defense turun lagi 7 selama 5 dtk, maksimal 4 lapis."
+ ],
+ "普通攻击<color=#ffffff>减少自身15%移速</color>，持续5秒，最多叠加5层。叠满后自身受到的伤害提高20%，持续5秒，冷却时间10秒。": [
+  "Basic Attacks <color=#ffffff>reduce own Movement Speed by 15%</color> for 5s, up to 5 stacks. Once full, own Damage taken increases by 20% for 5s; Cooldown 10s.",
+  "Serangan Dasar <color=#ffffff>mengurangi Movement Speed diri sendiri 15%</color> selama 5 dtk, maksimal 5 lapis. Setelah penuh, Damage yang diterima diri sendiri meningkat 20% selama 5 dtk, Cooldown 10 dtk."
+ ],
+ "战斗开始时，<color=#ffffff>法力值-30</color>，同时眩晕我方等级最高的3名英雄中随机1名。眩晕1秒，目标每有10级增加0.5秒，上限5秒。": [
+  "At The battle begins, <color=#ffffff>Mana -30</color>, and Stun 1 Random among Our Side's 3 Heroes with the Highest Level. Stun for 1s; increases by 0.5s for every 10 Levels the target has, up to 5s.",
+  "Saat Pertarungan dimulai, <color=#ffffff>Mana -30</color>, sekaligus Stun 1 Hero Acak dari 3 Hero Pihak Kita dengan Level Tertinggi. Stun 1 dtk; bertambah 0,5 dtk tiap 10 Level target, maksimal 5 dtk."
+ ],
+ "仅伽罗可装备。伽罗与后羿共战时，后羿不再普通攻击和释放【惩戒射击】；伽罗每次普通攻击，后羿对同一目标连续射出3道箭矢。二人的攻击速度、暴击率按两者之和共享。无法拆卸、无法销毁。": [
+  "Only Garo can Equip. When Garo and Hou Yi fight together, Hou Yi no longer uses Basic Attacks or casts [Punishing Shot]; each time Garo Basic Attacks, Hou Yi fires 3 arrows in succession at the same target. Their Attack Speed and Crit Rate are Shared as the sum of both. Cannot be removed or destroyed.",
+  "Hanya Garo yang bisa memakai. Saat Garo dan Hou Yi bertempur bersama, Hou Yi tidak lagi melakukan Serangan Dasar atau melepas [Punishing Shot]; tiap kali Garo melakukan Serangan Dasar, Hou Yi menembakkan 3 anak panah beruntun ke target yang sama. Attack Speed dan Crit Rate keduanya dibagikan sebagai jumlah keduanya. Tidak bisa dilepas atau dihancurkan."
+ ],
+ "获得两张【分身符】。": [
+  "Obtain two [Clone Talismans].",
+  "Dapatkan dua [Clone Talisman]."
+ ],
+ "闪电": [
+  "Lightning",
+  "Lightning"
+ ],
+ "星河牵引": [
+  "Starlight Traction",
+  "Starlight Traction"
+ ],
+ "魔神横扫": [
+  "Demon God Sweep",
+  "Demon God Sweep"
+ ],
+ "破釜沉舟，勇往直前！": [
+  "Burn the Boats, forge ahead!",
+  "Burn the Boats, maju terus!"
+ ],
+ "随机眩晕一名敌方英雄3秒。": [
+  "Randomly Stun 1 Enemy Hero for 3s.",
+  "Stun 1 Hero Musuh secara Acak selama 3 dtk."
+ ],
+ "引导3秒，每秒50点法术伤害。": [
+  "Channel for 3s, 50 Magic Damage per second.",
+  "Salurkan selama 3 dtk, 50 Magic Damage per detik."
+ ],
+ "随机5名友方获得满血复活1次。": [
+  "5 Random allies Obtain 1 full-Health Revive.",
+  "5 ally Acak dapatkan 1 kali Revive dengan Health penuh."
+ ],
+ "分身冲撞6米，造成60点物理伤害。": [
+  "The Clone charges 6m, dealing 60 Physical Damage.",
+  "Clone menyerbu 6 m, memberi 60 Physical Damage."
+ ],
+ "投出药瓶生成药液区域，对其中敌人施加中毒。": [
+  "Throw a medicine bottle to Generate a medicine area, applying poison to enemies inside.",
+  "Lempar botol obat untuk Membuat area obat, menerapkan racun ke musuh di dalamnya."
+ ],
+ "向随机敌人发射12枚导弹，并施加全来源易伤。": [
+  "Fire 12 missiles at Random enemies and apply Vulnerability from all Sources.",
+  "Tembakkan 12 missile ke musuh Acak dan terapkan Vulnerability dari semua Sumber."
+ ],
+ "释放造成固定100点法术伤害的【天人法则】。": [
+  "Cast [Law of Heaven and Man], dealing a fixed 100 Magic Damage.",
+  "Lepas [Law of Heaven and Man], memberi Magic Damage tetap 100."
+ ],
+ "释放造成固定100点物理伤害的【魔神降世】。": [
+  "Cast [Demon God Descent], dealing a fixed 100 Physical Damage.",
+  "Lepas [Demon God Descent], memberi Physical Damage tetap 100."
+ ],
+ "持续引导3秒，每秒对当前目标造成50点法术伤害。": [
+  "Continue channeling for 3s, dealing 50 Magic Damage to the Current target every second.",
+  "Terus menyalurkan selama 3 dtk, memberi 50 Magic Damage ke target Saat Ini tiap detik."
+ ],
+ "随机为10名友方恢复50%生命值，并获得3秒移速加成。": [
+  "Restore 50% Health to 10 Random allies and grant 3s Movement Speed Addition.",
+  "Pulihkan 50% Health ke 10 ally Acak dan beri Tambahan Movement Speed 3 dtk."
+ ],
+ "对随机一名敌方英雄（包括香香）施加3秒眩晕，打断当前技能。": [
+  "Apply a 3s Stun to 1 Random Enemy Hero (including Xiangxiang), interrupting the Current Skill.",
+  "Terapkan Stun 3 dtk ke 1 Hero Musuh Acak (termasuk Xiangxiang), menghentikan Skill Saat Ini."
+ ],
+ "连续在敌人最密集处召唤火焰，造成范围伤害并留下焦土燃烧敌人。": [
+  "Continuously Summon flames at the densest enemy area, dealing area Damage and leaving scorched earth that Burns enemies.",
+  "Terus Summon api di area musuh terpadat, memberi Damage area dan meninggalkan tanah hangus yang membakar musuh."
+ ],
+ "敌方踩中时触发，将该单位弹至场地最右侧并眩晕6秒，触发1次后消失。": [
+  "Triggers when an Enemy steps on it, bouncing that unit to the far right of the field and Stunning for 6s; disappears after 1 Trigger.",
+  "Picu saat Musuh menginjaknya, memantulkan unit itu ke sisi paling kanan arena dan Stun 6 dtk; hilang setelah 1 kali Picu."
+ ],
+ "连续释放弹射水流，造成法术伤害并冻结敌人；孤立首目标受到3倍伤害。": [
+  "Continuously cast bouncing water streams, dealing Magic Damage and Freezing enemies; an isolated first target takes 3x Damage.",
+  "Terus lepas aliran air memantul, memberi Magic Damage dan Membekukan musuh; target pertama yang terisolasi menerima 3x Damage."
+ ],
+ "为随机最多5名友方怪物提供完美复生，阵亡后恢复100%生命并复活1次。": [
+  "Provide Perfect Revive to up to 5 Random allied monsters: after being Defeated, they restore 100% Health and Revive once.",
+  "Beri Perfect Revive ke maksimal 5 monster ally Acak: setelah Dikalahkan, mereka memulihkan 100% Health dan Revive sekali."
+ ],
+ "朝最近的敌人投出1个药瓶，在其落点生成药液区域，对区域内敌人施加中毒。": [
+  "Throw 1 medicine bottle at the nearest enemy, Generate a medicine area at its landing point, and apply poison to enemies in the area.",
+  "Lempar 1 botol obat ke musuh terdekat, Buat area obat di titik jatuhnya, dan terapkan racun ke musuh di area itu."
+ ],
+ "向面前10格横扫，敌人受到50点物理伤害，友军获得3秒100%攻击速度。": [
+  "Sweep 10 tiles in front; enemies take 50 Physical Damage, allies Obtain 100% Attack Speed for 3s.",
+  "Sapu 10 petak di depan; musuh menerima 50 Physical Damage, ally dapatkan 100% Attack Speed selama 3 dtk."
+ ],
+ "跃向目标区域释放魔神降世，保留原大招范围、控制和表现，仅将伤害固定为100点物理伤害。": [
+  "Leap to the target area to cast Demon God Descent, retaining the original Ultimate's range, Control, and presentation, only fixing the Damage at 100 Physical Damage.",
+  "Melompat ke area target untuk melepas Demon God Descent, mempertahankan jangkauan, Kontrol, dan tampilan Ultimate asli, hanya Damage yang ditetapkan 100 Physical Damage."
+ ],
+ "向最远敌人蓄力并发射冲击波，保留原大招范围、控制和表现，仅将伤害固定为100点法术伤害。": [
+  "Charge toward the farthest enemy and fire a Shockwave, retaining the original Ultimate's range, Control, and presentation, only fixing the Damage at 100 Magic Damage.",
+  "Mengisi daya ke musuh terjauh dan menembakkan Shockwave, mempertahankan jangkauan, Kontrol, dan tampilan Ultimate asli, hanya Damage yang ditetapkan 100 Magic Damage."
+ ],
+ "向面前10格范围横扫，命中敌人造成50点物理伤害；命中友军时，友军获得3秒100%攻击速度。": [
+  "Sweep the 10-tile area in front; enemies hit take 50 Physical Damage; allies hit Obtain 100% Attack Speed for 3s.",
+  "Sapu area 10 petak di depan; musuh yang terkena menerima 50 Physical Damage; ally yang terkena dapatkan 100% Attack Speed selama 3 dtk."
+ ],
+ "敌方进入触发范围后立即爆炸，对周围1格敌人造成50%当前生命值的真实伤害并眩晕2秒，触发后消失。": [
+  "Explodes immediately after Enemies Enter the Trigger range, dealing True Damage equal to 50% of Current Health to enemies within 1 surrounding tile and Stunning for 2s; disappears after Trigger.",
+  "Meledak segera setelah Musuh Masuk jangkauan Picu, memberi True Damage sebesar 50% Health Saat Ini ke musuh dalam 1 petak sekitar dan Stun 2 dtk; hilang setelah Picu."
+ ],
+ "敌方踩中时触发，将该单位弹至场地最右侧并眩晕6秒，触发1次后消失。\n\n<color=#86888A>点击技能描述面板，查看<b>眩晕</b>，<b>击飞</b>详细解释</color>": [
+  "Triggers when an Enemy steps on it, bouncing that unit to the far right of the field and Stunning for 6s; disappears after 1 Trigger.\n\n<color=#86888A>Tap the Skill description panel to View detailed explanations of <b>Stun</b> and <b>Knock Up</b></color>",
+  "Picu saat Musuh menginjaknya, memantulkan unit itu ke sisi paling kanan arena dan Stun 6 dtk; hilang setelah 1 kali Picu.\n\n<color=#86888A>Ketuk panel Deskripsi skill untuk Lihat penjelasan rinci <b>Stun</b> dan <b>Knock Up</b></color>"
+ ],
+ "敌方进入热能陷阱所在格及其上下1格时触发并立即爆炸，对周围1格的敌方单位造成50%当前生命值的真实伤害并眩晕2秒，触发后消失。\n\n<color=#86888A>点击技能描述面板，查看<b>眩晕</b>详细解释</color>": [
+  "Trigger when an Enemy enters the tile containing the Thermal Trap or 1 tile above or below it and explodes immediately, dealing True Damage equal to 50% of Current Health to Enemy units within 1 surrounding tile and Stunning for 2s; disappears after Trigger.\n\n<color=#86888A>Tap the Skill description panel to View detailed explanations of <b>Stun</b></color>",
+  "Picu saat Musuh Masuk petak berisi Thermal Trap atau 1 petak di atas atau bawahnya dan langsung meledak, memberi True Damage sebesar 50% Health Saat Ini ke unit Musuh dalam 1 petak sekitar dan Stun 2 dtk; hilang setelah Picu.\n\n<color=#86888A>Ketuk panel Deskripsi skill untuk Lihat penjelasan rinci <b>Stun</b></color>"
+ ],
+ "S2梦奇": [
+  "S2 Menki",
+  "S2 Menki"
+ ],
+ "落羽": [
+  "Falling Feathers",
+  "Falling Feathers"
+ ],
+ "定海神针": [
+  "Sea-Calming Pillar",
+  "Sea-Calming Pillar"
+ ],
+ "青莲剑阵": [
+  "Green Lotus Sword Array",
+  "Green Lotus Sword Array"
+ ],
+ "永冬暴风雪": [
+  "Eternal Winter Blizzard",
+  "Eternal Winter Blizzard"
+ ],
+ "技能突破·安琪拉": [
+  "Skill Breakthrough · Angela",
+  "Skill Breakthrough · Angela"
+ ],
+ "炽热光辉施加灼烧": [
+  "Blazing Radiance applies Burn",
+  "Blazing Radiance menerapkan Burn"
+ ],
+ "光柱数量增加至5道": [
+  "Light Pillar Quantity increased to 5",
+  "Jumlah Light Pillar meningkat menjadi 5"
+ ],
+ "指挥圣殿骑士冲锋。": [
+  "Command the Templar Knights to charge.",
+  "Perintahkan Templar Knight untuk menyerbu."
+ ],
+ "虚妄破灭·法天象地": [
+  "Illusion Shatter · Heaven and Earth Manifest",
+  "Illusion Shatter · Heaven and Earth Manifest"
+ ],
+ "命中目标阵亡时爆炸并眩晕": [
+  "Explodes and Stuns when the hit target is Defeated.",
+  "Meledak dan Stun saat target yang terkena Dikalahkan."
+ ],
+ "展开全场剑阵，共斩击10次。": [
+  "Expand a full-field sword array and perform 10 slashes total.",
+  "Perluas formasi pedang seluruh arena dan lakukan total 10 tebasan."
+ ],
+ "指挥场上的所有圣殿骑士向随机敌人冲锋。": [
+  "Command all Templar Knights on the field to charge at Random enemies.",
+  "Perintahkan semua Templar Knight di arena untuk menyerbu musuh Acak."
+ ],
+ "等级达到40：炽热光辉变为5道旋转光柱。": [
+  "Reach Level 40: Blazing Radiance becomes 5 rotating Light Pillars.",
+  "Mencapai Level 40: Blazing Radiance berubah menjadi 5 Light Pillar berputar."
+ ],
+ "移至场中砸击两个斜角，并呼出1个猴毛化身。": [
+  "Move to the center of the field and slam two diagonal corners, and Summon 1 Monkey Hair Clone.",
+  "Pindah ke tengah arena dan menghantam dua sudut diagonal, serta Summon 1 Monkey Hair Clone."
+ ],
+ "等级达到10：炽热光辉对路径上的敌人施加灼烧。": [
+  "Reach Level 10: Blazing Radiance applies Burn to enemies along the path.",
+  "Mencapai Level 10: Blazing Radiance menerapkan Burn ke musuh di jalur."
+ ],
+ "在敌人最密集处爆炸，周围1格逐格爆炸并留下炸弹。": [
+  "Explode at the densest enemy area; surrounding tiles explode one by one and leave bombs.",
+  "Meledak di area musuh terpadat; petak sekitar meledak satu per satu dan meninggalkan bom."
+ ],
+ "连续释放2个能量球；每释放3次技能，下1次法球变大。": [
+  "Continuously cast 2 energy balls; every 3 Skill casts, the next orb becomes larger.",
+  "Terus lepas 2 bola energi; tiap 3 kali melepas Skill, orb berikutnya menjadi lebih besar."
+ ],
+ "引导2.5秒，向最远敌人连射4轮月轮，目标死亡后转火。": [
+  "Channel for 2.5s, firing 4 rounds of moon wheels at the farthest enemy; after the target dies, switch targets.",
+  "Salurkan selama 2,5 dtk, menembakkan 4 ronde moon wheel ke musuh terjauh; setelah target mati, beralih target."
+ ],
+ "在敌人最多的位置引导5秒暴风雪，目标死亡后转向其他敌人。": [
+  "Channel a blizzard for 5s at the location with the most enemies; after the target dies, turn to Other enemies.",
+  "Salurkan badai salju selama 5 dtk di lokasi dengan musuh terbanyak; setelah target mati, beralih ke musuh Lainnya."
+ ],
+ "横扫整行或整列；天眼点名至多3名最高生命百分比敌人，每人3道。": [
+  "Sweep an entire row or column; the Heavenly Eye marks up to 3 enemies with the Highest Health percentage, 3 shots each.",
+  "Sapu seluruh baris atau kolom; Heavenly Eye menandai maksimal 3 musuh dengan persentase Health Tertinggi, masing-masing 3 tembakan."
+ ],
+ "在敌人最多的位置展开暴风雪，引导5秒。当前目标被击败后，转向其他敌人。": [
+  "Expand a blizzard at the location with the most enemies, channeling for 5s. After the Current target is Defeated, turn to Other enemies.",
+  "Perluas badai salju di lokasi dengan musuh terbanyak, salurkan selama 5 dtk. Setelah target Saat Ini Dikalahkan, beralih ke musuh Lainnya."
+ ],
+ "横扫整行或整列。天眼同时点名生命百分比最高的最多3名敌人，每人连打3道。": [
+  "Sweep an entire row or column. The Heavenly Eye simultaneously marks up to 3 enemies with the Highest Health percentage, firing 3 shots at each.",
+  "Sapu seluruh baris atau kolom. Heavenly Eye sekaligus menandai maksimal 3 musuh dengan persentase Health Tertinggi, menembak 3 kali ke masing-masing."
+ ],
+ "10级：施加灼烧；40级：变为5道光柱；100级：命中目标阵亡时爆炸并眩晕。": [
+  "Level 10: applies Burn; Level 40: becomes 5 Light Pillars; Level 100: explodes and Stuns when the hit target is Defeated.",
+  "Level 10: menerapkan Burn; Level 40: menjadi 5 Light Pillar; Level 100: meledak dan Stun saat target yang terkena Dikalahkan."
+ ],
+ "连续释放2个能量球，将敌人牵引回法球位置后爆炸。每释放3次技能，下1次法球变大。": [
+  "Continuously cast 2 energy balls, pulling enemies back to the orb's location and then exploding. Every 3 Skill casts, the next orb becomes larger.",
+  "Terus lepas 2 bola energi, menarik musuh kembali ke lokasi orb lalu meledak. Tiap 3 kali melepas Skill, orb berikutnya menjadi lebih besar."
+ ],
+ "李白展开全场剑阵，对每个敌人先斩击1次，总计斩击10次；不足部分持续斩击当前生命值最低的敌人。斩击期间不可选中。": [
+  "Li Bai Expands a full-field sword array, first slashing each enemy once for a Total of 10 slashes; if not enough, continues slashing the Current enemy with the lowest Health. Untargetable During Slash.",
+  "Li Bai Perluas formasi pedang seluruh arena, pertama menebas tiap musuh 1 kali dengan Total 10 tebasan; jika kurang, Lanjutkan menebas musuh Saat Ini dengan Health terendah. Tidak Bisa Ditarget Saat Menebas."
+ ],
+ "释放后进入引导，引导期间不可选中，2.5秒内向最远敌人连射4轮月轮。当前目标被击败后，转向新的最远存活敌人继续射击。": [
+  "After casting, Enter channeling; Untargetable during it, firing 4 rounds of moon wheels at the farthest enemy within 2.5s. After the Current target is Defeated, turn to the new farthest surviving enemy and Continue firing.",
+  "Setelah dilepas, Masuk fase menyalurkan; Tidak bisa ditarget selama itu, menembakkan 4 ronde moon wheel ke musuh terjauh dalam 2,5 dtk. Setelah target Saat Ini Dikalahkan, beralih ke musuh hidup terjauh baru dan Lanjutkan menembak."
+ ],
+ "【综合爆款】在敌人最密集处爆炸后，周围1格的每一格都会再爆一次，并各留下1枚炸弹。敌人走入留下炸弹的格子时，炸弹引爆。": [
+  "[Comprehensive Hit] After exploding at the densest enemy area, each of the surrounding tiles explodes again and leaves 1 bomb each. When an enemy walks into a tile with a bomb, the bomb detonates.",
+  "[Comprehensive Hit] Setelah meledak di area musuh terpadat, tiap petak di sekitarnya meledak lagi dan masing-masing meninggalkan 1 bom. Saat musuh masuk ke petak berisi bom, bom meledak."
+ ],
+ "等级达到100：炽热光辉命中过的目标在阵亡时会爆炸，对一定范围内的敌人造成100+100%法术攻击力的法术伤害，并眩晕1秒。": [
+  "Reach Level 100: targets hit by Blazing Radiance explode when Defeated, dealing 100+100% Magic Attack Magic Damage to enemies within a certain range and Stunning for 1s.",
+  "Mencapai Level 100: target yang pernah terkena Blazing Radiance meledak saat Dikalahkan, memberi 100+100% Magic Attack Magic Damage ke musuh dalam jangkauan tertentu dan Stun 1 dtk."
+ ],
+ "持续释放3道旋转光柱，对路径上的敌人造成<color=#d487e4>法术伤害</color>；击败敌方英雄时召唤魔法书释放光柱。": [
+  "Continuously cast 3 rotating Light Pillars, dealing <color=#d487e4>Magic Damage</color> to enemies along the path; when Defeating an Enemy Hero, Summon a magic book to release a Light Pillar.",
+  "Terus lepas 3 Light Pillar berputar, memberi <color=#d487e4>Magic Damage</color> ke musuh di jalur; saat Mengalahkan Hero Musuh, Summon buku sihir untuk melepas Light Pillar."
+ ],
+ "孙悟空移至场中立棍，期间不可选中，先后向两个斜角砸下金箍棒。第一拍同时呼出1个猴毛化身，随机冲向1名存活敌方英雄砸下重棍，打完销毁；孙悟空随后回到释放前格子。": [
+  "Wukong moves to the center of the field and plants his staff; Untargetable during it, he slams the Golden Cudgel down at two diagonal corners in succession. On the first slam, he also Summons 1 Monkey Hair Clone that Randomly charges at 1 surviving Enemy Hero and slams down a heavy staff, then is destroyed; Wukong then returns to the tile before casting.",
+  "Wukong pindah ke tengah arena dan menancapkan tongkat; Tidak bisa ditarget selama itu, ia menghantamkan Golden Cudgel ke dua sudut diagonal secara berurutan. Pada hantaman Pertama, ia juga Summon 1 Monkey Hair Clone yang secara Acak menyerbu 1 Hero Musuh hidup dan menghantamkan tongkat berat, lalu hancur; Wukong kemudian kembali ke petak sebelum melepas."
+ ],
+ "孙悟空移至场中立棍，期间不可选中，先后向两个斜角砸下金箍棒。第一拍同时呼出1个不占格的猴毛化身，随机冲向1名存活敌方英雄砸下重棍，打完销毁；孙悟空随后回到释放前格子。": [
+  "Wukong moves to the center of the field and plants his staff; Untargetable during it, he slams the Golden Cudgel down at two diagonal corners in succession. On the first slam, he also Summons 1 non-tile-occupying Monkey Hair Clone that Randomly charges at 1 surviving Enemy Hero and slams down a heavy staff, then is destroyed; Wukong then returns to the tile before casting.",
+  "Wukong pindah ke tengah arena dan menancapkan tongkat; Tidak bisa ditarget selama itu, ia menghantamkan Golden Cudgel ke dua sudut diagonal secara berurutan. Pada hantaman Pertama, ia juga Summon 1 Monkey Hair Clone yang tidak memakan petak dan secara Acak menyerbu 1 Hero Musuh hidup serta menghantamkan tongkat berat, lalu hancur; Wukong kemudian kembali ke petak sebelum melepas."
+ ],
+ "安琪拉引导魔力朝敌人最多的方向施放【炽热光辉】，持续3秒，始终释放3道旋转光柱，对路径上的敌人每0.1秒造成<color=#d487e4>[142300p1q1]+[142300p1q3/100]%法术攻击力的法术伤害</color>。击败敌方英雄时，在其阵位召唤同种类、同等级的魔法书；魔法书对随机敌人释放1道光柱，持续3秒。": [
+  "Angela channels magic to cast [Blazing Radiance] toward the direction with the most enemies for 3s, always releasing 3 rotating Light Pillars, dealing <color=#d487e4>[142300p1q1]+[142300p1q3/100]% Magic Attack Magic Damage</color> to enemies along the path every 0.1s. When Defeating an Enemy Hero, Summon a magic book of the same type and Level at their position; the magic book releases 1 Light Pillar at Random enemies for 3s.",
+  "Angela menyalurkan sihir untuk melepas [Blazing Radiance] ke arah dengan musuh terbanyak selama 3 dtk, selalu melepas 3 Light Pillar berputar, memberi <color=#d487e4>[142300p1q1]+[142300p1q3/100]% Magic Attack Magic Damage</color> ke musuh di jalur tiap 0,1 dtk. Saat Mengalahkan Hero Musuh, Summon buku sihir sejenis dan se-Level di posisi mereka; buku sihir melepas 1 Light Pillar ke musuh Acak selama 3 dtk."
+ ],
+ "安琪拉引导魔力朝敌人最多的方向施放【炽热光辉】，持续3秒，始终释放3道旋转光柱，对路径上的敌人每0.1秒造成<color=#d487e4>[0]点法术伤害</color><color=#d487e4>（[1]+[2]%法术攻击力）</color>。安琪拉击败敌方英雄时，会在其阵位召唤同种类、同等级的魔法书；魔法书对随机敌人释放1道光柱，持续3秒后销毁。": [
+  "Angela channels magic to cast [Blazing Radiance] toward the direction with the most enemies for 3s, always releasing 3 rotating Light Pillars, dealing <color=#d487e4>[0] Magic Damage</color><color=#d487e4> ([1]+[2]% Magic Attack)</color> to enemies along the path every 0.1s. When Angela Defeats an Enemy Hero, she Summons a magic book of the same type and Level at their position; the magic book releases 1 Light Pillar at Random enemies and is destroyed after 3s.",
+  "Angela menyalurkan sihir untuk melepas [Blazing Radiance] ke arah dengan musuh terbanyak selama 3 dtk, selalu melepas 3 Light Pillar berputar, memberi <color=#d487e4>[0] Magic Damage</color><color=#d487e4> ([1]+[2]% Magic Attack)</color> ke musuh di jalur tiap 0,1 dtk. Saat Angela Mengalahkan Hero Musuh, ia Summon buku sihir sejenis dan se-Level di posisi mereka; buku sihir melepas 1 Light Pillar ke musuh Acak dan hancur setelah 3 dtk."
+ ]
+}
