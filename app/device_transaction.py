@@ -17,6 +17,7 @@ import uuid
 from pathlib import Path
 from typing import Callable, Protocol
 
+from mobile_snapshot import validate_path as validate_snapshot_path
 from patch_session import OwnedRun, SessionError
 from run_artifacts import (canonical_bytes, file_identity, read_record, relative_path,
                            tree_manifest, validate_manifest, verify_manifest, replace_file, safe_file)
@@ -26,14 +27,30 @@ ROOT = "files/QtsVFSCache"
 MAX_FILES = 8192
 RESERVE_BYTES = 512 * 1024 * 1024
 PHASES = {"prepared", "applying", "rollback", "rolled_back", "payload_verified", "finalizing", "finalized"}
+UPDATER_ROOT = "packages/builtin"
 
 
 def _path(name: str) -> str:
     relative_path(name)
     if (len(name) > 512 or not re.fullmatch(r"(?:packages/[0-9]+|Watchdog)/[A-Za-z0-9_./-]+", name)
             or any(part.startswith(".hok-") for part in name.split("/"))):
-        raise SessionError("error_run_state", "Unsafe game path")
+        raise SessionError("error_run_state", f"Unsafe game path: {name!r}")
     return name
+
+
+def _is_updater_path(name: str) -> bool:
+    return name == UPDATER_ROOT or name.startswith(UPDATER_ROOT + "/")
+
+
+def _inventory_path(name: str, *, directory: bool = False) -> None:
+    relative_path(name)
+    if _is_updater_path(name):
+        try:
+            validate_snapshot_path(name, directory=directory)
+        except ValueError as error:
+            raise SessionError("error_run_state", f"Unsafe updater path: {name!r}") from error
+    elif not directory or name not in {"packages", "Watchdog"}:
+        _path(name + "/placeholder" if directory else name)
 
 
 def _publish(path: Path, value: dict) -> None:
@@ -131,9 +148,8 @@ class ShellTransport:
         files, directories = {}, []
         for line in output.splitlines():
             if line.startswith("D "):
-                name = line[2:]; relative_path(name)
-                if name not in {"packages", "Watchdog"}:
-                    _path(name + "/placeholder")
+                name = line[2:]
+                _inventory_path(name, directory=True)
                 if name in directories:
                     raise SessionError("error_run_state", "Duplicate directory")
                 directories.append(name)
@@ -145,7 +161,7 @@ class ShellTransport:
                 # Only our exact temporary basenames can be ignored, never another run's.
                 if name.rsplit("/", 1)[-1].startswith(f".hok-{session}-") and name.endswith(".tmp"):
                     continue
-                _path(name)
+                _inventory_path(name)
                 if name in files:
                     raise SessionError("error_run_state", "Duplicate file")
                 files[name] = {"sha256": fields[1], "size": int(fields[2])}
@@ -241,7 +257,10 @@ class DeviceTransaction:
             if len(manifest) > MAX_FILES:
                 raise SessionError("error_run_state", "Too many transaction files")
             for name in manifest:
-                _path(name)
+                _inventory_path(name)
+        updater_files = {name for name in r["original"].keys() | r["expected"].keys() if _is_updater_path(name)}
+        if any(r["original"].get(name) != r["expected"].get(name) for name in updater_files):
+            raise SessionError("error_run_state", "Transaction changes an updater file")
         if (not isinstance(r["sources"], dict) or not isinstance(r["intents"], dict)
                 or not isinstance(r["directories"], list) or len(r["directories"]) > MAX_FILES
                 or set(r["intents"]) - (set(r["original"]) | set(r["expected"]))):
@@ -251,9 +270,9 @@ class DeviceTransaction:
             if name not in r["expected"]:
                 raise SessionError("error_run_state", "Unbound staged source")
         for name in r["directories"]:
-            if name not in {"packages", "Watchdog"}:
-                _path(name + "/placeholder")
+            _inventory_path(name, directory=True)
         for name, intent in r["intents"].items():
+            _path(name)
             if (not isinstance(intent, dict) or set(intent) != {"direction", "before", "after", "ack"}
                     or intent["direction"] not in {"apply", "rollback"} or type(intent["ack"]) is not bool):
                 raise SessionError("error_run_state", "Invalid write intent")
@@ -416,7 +435,7 @@ class DeviceTransaction:
         # reopens. Cycle numbers never reset this logical operation's budget.
         self.owner.begin_attempt("files_apply")
         self._save(phase="applying")
-        for name in sorted(set(self.record["original"]) | set(self.record["expected"]), key=lambda item: (item.startswith("Watchdog/"), item)):
+        for name in self._mutable_files():
             if self.owner.record["stop_requested"]:
                 raise SessionError("error_run_state", "Stop requested; rollback required")
             self.reconcile()
@@ -449,13 +468,25 @@ class DeviceTransaction:
         if self.transport.inventory(self.session)["files"] != self.record["expected"]:
             raise SessionError("error_files_changed", "Complete applied layer differs")
 
+    def _mutable_files(self) -> list[str]:
+        original, expected = self.record["original"], self.record["expected"]
+        # Only a planned change can own a temporary file. The complete inventory
+        # still audits the untouched files before and after writes.
+        names = (name for name in original.keys() | expected.keys() if original.get(name) != expected.get(name))
+        return sorted(
+            names,
+            key=lambda name: (name.startswith("Watchdog/"), name),
+        )
+
     def rollback(self) -> None:
         if self.record["phase"] in {"finalizing", "finalized"}:
             raise SessionError("error_run_state", "Finalization must reconcile forward")
         self.reconcile()
         self._save(phase="rollback")
-        self.transport.directories(self.session, self.record["directories"])
-        for name in sorted(set(self.record["original"]) | set(self.record["expected"]), key=lambda item: (item.startswith("Watchdog/"), item)):
+        self.transport.directories(
+            self.session, [name for name in self.record["directories"] if not _is_updater_path(name)],
+        )
+        for name in self._mutable_files():
             self.reconcile()
             self._change(name, self.record["original"].get(name), self.originals / name, "rollback")
             self.transport.clear_temp(self.session, name)

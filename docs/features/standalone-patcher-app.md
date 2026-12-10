@@ -10,6 +10,27 @@ commits: 7b9769b..9f151a8
 
 ## Report
 
+### S2 APK recovery over USB (2026-12-10)
+
+The Windows source command `app/recover_s2_update.py --serial PHONE_SERIAL` pulls the
+game's completed S2 download, checks its exact SHA-256, and re-signs it with the patcher key.
+It requires an older normal APK with that key and performs a verified in-place install.
+The player then finishes in-game downloads before starting the translation as usual.
+The Python USB workflow includes the updater's known `packages/builtin` paths in its
+verification and snapshots. The transaction checks those bytes and keeps them read-only
+through apply and rollback.
+See the [S2 evidence](../evidence/2026-12-10-s2-apk.md).
+
+### S2 APK recovery on Android (2026-12-10)
+
+On Start with Shizuku or Wireless debugging, an older normal APK with the patcher
+signer is eligible for the verified S2 download. The shell service can copy only the
+fixed user-0 update file. The app checks the pinned file hash, package, Tencent signer
+and version, reuses normal APK signing, and installs in place. A durable install
+intent records the expected output before entering Android's installer. A retry
+checks the installed APK against that intent and waits at the existing
+**Downloads finished** checkpoint before translation. See [Android usage](../../android/README.md).
+
 ### Windows signed preparation receipts (2026-11-12, unverified)
 
 | Rule | Current source behavior |

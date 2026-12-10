@@ -60,6 +60,7 @@ public final class CoordinatorRecoveryProbeTest {
         Device(ApkIdentity normal, ApkIdentity access) { this.normal = normal; this.access = access; installed = access; }
         @Override public String estimateGameSnapshot() { throw new UnsupportedOperationException("No snapshot measurement in this fixture"); }
         @Override public void forceStopGame() { /* Fake installed game only; never invoke Android shell. */ }
+        @Override public boolean copyS2Update(ParcelFileDescriptor destination) { return false; }
         @Override public String replaceGameApk(ParcelFileDescriptor source, long length) {
             try (ParcelFileDescriptor.AutoCloseInputStream input = new ParcelFileDescriptor.AutoCloseInputStream(
                 ParcelFileDescriptor.dup(source.getFileDescriptor()))) {

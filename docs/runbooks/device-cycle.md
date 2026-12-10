@@ -11,9 +11,15 @@ A config-bin cycle (`--cycle-asset`) adds its own prerequisites and verdict rule
 
 ## Steps
 
-1. **Let the game finish its update.** Open the game and let it reach the login screen on its own; after a
-   game update that means clearing the data (`pm clear com.tencent.tmgp.osgame`), downloading it again, and
-   only then patching. The patcher has no completeness check of its own, so confirm it:
+If the in-game S2 APK download finished but the package installer shows a parsing error,
+use the [S2 USB recovery command](../../README.md#updates-and-language-changes) before
+this cycle. It installs the verified download over the existing re-signed game and keeps
+the local data. Let the updated game finish its downloads before staging a translation.
+
+1. **Let the game finish its update.** Open the game and let it reach the login screen on its own.
+   For a clean-data control, clear the data (`pm clear com.tencent.tmgp.osgame`) and download it
+   again. For an S2 recovery cycle, keep the data to test that it survives the APK replacement.
+   Confirm download completeness:
    `Cache/Update/NewVersionInfo.json` reads `needDownloadSize == 0`, and the device's game data is not
    well under ~2.8 GB. Patching an incomplete set crashes startup.
 2. **Build offline against a dump of the phone's own version.** Compare

@@ -382,24 +382,7 @@ class ApkPreparation(private val context: Context) {
         checkpoint()
         val original = ApkIdentity.read(context, source)
         check(!original.debuggable) { "A debug access APK cannot become source/recovery material" }
-        val root = EngineAssets.prepare(context)
-        val bridge = if (BuildConfig.NATIVE_ENGINE_HOST) null else {
-            if (!Python.isStarted()) Python.start(AndroidPlatform(context))
-            Python.getInstance().getModule("android_bridge")
-        }
-        DiagnosticTrace.timed("engine", "engine_preflight") {
-            if (bridge == null) NativeEngine.preflight(root.path)
-            else bridge.callAttr("engine_preflight", root.path)
-        }
-        checkpoint()
-        report("Preparing normal and access APKs using the stable game key")
-        val result = JSONObject(DiagnosticTrace.timed("engine", "prepare_game_apks") {
-            val destination = File(directory, "apks").path
-            val signer = GameSigner(root)
-            if (bridge == null) NativeEngine.prepareGameApks(
-                root.path, source.path, destination, signer.certificateDer, signer.publicKeyDer, signer::sign
-            ) else bridge.callAttr("prepare_game_apks", root.path, source.path, destination, signer).toString()
-        })
+        val (engineId, result) = buildApks(source, File(directory, "apks"), report, checkpoint)
         checkpoint()
         val normalFile = File(directory, "apks/normal.apk")
         val normal = ApkIdentity.read(context, normalFile)
@@ -425,7 +408,7 @@ class ApkPreparation(private val context: Context) {
         RecoveryStore(context).adopt(normalFile)
         check(accessFile.setReadOnly() && source.setReadOnly()) { "Cannot protect prepared APK material" }
         val receipt = JSONObject().put("schema", 1).put("source", original.json()).put("normal", normal.json())
-            .put("access", access.json()).put("engine_id", root.name).put("label_warning", result.opt("label_warning"))
+            .put("access", access.json()).put("engine_id", engineId).put("label_warning", result.opt("label_warning"))
         val storage = AtomicFile(File(directory, "receipt.json"))
         val stream = storage.startWrite()
         try {
@@ -437,6 +420,28 @@ class ApkPreparation(private val context: Context) {
         // source goes once the installed game is the stable-key build (releaseUnneeded).
         check(normalFile.delete()) { "Cannot remove duplicate prepared normal APK" }
         return Prepared(directory, original, normal, access)
+    }
+
+    internal fun buildApks(source: File, destination: File, report: (String) -> Unit,
+                           checkpoint: () -> Unit): Pair<String, JSONObject> {
+        val root = EngineAssets.prepare(context)
+        val bridge = if (BuildConfig.NATIVE_ENGINE_HOST) null else {
+            if (!Python.isStarted()) Python.start(AndroidPlatform(context))
+            Python.getInstance().getModule("android_bridge")
+        }
+        DiagnosticTrace.timed("engine", "engine_preflight") {
+            if (bridge == null) NativeEngine.preflight(root.path)
+            else bridge.callAttr("engine_preflight", root.path)
+        }
+        checkpoint()
+        report("Preparing normal and access APKs using the stable game key")
+        val signer = GameSigner(root)
+        val result = DiagnosticTrace.timed("engine", "prepare_game_apks") {
+            if (bridge == null) NativeEngine.prepareGameApks(
+                root.path, source.path, destination.path, signer.certificateDer, signer.publicKeyDer, signer::sign
+            ) else bridge.callAttr("prepare_game_apks", root.path, source.path, destination.path, signer).toString()
+        }
+        return root.name to JSONObject(result)
     }
 
     /** The installed game's single signer, or null when Android will not say; null runs the profile check too. */

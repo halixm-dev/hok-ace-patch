@@ -41,7 +41,9 @@ class FileTransactions(unittest.TestCase):
         self.work = self.root / "work"; self.work.mkdir()
         self.phone = self.root / "phone"
         _write(self.phone, {"1/1.db": b"already translated before action", "1/1_0.db": b"unchanged",
-                            "2/2.db": b"earlier translation"})
+                            "2/2.db": b"earlier translation",
+                            "builtin/Globalindex/GlobalIndexPrime.data": b"game updater index"})
+        (self.phone / "builtin/Merge/1").mkdir(parents=True)
         self.adb = FakeAdb(self.phone)
         _write(self.adb.watchdog, {"nested/History.db": b"pre-action watchdog", "empty-marker": b""})
         self.store = RunStore(self.root / "state")

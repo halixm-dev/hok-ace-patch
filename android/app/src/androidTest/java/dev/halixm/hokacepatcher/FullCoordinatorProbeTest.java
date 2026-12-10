@@ -56,6 +56,7 @@ public final class FullCoordinatorProbeTest {
         }
         @Override public String estimateGameSnapshot() { estimates++; return "{\"archive_budget\":1048576}"; }
         @Override public void forceStopGame() { /* Simulation only: no shell/process API. */ }
+        @Override public boolean copyS2Update(ParcelFileDescriptor destination) { return false; }
         @Override public String replaceGameApk(ParcelFileDescriptor descriptor, long bytes) {
             try (FileInputStream input = new ParcelFileDescriptor.AutoCloseInputStream(ParcelFileDescriptor.dup(descriptor.getFileDescriptor()))) {
                 MessageDigest digest = MessageDigest.getInstance("SHA-256");

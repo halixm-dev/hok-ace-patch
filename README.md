@@ -34,6 +34,21 @@ each run reports what it actually applied and skipped.
 
 ### Updates and language changes
 
+If the S2 download finishes in-game but Android says **There was a problem parsing the package**,
+connect the phone over USB and close any running translation patcher. From a
+[Windows source setup](#run-or-build-from-source), run `adb devices` to find the phone's serial,
+then run this with that serial:
+
+```bat
+.venv\Scripts\python.exe app\recover_s2_update.py --serial PHONE_SERIAL
+```
+
+This command uses the verified Tencent S2 download (2.0.1, build 856397) already on
+the phone. It re-signs it with the patcher key and installs it over the existing re-signed
+game, keeping game data. If Android is low on storage, free up space before retrying.
+Open the game and finish any remaining downloads before running
+the translation patcher again. See the [S2 device evidence](docs/evidence/2026-12-10-s2-apk.md).
+
 To switch languages or apply a newer translation, run the patcher again; there is no need
 to clear the game's data. After each install the patcher keeps a **pristine delta**, the original
 bytes it overwrote (about 5 MB, in `pristine\` in the working folder, or in the Android app's own

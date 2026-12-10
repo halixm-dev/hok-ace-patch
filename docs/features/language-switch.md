@@ -77,6 +77,11 @@ from the delta's kept asset bodies ([asset-restore](asset-restore.md)), and the 
 | offline checks | `tools/research/check_pristine_delta.py`, `check_windows_repatch.py`, `check_update_repatch.py`, `check_update_redownload.py` |
 | device cycle tooling | `tools/research/update_cycle.py`, `watchdog_history.py` |
 
+The Python mobile scan excludes uncatalogued tables from the pristine text signal, including
+recognized tables that produce no replacement. S2's package 1 contains one such table with six
+unmapped rows. The pristine input now reports 15 catalogued tables and 15 replacements. A
+catalogued table with no replacement still counts in the check.
+
 ### Android checkpoint continuation (2026-11-12, pass 1; verification pending)
 
 | Rule | Current source behavior |

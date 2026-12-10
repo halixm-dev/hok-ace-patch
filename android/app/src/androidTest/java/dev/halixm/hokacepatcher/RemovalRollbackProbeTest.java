@@ -86,6 +86,7 @@ public final class RemovalRollbackProbeTest {
         @Override public String estimateGameSnapshot() { throw new UnsupportedOperationException(); }
         @Override public void forceStopGame() { throw new UnsupportedOperationException(); }
         @Override public String reinstallFixture(boolean abandon) { throw new UnsupportedOperationException(); }
+        @Override public boolean copyS2Update(ParcelFileDescriptor destination) { return false; }
         @Override public String replaceGameApk(ParcelFileDescriptor source, long length) { throw new UnsupportedOperationException(); }
         @Override public String probeGame(byte[] value) { throw new UnsupportedOperationException(); }
         @Override public String snapshotGame(ParcelFileDescriptor destination, long budget) { throw new UnsupportedOperationException(); }

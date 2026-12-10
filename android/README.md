@@ -45,6 +45,12 @@ After Start, pending emergency verification comes first, followed by interrupted
 setup recovery or the fresh-download checkpoint. Clean state starts preparation automatically.
 Fresh preparation is fully loaded/verified before automatically choosing first-setup consent or
 the final translation update confirmation. No preparation-date picker is needed in this flow.
+If the in-game S2 APK installer fails on a game previously signed by the patcher, leave the download
+in place and tap **Start patching** with Shizuku or Wireless debugging. The patcher verifies the known
+Tencent S2 download, signs it with the existing patcher key and installs it over the old game.
+Choose **Open game**, finish the resource update and restart if prompted. Close the game and tap
+**Downloads finished** to apply the selected language. The **Root** provider keeps its no-APK-install
+workflow. For an already re-signed game, use Shizuku or Wireless debugging for S2 APK recovery.
 After a recovery or setup checkpoint succeeds, the flow continues automatically; failure/cancel
 stops continuation. Download completion and data-loss/login consent still require unchecked
 acknowledgments. **Open game** is available at the setup download checkpoint only when the
