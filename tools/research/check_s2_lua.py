@@ -32,6 +32,7 @@ _METHODS = {
     s2_lua.ATLAS_EQUIPMENT: ((6,),),
     s2_lua.ATLAS_TALENT: ((5,),),
     s2_lua.LOBBY_BTN: ((6,),),
+    s2_lua.LORD_LIST: ((1,),),
 }
 
 _LINE_RESET = """
@@ -138,6 +139,30 @@ function(item)
     end
 end
 """
+
+def _lord_list() -> str:
+    """The 1.x Chessplayer header fit (extra_text._lord_list_header_fit), its instance-id caches kept in
+    _G so a reloaded script never takes a moved layout as the prefab's, run after every SetInterfaceType."""
+    edits = extra_text._lord_list_header_fit()
+    helper = edits[0][1].removesuffix(edits[0][0])
+    old = "local _lordTabSize = {}\nlocal _lordTabBase = {}\nlocal _lordCheckBase = {}\n"
+    assert helper.startswith(old)
+    cache = """local state = rawget(_G, "HOKACE_LordHeader")
+if state == nil then
+    state = {size = {}, base = {}, check = {}}
+    rawset(_G, "HOKACE_LordHeader", state)
+end
+local _lordTabSize, _lordTabBase, _lordCheckBase = state.size, state.base, state.check
+"""
+    lazy = ("    local list = page.uiLordCombatpowerListChild\n"
+            "    local back = page.uiFullScreenViewTemplate_BackChild\n")
+    assert helper.count(lazy) == 1
+    # The hook reads only child views the page already holds, so a header pass never asks the
+    # page's bindings for one the game has not shown yet.
+    helper = helper.replace(lazy, "    local list = rawget(page, \"uiLordCombatpowerListChild\")\n"
+                                  "    local back = rawget(page, \"uiFullScreenViewTemplate_BackChild\")\n")
+    return "function(page)\n" + cache + helper[len(old):] + "_fitLordHeaderNowAndNext(page)\nend"
+
 
 _ATLAS_WORD_WRAP = """
 function(item)
@@ -282,6 +307,7 @@ end"""
         s2_lua.PREFAB: "function()\n" + _LINE_RESET + "end",
         s2_lua.ATLAS_EFFECT: _ATLAS_WORD_WRAP,
         s2_lua.LOBBY_BTN: _LOBBY_BTN,
+        s2_lua.LORD_LIST: _lord_list(),
     }
     dump = lua.eval(b"function(source) return string.dump(assert(load(source)), true) end")
     hooks = {}
@@ -304,6 +330,7 @@ def _emit_hooks(hooks: dict[int, bytes]) -> None:
         s2_lua.PREFAB: "PREFAB",
         s2_lua.ATLAS_EFFECT: "ATLAS_EFFECT",
         s2_lua.LOBBY_BTN: "LOBBY_BTN",
+        s2_lua.LORD_LIST: "LORD_LIST",
     }
     print("_HOOKS = {")
     for asset, hook in hooks.items():
@@ -548,6 +575,21 @@ _MOCKS = {
         end
         setData(items[2], {entryJumpCfg = {Name = 'Chessplayer', Sort = 2, RedName = ''}})
         assert(items[2].name.fontSize == math.floor(33 * 120 / 165) and items[2].name.text == 'Chessplayer')
+    """,
+    s2_lua.LORD_LIST: b"""
+        local setType = ...
+        local warnings, timeouts, shown = 0, {}, nil
+        CS = {UnityEngine = {Debug = {LogWarning = function() warnings = warnings + 1 end}}}
+        super = {SetInterfaceType = function(page, kind) page.kind = kind end}
+        UILordListClassInterfaceType = {ChessPlayer = 1, TotalLegendPoint = 2}
+        UIUtility = {SetActive = function(_, target, value) shown = value end}
+        ScheduleService = {SetTimeout = function(_, fn, delay) timeouts[#timeouts + 1] = delay end}
+        local page = {btn_Click = {}, Available = function() return true end}
+        setType(page, 1)
+        assert(page.kind == 1 and shown == true)
+        assert(warnings == 1 and #timeouts == 2 and timeouts[1] == 0 and timeouts[2] == 0.5)
+        setType(page, 2)
+        assert(page.kind == 2 and shown == false and rawget(_G, 'HOKACE_LordHeader') ~= nil)
     """,
 }
 

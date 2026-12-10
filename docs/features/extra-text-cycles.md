@@ -13,6 +13,13 @@ measured S2 script. A hook after `SetName` in `CMLTSetData` gives Challenge, Che
 Lineup one shared size, by the 1.x rule (`_lobby_btn_names_fit`): the tightest neighbouring pair sets
 the size. `tools/research/check_s2_lua.py` needs `lupa` (`pip install lupa`).
 
+The Chessplayer page header (`428AF2481FE35A3A`, `UILordListClass`) is the twelfth. A hook at the end
+of `SetInterfaceType`, which runs on every tab switch, applies the 1.x header fit
+(`_lord_list_header_fit`): full-size Chessplayer and Combat Power tabs side by side, and the sort
+toggle clear of the back title. The splice now keeps a hooked method's upvalue names. The game's
+class library finds a method's `_ENV` by name to give it `super`. Without the name, even an empty
+hook broke `SetInterfaceType`, and both pages' lists were drawn together.
+
 **2026-11-21: `9E924AAB5066EE19`, the Super Weekend room perks, cleared on the mobile edition.** The first
 sealed config bin outside the lineup bins to be rewritten: `rewrite_config` now reseals any sealed bin
 after the generic `pb_text` rewrite and token expansion (`_resealed`), and refuses one that does not read
