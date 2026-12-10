@@ -12,7 +12,7 @@ A config-bin cycle (`--cycle-asset`) adds its own prerequisites and verdict rule
 ## Steps
 
 If the in-game S2 APK download finished but the package installer shows a parsing error,
-use the [S2 USB recovery command](../../README.md#updates-and-language-changes) before
+use the [S2 USB recovery command](../../README.md#android-says-there-was-a-problem-parsing-the-package-after-the-s2-download) before
 this cycle. It installs the verified download over the existing re-signed game and keeps
 the local data. Let the updated game finish its downloads before staging a translation.
 

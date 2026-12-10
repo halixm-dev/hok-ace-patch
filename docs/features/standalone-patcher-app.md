@@ -66,7 +66,7 @@ phone verification.
 **Versioning (2026-10-17):** the root `VERSION` file sets the Windows header version,
 currently `1.8.1.2` (three game version numbers plus patch revision). PyInstaller bundles
 the file so source and frozen builds read the same version. See
-[patch versions](../../README.md#patch-versions) for increment rules.
+[patch versions](../runbooks/release.md#patch-versions) for increment rules.
 
 **Branding update (2026-10-16):** the Windows window title, header and build output are now
 `HOK ACE Language Patcher`. The settings path, working folder and taskbar identity stay

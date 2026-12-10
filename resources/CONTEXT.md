@@ -19,6 +19,24 @@
 
 - For Indonesian payloads, run `tools/research/make_language_payloads.py --check`. For sprite changes, use the validation commands below. For user-facing strings, run `tools/research/check_ui_strings.py`.
 
+## Layout
+
+| Path | Role |
+|---|---|
+| `resources/runtime/` | Compiled Python 3.12 translation runtime from the PC patcher |
+| `resources/catalog/` | English catalog and shared catalog edits |
+| `resources/catalog_id/` | Indonesian catalog and its own catalog edits; other edits fall back to English |
+| `resources/catalog_supplement/` | Strings that game data updates added after the catalog was built, in English and Indonesian, merged as the catalog loads |
+| `resources/sprites/` | Hand-finished atlas labels, per-language label textures and pristine restore crops |
+| `resources/ui/` | Shared theme tokens (`theme.json`) and English/Indonesian strings (`strings.json`) for both patchers |
+| `resources/fonts/` | Bundled interface fonts and their OFL licenses |
+| `resources/adb/` | Bundled Android Debug Bridge |
+| `resources/key/` | Stable re-signing key shipped with the patcher |
+| `resources/qtsvfs/` | Tencent's package builder and its dependencies; kept for `--builder` runs from source, not shipped in the exe |
+
+`tools/research/` holds manual probes and offline checks and is excluded from the shipped exe. Local
+dumps, generated packages and device evidence are excluded from Git.
+
 ## Resource boundaries
 
 - `resources/key/` holds the re-signing key and ships on purpose. Keep it stable across releases; never regenerate it.
