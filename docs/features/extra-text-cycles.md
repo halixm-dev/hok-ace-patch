@@ -2,6 +2,17 @@
 
 ## Report
 
+**2026-12-10: S2 layout restored in package 10.** Game data 2.0.1.2 stores these scripts as Lua 5.4
+bytecode in the override layer. The extra-text pass fits the new Card faction tabs, localizes the
+Effect Card filter, wraps Encyclopedia card titles and spaces both rank-title formats. It checks the
+ten measured source digests and keeps the source-script path for earlier builds. See the
+[S2 package 10 check](../evidence/2026-12-10-s2-apk.md#s2-package-10-layout).
+
+The lobby's bottom-right button names (`EFB633FD63FC35CF`, `UILobbyBtnItemClass`) are the eleventh
+measured S2 script. A hook after `SetName` in `CMLTSetData` gives Challenge, Chessplayer, Card and
+Lineup one shared size, by the 1.x rule (`_lobby_btn_names_fit`): the tightest neighbouring pair sets
+the size. `tools/research/check_s2_lua.py` needs `lupa` (`pip install lupa`).
+
 **2026-11-21: `9E924AAB5066EE19`, the Super Weekend room perks, cleared on the mobile edition.** The first
 sealed config bin outside the lineup bins to be rewritten: `rewrite_config` now reseals any sealed bin
 after the generic `pb_text` rewrite and token expansion (`_resealed`), and refuses one that does not read

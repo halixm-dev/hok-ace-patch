@@ -5,8 +5,8 @@ rather than from Tencent's own builder. That record holds every key the game der
 hash1), and beside them a descriptor token that depends on the content the record describes; nothing
 checks that token, which ``tools/research/key_derivation_probe.py --stager`` measures on a phone-pushed
 run, so a record that no longer matches its bytes is exactly what the in-place stager writes. The
-chunking is inherited too, because a chunk index that does not exist yet would need a key only the game
-derives: the chunk count is kept and the chunk size adjusted instead.
+chunking is inherited too. When translated text grows, a measured card dictionary can gain chunks
+at its original size using native keys. Other assets keep their chunk count and adjust chunk size.
 
 The payload is re-encoded the way ``device_extensions.write_assets`` encodes one - LZ4, or Oodle stored
 blocks, because Python has no Oodle compressor - so an appended asset is larger than the builder's own
@@ -72,6 +72,7 @@ def add_assets(package_id: str, target: Path, assets: list[dict], source, log,
     rather than failing the package: one rewrite that cannot be expressed must not cost the other
     ones, and a silently dropped one would revert that asset to the APK's revision with nothing said.
     """
+    from device_extensions import NATIVE_CHUNK_KEYS, NATIVE_CHUNK_SIZE, native_slots
     from wxq_patch.qtsvfs import QtsPackage
 
     if source_slots is None:
@@ -86,6 +87,12 @@ def add_assets(package_id: str, target: Path, assets: list[dict], source, log,
         entry = source.entries[file_hash]
         slots = source_slots[file_hash]
         chunk_size = chunk_size_for(len(raw), entry.chunk_size, len(slots))
+        if file_hash in NATIVE_CHUNK_KEYS and len(raw) > NATIVE_CHUNK_SIZE * len(slots):
+            measured = native_slots(file_hash, entry, slots, len(raw))
+            if measured is None:
+                refused.append(f"{file_hash:016X}")
+                continue
+            slots, chunk_size = measured, NATIVE_CHUNK_SIZE
         encoded: list[tuple[int, bytes, bytes]] = []
         if chunk_size is not None:
             for chunk_id, start in enumerate(range(0, len(raw), chunk_size)):

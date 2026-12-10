@@ -28,6 +28,7 @@ from pathlib import Path
 import config_bin
 import lineup_codes
 import pb_text
+import s2_lua
 
 # Protobuf list of the ~11k nicknames shown for AI opponents ("chessplayers") in matches.
 BOT_NAME_ASSETS = {0x2D1113B0AD51A562}
@@ -1602,7 +1603,7 @@ SCRIPT_TRANSLATIONS: dict[int, tuple[str, tuple[str, ...]]] = {
     0xCC55DC213C5C6913: ("_HOKACE_MOMENT_TITLES", ("五连绝世无人能挡",)),
 }
 # Every Lua script the pass may write.
-SCRIPT_ASSETS = frozenset(SCRIPT_LABELS) | frozenset(SCRIPT_EDITS) | frozenset(SCRIPT_TRANSLATIONS)
+SCRIPT_ASSETS = frozenset(SCRIPT_LABELS) | frozenset(SCRIPT_EDITS) | frozenset(SCRIPT_TRANSLATIONS) | s2_lua.SCRIPT_ASSETS
 # The PC edition's package holding every SCRIPT_ASSETS script, the same Lua as the mobile edition's
 # (azydev fork, 2026-11-18, PC 1.10.1.2). `pc_catalog` opens only this package for them; a script it
 # lacks is looked for by a scan of every package's index, which the build logs.
@@ -1678,9 +1679,11 @@ def official_only(catalog):
 
 def rewrite_script(file_hash: int, raw: bytes, catalog) -> bytes | None:
     """<raw> with the SCRIPT_LABELS literals of <file_hash> translated and its SCRIPT_EDITS applied, or
-    None when nothing changes."""
+    None when nothing changes. The measured S2 binary scripts have their own edit path."""
     new = raw
     translate = official_only(catalog)
+    if raw.startswith(s2_lua.SIGNATURE):
+        return s2_lua.rewrite(file_hash, raw, translate("通用") if file_hash == s2_lua.FILTER else None)
     for template, label in SCRIPT_LABELS.get(file_hash, ()):
         target = translate(label)
         # The label lands inside a Lua string literal, so anything that would end or escape it is refused.

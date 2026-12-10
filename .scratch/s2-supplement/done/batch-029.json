@@ -1,0 +1,322 @@
+{
+ "极寒冰晶-禁锢寒霜": [
+  "Deepfreeze Crystal - Frost Imprisonment",
+  "Deepfreeze Crystal - Frost Imprisonment"
+ ],
+ "横扫和火区伤害提升": [
+  "Sweep and Fire Zone Damage Up",
+  "Damage Sapuan dan Zona Api Meningkat"
+ ],
+ "箭雨及挥砍伤害提升": [
+  "Arrow Rain and Slash Damage Up",
+  "Damage Arrow Rain dan Tebasan Meningkat"
+ ],
+ "绛天战甲·变身普攻": [
+  "Crimson Sky Battle Armor · Transformed Basic Attack",
+  "Crimson Sky Battle Armor · Serangan Dasar Transformasi"
+ ],
+ "绛天战甲·召唤魔铠": [
+  "Crimson Sky Battle Armor · Summon Demon Armor",
+  "Crimson Sky Battle Armor · Summon Demon Armor"
+ ],
+ "范围冰霜提升至2层": [
+  "Area Frost up to 2 stacks",
+  "Frost Area hingga 2 lapis"
+ ],
+ "遁入时控制全场敌人": [
+  "Control all enemies on the field when Diving",
+  "Kontrol semua musuh di arena saat Menyelam"
+ ],
+ "释放技能时获得护盾": [
+  "Gain Shield when casting a Skill",
+  "Dapatkan Shield saat melepas Skill"
+ ],
+ "以星布局，以慧指航。": [
+  "Lay out the board with stars, navigate with wisdom.",
+  "Tata papan dengan bintang, arahkan dengan kebijaksanaan."
+ ],
+ "劈击可扩散到多个目标": [
+  "Cleave can spread to multiple targets",
+  "Tebasan bisa menyebar ke beberapa target"
+ ],
+ "印记目标受到伤害提升": [
+  "Marked targets take increased Damage",
+  "Target bertanda menerima Damage lebih besar"
+ ],
+ "对有护盾角色伤害提高": [
+  "Increased Damage against characters with Shields",
+  "Damage ke karakter ber-Shield meningkat"
+ ],
+ "弹丸命中后恢复法力值": [
+  "Restore Mana after a projectile hits",
+  "Pulihkan Mana setelah proyektil mengenai"
+ ],
+ "弹射次数上限增加4次": [
+  "Bounce Count Limit +4",
+  "Batas Jumlah Pantulan +4"
+ ],
+ "强化普攻状态获得攻速": [
+  "Gain Attack Speed in Enhanced Basic Attack state",
+  "Dapatkan Attack Speed dalam Status Serangan Dasar Diperkuat"
+ ],
+ "强化普攻附带真实伤害": [
+  "Enhanced Basic Attacks carry True Damage",
+  "Serangan Dasar Diperkuat membawa True Damage"
+ ],
+ "施放技能时恢复生命值": [
+  "Restore HP when casting a Skill",
+  "Pulihkan HP saat melepas Skill"
+ ],
+ "桑木为引，乘风启程。": [
+  "Guided by the mulberry tree, set off on the wind.",
+  "Dipandu pohon murbei, berangkat bersama angin."
+ ],
+ "玄微有灵，万物相生。": [
+  "The profound has spirit; all things nurture one another.",
+  "Yang halus memiliki roh; segala sesuatu saling menghidupi."
+ ],
+ "额外命中周围2格敌人": [
+  "Additionally hits enemies within 2 tiles",
+  "Ekstra mengenai musuh dalam 2 petak"
+ ],
+ "再次释放技能时召唤分身": [
+  "Summon a Clone when casting a Skill again",
+  "Summon Klon saat melepas Skill lagi"
+ ],
+ "击败敌人后再次进入下潜": [
+  "Enter Dive again after defeating an enemy",
+  "Masuk Dive lagi setelah mengalahkan musuh"
+ ],
+ "印记引爆后获得攻击速度": [
+  "Gain Attack Speed after a Mark detonates",
+  "Dapatkan Attack Speed setelah Tanda meledak"
+ ],
+ "反击伤害提升至[0]点": [
+  "Counterattack Damage increased to [0]",
+  "Damage Serangan Balik meningkat jadi [0]"
+ ],
+ "受到致命伤害后横扫反击": [
+  "Sweep counterattack after taking lethal Damage",
+  "Serangan balik sapuan setelah menerima Damage fatal"
+ ],
+ "变身期间受击恢复怒意值": [
+  "Restore Rage when hit during Transformation",
+  "Pulihkan Rage saat terkena serangan selama Transformasi"
+ ],
+ "可将禁用装备分享给友军": [
+  "Can Share disabled Equipment with allies",
+  "Bisa Bagikan Equipment nonaktif ke ally"
+ ],
+ "命中回复生命，耗蓝加攻": [
+  "Hits restore HP; Mana spent adds Attack",
+  "Mengenai memulihkan HP; Mana terpakai menambah Attack"
+ ],
+ "增加技能范围，伤害提升": [
+  "Increases Skill Range, Damage Up",
+  "Menambah Jangkauan Skill, Damage Meningkat"
+ ],
+ "开局向棋盘中央掷出军旗": [
+  "At the start, throw the war banner to the center of the Board",
+  "Di awal, lempar panji perang ke tengah Papan"
+ ],
+ "弹丸伤害提升至100%": [
+  "Projectile Damage increased to 100%",
+  "Damage Proyektil meningkat jadi 100%"
+ ],
+ "技能伤害和恢复效果提升": [
+  "Skill Damage and Recovery Effect Up",
+  "Damage Skill dan Efek Pemulihan Meningkat"
+ ],
+ "护盾提升，保护目标增加": [
+  "Shield Boost, Protection targets +1",
+  "Shield Boost, Target Perlindungan bertambah"
+ ],
+ "护盾提升，眩晕时间延长": [
+  "Shield Boost, extends Stun Duration",
+  "Shield Boost, memperpanjang Durasi Stun"
+ ],
+ "斩击伤害提升并获得护盾": [
+  "Increases Slash Damage and gains a Shield",
+  "Meningkatkan damage Slash dan mendapat Shield"
+ ],
+ "无双时斩击变为真实伤害": [
+  "Slash becomes True Damage during Peerless",
+  "Slash menjadi True Damage saat Peerless"
+ ],
+ "极刃风暴的斩击伤害提升": [
+  "Blade Storm's Slash Damage Up",
+  "Damage Slash Blade Storm Meningkat"
+ ],
+ "额外召唤4架小型飞船。": [
+  "Summon 4 extra small spaceships.",
+  "Summon 4 pesawat kecil ekstra."
+ ],
+ "不再为人，自然高人一等！": [
+  "No longer human, naturally a cut above!",
+  "Bukan lagi manusia, tentu selangkah lebih tinggi!"
+ ],
+ "冰霜目标额外受到2次灼烧": [
+  "Frost targets take 2 extra Burn applications",
+  "Target Frost menerima 2 kali Burn ekstra"
+ ],
+ "击飞和眩晕时间延长至3秒": [
+  "Knock Up and Stun Duration extended to 3s",
+  "Durasi Knock Up dan Stun diperpanjang jadi 3 dtk"
+ ],
+ "剑气造成击飞并摧毁飞行物": [
+  "Sword Qi Knocks Up and destroys projectiles",
+  "Sword Qi menyebabkan Knock Up dan menghancurkan proyektil"
+ ],
+ "劈击可扩散到最多3名敌人": [
+  "Cleave can spread to up to 3 enemies",
+  "Tebasan bisa menyebar ke maksimal 3 musuh"
+ ],
+ "反击附带自身最大生命伤害": [
+  "Counterattack deals Damage based on own Max HP",
+  "Serangan balik memberi Damage berdasarkan Max HP sendiri"
+ ],
+ "在场时每3秒获得1能量。": [
+  "While on the field, gain 1 Energy every 3s.",
+  "Saat di arena, dapatkan 1 Energy tiap 3 dtk."
+ ],
+ "张开法阵提升射程和攻速。": [
+  "Open a magic circle to increase Range and Attack Speed.",
+  "Buka lingkaran sihir untuk menambah Jangkauan dan Attack Speed."
+ ],
+ "技能对范围内敌人造成击飞": [
+  "Skill Knocks Up enemies within range",
+  "Skill menyebabkan Knock Up musuh dalam jangkauan"
+ ],
+ "技能持续期间获得物理吸血": [
+  "Gain Physical Lifesteal while the Skill lasts",
+  "Dapatkan Physical Lifesteal selama Skill berlangsung"
+ ],
+ "提供免控，且被动护盾提升": [
+  "Provides Control Immunity, and Passive Shield Boost",
+  "Memberi Kebal Kontrol, dan Shield Pasif Meningkat"
+ ],
+ "提供双攻和双防，护盾提升": [
+  "Provides dual Attack and dual Defense, Shield Boost",
+  "Memberi dual Attack dan dual Defense, Shield Boost"
+ ],
+ "每第3次技能额外斩出剑气": [
+  "Every 3rd Skill also launches a Sword Qi",
+  "Tiap Skill ke-3 juga melepas Sword Qi ekstra"
+ ],
+ "狼魂的基础攻速提升20%": [
+  "Wolf Soul's Base Attack Speed +20%",
+  "Attack Speed Dasar Wolf Soul naik 20%"
+ ],
+ "不要惧怕风暴，它终将过去！": [
+  "Do not fear the storm; it will pass!",
+  "Jangan takut badai; ia akan berlalu!"
+ ],
+ "伤害减免提升，庇护目标增加": [
+  "Damage Reduction Up, Protection targets +1",
+  "Damage Reduction Meningkat, Target Perlindungan bertambah"
+ ],
+ "伤害提升至80%物理攻击力": [
+  "Damage increased to 80% Physical Attack",
+  "Damage meningkat jadi 80% Physical Attack"
+ ],
+ "击败敌人获得攻速和伤害增幅": [
+  "Defeating enemies grants Attack Speed and Damage Amplification",
+  "Mengalahkan musuh memberi Attack Speed dan Amplifikasi Damage"
+ ],
+ "分享自身主要属性给保护目标": [
+  "Share own main Properties with the protected target",
+  "Bagikan Properti utama sendiri ke target yang dilindungi"
+ ],
+ "力场结束时引爆电流造成晕眩": [
+  "When the Force Field ends, detonate the current to Stun",
+  "Saat Force Field berakhir, ledakkan arus untuk Stun"
+ ],
+ "可直接击败更高生命值的敌人": [
+  "Can directly Defeat enemies with higher Health",
+  "Bisa langsung Kalahkan musuh dengan Health lebih tinggi"
+ ],
+ "开战冲往敌方等级最高的敌人": [
+  "At Start Battle, charge at the Enemy with the Highest Level",
+  "Saat Mulai Battle, serbu Musuh dengan Level Tertinggi"
+ ],
+ "怒吼获得护盾、霸体和无敌。": [
+  "Roar grants a Shield, Super Armor, and Invincibility.",
+  "Raungan memberi Shield, Super Armor, dan Invincible."
+ ],
+ "持续恢复效果提升至[0]点": [
+  "Healing Over Time increased to [0]",
+  "Healing Over Time meningkat jadi [0]"
+ ],
+ "提升攻速并额外获得基础攻速": [
+  "Increases Attack Speed and grants extra Base Attack Speed",
+  "Menambah Attack Speed dan memberi Base Attack Speed ekstra"
+ ],
+ "攻击速度增益提升至[0]%": [
+  "Attack Speed Addition increased to [0]%",
+  "Tambahan Attack Speed meningkat jadi [0]%"
+ ],
+ "敌人冻结结束时受到法术伤害": [
+  "Enemies take Magic Damage when Freeze ends",
+  "Musuh menerima Magic Damage saat Beku berakhir"
+ ],
+ "深海的猎手，从不停止游弋。": [
+  "The hunter of the deep sea never stops roaming.",
+  "Pemburu laut dalam tak pernah berhenti berenang."
+ ],
+ "狐火伤害及法防降低数值提升": [
+  "Fox Fire Damage and Magic Defense reduction increased",
+  "Damage Fox Fire dan pengurangan Magic Defense meningkat"
+ ],
+ "眩晕时间延长，击退距离增加": [
+  "Stun Duration Up, Knockback distance increased",
+  "Durasi Stun Bertambah, jarak Knockback bertambah"
+ ],
+ "裂隙行进更远；攻击距离提升": [
+  "Rift travels farther; Attack Range Up",
+  "Rift melaju lebih jauh; Jangkauan Serangan Meningkat"
+ ],
+ "阵亡爆炸范围扩大，伤害提升": [
+  "When Defeated, explosion Range and Damage Up",
+  "Saat Dikalahkan, jangkauan ledakan dan Damage Meningkat"
+ ],
+ "降低生命恢复并降低护盾效果": [
+  "Reduces Health Regeneration and Shield Effect",
+  "Mengurangi Regenerasi Health dan Efek Shield"
+ ],
+ "额外翻滚一次砸出更强的一击": [
+  "Roll one extra time for a stronger strike",
+  "Berguling sekali lagi untuk hantaman lebih kuat"
+ ],
+ "三段普攻，每次命中眩晕目标。": [
+  "Three-stage Basic Attack; each hit Stuns the target.",
+  "Serangan Dasar tiga tahap; tiap serangan mengenai men-Stun target."
+ ],
+ "伤害减免提升，普攻后获得护盾": [
+  "Damage Reduction Up, gain a Shield after Basic Attacks",
+  "Damage Reduction Meningkat, dapatkan Shield setelah Serangan Dasar"
+ ],
+ "光矛伤害提升，并附带电流效果": [
+  "Light Spear Damage Up, and carries a Current Effect",
+  "Damage Light Spear Meningkat, dan membawa Efek Arus"
+ ],
+ "化身真龙，大范围施加2层冰霜": [
+  "Transform into a True Dragon, applying 2 Frost stacks in a large area",
+  "Berubah menjadi Naga Sejati, menerapkan 2 lapis Frost di area luas"
+ ],
+ "恢复提升至[0]%最大生命值": [
+  "Healing increased to [0]% Max HP",
+  "Pemulihan meningkat jadi [0]% Max HP"
+ ],
+ "技能会额外命中周围2格的敌人": [
+  "Skill also hits enemies within 2 tiles around",
+  "Skill ekstra mengenai musuh dalam 2 petak di sekitar"
+ ],
+ "每颗弹丸命中后恢复5点法力值": [
+  "Restore 5 Mana after each projectile hits",
+  "Pulihkan 5 Mana setelah tiap proyektil mengenai"
+ ],
+ "狂风对敌人造成物理伤害和击退": [
+  "Gale deals Physical Damage and Knockback to enemies",
+  "Angin Kencang memberi Physical Damage dan Knockback ke musuh"
+ ]
+}

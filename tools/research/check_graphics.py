@@ -702,8 +702,10 @@ def check_atlas(catalog) -> None:
           f"worst mean difference {worst:.2f}")
     labels, restorations = mg.atlas_art(CATALOG, graphic["hash"], sprites)
     drawn = max((sprite_diff(decoded, width, height, sprites[n], px) for n, px in labels.items()), default=99)
+    # The recorded layout is a 1.x one: S2's re-packed sprites are not in it, so only those it holds count.
+    recorded = set(mg.ATLAS_LABELS[graphic["hash"]]) & set(sprites)
     check("this repo's labels are drawn at their device boxes",
-          set(labels) == set(mg.ATLAS_LABELS[graphic["hash"]]) and drawn <= mg.BLOCK_MATCH_MEAN,
+          set(labels) == recorded and drawn <= mg.BLOCK_MATCH_MEAN,
           f"{sorted(labels)}, worst {drawn:.2f}")
     check("restoration crops apply to the recorded layout", bool(restorations), f"{len(restorations)} crops")
     check("the port is deterministic", mg.english_raw(raw, graphic, CATALOG, sprites) == new)
@@ -806,7 +808,10 @@ def check_label_texture() -> None:
               english is not None and indonesian is not None)
         if english is None or indonesian is None:
             continue
-        check(f"{name}: Indonesian draws its own art, not the English", english != indonesian)
+        if (pathlib.Path(CATALOG).parent / mg.SPRITE_ART / name / "labels" / "id").is_dir():
+            check(f"{name}: Indonesian draws its own art, not the English", english != indonesian)
+        else:
+            check(f"{name}: Indonesian, with no art of its own, draws the English", english == indonesian)
         device = device_bytes(width, height, 6, 6)
         drawn = mg.label_texture(device, name, CATALOG)
         check(f"{name}: the phone's 6x6 texture is replaced whole at its own size",

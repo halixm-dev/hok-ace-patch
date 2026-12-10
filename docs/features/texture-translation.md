@@ -464,6 +464,31 @@ for any screen that draws it.
   phone's lobby: START GAME 2026-11-21, the SUPER WEEKEND flash on the user's report 2026-11-22 (lab
   notebook, "Super Weekend lobby sprites" and "The ready atlas").
 
+### S2 (data 2.0.1.2): re-packed package 19 art (2026-12-10)
+
+S2 redrew the lobby and room buttons and re-packed three atlases of package 19. Evidence:
+[2026-12-10 S2 APK](../evidence/2026-12-10-s2-apk.md).
+
+| Texture | What S2 changed | What this repo now does |
+|---|---|---|
+| 11 GameCenter loose sprites (`UIRoomRightBottom`) | buttons are 445x120 ASTC 6x6 standalone textures | `LABEL_TEXTURES`, one PNG per language |
+| 15 lobby loose sprites (`UICommonRightBottom`) | the lobby start button draws its own 380x120 ASTC 6x6 set | `LABEL_TEXTURES`; art fitted from the 445x120 set (`.scratch/s2-artwork/lobby380.py`) |
+| Ready atlas `E86DF43167CA2143` | 继续游戏, 取消准备, 段位不符, 正在匹配 at new sprite names | `ATLAS_LABELS`; 段位不符 is in `GREY_LABELS` |
+| Secret Technique titles `0B4DA7A85D27E87A` | 灵感爆发 replaced by 饕餮灭世 (`Image_1554394989`) | TAOTIE APOCALYPSE; `layout.json` regenerated from S2 |
+| Career atlas `13C19E4E4486B31C` | rank names left it; 成就点数 (two sizes), 藏品数量, 上榜棋手 at new names | `ATLAS_LABELS`; the big header is in `SHADED_LABELS` |
+| Lobby atlas `C9F49510F2F67402` | now 1024x512 | still skipped: `port_atlas` needs 1024x1024 |
+
+- **English art** is the catalog's own 372x102 renders scaled by 120/102 into 445x120
+  (`.scratch/s2-artwork/make_labels.py`). The Career words reuse the catalog's Career glyphs
+  (`.scratch/s2-artwork/career_labels.py`).
+- **Indonesian art** uses the maintainer's wording (2026-12-10): KONFIRMASI, BATALKAN MATCH, MENUNGGU MULAI,
+  MULAI GAME, MENUNGGU PEMAIN, MULAI LATIHAN, LATIHAN BATTLE, SIAP, MULAI MATCH, LANJUTKAN GAME, BATAL SIAP,
+  RANK TAK COCOK, MENCARI. SUPER WEEKEND keeps the English art. Each is Barlow Condensed Bold at the
+  English fill height, coloured from a smoothed copy of the English fill, with the English dark lower-right
+  edge redrawn (`.scratch/s2-artwork/id_labels.py`). The Career labels stay English in both languages.
+- **Checks.** The title fixtures in `tools/research/fixtures/` now come from S2's package 19. Check [10]
+  counts only the Career sprites its 1.x layout fixture holds.
+
 ### The PC edition: the same ports in BC7 (2026-11-20)
 
 The PC edition re-packs the regioned atlases as the mobile edition does, so the catalog's PC offsets

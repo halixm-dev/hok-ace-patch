@@ -559,6 +559,9 @@ def build_patch(game: pathlib.Path, catalog: pathlib.Path, work: pathlib.Path, o
       current staged file and write only changed regions, restoring the same final file length.
       Comparisons use bounded temporary buffers. Package layout, pass order and read-back checks
       stay intact; no mutable disk state is cached between saves.
+    - The extra-text pass reads the override layer's named Lua scripts even in package `10`, which
+      the config pass skips. It applies literal edits to source scripts and digest-guarded edits to
+      the measured S2 2.0.1.2 compiled scripts. The changed assets are relocated in the staged package.
     - It returns exactly the payload written to `output/device_patch_summary.json`: `language` (the code
       `for_catalog` resolved), `counts`, `skipped_count`, `fit_only`, `packages`, `text_skipped`,
       `graphics_skipped`, `append_skipped` and `cycle_assets` — each `packages` entry carrying
@@ -580,6 +583,8 @@ def build_patch(game: pathlib.Path, catalog: pathlib.Path, work: pathlib.Path, o
       before, which is what keeps `--selftest` and the offline CLI usable without it.
       If an appended LZ4 chunk compresses to the same size as its raw bytes, the append writes an
       LZ4 block of literals with a distinct stored size and verifies the decoded asset by read-back.
+      Measured card dictionaries can gain native chunks during append while keeping their original
+      chunk size. The append refuses growth for those dictionaries if the source keys do not match.
     - Only packages that actually staged appear in `packages`. A package with nothing left that fits is
       logged and skipped, not reported as a result, and its directory is removed from `output/` so the
       directories there are exactly the reported packages — the installer pushes by directory, not by
