@@ -33,6 +33,7 @@ _METHODS = {
     s2_lua.ATLAS_TALENT: ((5,),),
     s2_lua.LOBBY_BTN: ((6,),),
     s2_lua.LORD_LIST: ((1,),),
+    s2_lua.MAIN_MENU: ((6,),),
 }
 
 _LINE_RESET = """
@@ -162,6 +163,29 @@ local _lordTabSize, _lordTabBase, _lordCheckBase = state.size, state.base, state
     helper = helper.replace(lazy, "    local list = rawget(page, \"uiLordCombatpowerListChild\")\n"
                                   "    local back = rawget(page, \"uiFullScreenViewTemplate_BackChild\")\n")
     return "function(page)\n" + cache + helper[len(old):] + "_fitLordHeaderNowAndNext(page)\nend"
+
+
+def _main_menu() -> str:
+    """The 1.x Menu panel name fit (extra_text._main_menu_names_fit), its caches kept in _G, run after
+    CMLTSetData sets an entry's name. Empty fillers return before the name is set, so only named entries
+    are recorded."""
+    edits = extra_text._main_menu_names_fit()
+    helper = edits[0][1].removesuffix(edits[0][0])
+    old = ("local _mainMenuNameSize = {}\n"
+           "local _mainMenuNames = setmetatable({}, { __mode = \"k\" })\n")
+    assert helper.startswith(old)
+    cache = """local state = rawget(_G, "HOKACE_MainMenuFit")
+if state == nil then
+    state = {sizes = {}, names = setmetatable({}, {__mode = "k"})}
+    rawset(_G, "HOKACE_MainMenuFit", state)
+end
+local _mainMenuNameSize, _mainMenuNames = state.sizes, state.names
+"""
+    return ("function(item)\n" + cache + helper[len(old):]
+            + "if item.cfg and not string.isNullOrEmpty(item.cfg.Name) then\n"
+              "    _mainMenuNames[item] = item.cfg.Name\n"
+              "    pcall(_fitMainMenuNames)\n"
+              "end\nend")
 
 
 _ATLAS_WORD_WRAP = """
@@ -308,6 +332,7 @@ end"""
         s2_lua.ATLAS_EFFECT: _ATLAS_WORD_WRAP,
         s2_lua.LOBBY_BTN: _LOBBY_BTN,
         s2_lua.LORD_LIST: _lord_list(),
+        s2_lua.MAIN_MENU: _main_menu(),
     }
     dump = lua.eval(b"function(source) return string.dump(assert(load(source)), true) end")
     hooks = {}
@@ -331,6 +356,7 @@ def _emit_hooks(hooks: dict[int, bytes]) -> None:
         s2_lua.ATLAS_EFFECT: "ATLAS_EFFECT",
         s2_lua.LOBBY_BTN: "LOBBY_BTN",
         s2_lua.LORD_LIST: "LORD_LIST",
+        s2_lua.MAIN_MENU: "MAIN_MENU",
     }
     print("_HOOKS = {")
     for asset, hook in hooks.items():
@@ -590,6 +616,47 @@ _MOCKS = {
         assert(warnings == 1 and #timeouts == 2 and timeouts[1] == 0 and timeouts[2] == 0.5)
         setType(page, 2)
         assert(page.kind == 2 and shown == false and rawget(_G, 'HOKACE_LordHeader') ~= nil)
+    """,
+    s2_lua.MAIN_MENU: b"""
+        local setData = ...
+        assert(debug.getupvalue(setData, 2) == 'perRowShowCnt')
+        debug.setupvalue(setData, 2, 4)
+        CS = {UnityEngine = {HorizontalWrapMode = {Overflow = 1}, Debug = {LogWarning = function(m) error(m) end}}}
+        string.isNullOrEmpty = function(v) return v == nil or v == '' end
+        CommonUtility = {NotNull = function(_, v) return v ~= nil end}
+        LobbyData = {GetLobbyEntryNodeNameSuffix = function() return '' end}
+        UILobbyMenuLittleItemClassLineStatus = {Moderate = 0, Left = 1, Right = 2}
+        local function item(id)
+            local label = setmetatable({fontSize = 20, resizeTextForBestFit = true, resizeTextMaxSize = 40,
+                                        horizontalOverflow = 0}, {
+                __index = function(t, k)
+                    if k == 'preferredWidth' then return #t.text * t.fontSize * 0.5 end
+                    if k == 'GetInstanceID' then return function() return id end end
+                end,
+            })
+            return {
+                content = label, _rootTf = {rect = {width = 195}}, _rootGo = {},
+                UnregisterRedDot = function() end, RedDotCallBack = function() end,
+                SetEmptyStatus = function() end, SetShowLine = function() end, SetIcon = function() end,
+                SetContent = function(self, text) self.content.text = text end, SetLineStatus = function() end,
+            }
+        end
+        local names = {'Custom', 'Achievement', 'Collection Hall', 'Mail'}
+        local items = {}
+        for i, name in ipairs(names) do
+            items[i] = item(i)
+            setData(items[i], {cfg = {Name = name, IconPath = '', RedName = ''}}, i, false)
+        end
+        local filler = item(9)
+        setData(filler, {empty = true}, 5, false)
+        assert(filler.content.text == nil and filler.content.resizeTextForBestFit == true)
+        -- Collection Hall is widest: 15 * 40 * 0.5 = 300 against 183 of room.
+        local size = math.floor(40 * 183 / 300)
+        for i, it in ipairs(items) do
+            assert(it.content.text == names[i], it.content.text)
+            assert(it.content.fontSize == size, it.content.fontSize)
+            assert(it.content.resizeTextForBestFit == false and it.content.horizontalOverflow == 1)
+        end
     """,
 }
 

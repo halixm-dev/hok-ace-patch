@@ -20,6 +20,11 @@ toggle clear of the back title. The splice now keeps a hooked method's upvalue n
 class library finds a method's `_ENV` by name to give it `super`. Without the name, even an empty
 hook broke `SetInterfaceType`, and both pages' lists were drawn together.
 
+The lobby Menu panel entries (`D752489AB26CEFC8`, `UILobbyMenuLittleItemClass`) are the thirteenth. A
+hook after `SetContent(cfg.Name)` in `CMLTSetData` applies the 1.x fit (`_main_menu_names_fit`): every
+named entry takes the size at which the widest name fits its cell. Empty fillers return before the
+hook, so they are never recorded.
+
 **2026-11-21: `9E924AAB5066EE19`, the Super Weekend room perks, cleared on the mobile edition.** The first
 sealed config bin outside the lineup bins to be rewritten: `rewrite_config` now reseals any sealed bin
 after the generic `pb_text` rewrite and token expansion (`_resealed`), and refuses one that does not read
