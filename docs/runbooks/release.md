@@ -9,7 +9,7 @@ How CI builds the patchers, how to cut a release, and how patch versions are num
 | Push to `master`, pull request, or **Actions → Android APK → Run workflow** | Full-codec development APK and check reports in the run's artifacts |
 | Push to `master`, pull request, or **Actions → Windows exe → Run workflow** | Windows exe build and smoke test |
 | Push a tag matching `VERSION`, such as `android-v1.6.1.1` | One draft GitHub release with the signed Android APK, smoke-tested Windows exe, codec source companion and SHA-256 checksums |
-| Publish an `android-v` release draft | Discord post with the release title, link and notes, sent to the `DISCORD_WEBHOOK_URL` repository secret ([workflow](../../.github/workflows/discord-release.yml)); skipped with a warning when the secret is unset |
+| Publish an `android-v` release draft | Discord post with the release title, link and notes, sent to the `DISCORD_WEBHOOK_URL` repository secret ([workflow](../../.github/workflows/discord-release.yml)); skipped with a warning when the secret is unset. To resend the post for a published release, run `gh workflow run discord-release.yml -f tag=android-v<version>` |
 
 - CI runs Android unit tests, lint, native ELF alignment, APK ZIP alignment and signer verification.
 - A separate `checks` job runs every repository-only check in [Verify changes](verify-changes.md) on
