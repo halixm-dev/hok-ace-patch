@@ -414,7 +414,7 @@ optimization has not been built or installed on Android.
 | Device package is not single-shard | Skip and log: the append writes `<id>_0.db` by name. |
 | Device index will not read | Skip and log. |
 | Appended asset reads back differently | **Raise.** A silently wrong record is worse than a failed run, and there is no second check on this path. |
-| The new bytes need more chunks than the asset has | Leave the asset out and name it in the log. A chunk index that does not exist yet would need a key only the game derives, so `chunk_size_for` re-cuts the payload against the chunk count instead, and only fails when no rounding of the size splits the bytes into that many chunks. |
+| The new bytes need more chunks than the asset has | For a measured card dictionary, verify the APK's existing keys and add chunks at the original 307200-byte size with the measured native keys. Refuse and log the asset if that validation fails. For other assets, `chunk_size_for` re-cuts the payload against the existing chunk count and refuses it if no chunk size fits. |
 | LZ4 output has the same size as its decoded chunk | Write a valid LZ4 block containing only literals. Its extra header bytes make the sizes distinct, so the reader decodes it as LZ4. This covers the previously refused S2 text tables in both languages. |
 | Asset uses an unsupported compression ID | Leave the asset out and name it in the log. |
 | No APK | The pass does not run at all, and the primed content stays Chinese — 297 of package `1`'s tables and 71 of package `1050016095`'s textures on this data. This is what keeps `--selftest` and the offline CLI usable with no game data layer to read. |

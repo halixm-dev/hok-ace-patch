@@ -21,7 +21,9 @@ Game data 1.12.0.3 added eight for Season Sprint in package `1`: the lobby's sta
 (`SuperWeekendsPrivilegeActiveTip`, table `DD5B5EDFBB69FEED`), its labels, and its rules text.
 The S2 2.0.1.2 snapshot supplies translations for measured First Lands, Taiyi, Peak Tournament,
 Lucky Bean, and Collection Hall strings. The S2 successor tables add 3,119 card, hero, equipment,
-talent, tower and event strings. The season leaderboard titles put the rank before a suffix.
+talent, tower and event strings. The remaining localization tables add 1,218 strings for
+achievements, leaderboards, cards, Peak Tournament choices, and flavor text. The season
+leaderboard titles put the rank before a suffix.
 `apply` fills them in.
 The pairs are data, not code: `resources/catalog_supplement/texts.json` (`TEXTS`) and `leaderboards.json`
 (`LEADERBOARDS`), each a list of sections, a `note` and its `{zh: [English, Indonesian]}` texts, read once

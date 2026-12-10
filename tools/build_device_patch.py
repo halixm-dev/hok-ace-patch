@@ -583,6 +583,8 @@ def build_patch(game: pathlib.Path, catalog: pathlib.Path, work: pathlib.Path, o
       before, which is what keeps `--selftest` and the offline CLI usable without it.
       If an appended LZ4 chunk compresses to the same size as its raw bytes, the append writes an
       LZ4 block of literals with a distinct stored size and verifies the decoded asset by read-back.
+      Measured card dictionaries can gain native chunks during append while keeping their original
+      chunk size. The append refuses growth for those dictionaries if the source keys do not match.
     - Only packages that actually staged appear in `packages`. A package with nothing left that fits is
       logged and skipped, not reported as a result, and its directory is removed from `output/` so the
       directories there are exactly the reported packages — the installer pushes by directory, not by

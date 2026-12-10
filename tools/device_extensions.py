@@ -38,6 +38,7 @@ NATIVE_CHUNK_KEYS = {
     0xA336359CD92A858E: (0xEEDD3A39A715583D, 0x3703FE65783D648C, 0x7636E7F15BF9A4FA),  # #8E55
     0x35BD8168FDC2341A: (0x04FEB226B0FE5C21, 0x87225F5F894478E7, 0x5F4EB4A220C6901F, 0x1649460F4600EF49),  # S2 #004F
     0xB91D26C481D7BB36: (0xCB9F55D176911B14, 0x5226FA92F2F4493E, 0x47161E54AA8A00CC, 0x8AC5578A4A4E053C),  # S2 sibling
+    0x698442F23DAD9CE0: (0x29FBB481389EB63F, 0xF67A31E3794EECBC),  # S2 APK-only dictionary
     0x666DC40230B31A30: (0x48E6394509FDD6AB, 0x379743B433B99DE1),  # #A40D
     0xF628F40CE23D983E: (0x50E3487DFFE72C54, 0x876D20F0AA4E7DC5),  # #0977
     0x42E8DB43608C2FF1: (0x87F061C69DD6E272, 0xDFC5B1EECDF2E589),  # #9344
@@ -52,7 +53,7 @@ NATIVE_CHUNK_KEYS = {
 WRITABLE_COMPRESSION = (1, 4)  # LZ4 and Oodle: the containers write_assets can re-cut an asset into
 
 
-def _native_slots(file_hash: int, entry, chunks: dict, raw_size: int) -> dict | None:
+def native_slots(file_hash: int, entry, chunks: dict, raw_size: int) -> dict | None:
     """Verified slot templates for a dictionary in NATIVE_CHUNK_KEYS, or None for an unmeasured layout."""
     keys = NATIVE_CHUNK_KEYS[file_hash]
     needed = math.ceil(raw_size / NATIVE_CHUNK_SIZE)
@@ -111,7 +112,7 @@ def write_assets(package_dir: Path, jobs: dict[int, bytes]) -> tuple[list[str], 
         chunk_size = chunk_size_for(len(raw), entry.chunk_size, chunk_count) if chunk_count else None
         templates = original_slots
         if file_hash in NATIVE_CHUNK_KEYS:
-            templates = _native_slots(file_hash, entry, original_slots, len(raw))
+            templates = native_slots(file_hash, entry, original_slots, len(raw))
             chunk_size = NATIVE_CHUNK_SIZE if templates is not None else None
         if entry.compression not in WRITABLE_COMPRESSION or chunk_size is None:
             refused.append(f"{file_hash:016X}")
@@ -186,7 +187,7 @@ def repair_card_dictionaries(game: Path, catalog, output: Path, log,
         for file_hash in needs_repair:
             entry = package.entries[file_hash]
             raw = read_raw(package, slots, file_hash)
-            if raw is None or _native_slots(file_hash, entry, slots.get(file_hash, {}), len(raw)) is None:
+            if raw is None or native_slots(file_hash, entry, slots.get(file_hash, {}), len(raw)) is None:
                 unmeasured.append(f"{file_hash:016X}")
             else:
                 jobs[file_hash] = raw

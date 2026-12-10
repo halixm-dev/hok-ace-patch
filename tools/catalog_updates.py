@@ -27,9 +27,8 @@ MODE_TABLE_COPIES: dict[str, str] = {
 # Package-1 text tables of game data 2.0.1.2 (S2: Gods and Demons, 2026-12-10), each the successor of the
 # 1.12.0.3 table it names: S2 gave every table a new hash and a new 4-hex row-key prefix (`#PPPP...#`), so
 # none was in the catalog and the Card screens read Chinese. Value: (the table it replaces, rows whose key
-# minus that prefix it shares, that table's rows). 43 of the 45 uncatalogued override text tables; the
-# other two, 44D25A051A81C0B7 (335 rows) and EC965FAABDD109D8 (6), share no key with a 1.12.0.3 override
-# table and stay out (44D2 does share 335 of 345 with the prime-layer catalog table 3EA77516C19C61A4).
+# minus that prefix it shares, that table's rows). This includes a table that moved from prime to
+# override; the new six-row lineup table is listed alongside the new S2 tables below.
 SEASON_TABLE_SUCCESSORS: dict[str, tuple[str, int, int]] = {
     "0CD7F7F4E024C086": ("39E980368CABE4A4", 8146, 8211),
     "0D284D2EE38751DC": ("39E980368CABE4A4", 8151, 8211),
@@ -40,6 +39,7 @@ SEASON_TABLE_SUCCESSORS: dict[str, tuple[str, int, int]] = {
     "35BD8168FDC2341A": ("A336359CD92A858E", 9970, 10077),
     "383153676167EC95": ("39E980368CABE4A4", 8146, 8211),
     "4094B74D87557EFF": ("39E980368CABE4A4", 8146, 8211),
+    "44D25A051A81C0B7": ("3EA77516C19C61A4", 335, 345),
     "45FEE38788FD9935": ("39E980368CABE4A4", 8146, 8211),
     "475D2C155E5247A7": ("EABE356D0A0BB65F", 4712, 4769),
     "573908110E4A6423": ("FABFEBEB801B5CD9", 4043, 4102),
@@ -81,6 +81,39 @@ SEASON_TABLE_SUCCESSORS: dict[str, tuple[str, int, int]] = {
     "EA74145EADCBE7AC": ("6F2B902FC9DD911D", 60, 60),
 }
 
+# Package 1 of the S2 APK. Each asset has Chinese display strings in an unambiguous localization
+# table accepted by the table translator. Entries may be new, copies, or successors of old tables.
+# Keep the list measured so an unrelated package's config or a future table cannot enter implicitly.
+S2_PRIME_TEXT_TABLES = (
+    "00DD6EC7D2022CF5", "01D86793D7281421", "02F4744DBCB34FFF", "08215972BA317260",
+    "0BED0FFA45F2CCE8", "0ED1C998C84B284A", "160A9220F0463FD2", "1747EC0F493AC53D",
+    "1A15ABBCF6442FEE", "1AFA908E841D239C", "208EB55AC54A1948", "2BD89BDE4B71924C",
+    "2D3B867C190B60AE", "35B391C4EE928C16", "35F8DF17E4C85165", "3914DBBFECD1E54D",
+    "39C3BB20943AD9F2", "40E3056B6D237E99", "4137B222FBDFDA50", "44E02B67CECDE495",
+    "495E2A5880E4C62A", "49DB2918075041EA", "4AB21B26728382B4", "4AFC5FFA76CA8808",
+    "4C2C79C76FC040B5", "4CA38F86B0689B94", "4EA75F70FC0759A2", "50AF6CEAE6D23098",
+    "537740B09D8CBE42", "5AF886385CE4DACA", "60AA59A13CEE1253", "634D9AA81CB5BC5A",
+    "63922EF4D4C86526", "646892040236DB76", "668AA2543847F5A6", "67F6E9F26070A8E0",
+    "698442F23DAD9CE0", "6BBE694ABE4DF438", "702666B0177C1142", "7152D784DFABAE56",
+    "746E5F9AAEB9D968", "7629592FE43A7EDD", "77A17DCDAE26967F", "7C64CD10FBE1E462",
+    "7DA8E60E1E02D91C", "826BE52D1CB2C19F", "8CE94F69F3B55E5B", "8D4988EA16E66D18",
+    "90E25A659A4A4657", "93EB656E674693FC", "96BC3E8148905DB3", "96D08EB15C0CE203",
+    "978253240BACE676", "9961C0CFE7D7E6BD", "9C8A3B680196A31A", "9CEC6E93E357E9A1",
+    "A1EB9420808676F2", "A4AB7240B391AA12", "A643A4EE2C9D287C", "A885D179D1DAA3CB",
+    "AB0E618B0D476B39", "AD638D487954AA1A", "AE17BE8CA991205E", "B4D124053B184AB7",
+    "B4D4B77F99F3CE8D", "B4D72FE9BFB8F25B", "B552DBCDF7E22F7F", "B56C243D71D1468F",
+    "B73092EF8571579D", "B789BD13668A85E1", "B83F29919E0A21A3", "B915CFC634111F34",
+    "BB9B70027567B990", "BCAF1463EF49FD91", "BDFD9E2A5F0BE6B8", "BF7887F28FFFBF60",
+    "C462C86332056611", "C4A294D299CC7B20", "C78374A49EA8E1F6", "C83F084DD44B0DFF",
+    "C86C3CBC6075DF4E", "CABF01542BFD9A86", "CEFDD0E69443B9F4", "CF5C15A5A8D81597",
+    "D2A19EEBC1043099", "D986DAEB8A78EB99", "DABF3C084E13817A", "DFC8D8481368AEBA",
+    "E257B57F89764D0D", "E404A0C766A769B5", "E494C5FA3121EBE8", "E8D51438526C9A4A",
+    "E92C32202AA5FA72", "EAECA54E7CC4BABC", "EDAB80C7C5C6F5F5", "EE612007FC0F9535",
+    "F15B5B884F49847A", "F1DBD881831854B3", "F5821567895B5415", "F6BC5C0F44A53D3D",
+    "FFDA3AE15F496453",
+)
+S2_OVERRIDE_LINEUP_TEXT_TABLE = "EC965FAABDD109D8"
+
 # Measured in both layers of package 1 on 2026-10-17 (game data 1.6.0.1).
 YAO_ROWS: tuple[tuple[str, tuple[str, str]], ...] = (
     ("23C9A9DEBB3BF40C", ("#FCC727E86456E964#", "#FCC762A70B7CDE1F#")),
@@ -108,10 +141,11 @@ CARD_OPERATE_TARGET = "<color=#ffffff>{0}</color> <color=#FFFFFFB2>{1}</color>"
 
 
 def admit_tables(data: dict) -> int:
-    """List `MODE_TABLE_COPIES` and `SEASON_TABLE_SUCCESSORS` among the catalog's tables; returns how many
-    were added."""
+    """List the measured copies, successors and S2 text tables in the catalog."""
     known = data.setdefault("table_hashes", [])
-    added = [file_hash for file_hash in (*MODE_TABLE_COPIES, *SEASON_TABLE_SUCCESSORS) if file_hash not in known]
+    measured = (*MODE_TABLE_COPIES, *SEASON_TABLE_SUCCESSORS,
+                *S2_PRIME_TEXT_TABLES, S2_OVERRIDE_LINEUP_TEXT_TABLE)
+    added = [file_hash for file_hash in measured if file_hash not in known]
     known.extend(added)
     return len(added)
 
