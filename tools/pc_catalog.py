@@ -14,8 +14,8 @@ an installed game as they are, so this module writes a per-install copy with the
   title atlas has no catalog entry; its labels are drawn (`label_atlas`) after its title sprites are
   re-laid (`card_titles.relayout`), and the assets the relayout moves go in as whole-file entries.
 - **Repo-drawn label textures** (`mobile_graphics.LABEL_TEXTURES`): standalone labels the catalog has
-  no entry for. Each gets a new package-`19` entry whose payload is this repo's art for the language
-  (`label_texture(codec="rgba32")`); one at another size is refused and left out, like a refused atlas.
+  no entry for. Each gets a new package-`19` entry with this repo's art in the installed format,
+  RGBA32 or BC7. The S2 LobbyAtlas no longer carries the START GAME and event-button sprites.
 - **Re-drawn payloads** of a language other than English (`catalog_id/<HASH>.blocks`): the catalog
   records the English payload's hashes, and the engine verifies each texture against
   `patched_sha256`, so these are re-hashed from the installed original. An entry whose installed
@@ -59,8 +59,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 ATLAS_PACKAGE = "19"  # the PC edition's UI atlases and their sprite tables (fork, 2026-11-18)
+LOBBY_ATLAS = 0xC9F49510F2F67402
 STAGE_RECORD = "pc_stage.json"
-STAGE_SCHEMA = 1
+STAGE_SCHEMA = 2
 BUNDLE_SKIP = {"catalog.json.gz", "previews"}  # review renders; the engine never reads them
 
 
@@ -392,6 +393,10 @@ def _regioned_atlases(reader: _Reader, bundle: Path, data: dict, entries: dict, 
             continue  # not in this installation: nothing to port, and the engine finds nothing either
         table = reader.read(ATLAS_PACKAGE, table_asset)
         if entry is not None:
+            if atlas == LOBBY_ATLAS and _lobby_buttons_moved(source, table, entry):
+                data["graphics"].remove(entry)
+                log(f"{name}: lobby button sprites moved to standalone textures")
+                continue
             result = _render_atlas(source, table, bundle, entry)
         elif atlas in mg.LABEL_ATLASES:
             result, entry = _title_atlas(reader, bundle, data, source, table, overrides, patched, valid, log)
@@ -408,6 +413,19 @@ def _regioned_atlases(reader: _Reader, bundle: Path, data: dict, entries: dict, 
             _set_entry(entry, source, result, block_runs(source, result), f"{name}.pc.blocks",
                        overrides, patched, valid)
     return refused
+
+
+def _lobby_buttons_moved(source: bytes, table: bytes | None, entry: dict) -> bool:
+    """Recognize the S2 lobby atlas after its old button sprites were removed."""
+    from mobile_graphics import ATLAS_LABELS
+    from sprite_table import sprite_rects
+
+    if len(source) != 1024 * 512 or not table:
+        return False
+    # Read every registered name at its legacy bounds so a surviving old sprite still triggers a refusal.
+    sprites = sprite_rects(table, 1024, 1024)
+    old_buttons = {region["sprite"] for region in entry["regions"]} | ATLAS_LABELS[entry["hash"]].keys()
+    return bool(sprites) and old_buttons.isdisjoint(sprites)
 
 
 def _title_atlas(reader: _Reader, bundle: Path, data: dict, source: bytes, table: bytes | None,
@@ -459,8 +477,7 @@ def _label_textures(reader: _Reader, bundle: Path, data: dict, overrides: dict, 
     """Add an entry for each standalone label this repo draws (``LABEL_TEXTURES``); returns those refused.
 
     The catalog has no entry for these, so each gets a new one in package `19`, its payload this
-    repo's art for the language as RGBA32 rows. A texture this installation lacks gets no entry; one at
-    another size is refused and left out.
+    repo's art in the installed format. The registered S2 380x120 labels can also be BC7.
     """
     import mobile_graphics as mg
     from codec_backend import native_module
@@ -472,14 +489,15 @@ def _label_textures(reader: _Reader, bundle: Path, data: dict, overrides: dict, 
         source = reader.read(ATLAS_PACKAGE, texture)
         if source is None:
             continue
-        result = (render(source, name, bundle) if render is not None
-                  else mg.label_texture(source, name, bundle, codec="rgba32"))
+        codec = "bc7" if (width, height) == (380, 120) and len(source) == width * height else "rgba32"
+        result = (render(source, name, bundle, codec) if render is not None
+                  else mg.label_texture(source, name, bundle, codec=codec))
         if result is None:
             refused.append(name)
-            log(f"{name}: not a {width}x{height} RGBA32 label in this installation; left out of the PC "
-                "catalog")
+            log(f"{name}: could not draw the {width}x{height} {codec.upper()} label "
+                f"({len(source)} source bytes); left out of the PC catalog")
             continue
-        entry = {"hash": name, "package": ATLAS_PACKAGE, "format": "rgba32", "width": width,
+        entry = {"hash": name, "package": ATLAS_PACKAGE, "format": codec, "width": width,
                  "height": height, "label": "repo-drawn label"}
         data["graphics"].append(entry)
         if result == source:

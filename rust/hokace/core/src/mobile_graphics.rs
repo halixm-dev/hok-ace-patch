@@ -62,7 +62,14 @@ pub const DEVICE_REVISIONS: [(u64, u64); 3] = [
 /// the Python).
 pub fn atlas_labels(texture: &str) -> &'static [&'static str] {
     match texture {
-        "13C19E4E4486B31C" => &["Image_410780920", "Image_920603129"],
+        "13C19E4E4486B31C" => &[
+            "Image_410780920",
+            "Image_920603129",
+            "Image_1527400645",
+            "Image_819182928",
+            "Image_60939393",
+            "Image_191298207",
+        ],
         "0B4DA7A85D27E87A" => &[
             "Image_608660137",
             "Image_1014755469",
@@ -89,7 +96,7 @@ pub fn atlas_labels(texture: &str) -> &'static [&'static str] {
             "Image_1895375504",
             "Image_1416583751",
             "Image_1003624714",
-            "Image_1621483037",
+            "Image_1554394989",
             "Image_1012260797",
             "Image_13884294",
             "Image_2140060307",
@@ -98,7 +105,13 @@ pub fn atlas_labels(texture: &str) -> &'static [&'static str] {
             "Image_115131202",
         ],
         "C9F49510F2F67402" => &["Image_2023783232", "Image_1495219937"],
-        "E86DF43167CA2143" => &["Image_1495219937"],
+        "E86DF43167CA2143" => &[
+            "Image_1495219937",
+            "Image_1015699062",
+            "Image_1065242058",
+            "Image_1109572705",
+            "Image_627570639",
+        ],
         _ => &[],
     }
 }
@@ -747,12 +760,24 @@ pub fn port_atlas_with_encoder(
         }
         moves.push((pc, device));
     }
-    let payload = read_payload(catalog, payload_file)?;
     let hash = graphic.get("hash").and_then(Value::as_str).unwrap_or("");
     let (labels, restorations) = atlas_art(catalog, hash, sprites)?;
     if moves.is_empty() && labels.is_empty() {
         return Ok(None);
     }
+    if codec == "bc7" && moves.is_empty() {
+        // The PC atlas dropped every catalog sprite. Its new labels have no old port to repair.
+        return render_labels(
+            mobile_raw,
+            &labels,
+            sprites,
+            (width, height),
+            codec,
+            encode_bc7,
+        )
+        .map(Some);
+    }
+    let payload = read_payload(catalog, payload_file)?;
     if moves.len() == regions.len()
         && moves.iter().all(|(pc, d)| pc == d)
         && labels.is_empty()
@@ -930,13 +955,32 @@ pub fn label_atlas_with_encoder(
     if labels.is_empty() || labels.keys().map(String::as_str).collect::<HashSet<_>>() != want {
         return Ok(None);
     }
+    render_labels(
+        mobile_raw,
+        &labels,
+        sprites,
+        (width, height),
+        codec,
+        encode_bc7,
+    )
+    .map(Some)
+}
+
+fn render_labels(
+    source: &[u8],
+    labels: &Art,
+    sprites: &Sprites,
+    (width, height): (usize, usize),
+    codec: &str,
+    encode_bc7: &mut Bc7Encoder<'_>,
+) -> Result<Vec<u8>, PyError> {
     let boxes: Vec<[i64; 4]> = labels.keys().map(|name| sprites[name]).collect();
     let touched = box_blocks(&boxes, width, height);
-    let mut raw = mobile_raw.to_vec();
+    let mut raw = source.to_vec();
     for _ in 0..LABEL_PASSES {
         let device_rgba = decode(&raw, width, height, codec)?;
         let (mut target, mut decided) = (device_rgba.clone(), vec![0u8; width * height]);
-        draw_labels(&mut target, &mut decided, &labels, sprites, width, height);
+        draw_labels(&mut target, &mut decided, labels, sprites, width, height);
         let drawn = reencode(
             &raw,
             &target,
@@ -952,7 +996,7 @@ pub fn label_atlas_with_encoder(
         }
         raw = drawn;
     }
-    Ok(Some(raw))
+    Ok(raw)
 }
 
 /// `label_texture_art(catalog, texture)`.
@@ -988,6 +1032,22 @@ pub fn label_texture(
     let Some(art) = label_texture_art(catalog, texture)? else {
         return Ok(None);
     };
+    if codec == "bc7" {
+        if width % 4 != 0 || height % 4 != 0 || raw.len() != width * height {
+            return Ok(None);
+        }
+        let labels = Art::from([(texture.to_owned(), art)]);
+        let sprites = Sprites::from([(texture.to_owned(), [0, 0, width as i64, height as i64])]);
+        return render_labels(
+            raw,
+            &labels,
+            &sprites,
+            (width, height),
+            codec,
+            &mut bc7::encode_block,
+        )
+        .map(Some);
+    }
     let stride = width * 4;
     let rows: Vec<u8> = (0..height)
         .rev()

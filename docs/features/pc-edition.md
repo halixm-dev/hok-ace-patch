@@ -33,13 +33,19 @@ a worker that monitors the child process.
 
 ## Report
 
-### S2 standalone buttons
+### S2 package 19 artwork
 
-PC catalog staging used to abort with a `KeyError` when it reached an S2 standalone button because
-the native renderer knew only the earlier event button. Its registry now includes the S2 445×120 room
-buttons and 380×120 lobby buttons. Textures with a different RGBA32 size are skipped during staging.
-The frozen smoke test compares the bundled art rendered by Python and Rust in both languages
-and checks that the native renderer refuses a different size. A live v2.x PC cycle is pending.
+The S2 PC install stores the 445×120 room buttons as RGBA32 and the 380×120 lobby buttons as BC7.
+Both catalog builders select BC7 for the registered lobby labels when the byte count matches. The
+native atlas registry now includes the S2 Career and ready sprites and the Taotie Apocalypse title.
+When every original catalog sprite has left a PC atlas, the new art is drawn only over its own boxes.
+
+The 1024×512 S2 LobbyAtlas has dropped all four old button sprites. The stage omits that edit after
+checking the installed sprite table. The translations for those buttons come from the standalone
+textures. Stage schema 2 rebuilds catalogs cached before the fix.
+
+Read-only staging on the installed S2 PC data rebuilt 18 of the formerly refused textures at their
+original byte lengths and staged all 35 Secret Technique layout edits. A live PC screen check is pending.
 
 ### What landed
 

@@ -829,6 +829,32 @@ def check_label_texture() -> None:
         check(f"{name}: a texture of another size returns None",
               mg.label_texture(device[:-16], name, CATALOG) is None
               and mg.label_texture(pc[:-4], name, CATALOG, codec="rgba32") is None)
+        if (width, height) != (380, 120):
+            continue
+        import bc7_mode6  # noqa: PLC0415
+
+        bc7 = bc7_mode6.encode_block([(0, 0, 0, 0)] * 16) * (width * height // 16)
+        blocks = mg.label_texture(bc7, name, CATALOG, codec="bc7")
+        check(f"{name}: the PC's BC7 texture is redrawn at its own size",
+              blocks is not None and len(blocks) == len(bc7) and blocks != bc7)
+        if blocks is not None:
+            shown = vertical_flip(mg.decode_pc(blocks, width, height, "bc7"), width, height)
+            visible = visible_diff(shown, english)
+            check(f"{name}: its BC7 blocks decode to the art", visible < 2, f"visible mean {visible:.2f}")
+            check(f"{name}: a BC7 re-run over its own output changes nothing",
+                  mg.label_texture(blocks, name, CATALOG, codec="bc7") == blocks)
+        check(f"{name}: a BC7 texture of another size returns None",
+              mg.label_texture(bc7[:-16], name, CATALOG, codec="bc7") is None)
+
+
+def visible_diff(a: bytes, b: bytes) -> float:
+    """Mean difference of alpha-premultiplied RGBA, so colour under zero alpha does not count."""
+    total = 0
+    for i in range(0, len(a), 4):
+        alpha_a, alpha_b = a[i + 3], b[i + 3]
+        total += abs(alpha_a - alpha_b) + sum(
+            abs(a[i + c] * alpha_a // 255 - b[i + c] * alpha_b // 255) for c in range(3))
+    return total / len(a)
 
 
 def check_relayout() -> None:

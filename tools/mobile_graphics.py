@@ -611,6 +611,7 @@ def port_atlas(mobile_raw: bytes, graphic: dict, catalog: Path,
     the other regions still land at their own boxes (1.11.0.2 dropped CONFIRM CHOICE from
     ``E86DF43167CA2143`` and kept CANCEL READY and WAITING FOR PLAYERS). A region the table carries at
     another size refuses the whole atlas, and so does an atlas with no region left and no label to draw.
+    On PC, when every catalog region is gone, the remaining labels only touch blocks in their own boxes.
 
     The phone may already carry the old offset port's damage, so the pixels it could have damaged are
     taken from data rather than from the device copy wherever data exists: the blocks that port wrote
@@ -636,10 +637,13 @@ def port_atlas(mobile_raw: bytes, graphic: dict, catalog: Path,
         if (device[2] - device[0], device[3] - device[1]) != (pc[2] - pc[0], pc[3] - pc[1]):
             return None
         moves.append((pc, tuple(device)))
-    payload = payload_path(catalog, graphic["payload"]).read_bytes()
     labels, restorations = atlas_art(catalog, graphic["hash"], sprites)
     if not moves and not labels:
         return None
+    if codec == "bc7" and not moves:
+        # The PC atlas dropped every catalog sprite. Its new labels have no old port to repair.
+        return _render_labels(mobile_raw, labels, sprites, width, height, codec)
+    payload = payload_path(catalog, graphic["payload"]).read_bytes()
     if (len(moves) == len(graphic["regions"]) and all(pc == device for pc, device in moves)
             and not labels and not restorations):
         if codec == "bc7":
@@ -730,11 +734,16 @@ def label_atlas(mobile_raw: bytes, texture: str, catalog: Path,
     labels, _restorations = atlas_art(catalog, texture, sprites)
     if not labels or set(labels) != set(ATLAS_LABELS.get(texture, {})):
         return None
+    return _render_labels(mobile_raw, labels, sprites, width, height, codec)
+
+
+def _render_labels(raw: bytes, labels: dict[str, bytes], sprites: dict[str, tuple[int, int, int, int]],
+                   width: int, height: int, codec: str) -> bytes:
+    """Draw labels and re-encode the blocks their boxes touch."""
     touched = _box_blocks([sprites[name] for name in labels], width, height)
     # A block a box only half covers keeps the device's pixels outside the box, so after one re-encode it
     # meets different neighbours and can encode closer; redraw until nothing changes, so a re-run over
     # this output changes nothing. One extra pass settles it on the dump's atlas.
-    raw = mobile_raw
     for _attempt in range(LABEL_PASSES):
         device_rgba = _decode(raw, width, height, codec)
         target, decided = bytearray(device_rgba), bytearray(width * height)
@@ -762,13 +771,17 @@ def label_texture(raw: bytes, texture: str, catalog: Path, codec: str = "astc") 
 
     <codec> is the texture's own format: ``astc`` on the phone (footprint from the raw size, the whole
     image re-encoded, and a texture that already decodes to the art kept as it is, so a re-run over the
-    output changes nothing) or ``rgba32``
-    on the PC edition. A texture of any other size is refused, never drawn at a guessed geometry.
+    output changes nothing) or ``rgba32`` or ``bc7`` on the PC edition. The source must match
+    the registered dimensions and the requested format's size.
     """
     width, height, _name = LABEL_TEXTURES[int(texture, 16)]
     art = label_texture_art(catalog, texture)
     if art is None:
         return None
+    if codec == "bc7":
+        if width % 4 or height % 4 or len(raw) != width * height:
+            return None
+        return _render_labels(raw, {texture: art}, {texture: (0, 0, width, height)}, width, height, codec)
     stride = width * 4
     rows = b"".join(art[row * stride:(row + 1) * stride] for row in reversed(range(height)))  # bottom-up
     if codec == "rgba32":

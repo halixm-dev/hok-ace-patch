@@ -1,8 +1,8 @@
 //! Assemble and publish the PC edition's per-install catalog.
 
 use super::{
-    CacheCandidate, Log, Reader, block_runs, digest, entry_payload, json_stamps, redrawn_hash,
-    write_stage,
+    CacheCandidate, Log, Reader, STAGE_SCHEMA, block_runs, digest, entry_payload, json_stamps,
+    redrawn_hash, write_stage,
 };
 use crate::{
     build_device_patch, card_titles,
@@ -26,6 +26,24 @@ use std::{
 };
 
 const ATLAS_PACKAGE: &str = "19";
+const LOBBY_ATLAS: u64 = 0xC9F4_9510_F2F6_7402;
+
+fn lobby_buttons_moved(source: &[u8], table: Option<&[u8]>, entry: &graphics::Graphic) -> bool {
+    let Some(table) = table.filter(|_| source.len() == 1024 * 512) else {
+        return false;
+    };
+    let sprites = sprite_rects(table, 1024, Some(1024));
+    let Some(regions) = entry.get("regions").and_then(Value::as_array) else {
+        return false;
+    };
+    let catalog_buttons = regions
+        .iter()
+        .filter_map(|region| region["sprite"].as_str());
+    !sprites.is_empty()
+        && catalog_buttons
+            .chain(graphics::atlas_labels("C9F49510F2F67402").iter().copied())
+            .all(|name| sprites.iter().all(|(sprite, _)| sprite != name))
+}
 
 pub struct BuildRequest<'a> {
     pub game: &'a Path,
@@ -180,7 +198,7 @@ pub fn build_with_bc7(
         .map(|(name, id)| (name, Value::String(id)))
         .collect();
     let record = json!({
-        "schema": 1, "version": request.version, "language": language.code, "catalog": catalog_hash,
+        "schema": STAGE_SCHEMA, "version": request.version, "language": language.code, "catalog": catalog_hash,
         "cycle_assets": cycle, "inputs": inputs, "packages": packages, "patched": edits.patched,
         "skipped": edits.skipped, "stamps": stamps,
     });
@@ -309,6 +327,12 @@ impl Edits {
                 let entry = self.graphics[index]
                     .take()
                     .ok_or_else(|| malformed("atlas entry"))?;
+                if atlas == LOBBY_ATLAS && lobby_buttons_moved(&source, table.as_deref(), &entry) {
+                    log(format!(
+                        "{name}: lobby button sprites moved to standalone textures"
+                    ))?;
+                    continue;
+                }
                 let result = render(
                     &source,
                     table.as_deref(),
@@ -427,14 +451,21 @@ impl Edits {
             let Some(source) = reader.read(ATLAS_PACKAGE, asset, log)? else {
                 continue;
             };
-            let Some(result) = graphics::label_texture(&source, &name, bundle, "rgba32")? else {
+            let codec = if (width, height) == (380, 120) && source.len() == width * height {
+                "bc7"
+            } else {
+                "rgba32"
+            };
+            let Some(result) = graphics::label_texture(&source, &name, bundle, codec)? else {
                 self.skipped.push(name.clone());
                 log(format!(
-                    "{name}: not a {width}x{height} RGBA32 label in this installation; left out of the PC catalog"
+                    "{name}: could not draw the {width}x{height} {} label ({} source bytes); left out of the PC catalog",
+                    codec.to_uppercase(),
+                    source.len()
                 ))?;
                 continue;
             };
-            let mut entry = texture_entry(&name, "rgba32", width, height, "repo-drawn label");
+            let mut entry = texture_entry(&name, codec, width, height, "repo-drawn label");
             self.texture_edit(&mut entry, &name, &source, &result)?;
             self.graphics.push(Some(entry));
         }

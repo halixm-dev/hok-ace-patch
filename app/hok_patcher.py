@@ -1714,6 +1714,11 @@ def smoketest(out: Path) -> None:
                     assert hok_codecs.pc_catalog_render_label(raw[:-4], name, catalog) is None, (
                         f"native PC label accepts a different size for {code}: {name}"
                     )
+                    if (width, height) == (380, 120):
+                        bc7 = bc7_mode6.encode_block([(0, 0, 0, 0)] * 16) * (width * height // 16)
+                        expected = mobile_graphics.label_texture(bc7, name, catalog, codec="bc7")
+                        assert expected is not None and expected != bc7 and len(expected) == len(bc7)
+                        assert hok_codecs.pc_catalog_render_label(bc7, name, catalog, "bc7") == expected
             passed.append("native PC label textures")
             pixels = [(200, 100, 50, 255)] * 16
             decoded = mobile_graphics.decode_pc(bc7_mode6.encode_block(pixels), 4, 4, "bc7")
