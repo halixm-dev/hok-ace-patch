@@ -25,6 +25,15 @@ hook after `SetContent(cfg.Name)` in `CMLTSetData` applies the 1.x fit (`_main_m
 named entry takes the size at which the widest name fits its cell. Empty fillers return before the
 hook, so they are never recorded.
 
+Career's three are the fourteenth to sixteenth, each a hook running its 1.x edit's added body:
+- The player's own tabs (`314286AA90A60098`, `UICareer`): after `tabList01:SetOptions`, every tab takes
+  the size at which the widest name fits a 252-unit cell (`_CAREER_TAB_SPACING`).
+- The Days, Match and Like cells (`C08C09E32934B2D1`, `UICarrerDetailItem`): at the end of a named
+  cell's `SetData`, the count and unit become one centered label at one size (`_CAREER_STAT_SPACING`).
+  This method keeps `_ENV` in its second upvalue, like the Camp bar.
+- Activate Privilege (`89729889DF8FCE3B`, `UIPrivilegeInvitationItem`): at the end of its refresh, the
+  icon sits 12 units left of the title (`_PRIVILEGE_ICON_GAP`).
+
 **2026-11-21: `9E924AAB5066EE19`, the Super Weekend room perks, cleared on the mobile edition.** The first
 sealed config bin outside the lineup bins to be rewritten: `rewrite_config` now reseals any sealed bin
 after the generic `pb_text` rewrite and token expansion (`_resealed`), and refuses one that does not read
