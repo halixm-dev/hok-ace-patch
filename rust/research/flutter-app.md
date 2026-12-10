@@ -142,7 +142,7 @@ manifest is `android/app/src/main/AndroidManifest.xml`.
 | **Foreground service, notifications, shortcuts** | PatchWorkerService 381, RunNotification 78, LauncherShortcuts 49: **508** | A `dataSync` foreground service (AndroidManifest.xml:6,27-28; PatchWorkerService.kt:134,150), `onTimeout` (PatchWorkerService.kt:357), `POST_NOTIFICATIONS` (RunNotification.kt:53,74), dynamic shortcuts and `.ShortcutEntry` (AndroidManifest.xml:23-24) | **Stays Kotlin**, shrunk to the service lifecycle (~150 lines): start/stop, notification updates fed from Rust progress, `onTimeout`, and cancel. The work itself becomes a Rust thread. The 6-hour `dataSync` limit for targetSdk 35 applies (https://developer.android.com/develop/background-work/services/fgs/timeout), and the existing `onTimeout` handling must survive. |
 | **Storage access** | (inside MainActivity and the stores) | `filesDir` throughout (ApkPreparation.kt:47-264); `ACTION_CREATE_DOCUMENT` for the log export (MainActivity.kt:301-303,714-720); `StatFs` budget (StorageBudget.kt) | **Rust** for every file under `filesDir`; Kotlin passes the path once at start. **Kotlin** (~20 lines) or the `file_selector`/`file_picker` plugin for the SAF document (the URI's stream needs a `ContentResolver`). Free space can be read in Rust with `statvfs`. |
 | **UI** | MainActivity 827, GuidedHome 796, MainActivityDialogs 181, PanelDialog 102, StopCard 88, StepPicture 38, UiText 147, UiTaskRunner 31, AppUpdatePrompt 61: **2,271** | Views, `AlertDialog`, Activity results, `getLaunchIntentForPackage` (MainActivity.kt:223,674) | **Dart/Flutter** (ADR-009). Open game, Shizuku's Play listing (ShizukuLauncher.kt:25-26) and the update URL become small intents in the plugin or `url_launcher`. |
-| **Logic and state** (journals, stores, coordinator, policies, receipts, delta, routing, update check) | 36 files: **7,346** (PatchCoordinator 1,534, RunStore 602, ApkPreparation 504, SessionJournal 395, AutomaticFlow 392, ArtifactReceipts 359, DiagnosticLogExport 323, GameFileTransaction 315, …) | `AtomicFile`, `org.json`, `java.nio` and `SharedPreferences` (`ShellProvider.kt:30-38`); Chaquopy calls (ApkPreparation.kt:386-392,445) | **Rust**. These are file formats and decisions, not platform calls. The on-disk formats (`sessions/`, `runs/`, `recovery/`, `preparations/`, shell-provider and worker-starter preferences) must be read unchanged, so a phone that upgrades in place keeps its saved work (trap T6). |
+| **Logic and state** (journals, stores, coordinator, policies, receipts, delta, routing, update check) | 36 files: **7,346** (PatchCoordinator 1,534, RunStore 602, ApkPreparation 504, SessionJournal 395, AutomaticFlow 392, ArtifactReceipts 359, DiagnosticLogExport 323, GameFileTransaction 315, …) | `AtomicFile`, `org.json`, `java.nio` and `SharedPreferences` (`ShellProvider.kt:30-38`); Chaquopy calls (ApkPreparation.kt:386-392,445) | **Rust** reads and writes the existing file formats so both Android builds can recover the same work (trap T6). The plugin reads and writes the existing provider and worker-starter preferences for both builds. |
 
 **Rough end state:** about 1,700 to 1,900 Kotlin lines stay. That is the Shizuku and worker block
 (1,335), the service lifecycle (~150), the installer intent and provider (~110), mDNS and the pairing
@@ -273,7 +273,7 @@ lift). It runs before `flutter build` and in CI's checks job, and writes:
      prefix (`s01YourTranslation`, `continueAction`). ICU syntax also makes `{`, `}`, `'` and plural
      forms significant. Leave `use-escaping` off so the 32 apostrophes stay literal.
    - **(b) Recommended: a generated Dart table.** Write `strings.g.dart` with a `const Map<String,
-     Map<String, String>>` filtered to the build's platform, plus a typed accessor per key with named
+     Map<String, String>>` with all keys on both platforms and platform metadata for validation, plus a typed accessor per key with named
      placeholder parameters (`String freedAmounts({required String freed, required String free})`). Add a
      runtime `lookup(key, values)` for keys that arrive from Rust errors. This keeps `strings.json`'s
      keys, its `{name}` syntax and the `PatchError(key, ..)` model exactly, and has no ICU escaping. It
@@ -320,8 +320,9 @@ lift). It runs before `flutter build` and in CI's checks job, and writes:
   ("No C or C++ is bound") then needs a recorded exception, or the pairing waits.
 - **T10 Rust → Kotlin calls** need the JVM and Context initialised for Rust (`ndk-context`), because the
   Dart VM loads the library without running Android's usual path (FRB ndk-init page).
-- **T11 FGS timeout**: `dataSync` gets 6 hours per 24 hours at targetSdk 35. `onTimeout` must call
-  `stopSelf` within seconds, and a Rust job must save its checkpoint when the plugin signals it.
+- **T11 FGS timeout**: `dataSync` gets 6 hours per 24 hours at targetSdk 35. `onTimeout` signals
+  interruption and must call `stopSelf` within seconds even if Rust or the worker stalls. Save
+  recovery intent before game writes so reopening can recover even if the process dies during a write.
 - **T12 Windows output path and runtime**: ship the VC++ runtime DLLs or require the redistributable. The
   documented output path differs from the current tool's (§4).
 - **T13 l10n names**: 11 digit-leading keys and `continue` break gen-l10n getters (§5).
@@ -388,8 +389,9 @@ tools/ci/sign_android.ps1          unchanged: v3 + lineage after flutter build
 4. **Android**: `flutter build apk --release --target-platform android-arm64 --build-name <x.y.z.r>
    --build-number <code>`, then `tools/ci/sign_android.ps1 -Apk build/app/outputs/flutter-apk/app-release.apk`.
    Verify with `apksigner verify --print-certs -v`, `zipalign -c -P 16 -v 4`, and `llvm-objdump -p` on each
-   `.so`. Then run a device cycle that installs over the Kotlin app and checks that saved work and the
-   Shizuku permission survive (ADR-007, ADR-019).
+   `.so`. Build and sign the higher-versionCode Kotlin fallback too. Follow ticket 13 to test the signed
+   Kotlin → Flutter → Kotlin handoff at the recovery boundary and verify Shizuku permission and saved work
+   in both directions (ADR-007, ADR-019).
 5. **Windows**: `flutter build windows --release`, then `cargo build -p hokace-cli --release
    --target x86_64-pc-windows-msvc`. Copy `hokace-cli.exe` and the VC++ runtime DLLs into
    `build\windows\x64\runner\Release\`, run `hokace-cli --smoketest <dir>`, and zip the folder (optionally

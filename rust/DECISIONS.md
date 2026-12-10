@@ -126,6 +126,8 @@ package installer. Everything else moves to Rust, including the wireless-debuggi
 the TLS key export, now C++ against BoringSSL), once research confirms a pure-Rust SPAKE2 that
 interoperates with Android's ADB pairing.
 Consequences: The plugin stays as small as Shizuku allows.
+The plugin also adapts the existing Android provider and worker-starter preferences so Flutter and
+the Kotlin fallback both read and write the same keys.
 
 ## ADR-017: Windows platform code moves to the core
 Status: accepted (2026-11-27)
@@ -146,8 +148,10 @@ Decision: The core moves to Rust unit by unit while the current UIs keep working
 the phone as an ARM64 wheel and the Windows exe as a PyO3 module, with Python as the fallback. The
 Flutter app is built only on the finished Rust core. At the lift it replaces the Kotlin app and the
 tkinter exe together, with the same Android `applicationId` (`dev.halixm.hokacepatcher`) and signing
-key, so phones upgrade in place. One release ships the old apps beside it as a download before they
-are retired.
+key, so phones upgrade in place. One release also ships the old Windows app and a Kotlin fallback
+APK with the same signing identity and a higher versionCode than the first Flutter APK. The
+fallback installs in place and reads Flutter's saved work. The next Flutter APK must exceed that
+fallback versionCode.
 Consequences: No Flutter-to-Python glue is written. Every wave before the Flutter one also builds its
 crates as Android ARM64 wheels.
 
