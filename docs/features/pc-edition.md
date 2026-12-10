@@ -33,6 +33,14 @@ a worker that monitors the child process.
 
 ## Report
 
+### S2 standalone buttons
+
+PC catalog staging used to abort with a `KeyError` when it reached an S2 standalone button because
+the native renderer knew only the earlier event button. Its registry now includes the S2 445×120 room
+buttons and 380×120 lobby buttons. Textures with a different RGBA32 size are skipped during staging.
+The frozen smoke test compares the bundled art rendered by Python and Rust in both languages
+and checks that the native renderer refuses a different size. A live v2.x PC cycle is pending.
+
 ### What landed
 
 Windows PC jobs use `hok_codecs` for QtsVFS scans, localization tables, package verification and

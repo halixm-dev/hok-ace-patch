@@ -106,8 +106,38 @@ pub fn atlas_labels(texture: &str) -> &'static [&'static str] {
 /// `LABEL_ATLASES`: hash -> (width, height).
 pub const LABEL_ATLASES: [(u64, (usize, usize)); 1] = [(0x0B4D_A7A8_5D27_E87A, (1024, 1024))];
 /// `LABEL_TEXTURES`: hash -> (width, height, name).
-pub const LABEL_TEXTURES: [(u64, (usize, usize, &str)); 1] =
-    [(0xA71C_734D_3EFA_FBFF, (372, 102, "start_game"))];
+/// Keep in sync with `tools/mobile_graphics.py` for the native PC renderer.
+pub const LABEL_TEXTURES: [(u64, (usize, usize, &str)); 27] = [
+    (0xA71C_734D_3EFA_FBFF, (372, 102, "start_game")),
+    // S2 GameCenter room buttons.
+    (0x4E75_1D42_1104_6310, (445, 120, "start_game")),
+    (0x988B_DA9F_AB37_7FED, (445, 120, "start_game")),
+    (0xE7F2_AF42_8543_D390, (445, 120, "start_match")),
+    (0x1729_A033_67A7_2F81, (445, 120, "cancel_match")),
+    (0x1B80_ABF0_0287_EAA2, (445, 120, "waiting_to_start")),
+    (0x20CD_DE5F_32C8_642D, (445, 120, "super_weekend")),
+    (0x5654_7E55_F6B3_6DE7, (445, 120, "waiting_for_players")),
+    (0x90B9_061A_36D8_79C8, (445, 120, "start_training")),
+    (0xC596_D1E6_E63B_9AF4, (445, 120, "battle_training")),
+    (0xD9CF_45B5_BB45_72C7, (445, 120, "ready_up")),
+    (0x0256_CEBD_40F4_574F, (445, 120, "confirm_choice")),
+    // S2 UICommonRightBottom lobby buttons.
+    (0x0D58_16D5_C889_3667, (380, 120, "start_game")),
+    (0x23E4_FDE2_7B9D_CFF0, (380, 120, "start_game")),
+    (0xDD01_E765_D992_CE97, (380, 120, "start_match")),
+    (0x7D5B_5371_4F67_3C03, (380, 120, "cancel_match")),
+    (0x90CD_CC9C_D3CB_160E, (380, 120, "waiting_to_start")),
+    (0x8415_6563_72C8_EA51, (380, 120, "super_weekend")),
+    (0xC2E3_BF9E_D1A0_EC4C, (380, 120, "waiting_for_players")),
+    (0x774D_6796_B06C_3444, (380, 120, "start_training")),
+    (0x606D_7D57_EE71_A525, (380, 120, "battle_training")),
+    (0x6436_802F_44F8_FD1D, (380, 120, "ready_up")),
+    (0x62F1_DDD9_46B0_4CEB, (380, 120, "confirm_choice")),
+    (0xB489_EB91_4A80_19A3, (380, 120, "continue_game")),
+    (0x2AAD_E146_401A_9E14, (380, 120, "cancel_ready")),
+    (0xB707_8959_E763_5A6B, (380, 120, "rank_mismatch")),
+    (0xD92B_A85D_3659_5AEF, (380, 120, "matching")),
+];
 
 pub fn label_atlas_size(hash: u64) -> Option<(usize, usize)> {
     LABEL_ATLASES
