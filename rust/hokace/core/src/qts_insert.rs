@@ -23,7 +23,19 @@ pub fn encode(piece: &[u8], compression: u16) -> Result<Option<Vec<u8>>, PyError
         1 => {
             let payload = hokace_codecs::lz4::compress_hc12(piece)
                 .map_err(|error| PyError::new("LZ4BlockError", error.to_string()))?;
-            Ok((payload.len() != piece.len()).then_some(payload))
+            if payload.len() != piece.len() {
+                return Ok(Some(payload));
+            }
+            // Equal sizes signal a stored chunk. Emit a final sequence with only literals.
+            let length = piece.len();
+            let mut block = vec![(length.min(15) as u8) << 4];
+            if length >= 15 {
+                let extra = length - 15;
+                block.extend(std::iter::repeat_n(255, extra / 255));
+                block.push((extra % 255) as u8);
+            }
+            block.extend_from_slice(piece);
+            Ok(Some(block))
         }
         4 => Ok(Some(hokace_oodle::encode_stored(piece))),
         _ => Ok(None),
@@ -157,4 +169,22 @@ pub fn add_assets(
     }
     log(message);
     Ok(written)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::encode;
+    use hokace_codecs::lz4::{compress_hc12, decompress};
+
+    #[test]
+    fn lz4_size_collision_round_trips_as_a_compressed_chunk() {
+        for (zeroes, tail) in [(5, 8), (6, 15)] {
+            let mut piece = vec![0; zeroes];
+            piece.extend(1..=tail);
+            assert_eq!(compress_hc12(&piece).unwrap().len(), piece.len());
+            let block = encode(&piece, 1).unwrap().unwrap();
+            assert!(block.len() > piece.len());
+            assert_eq!(decompress(&block, piece.len()).unwrap(), piece);
+        }
+    }
 }

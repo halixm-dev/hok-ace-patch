@@ -36,17 +36,22 @@ CHUNK_SIZE_AT = 24
 def _encode(piece: bytes, compression: int) -> bytes | None:
     """<piece> in the framing the entry's compression id expects, or None when it cannot be written.
 
-    An unknown id, and an LZ4 block whose length lands exactly on the piece's, are both refusals. A
-    chunk whose stored and decompressed sizes agree is how this format says *stored* -- that is the
-    first thing ``qts_relocate.read_raw`` tests -- so an LZ4 block of that length would read back as
-    the LZ4 bytes themselves. Tencent's own chunks are always LZ4-smaller or Oodle; a piece small or
-    incompressible enough to hit this cannot be written without becoming ambiguous.
+    A chunk with equal stored and decoded sizes is read as uncompressed. When the LZ4 compressor
+    produces that size, encode a single final sequence of literals so the payload stays valid LZ4
+    and its length differs from the decoded size.
     """
     if compression == 1:
         from codec_backend import lz4_compress
 
         payload = lz4_compress(piece)
-        return None if len(payload) == len(piece) else payload
+        if len(payload) != len(piece):
+            return payload
+        literal_length = len(piece)
+        header = bytes((min(literal_length, 15) << 4,))
+        if literal_length >= 15:
+            full_bytes, remainder = divmod(literal_length - 15, 255)
+            header += b"\xff" * full_bytes + bytes((remainder,))
+        return header + piece
     if compression == 4:
         import mobile_graphics as mg
 

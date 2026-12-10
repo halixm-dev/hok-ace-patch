@@ -35,10 +35,23 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.append(str(ROOT / "resources" / "runtime"))
 import package_rebuild  # noqa: E402
+from codec_backend import lz4_compress, lz4_decompress  # noqa: E402
 import qts_insert  # noqa: E402
 import qts_relocate  # noqa: E402
 from qts_relocate import TreeFull  # noqa: E402
 from wxq_patch import qtsvfs  # noqa: E402
+
+
+class ChunkEncoding(unittest.TestCase):
+    def test_lz4_size_collision_round_trips_as_a_compressed_chunk(self) -> None:
+        for zeroes, tail in ((5, 8), (6, 15)):
+            with self.subTest(zeroes=zeroes, tail=tail):
+                piece = bytes(zeroes) + bytes(range(1, tail + 1))
+                self.assertEqual(len(lz4_compress(piece)), len(piece))
+                payload = qts_insert._encode(piece, compression=1)
+                self.assertIsNotNone(payload)
+                self.assertGreater(len(payload), len(piece))
+                self.assertEqual(lz4_decompress(payload, len(piece)), piece)
 
 
 class FakePackage:
