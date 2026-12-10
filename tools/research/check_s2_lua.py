@@ -31,6 +31,7 @@ _METHODS = {
     s2_lua.ATLAS_HERO: ((5,),),
     s2_lua.ATLAS_EQUIPMENT: ((6,),),
     s2_lua.ATLAS_TALENT: ((5,),),
+    s2_lua.LOBBY_BTN: ((6,),),
 }
 
 _LINE_RESET = """
@@ -67,6 +68,73 @@ function(item)
     local width = label.preferredWidth
     if width > 160 then
         label.fontSize = math.max(1, math.floor(20 * 160 / width))
+    end
+end
+"""
+
+_LOBBY_BTN = """
+function(item)
+    -- The lobby's bottom-right buttons (Challenge, Chessplayer, Card, Lineup) set their names to best
+    -- fit, so "Chessplayer" shrank. Every bound button shares the size the tightest neighbouring pair
+    -- leaves room for (extra_text._lobby_btn_names_fit, measured on 1.9.2.4).
+    local state = rawget(_G, "HOKACE_LobbyBtnFit")
+    if state == nil then
+        state = {sizes = {}, items = setmetatable({}, {__mode = "k"})}
+        rawset(_G, "HOKACE_LobbyBtnFit", state)
+    end
+    state.items[item] = true
+    local entries = {}
+    for other in pairs(state.items) do
+        local cfg = other.cfg
+        if cfg and other.name ~= nil and type(cfg.Name) == "string" and cfg.Name ~= "" then
+            entries[#entries + 1] = cfg
+        end
+    end
+    table.sort(entries, function(a, b) return (tonumber(a.Sort) or 0) < (tonumber(b.Sort) or 0) end)
+    local function cellWidth(other)
+        for _, get in ipairs({
+            function() return other._rootTf.rect.width end,
+            function() return other.name.rectTransform.rect.width end,
+        }) do
+            local ok, width = pcall(get)
+            if ok and type(width) == "number" and width > 0 then return width end
+        end
+        return 0
+    end
+    for other in pairs(state.items) do
+        local label = other.name
+        local own = label ~= nil and label.text or nil
+        if other.cfg and own ~= nil then
+            local ok, err = pcall(function()
+                local id = label:GetInstanceID()
+                local size = state.sizes[id]
+                if size == nil then
+                    size = label.resizeTextForBestFit and label.resizeTextMaxSize or label.fontSize
+                    state.sizes[id] = size
+                end
+                label.resizeTextForBestFit = false
+                label.horizontalOverflow = CS.UnityEngine.HorizontalWrapMode.Overflow
+                label.fontSize = size
+                local widths = {}
+                for _, cfg in ipairs(entries) do
+                    label.text = cfg.Name
+                    widths[#widths + 1] = label.preferredWidth
+                end
+                local room = cellWidth(other) - 16
+                local scale = 1
+                for i = 1, #widths - 1 do
+                    local need = (widths[i] + widths[i + 1]) / 2
+                    if room > 0 and need > room then
+                        scale = math.min(scale, room / need)
+                    end
+                end
+                label.fontSize = math.max(math.floor(size * scale), 16)
+            end)
+            pcall(function() label.text = own end)
+            if not ok then
+                pcall(function() CS.UnityEngine.Debug.LogWarning("HOKACE lobby button fit: " .. tostring(err)) end)
+            end
+        end
     end
 end
 """
@@ -213,6 +281,7 @@ end"""
         s2_lua.TOP_CAMP_ITEM: _TOP_CAMP_ITEM,
         s2_lua.PREFAB: "function()\n" + _LINE_RESET + "end",
         s2_lua.ATLAS_EFFECT: _ATLAS_WORD_WRAP,
+        s2_lua.LOBBY_BTN: _LOBBY_BTN,
     }
     dump = lua.eval(b"function(source) return string.dump(assert(load(source)), true) end")
     hooks = {}
@@ -234,6 +303,7 @@ def _emit_hooks(hooks: dict[int, bytes]) -> None:
         s2_lua.TOP_CAMP_ITEM: "TOP_CAMP_ITEM",
         s2_lua.PREFAB: "PREFAB",
         s2_lua.ATLAS_EFFECT: "ATLAS_EFFECT",
+        s2_lua.LOBBY_BTN: "LOBBY_BTN",
     }
     print("_HOOKS = {")
     for asset, hook in hooks.items():
@@ -444,6 +514,40 @@ _MOCKS = {
         assert(simple(rank, 1, 3, true) == 'Star III')
         PVPSHOW_CONFIG.ShowRoman = false
         assert(simple(rank, 1, 3, false) == 'Supreme Star 3')
+    """,
+    s2_lua.LOBBY_BTN: b"""
+        local setData = ...
+        CS = {UnityEngine = {HorizontalWrapMode = {Overflow = 1}, Debug = {LogWarning = function(m) error(m) end}}}
+        string.isNullOrEmpty = function(v) return v == nil or v == '' end
+        local function item(id)
+            local label = setmetatable({fontSize = 20, resizeTextForBestFit = true, resizeTextMaxSize = 33,
+                                        horizontalOverflow = 0}, {
+                __index = function(t, k)
+                    if k == 'preferredWidth' then return #t.text * t.fontSize * 0.5 end
+                    if k == 'GetInstanceID' then return function() return id end end
+                end,
+            })
+            return {
+                name = label, _rootTf = {rect = {width = 136}},
+                ForceStopFly = function() end, GetSourceData = function() return nil end,
+                SetIcon = function() end, SetName = function(self, text) self.name.text = text end,
+                RedDotCallBack = function() end, RefreshLevel = function() end,
+            }
+        end
+        local names = {'Challenge', 'Chessplayer', 'Card', 'Lineup'}
+        local items = {}
+        for i, name in ipairs(names) do
+            items[i] = item(i)
+            setData(items[i], {entryJumpCfg = {Name = name, Sort = i, RedName = ''}})
+        end
+        -- Challenge + Chessplayer is the widest pair: (9 + 11) / 2 * 33 * 0.5 = 165 against 120 of room.
+        for i, it in ipairs(items) do
+            assert(it.name.text == names[i], it.name.text)
+            assert(it.name.fontSize == math.floor(33 * 120 / 165), it.name.fontSize)
+            assert(it.name.resizeTextForBestFit == false and it.name.horizontalOverflow == 1)
+        end
+        setData(items[2], {entryJumpCfg = {Name = 'Chessplayer', Sort = 2, RedName = ''}})
+        assert(items[2].name.fontSize == math.floor(33 * 120 / 165) and items[2].name.text == 'Chessplayer')
     """,
 }
 
