@@ -32,6 +32,12 @@ _METHODS = {
     s2_lua.ATLAS_EQUIPMENT: ((6,),),
     s2_lua.ATLAS_TALENT: ((5,),),
     s2_lua.LOBBY_BTN: ((6,),),
+    s2_lua.LORD_LIST: ((1,),),
+    s2_lua.MAIN_MENU: ((6,),),
+    s2_lua.CAREER: ((63,),),
+    s2_lua.CAREER_STAT: ((5,),),
+    s2_lua.PRIVILEGE: ((6,),),
+    s2_lua.LORD_DETAIL: ((8,),),
 }
 
 _LINE_RESET = """
@@ -138,6 +144,86 @@ function(item)
     end
 end
 """
+
+def _lord_list() -> str:
+    """The 1.x Chessplayer header fit (extra_text._lord_list_header_fit), its instance-id caches kept in
+    _G so a reloaded script never takes a moved layout as the prefab's, run after every SetInterfaceType."""
+    edits = extra_text._lord_list_header_fit()
+    helper = edits[0][1].removesuffix(edits[0][0])
+    old = "local _lordTabSize = {}\nlocal _lordTabBase = {}\nlocal _lordCheckBase = {}\n"
+    assert helper.startswith(old)
+    cache = """local state = rawget(_G, "HOKACE_LordHeader")
+if state == nil then
+    state = {size = {}, base = {}, check = {}}
+    rawset(_G, "HOKACE_LordHeader", state)
+end
+local _lordTabSize, _lordTabBase, _lordCheckBase = state.size, state.base, state.check
+"""
+    lazy = ("    local list = page.uiLordCombatpowerListChild\n"
+            "    local back = page.uiFullScreenViewTemplate_BackChild\n")
+    assert helper.count(lazy) == 1
+    # The hook reads only child views the page already holds, so a header pass never asks the
+    # page's bindings for one the game has not shown yet.
+    helper = helper.replace(lazy, "    local list = rawget(page, \"uiLordCombatpowerListChild\")\n"
+                                  "    local back = rawget(page, \"uiFullScreenViewTemplate_BackChild\")\n")
+    return "function(page)\n" + cache + helper[len(old):] + "_fitLordHeaderNowAndNext(page)\nend"
+
+
+def _main_menu() -> str:
+    """The 1.x Menu panel name fit (extra_text._main_menu_names_fit), its caches kept in _G, run after
+    CMLTSetData sets an entry's name. Empty fillers return before the name is set, so only named entries
+    are recorded."""
+    edits = extra_text._main_menu_names_fit()
+    helper = edits[0][1].removesuffix(edits[0][0])
+    old = ("local _mainMenuNameSize = {}\n"
+           "local _mainMenuNames = setmetatable({}, { __mode = \"k\" })\n")
+    assert helper.startswith(old)
+    cache = """local state = rawget(_G, "HOKACE_MainMenuFit")
+if state == nil then
+    state = {sizes = {}, names = setmetatable({}, {__mode = "k"})}
+    rawset(_G, "HOKACE_MainMenuFit", state)
+end
+local _mainMenuNameSize, _mainMenuNames = state.sizes, state.names
+"""
+    return ("function(item)\n" + cache + helper[len(old):]
+            + "if item.cfg and not string.isNullOrEmpty(item.cfg.Name) then\n"
+              "    _mainMenuNames[item] = item.cfg.Name\n"
+              "    pcall(_fitMainMenuNames)\n"
+              "end\nend")
+
+
+def _between(text: str, prefix: str, suffix: str) -> str:
+    """The body a 1.x edit added between its stock prefix and suffix."""
+    assert text.startswith(prefix) and text.endswith(suffix)
+    return text[len(prefix):len(text) - len(suffix)]
+
+
+def _career_tabs() -> str:
+    """The 1.x Career tab fit (extra_text._CAREER_TAB_SPACING), run after the player's own tabs are set."""
+    body = _between(extra_text._CAREER_TAB_SPACING, "    self.tabList01:SetOptions(optionList)\n",
+                    "    self:UnRegisterCareerBusinessCardRedDot()\n")
+    return "function(self)\n" + body + "end"
+
+
+def _career_stat() -> str:
+    """The 1.x Career stat fit (extra_text._CAREER_STAT_SPACING), run at the end of a named cell's SetData."""
+    body = _between(extra_text._CAREER_STAT_SPACING, "    self:SetLine(true)\n    self:SetType(index - 1)\n", "end\n")
+    return "function(self)\n    local data = self.data\n" + body + "end"
+
+
+def _privilege() -> str:
+    """The 1.x Activate Privilege icon gap (extra_text._PRIVILEGE_ICON_GAP), run at the end of the refresh."""
+    body = _between(extra_text._PRIVILEGE_ICON_GAP, "        self:SetPlatformType(false)\n    end\n",
+                    "end\n\nfunction UIPrivilegeInvitationItemClass:OnUIPrivilegeInvitationItemClickAction()\n")
+    return "function(self)\n" + body + "end"
+
+
+
+def _lord_detail() -> str:
+    """The 1.x chessplayer detail fit (extra_text._LORD_DETAIL_SPACING), run after every tab switch."""
+    body = _between(extra_text._LORD_DETAIL_SPACING, "    self:_RefreshLayout()\n",
+                    "end\n\nfunction UILordOverviewInfoItemClass:_RefreshLayout()")
+    return "function(self)\n" + body + "end"
 
 _ATLAS_WORD_WRAP = """
 function(item)
@@ -282,6 +368,12 @@ end"""
         s2_lua.PREFAB: "function()\n" + _LINE_RESET + "end",
         s2_lua.ATLAS_EFFECT: _ATLAS_WORD_WRAP,
         s2_lua.LOBBY_BTN: _LOBBY_BTN,
+        s2_lua.LORD_LIST: _lord_list(),
+        s2_lua.MAIN_MENU: _main_menu(),
+        s2_lua.CAREER: _career_tabs(),
+        s2_lua.CAREER_STAT: _career_stat(),
+        s2_lua.PRIVILEGE: _privilege(),
+        s2_lua.LORD_DETAIL: _lord_detail(),
     }
     dump = lua.eval(b"function(source) return string.dump(assert(load(source)), true) end")
     hooks = {}
@@ -290,8 +382,8 @@ end"""
         reader = _Reader(chunk, opcode_delta=1).read()
         start, end, count, descriptors = reader.ranges[(0,)]
         assert count == 1 and reader.raw[descriptors:descriptors + 3] == b"\x00\x00\x00"
-        # The bar's async method keeps _ENV in its second upvalue; the other two use the first.
-        reader.raw[descriptors + 1] = int(asset == s2_lua.CAMP_BAR)
+        # The bar's async method and the Career stat cell keep _ENV in their second upvalue; the rest use the first.
+        reader.raw[descriptors + 1] = int(asset in (s2_lua.CAMP_BAR, s2_lua.CAREER_STAT))
         hooks[asset] = bytes(reader.raw[start:end])
     return hooks
 
@@ -304,6 +396,12 @@ def _emit_hooks(hooks: dict[int, bytes]) -> None:
         s2_lua.PREFAB: "PREFAB",
         s2_lua.ATLAS_EFFECT: "ATLAS_EFFECT",
         s2_lua.LOBBY_BTN: "LOBBY_BTN",
+        s2_lua.LORD_LIST: "LORD_LIST",
+        s2_lua.MAIN_MENU: "MAIN_MENU",
+        s2_lua.CAREER: "CAREER",
+        s2_lua.CAREER_STAT: "CAREER_STAT",
+        s2_lua.PRIVILEGE: "PRIVILEGE",
+        s2_lua.LORD_DETAIL: "LORD_DETAIL",
     }
     print("_HOOKS = {")
     for asset, hook in hooks.items():
@@ -548,6 +646,272 @@ _MOCKS = {
         end
         setData(items[2], {entryJumpCfg = {Name = 'Chessplayer', Sort = 2, RedName = ''}})
         assert(items[2].name.fontSize == math.floor(33 * 120 / 165) and items[2].name.text == 'Chessplayer')
+    """,
+    s2_lua.LORD_LIST: b"""
+        local setType = ...
+        local warnings, timeouts, shown = 0, {}, nil
+        CS = {UnityEngine = {Debug = {LogWarning = function() warnings = warnings + 1 end}}}
+        super = {SetInterfaceType = function(page, kind) page.kind = kind end}
+        UILordListClassInterfaceType = {ChessPlayer = 1, TotalLegendPoint = 2}
+        UIUtility = {SetActive = function(_, target, value) shown = value end}
+        ScheduleService = {SetTimeout = function(_, fn, delay) timeouts[#timeouts + 1] = delay end}
+        local page = {btn_Click = {}, Available = function() return true end}
+        setType(page, 1)
+        assert(page.kind == 1 and shown == true)
+        assert(warnings == 1 and #timeouts == 2 and timeouts[1] == 0 and timeouts[2] == 0.5)
+        setType(page, 2)
+        assert(page.kind == 2 and shown == false and rawget(_G, 'HOKACE_LordHeader') ~= nil)
+    """,
+    s2_lua.MAIN_MENU: b"""
+        local setData = ...
+        assert(debug.getupvalue(setData, 2) == 'perRowShowCnt')
+        debug.setupvalue(setData, 2, 4)
+        CS = {UnityEngine = {HorizontalWrapMode = {Overflow = 1}, Debug = {LogWarning = function(m) error(m) end}}}
+        string.isNullOrEmpty = function(v) return v == nil or v == '' end
+        CommonUtility = {NotNull = function(_, v) return v ~= nil end}
+        LobbyData = {GetLobbyEntryNodeNameSuffix = function() return '' end}
+        UILobbyMenuLittleItemClassLineStatus = {Moderate = 0, Left = 1, Right = 2}
+        local function item(id)
+            local label = setmetatable({fontSize = 20, resizeTextForBestFit = true, resizeTextMaxSize = 40,
+                                        horizontalOverflow = 0}, {
+                __index = function(t, k)
+                    if k == 'preferredWidth' then return #t.text * t.fontSize * 0.5 end
+                    if k == 'GetInstanceID' then return function() return id end end
+                end,
+            })
+            return {
+                content = label, _rootTf = {rect = {width = 195}}, _rootGo = {},
+                UnregisterRedDot = function() end, RedDotCallBack = function() end,
+                SetEmptyStatus = function() end, SetShowLine = function() end, SetIcon = function() end,
+                SetContent = function(self, text) self.content.text = text end, SetLineStatus = function() end,
+            }
+        end
+        local names = {'Custom', 'Achievement', 'Collection Hall', 'Mail'}
+        local items = {}
+        for i, name in ipairs(names) do
+            items[i] = item(i)
+            setData(items[i], {cfg = {Name = name, IconPath = '', RedName = ''}}, i, false)
+        end
+        local filler = item(9)
+        setData(filler, {empty = true}, 5, false)
+        assert(filler.content.text == nil and filler.content.resizeTextForBestFit == true)
+        -- Collection Hall is widest: 15 * 40 * 0.5 = 300 against 183 of room.
+        local size = math.floor(40 * 183 / 300)
+        for i, it in ipairs(items) do
+            assert(it.content.text == names[i], it.content.text)
+            assert(it.content.fontSize == size, it.content.fontSize)
+            assert(it.content.resizeTextForBestFit == false and it.content.horizontalOverflow == 1)
+        end
+    """,
+    s2_lua.CAREER: b"""
+        local setTabs = ...
+        local timeouts = {}
+        local function vector(x, y) return {x = x, y = y} end
+        CS = {
+            Timi = {TimiMenuOption = function(name, key) return {name = name, key = key} end},
+            UnityEngine = {
+                UI = {Text = 'Text', HorizontalLayoutGroup = 'Layout'},
+                RectTransform = {Axis = {Horizontal = 0}},
+                HorizontalWrapMode = {Overflow = 1},
+            },
+        }
+        typeof = function(t) return t end
+        CSVector2 = vector
+        Localize = {GetString = function(key) return key end}
+        CAREER_TAB = {OVERVIEW = 1, SEASON = 2, CHAMPIONSHIP = 3, KING = 4}
+        CareerData = {IsMyHamePage = function() return true end}
+        PBDataManager = {ResRankReachChallengeCfg = {Get = function() return {} end}}
+        GameSeasonData = {GetCurSeasonID = function() return 1 end}
+        SystemUnlockData = {CheckUnLockState = function() return true end}
+        ResData = {RES_SYSTEM_TYPE = {UNLOCK_RANKREACH_CHALLENGE = 1}}
+        CommonUtility = {NotNull = function(_, v) return v ~= nil end}
+        ScheduleService = {SetTimeout = function(_, f, delay) timeouts[#timeouts + 1] = delay end}
+        local function rect()
+            return {anchorMin = vector(0, 0), anchorMax = vector(1, 1), anchoredPosition = vector(9, 3),
+                    pivot = vector(0.5, 0.5), SetSizeWithCurrentAnchors = function(self, _, w) self.width = w end}
+        end
+        local layout = {enabled = true}
+        local list = rect()
+        list.parent = rect()
+        list.GetComponent = function() return layout end
+        local items, labels = {}, {}
+        for i, name in ipairs({'Overview', 'Record', 'King of Kings'}) do
+            local item = rect()
+            item.gameObject = {activeSelf = true}
+            item.labels = {}
+            for _, path in ipairs({'Group/Select/Txt_Select', 'Group/UnSelect/Txt_UnSelect'}) do
+                local label = setmetatable({text = name, fontSize = 30, resizeTextForBestFit = true}, {
+                    __index = function(t, k)
+                        if k == 'preferredWidth' then return #t.text * t.fontSize * 0.5 end
+                    end,
+                })
+                item.labels[path] = {GetComponent = function() return label end}
+                labels[#labels + 1] = label
+            end
+            item.Find = function(self, path) return self.labels[path] end
+            items[i] = item
+        end
+        list.childCount = #items
+        list.GetChild = function(_, i) return items[i + 1] end
+        local page = {
+            tabList01 = {transform = list, SetOptions = function(self, options) self.options = options end},
+            Available = function() return true end,
+            CheckMyChampionCanOpen = function() return false end,
+            UnRegisterCareerBusinessCardRedDot = function(self) self.unregistered = true end,
+            RegisterCareerForRedDot = function() end,
+            RegisterCareerKingRedDot = function() end,
+        }
+        setTabs(page)
+        assert(#page.tabList01.options == 3 and page.unregistered and layout.enabled == false)
+        assert(list.parent.width == 756 and #timeouts == 1 and timeouts[1] == 0)
+        -- King of Kings is widest: 13 * 40 * 0.5 = 260 against 216 of room.
+        for _, label in ipairs(labels) do
+            assert(label.fontSize == math.floor(40 * 216 / 260), label.fontSize)
+            assert(label.resizeTextForBestFit == false and label.horizontalOverflow == 1)
+        end
+        assert(items[1].anchoredPosition.x == -252 and items[3].anchoredPosition.x == 252)
+    """,
+    s2_lua.CAREER_STAT: b"""
+        local setData = ...
+        assert(debug.getupvalue(setData, 1) == 'ShowNameToItemType')
+        assert(debug.getupvalue(setData, 2) == '_ENV')
+        debug.setupvalue(setData, 1, {Days = 1})
+        debug.setupvalue(setData, 2, _ENV)
+        local timeouts = {}
+        CS = {UnityEngine = {
+            UI = {Text = 'Text'}, RectTransform = {Axis = {Horizontal = 0}},
+            TextAnchor = {MiddleCenter = 4}, HorizontalWrapMode = {Overflow = 1}, VerticalWrapMode = {Overflow = 1},
+        }}
+        typeof = function(t) return t end
+        CSVector2 = function(x, y) return {x = x, y = y} end
+        CommonUtility = {NotNull = function(_, v) return v ~= nil end}
+        ScheduleService = {SetTimeout = function(_, f, delay) timeouts[#timeouts + 1] = delay end}
+        local value = setmetatable({fontSize = 30, name = 'Txt_Num'}, {
+            __index = function(t, k)
+                if k == 'preferredWidth' then return #t.text * t.fontSize * 0.3 end
+            end,
+        })
+        local unit = {text = 'Days', enabled = true}
+        local valueTf = {GetComponent = function() return value end,
+                         SetSizeWithCurrentAnchors = function(self, _, w) self.width = w end}
+        value.rectTransform = {parent = {name = 'Btn_CarrerDetail'}}
+        local button = {Find = function(_, path)
+            if path == 'Txt_Num' then return valueTf end
+            if path == 'Group/Txt_Title' then return {GetComponent = function() return unit end} end
+        end}
+        local cell = {
+            _rootTf = {
+                Find = function(_, path) return path == 'Btn_CarrerDetail' and button or nil end,
+                parent = {GetComponentsInChildren = function() return {[0] = value, Length = 1} end},
+            },
+            Available = function() return true end,
+            SetTxt_Num = function(self, text) value.text = text end,
+            SetLine = function() end,
+            SetType = function(self, kind) self.kind = kind end,
+        }
+        setData(cell, {ShowName = 'Days', value = 65}, 1, false)
+        assert(cell.kind == 1 and valueTf.width == 172 and unit.enabled == false)
+        assert(value.text == '<color=#FFFFFF00>00 </color>65 Days', value.text)
+        assert(value.fontSize == math.floor(27 * 212 / (#value.text * 27 * 0.3)), value.fontSize)
+        assert(#timeouts == 2 and timeouts[1] == 0 and timeouts[2] == 0.5)
+    """,
+    s2_lua.PRIVILEGE: b"""
+        local refresh = ...
+        local timeouts = {}
+        local function vector(x, y, z) return {x = x, y = y, z = z} end
+        CS = {UnityEngine = {Vector3 = vector, UI = {Text = 'Text'}, Graphic = 'Graphic'}}
+        CS.UnityEngine.UI.Graphic = 'Graphic'
+        typeof = function(t) return t end
+        CSVector2 = vector
+        OSProto = {EAcntType = {ACNT_TYPE_QQ = 1, ACNT_TYPE_WX = 2}}
+        UIPrivilegeInvitationItemClassPlatformType = {QQ = 1, WeiXin = 2}
+        InternetCafePrivilegesService = {getCollegeStatus = function() return false end}
+        CommonUtility = {NotNull = function(_, v) return v ~= nil end}
+        ScheduleService = {SetTimeout = function(_, f, delay) timeouts[#timeouts + 1] = delay end}
+        local graphic = {raycastTarget = false}
+        local icon = {rect = {xMax = 20}, anchoredPosition = vector(-80, 0),
+                      GetComponent = function() return graphic end}
+        icon.TransformPoint = function(self, p) return vector(p.x + self.anchoredPosition.x, 0, 0) end
+        local title = {rect = {center = {x = 0}}, GetComponent = function() return {preferredWidth = 100} end,
+                       TransformPoint = function(_, p) return p end}
+        local group = {Find = function(_, path) return ({qqIcon = icon, textTitle = title})[path] end,
+                       InverseTransformPoint = function(_, p) return p end}
+        local item = {
+            channelType = 1, gameCenterLaunchType = 1, platformTypeRect1 = group,
+            Available = function() return true end,
+            SetPlatformType = function(self, kind) self.kind = kind end,
+            SetTransparency = function() end, SetInternetCafePrivilege = function() end,
+            SetUniversityPrivilege = function() end,
+        }
+        refresh(item)
+        -- The title starts at -50 and the icon ends at -60: keep a 12-unit gap.
+        assert(item.kind == 1 and icon.anchoredPosition.x == -82, icon.anchoredPosition.x)
+        assert(graphic.raycastTarget == true and #timeouts == 1 and timeouts[1] == 0)
+    """,
+    s2_lua.LORD_DETAIL: b"""
+        local switch = ...
+        local timeouts, calls = {}, {}
+        local function vector(x, y, z) return {x = x, y = y, z = z} end
+        CS = {UnityEngine = {
+            UI = {Text = 'Text', HorizontalLayoutGroup = 'Layout'},
+            RectTransform = {Axis = {Horizontal = 0, Vertical = 1}},
+            HorizontalWrapMode = {Overflow = 1}, TextAnchor = {MiddleCenter = 4},
+            Debug = {LogWarning = function(m) error(m) end},
+        }}
+        typeof = function(t) return t end
+        CSVector2 = vector
+        CommonUtility = {NotNull = function(_, v) return v ~= nil end}
+        UIUtility = {ForceRebuildLayoutImmediate = function() end}
+        ScheduleService = {SetTimeout = function(_, f, delay) timeouts[#timeouts + 1] = delay end}
+        UILordOverviewInfoItemClassOperationType = {Overview = 1, Strategy = 2, GrowUp = 3}
+        UILordOverviewInfoItemClassOverviewType = {SkinDefault = 1}
+        UILordOverviewInfoItemClassTimeType = {None = 0}
+        local function label(text)
+            local tf = {anchoredPosition = vector(0, 0),
+                        SetSizeWithCurrentAnchors = function(self, axis, w) self[axis] = w end}
+            local l = setmetatable({text = text, fontSize = 30, rectTransform = tf,
+                                    gameObject = {activeInHierarchy = true}}, {
+                __index = function(t, k)
+                    if k == 'preferredWidth' then return #t.text * t.fontSize * 0.5 end
+                end,
+            })
+            tf.GetComponent = function() return l end
+            return l
+        end
+        local function node(children)
+            local n = {anchoredPosition = vector(0, 0), children = children or {}}
+            n.Find = function(self, path) return self.children[path] end
+            n.SetSizeWithCurrentAnchors = function(self, axis, w) self.width = w end
+            return n
+        end
+        local names = {label('Overview'), label('Skill'), label('Combat Power')}
+        local operation = node({
+            Btn_Overview = node({OverviewTxt = names[1].rectTransform}),
+            Btn_Strategy = node({StrategyTxt = names[2].rectTransform}),
+            Btn_GrowUp = node({GrowUpTxt = names[3].rectTransform}),
+            Line_Operation01 = node(), Line_Operation02 = node(),
+        })
+        operation.rect = {width = 300}
+        local title, skin = label('Yixing'), label('Classic Skin')
+        local group = node({Txt_Name = title.rectTransform, Txt_SKinName = skin.rectTransform})
+        local layout = {spacing = 0}
+        group.GetComponent = function() return layout end
+        local item = {
+            _rootTf = node({Operation = operation, ['Name/NameGroup'] = group}),
+            Available = function() return true end,
+            SetOperationType = function() end, SetOverviewType = function() end,
+            SetTimeType = function() end, _RemoveTimer = function() end,
+            _RefreshOverviewSubState = function() end,
+            _RefreshLayout = function() calls[#calls + 1] = 'layout' end,
+        }
+        switch(item, 1)
+        assert(item._currentOpType == 1 and calls[1] == 'layout' and #timeouts == 2)
+        -- 25 letters at 30 * 0.5 against 300 - 66 of room: every tab takes the shared smaller size.
+        local size = math.floor(30 * 234 / (25 * 15))
+        for _, name in ipairs(names) do assert(name.fontSize == size, name.fontSize) end
+        local x = operation.children.Line_Operation01.anchoredPosition.x
+        assert(x > -150 and x < operation.children.Line_Operation02.anchoredPosition.x)
+        assert(layout.spacing == 10 and skin.resizeTextForBestFit == false)
     """,
 }
 

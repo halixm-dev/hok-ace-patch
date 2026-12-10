@@ -13,6 +13,32 @@ measured S2 script. A hook after `SetName` in `CMLTSetData` gives Challenge, Che
 Lineup one shared size, by the 1.x rule (`_lobby_btn_names_fit`): the tightest neighbouring pair sets
 the size. `tools/research/check_s2_lua.py` needs `lupa` (`pip install lupa`).
 
+The Chessplayer page header (`428AF2481FE35A3A`, `UILordListClass`) is the twelfth. A hook at the end
+of `SetInterfaceType`, which runs on every tab switch, applies the 1.x header fit
+(`_lord_list_header_fit`): full-size Chessplayer and Combat Power tabs side by side, and the sort
+toggle clear of the back title. The splice now keeps a hooked method's upvalue names. The game's
+class library finds a method's `_ENV` by name to give it `super`. Without the name, even an empty
+hook broke `SetInterfaceType`, and both pages' lists were drawn together.
+
+The lobby Menu panel entries (`D752489AB26CEFC8`, `UILobbyMenuLittleItemClass`) are the thirteenth. A
+hook after `SetContent(cfg.Name)` in `CMLTSetData` applies the 1.x fit (`_main_menu_names_fit`): every
+named entry takes the size at which the widest name fits its cell. Empty fillers return before the
+hook, so they are never recorded.
+
+Career's three are the fourteenth to sixteenth, each a hook running its 1.x edit's added body:
+- The player's own tabs (`314286AA90A60098`, `UICareer`): after `tabList01:SetOptions`, every tab takes
+  the size at which the widest name fits a 252-unit cell (`_CAREER_TAB_SPACING`).
+- The Days, Match and Like cells (`C08C09E32934B2D1`, `UICarrerDetailItem`): at the end of a named
+  cell's `SetData`, the count and unit become one centered label at one size (`_CAREER_STAT_SPACING`).
+  This method keeps `_ENV` in its second upvalue, like the Camp bar.
+- Activate Privilege (`89729889DF8FCE3B`, `UIPrivilegeInvitationItem`): at the end of its refresh, the
+  icon sits 12 units left of the title (`_PRIVILEGE_ICON_GAP`).
+
+The chessplayer detail panel (`3EF1BE086B77011A`, `UILordOverviewInfoItem`) is the seventeenth. A hook
+after `_RefreshLayout` in `OnSwitchOperationType` runs `_LORD_DETAIL_SPACING` on every tab switch: the
+Overview, Skill and Combat Power tabs share one size and split the panel's width, and the chessplayer
+and skin names fit beside each other.
+
 **2026-11-21: `9E924AAB5066EE19`, the Super Weekend room perks, cleared on the mobile edition.** The first
 sealed config bin outside the lineup bins to be rewritten: `rewrite_config` now reseals any sealed bin
 after the generic `pb_text` rewrite and token expansion (`_resealed`), and refuses one that does not read
