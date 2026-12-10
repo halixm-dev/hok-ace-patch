@@ -8,6 +8,13 @@ commits: 4195409..the docs-tidy tip
 
 # Docs Tidy
 
+## 2026-12-07 documentation layout
+
+The [lab notebook](../lab-notebook.md) now routes by topic and date. The
+[coverage ledger](../translation-progress.md) routes by edition, game version, and asset.
+The [memory index](../agents/memory/CONTEXT.md) routes session startup to the relevant
+lesson, capture step, or evidence review. The report below describes the October layout.
+
 ## Report
 
 Every kind of doc now has one home, and `AGENTS.md` carries rules and pointers instead of evidence:

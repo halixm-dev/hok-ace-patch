@@ -126,7 +126,7 @@ over each).
   output (`astc.rs:1774-1806`); the Python binding passes the buffer through unchecked
   (`pylink.cpp:101-130`). On malformed ASTC blocks the C++ reads out of bounds (11-14 of 20 random
   chunks crashed the Python process, experiment 3; the dump has two such textures,
-  `docs/lab-notebook.md:600-603`, and a fixture once SIGSEGV'd the decoder, `:1078`) while the Rust
+  [offline render](../../docs/evidence/early-tools-and-housekeeping.md#10-offline-tooling), and a fixture once SIGSEGV'd the decoder in [Android instrumentation](../../docs/evidence/2026-09-29-to-10-10.md#implemented-spike-and-observed-results-2026-10-03)) while the Rust
   **panics** on index bounds (`panic!("Unsupported ASTC format")`, `astc.rs:1364`, `:1406`, `:1443`).
 
 Verdict: for every well-formed LDR block, byte-identical (experiments 1-2: 1,425,887 BC7 blocks,
@@ -164,9 +164,9 @@ similar whole-image speed on x86-64. Its bytes are not the repo's bytes (it port
 a 4.8-era commit; 1 of 12 cases came out byte-identical), which ADR-010 allows. Two costs show: the
 public `encode` builds a new context per call (18-24 ms for a 64x64 image against astcenc's 4-7 ms),
 which matters because the pipeline makes thousands of small strip encodes (3,654 compressor calls in one
-profiled run, `docs/lab-notebook.md:2199`); and its aarch64 speed is unmeasured: off x86-64 it runs the
-scalar emulation of the SSE lanes, not NEON (`enc/sse.rs:249`), and ASTC encoding is already 4-50 s of a
-phone run (`docs/lab-notebook.md:2171-2172`).
+profiled run). Its aarch64 speed is unmeasured: off x86-64 it runs the scalar emulation of the SSE
+lanes (`enc/sse.rs:249`). The Windows baseline measured 4–7.5 s for override ASTC encoding and
+33–51 s for APK-only textures. [Staging baseline](../../docs/evidence/2026-10-16-to-17.md#2026-10-17--offline-staging-performance-baseline)
 
 ### 2.3 PNG and image
 
@@ -211,7 +211,7 @@ equivalent is 26,034 lines of Rust including tables and LZ-RDO.
 
 **Bit-exactness is not on offer anyway.** The repo's own two builds already disagree: the Android
 (NEON, `-ffp-contract=fast`) and Windows outputs of the same run differ in 192 ASTC textures
-(mean 0.0094, max channel 46, `docs/lab-notebook.md:1077`); `label_texture` notes 1-4 of 1054 blocks
+(mean 0.0094, max channel 46, [Android staged-file comparison](../../docs/evidence/2026-09-29-to-10-10.md#implemented-spike-and-observed-results-2026-10-03)); `label_texture` notes 1-4 of 1054 blocks
 differ between processes (`tools/mobile_graphics.py:696-698`); and imgio's notes record that astcenc's
 `sinf`/`cosf` tables differ by 1 ulp between libms. ADR-010 was written for this.
 
@@ -236,7 +236,7 @@ A simple encoder: a week or two, with a quality gap that only a device cycle cou
    opaque ramp at 4x4 against its **source**. On real art the current encoder itself exceeds max 48
    at 8x8 (max 94-104 against the source, experiment 4). Applied per texture, the limit has to be read
    as "Rust encoder's decode against the Python encoder's decode", as the Android/Windows comparison
-   did (`docs/lab-notebook.md:1077`), or it fails the reference too. Worth stating in ADR-010.
+   did ([Android staged-file comparison](../../docs/evidence/2026-09-29-to-10-10.md#implemented-spike-and-observed-results-2026-10-03)), or it fails the reference too. Worth stating in ADR-010.
 2. **Row order.** PC and device textures are stored bottom-up; both decoders return storage order with
    no flip (`color.h:78-85`, `color.rs:83-105`); `decode_pc` documents it (`mobile_graphics.py:414-415`).
    PNG art is top-down and is flipped before encoding (`:687`), drawn with `height - 1 - y`

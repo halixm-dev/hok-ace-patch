@@ -19,6 +19,8 @@ Game data 1.12.0.1 added 68 measured catalog-table strings for the Hall of Glory
 Surprise Gacha, Super Weekend, Starry Brocade gifting, and cross-game status.
 Game data 1.12.0.3 added eight for Season Sprint in package `1`: the lobby's start-button tip
 (`SuperWeekendsPrivilegeActiveTip`, table `DD5B5EDFBB69FEED`), its labels, and its rules text.
+The S2 2.0.1.2 snapshot supplies translations for measured First Lands, Taiyi, Peak Tournament,
+Lucky Bean, and Collection Hall strings. Its season leaderboard titles put the rank before a suffix.
 `apply` fills them in.
 The pairs are data, not code: `resources/catalog_supplement/texts.json` (`TEXTS`) and `leaderboards.json`
 (`LEADERBOARDS`), each a list of sections, a `note` and its `{zh: [English, Indonesian]}` texts, read once
@@ -100,7 +102,7 @@ def _load(name: str) -> dict[str, tuple[str, str]]:
 
 # zh -> (English, Indonesian), grouped by where the game shows them; each data update adds a section.
 TEXTS: dict[str, tuple[str, str]] = _load("texts.json")
-# The weekly leaderboards, ranked 第一 .. 第一百: `{n}` is the rank, `%s%s` the season and the Chessplayer.
+# Leaderboards ranked 第一 .. 第一百. A source can place the rank with `{n}` or leave it at the end.
 LEADERBOARDS: dict[str, tuple[str, str]] = _load("leaderboards.json")
 
 # "<Chessplayer>上大分" titles; the catalog only has the longer "<Chessplayer>这波上大分" (Scores Big).
@@ -221,9 +223,11 @@ def entries(unique: dict[str, str], code: str) -> dict[str, str]:
     """Every supplementary (Chinese -> target) pair for language <code>, given the catalog's <unique> map."""
     index = 1 if code == "id" else 0
     out = {zh: pair[index] for zh, pair in TEXTS.items()}
-    for prefix, pair in LEADERBOARDS.items():
+    for template, pair in LEADERBOARDS.items():
+        source_pattern = template if "{n}" in template else template + "{n}"
         for rank in range(1, RANKS + 1):
-            out[prefix + chinese_number(rank)] = pair[index].replace("{n}", str(rank))
+            source = source_pattern.replace("{n}", chinese_number(rank))
+            out[source] = pair[index].replace("{n}", str(rank))
     for zh in TIERED_TITLES:
         title = _title(unique, zh)
         if title is None:

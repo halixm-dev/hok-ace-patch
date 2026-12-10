@@ -45,7 +45,7 @@ sources containing `合成`. The terminology rule corrects that label; prose `Up
 The same investigation adds Chano's measured 30/60 damage descriptions to `catalog_supplement.TEXTS`
 for both languages, preserving their numeric placeholders. The older catalog sources use 25/50 and
 therefore do not match these updated strings. Verification and device status are recorded in the
-2026-10-17 Chano/Yao entry in `docs/lab-notebook.md`.
+[2026-10-17 Chano/Yao entry](../evidence/2026-10-16-to-17.md#2026-10-17--chano-description-and-yao-combine-label).
 
 Steal and Prepare are the default names — the ones the catalog already uses most (the `夺取` link label
 reads Steal 7 times in 11, the `整备` label Prepare 45 times in 55). Plunder and Readiness are the
@@ -178,4 +178,4 @@ next. On the English catalog the `夺取` link label is "Steal" 7 times, "Plunde
   Retire / Retreat), `往生图腾` / `因缘图腾` (several names). Each needs a
   chosen name before it can join the terminology table.
 - Textures: a keyword drawn into an image is not text and is not reached here.
-- Editing `catalog.json.gz`: the catalog is the PC pipeline's file (`AGENTS.md`, *Boundaries*).
+- Editing `catalog.json.gz`: the catalog is the PC pipeline's file ([resource boundaries](../../resources/CONTEXT.md#resource-boundaries)).

@@ -3,7 +3,8 @@
 Run this when the game dies on the phone: a force-close at startup, in a match or in a replay. The game
 suppresses tombstones, so logcat is not where a crash is answered, and a startup crash is not by itself
 evidence about the patch. The measurements behind these steps are in
-[`docs/lab-notebook.md`](../lab-notebook.md), §1–§3 and §11.
+[early Android startup](../evidence/early-android-startup.md) and
+[operating discipline](../evidence/early-tools-and-housekeeping.md#11-operating-discipline).
 
 ## Steps
 

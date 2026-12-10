@@ -540,7 +540,7 @@ measurement.** They are covered on the strength of the identical payload length 
 if that inference is wrong the pass would re-encode a misread payload and the banner would render as
 noise. This is the one knowingly-unverified decision in the change and it is called out in the Report.
 
-`resources/catalog/` is **not** edited to carry this metadata. `AGENTS.md` records the catalog as
+`resources/catalog/` is **not** edited to carry this metadata. The [resource boundaries](../../resources/CONTEXT.md#resource-boundaries) record the catalog as
 produced by the PC patcher pipeline and consumed here; the correction belongs in this repo's code.
 
 ### Relocation, not re-layout

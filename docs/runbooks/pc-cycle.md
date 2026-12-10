@@ -7,7 +7,8 @@ watching it. A PC cycle tests **one** change in the PC edition itself and ends i
 before the next cycle starts. It is the PC edition's counterpart of the
 [device cycle](device-cycle.md); the offline checks come first, because they prove the files, and the
 cycle proves what the launcher accepts and what the game shows. The measurements behind these steps are
-in [`docs/lab-notebook.md`](../lab-notebook.md), 2026-11-20, "PC edition ticket 01" and "ticket 02".
+in the [engine-hook run](../evidence/2026-11-20-to-22.md#2026-11-20--pc-edition-ticket-01-engine-hooks-the-per-install-catalog-bc7-ports--measurement)
+and the [PC workflow run](../evidence/2026-11-20-to-22.md#2026-11-20--pc-edition-ticket-02-the-pc-workflow-on-a-scratch-copy--pass).
 
 ## Steps
 

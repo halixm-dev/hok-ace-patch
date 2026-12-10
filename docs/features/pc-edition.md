@@ -71,8 +71,10 @@ Five slices, stacked (halixm-dev/hok-ace-patch #41, #43, #44, #45 and ticket 05'
 | Switch back to English | 411 s; every file under `builtin` byte-identical to the first English install. **Pass** |
 | Remove translation | 31 s; every file back to its starting SHA-256; Check *not installed*; the launcher accepted the files with no repair. **Pass** |
 
-The numbers are in the [lab notebook](../lab-notebook.md), 2026-11-20 "PC edition ticket 01" and
-"ticket 02", and 2026-11-21 "PC edition ticket 05". `check_references.py`, `check_staging_contract.py`
+See the [engine-hook run](../evidence/2026-11-20-to-22.md#2026-11-20--pc-edition-ticket-01-engine-hooks-the-per-install-catalog-bc7-ports--measurement),
+[PC workflow run](../evidence/2026-11-20-to-22.md#2026-11-20--pc-edition-ticket-02-the-pc-workflow-on-a-scratch-copy--pass),
+and [live PC cycles](../evidence/2026-11-20-to-22.md#2026-11-21--pc-edition-ticket-05-one-pc-cycle-per-language-on-the-installed-game--pass).
+`check_references.py`, `check_staging_contract.py`
 and `check_ui_strings.py` pass on the final branch.
 
 ### Journey

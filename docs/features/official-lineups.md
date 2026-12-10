@@ -1,7 +1,7 @@
 ---
 feature: official-lineups
 status: delivered
-updated: 2026-10-22
+updated: 2026-12-10
 branch: master
 commits: 15834bb..93bbfcf
 ---
@@ -58,6 +58,22 @@ two descriptions still had no translation: `开局拥有额外能量，秘技能
 `阵容构筑简单，合成就能一直升级`. Both now have English and Indonesian supplement entries.
 Creators' 27 distinct nicknames stay as written. The bin keeps the same allowlist gate and rewrite;
 this adds no asset or text field. Verification and occurrence counts are in the 2026-11-05 lab entry.
+
+### S2 (2.0.1.2): the remaining 135 strings
+
+S2 rewrote the bin's guidance. After the catalog text was complete, 135 distinct strings in 193 fields
+per language still had no translation, excluding creators' nicknames. The last section of
+`texts.json` adds reviewed English and Indonesian for all of them: titles, positioning, equipment,
+Talent and Effect Card advice, and strategy text. Names follow the catalog (`常小娥` → *Chang Xiao'e*,
+`干将` → *Gan & Mo*, `回环` → *Time Loop*). Line breaks, `\r`, 【】 brackets, separators,
+trailing spaces and every number in the source are preserved. At build time, the English glossary
+replaces *Many Friends*, *Momentum Control* and *Supreme Decision* with *Friends Galore*,
+*Harness Momentum* and *Ultimate Decree*. The Indonesian glossary makes the same change for
+*Supreme Decision*.
+
+A fresh staged census of each language found 0 missing lineup strings. The only Chinese left in the bin
+is 31 distinct nicknames in 102 fields, unchanged. Read-back and counts are in the
+[2026-12-10 S2 evidence](../evidence/2026-12-10-s2-apk.md#s2-official-lineup-text). Device: pending.
 
 ### Verification
 

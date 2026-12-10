@@ -177,7 +177,7 @@ player what the patcher verified.
 
 Ace Heading is a static Hubot Sans instance with a separate font name. Barlow Condensed is the
 bundled display face for Windows. The Android wordmark ships as a PNG drawn from the supplied
-`honor-of-kings-ace-title.otf`. The four UI font families ship with their licenses. The
+[title source font](.scratch/design-sources/CONTEXT.md). The four UI font families ship with their licenses. The
 numbers are scaled text units on Android and logical pixels on Windows. Follow Android font
 settings and Windows display scaling.
 

@@ -38,7 +38,8 @@ ROOT = Path(__file__).resolve().parents[2]
 # Names a docs move has retired: any mention of one in a scanned file is a failure.
 RETIRED_NAMES: tuple[str, ...] = (
     "MEMORY.md", "docs/artifact-retention.md", "docs/compose", "docs/indonesian-translation-review.md",
-    "tasks/", "terminology-glossary.md",
+    "tasks/", "terminology-glossary.md", "docs/agents/memory/README.md",
+    "docs/agents/memory/verification.md", "docs/agents/memory/events/",
 )
 
 # Paths named on purpose while absent: an old name kept as history, a file inside a third-party

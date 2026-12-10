@@ -3,8 +3,10 @@
 Run this before any device-gated change goes on a phone: an allowlist candidate, a texture change on a
 reviewed edit, a change to the normal APK, or anything whose effect on a screen is only known by watching
 it. A device cycle tests **one** change and ends in a verdict, recorded before the next cycle starts. The
-measurements behind these steps are in [`docs/lab-notebook.md`](../lab-notebook.md) (§2, §11 and
-2026-10-02). A config-bin cycle (`--cycle-asset`) adds its own prerequisites and verdict rules:
+measurements behind these steps are in the [startup controls](../evidence/early-android-startup.md#2-startup-sigbussigsegv-two-sufficient-causes),
+[operating discipline](../evidence/early-tools-and-housekeeping.md#11-operating-discipline), and
+[older game-data cycle](../evidence/2026-09-29-to-10-10.md#2026-10-02--a-cycle-staged-from-an-older-game-data-version).
+A config-bin cycle (`--cycle-asset`) adds its own prerequisites and verdict rules:
 [`docs/features/extra-text-cycles.md`](../features/extra-text-cycles.md), "The device test loop for a cycle".
 
 ## Steps

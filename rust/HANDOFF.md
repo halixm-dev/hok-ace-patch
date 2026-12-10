@@ -122,7 +122,7 @@ this file holds what is not in it.
   7. The forced-native graphics check and BC7 extension replay passed. The Android
   `assembleDebug` and `testDebugUnitTest` tasks passed, and the debug APK passed ELF and ZIP
   alignment checks. The APK contains the exact `hok_codecs` wheel binary and its notices.
-  See the [lab notebook](../docs/lab-notebook.md#2026-11-27--wave-1-codec-checkpoint).
+  See the [lab notebook](../docs/evidence/2026-11-26-to-30.md#2026-11-27--wave-1-codec-checkpoint).
 - The user approved Wave 2 under ADR-007.
 
 ## Wave 2 in progress (2026-11-27)
