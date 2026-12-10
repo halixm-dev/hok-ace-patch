@@ -54,8 +54,75 @@
       "platforms": [
         "android"
       ],
-      "en": "Download update",
-      "id": "Unduh pembaruan"
+      "en": "Download and install",
+      "id": "Unduh dan instal"
+    },
+    "overflow_menu": {
+      "platforms": ["android"],
+      "en": "More options",
+      "id": "Opsi lainnya"
+    },
+    "overflow_menu_update_available": {
+      "platforms": ["android"],
+      "en": "More options, update available",
+      "id": "Opsi lainnya, pembaruan tersedia"
+    },
+    "help_report_issues": {
+      "platforms": ["android"],
+      "en": "Help & report issues",
+      "id": "Bantuan & laporkan masalah",
+      "draft": true
+    },
+    "help_link_unavailable": {
+      "platforms": ["android"],
+      "en": "Install a browser or Discord to open the help link.",
+      "id": "Instal browser atau Discord untuk membuka tautan bantuan.",
+      "draft": true
+    },
+    "update_available": {
+      "platforms": ["android"],
+      "en": "Update available",
+      "id": "Pembaruan tersedia"
+    },
+    "downloading_update": {
+      "platforms": ["android"],
+      "en": "Downloading update…",
+      "id": "Mengunduh pembaruan…"
+    },
+    "verifying_update": {
+      "platforms": ["android"],
+      "en": "Verifying update…",
+      "id": "Memverifikasi pembaruan…"
+    },
+    "self_update_storage": {
+      "platforms": ["android"],
+      "en": "Free up space on your phone, then try again.",
+      "id": "Kosongkan ruang di ponsel, lalu coba lagi."
+    },
+    "self_update_incompatible": {
+      "platforms": ["android"],
+      "en": "This APK cannot update your installed patcher.",
+      "id": "APK ini tidak dapat memperbarui patcher yang terpasang."
+    },
+    "self_update_download_failed": {
+      "platforms": ["android"],
+      "en": "The update could not be downloaded. Try again.",
+      "id": "Pembaruan gagal diunduh. Coba lagi."
+    },
+    "self_update_allow_install": {
+      "platforms": ["android"],
+      "en": "Allow this patcher to install apps, then return to finish the update.",
+      "id": "Izinkan patcher ini memasang aplikasi, lalu kembali untuk menyelesaikan pembaruan."
+    },
+    "self_update_open_settings": {
+      "platforms": ["android"],
+      "en": "Open settings",
+      "id": "Buka pengaturan"
+    },
+    "self_update_install_failed": {
+      "platforms": ["android"],
+      "en": "Android could not install the update. Try again.",
+      "id": "Android gagal memasang pembaruan. Coba lagi."
     },
     "a_newer_patcher_version_is_available": {
       "platforms": [
@@ -134,12 +201,12 @@
       "en": "Finish patching or recovery before updating the patcher.",
       "id": "Selesaikan patch atau pemulihan sebelum memperbarui patcher."
     },
-    "no_browser_could_open_the_download": {
+    "self_update_installer_unavailable": {
       "platforms": [
         "android"
       ],
-      "en": "No browser could open the download. Install a browser and try again.",
-      "id": "Tidak ada browser yang dapat membuka unduhan. Pasang browser lalu coba lagi."
+      "en": "Android could not open the update installer. Try again.",
+      "id": "Android gagal membuka penginstal pembaruan. Coba lagi."
     },
     "free_now": {
       "platforms": [

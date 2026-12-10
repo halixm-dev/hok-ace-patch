@@ -390,8 +390,8 @@ app carries its own; it is device-verified on the Infinix X6853.
 - `promoteSessionDelta` treats such a run as completed: its delta was made from the run's own snapshot
   and staged output, and each entry applies only while its file holds the staged bytes it records.
   Recovery that resolves a run now promotes its delta at once (`keepResolvedDelta`).
-- *Free up space* (`PatchCoordinator.freeSpace`, worker action `free_space`), on the main screen under
-  *Check for updates* and in the recovery options. It refuses while a saved action, emergency restore or first setup
+- *Free up space* (`PatchCoordinator.freeSpace`, worker action `free_space`) is in the top-right
+  menu. It refuses while a saved action, emergency restore or first setup
   is pending, or when a run has a package mid-change. A paused saved action offers secondary *Stop safely*;
   resolve that Stop before freeing space. Automatic cleanup keeps the newest resolved reusable session;
   explicit *Free up space* evicts it too, invalidating its receipts durably before deleting optional bytes.

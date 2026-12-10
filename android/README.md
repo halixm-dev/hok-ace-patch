@@ -25,17 +25,18 @@ Indonesian, including confirmations, recovery controls and notification actions.
 stay unchanged for diagnosis. A run reads it once when it starts and records it in the session journal, and the card
 is locked while work is in progress. The engine carries `catalog/` and `catalog_id/` side by side,
 because the Indonesian catalog reads the English catalog edits it does not re-draw.
-Below **Technical tools**, the home screen shows the installed patcher version and
-**Check for updates**. Tap it to check the latest published GitHub release. A newer Android
-release offers **Download update**, which opens that release's APK in your browser; install it
-through Android after finishing patching or recovery. There are no automatic checks or installs.
-Offline checks, GitHub errors and releases without an APK show a retry message and leave patching
-available. See the [update checker feature record](../docs/features/android-update-checker.md).
-The home screen keeps **Start patching** and other current actions at the bottom. The look follows [DESIGN.md](../DESIGN.md): Gradle turns `resources/ui/theme.json`
+The top-right three-dot menu holds **Technical tools**, **Free up space**, **Check for updates**,
+and **Remove translation** when the original game files are backed up. Choose **Help & report
+issues** to open the [patcher Discord invite](https://discord.gg/GczA2RfVg).
+The app checks for a newer patcher on launch. A gold dot marks **Update available**. Open it
+and tap **Download and install** after finishing patching or recovery. The patcher downloads the
+APK and opens Android's confirmation. If Android asks for permission to install apps from this
+patcher, enable it in Settings and return. Use **Check for updates** to retry after a failed
+startup check. See the [update checker feature record](../docs/features/android-update-checker.md).
+**Start patching** floats at the bottom right while the setup screen scrolls. The look follows [DESIGN.md](../DESIGN.md): Gradle turns `resources/ui/theme.json`
 into colour and size resources, ships the interface fonts from `resources/fonts/`, and packs `resources/ui/strings.json`,
 from which `UiText` reads every interface string in English and Indonesian.
-The hero is drawn locally; it needs no network or downloaded website artwork. Language choices,
-disabled states, recovery controls and scrolling retain their existing behavior.
+The hero is drawn locally and needs no network or downloaded website artwork.
 Shizuku permission is requested automatically when
 its server is available. If it is stopped, Start opens Shizuku and continues when you return.
 If Shizuku is missing, the button opens its official Google Play listing; a browser opens that

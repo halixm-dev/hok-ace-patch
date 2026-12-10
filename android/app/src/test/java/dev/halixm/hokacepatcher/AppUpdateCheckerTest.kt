@@ -32,29 +32,37 @@ class AppUpdateCheckerTest {
         assertEquals(0, AppUpdateChecker.compareVersions("1.0.6.1.1", current))
         assertTrue(AppUpdateChecker.compareVersions("1.6.1.2", "1.6.0.1.1") > 0)
         assertTrue(AppUpdateChecker.compareVersions(current, "1.4.0.2.99") > 0)
-        assertNotNull(AppUpdateChecker.parse("1.6.0.1.1", release()).downloadUrl)
-        assertNull(AppUpdateChecker.parse(current, release("1.6.0.1.1")).downloadUrl)
+        assertNotNull(AppUpdateChecker.parse("1.6.0.1.1", release()).apk?.downloadUrl)
+        assertNull(AppUpdateChecker.parse(current, release("1.6.0.1.1")).apk?.downloadUrl)
     }
 
     @Test fun onlyNewerStableAndroidReleaseOffersDownload() {
         val result = AppUpdateChecker.parse(current, release())
-        assertEquals(newer, result.version)
-        assertTrue(result.downloadUrl!!.endsWith("android-v$newer/hok-ace-patch.apk"))
+        assertEquals(newer, result.apk?.version)
+        assertTrue(result.apk?.downloadUrl!!.endsWith("android-v$newer/hok-ace-patch.apk"))
+        assertEquals(42L, result.apk?.bytes)
         assertEquals("You have the latest patcher version.", AppUpdateChecker.parse(current, release(current)).message)
         assertEquals("Your patcher version is newer than the latest release.",
             AppUpdateChecker.parse(newer, release(current)).message)
-        assertNull(AppUpdateChecker.parse(current, release().replace("\"prerelease\":false", "\"prerelease\":true")).downloadUrl)
-        assertNull(AppUpdateChecker.parse(current, release().replace("\"draft\":false", "\"draft\":true")).downloadUrl)
+        assertNull(AppUpdateChecker.parse(current, release().replace("\"prerelease\":false", "\"prerelease\":true")).apk?.downloadUrl)
+        assertNull(AppUpdateChecker.parse(current, release().replace("\"draft\":false", "\"draft\":true")).apk?.downloadUrl)
+    }
+
+    @Test fun acceptsOptionalGitHubDigestAndRejectsInvalidDigest() {
+        val digest = "a".repeat(64)
+        val body = release().replace("\"size\":42", "\"size\":42,\"digest\":\"sha256:$digest\"")
+        assertEquals(digest, AppUpdateChecker.parse(current, body).apk?.sha256)
+        assertNull(AppUpdateChecker.parse(current, body.replace(digest, "bad")).apk)
     }
 
     @Test fun malformedVersionsAndBodiesNeverOfferAnUpdate() {
         listOf("1.2.3", "1.6.1.2-beta", "1.6.1.-1", "1.6.1.2.3", "1.6.0.1.2.3", "").forEach {
-            assertNull(AppUpdateChecker.parse(current, release(it)).downloadUrl)
+            assertNull(AppUpdateChecker.parse(current, release(it)).apk?.downloadUrl)
         }
         listOf("garbage", "{}", "[]", release().replace("android-v", "v")).forEach {
-            assertNull(AppUpdateChecker.parse(current, it).downloadUrl)
+            assertNull(AppUpdateChecker.parse(current, it).apk?.downloadUrl)
         }
-        assertNull(AppUpdateChecker.parse("bad installed version", release()).downloadUrl)
+        assertNull(AppUpdateChecker.parse("bad installed version", release()).apk?.downloadUrl)
     }
 
     @Test fun missingUnreadyEmptyOrForeignApkDoesNotOfferDownload() {
@@ -64,7 +72,7 @@ class AppUpdateCheckerTest {
             release().replace("\"uploaded\"", "\"new\""),
             release().replace("\"size\":42", "\"size\":0"),
             release().replace("hok-ace-patch.apk", "other.apk")
-        ).forEach { assertNull(AppUpdateChecker.parse(current, it).downloadUrl) }
+        ).forEach { assertNull(AppUpdateChecker.parse(current, it).apk?.downloadUrl) }
     }
 
     private class Connection(private val status: Int, private val body: String = "", private val failure: IOException? = null)
@@ -79,7 +87,7 @@ class AppUpdateCheckerTest {
 
     @Test fun successfulTransportHasTimeoutsHeadersAndClosesConnection() {
         val connection = Connection(200, release())
-        assertNotNull(AppUpdateChecker { connection }.check(current).downloadUrl)
+        assertNotNull(AppUpdateChecker { connection }.check(current).apk?.downloadUrl)
         assertEquals(10_000, connection.connectTimeout)
         assertEquals(10_000, connection.readTimeout)
         assertEquals("application/vnd.github+json", connection.getRequestProperty("Accept"))
@@ -92,22 +100,22 @@ class AppUpdateCheckerTest {
         listOf(403, 429, 404, 500, 302).forEach { status ->
             val connection = Connection(status)
             val result = AppUpdateChecker { connection }.check(current)
-            assertNull(result.downloadUrl)
+            assertNull(result.apk?.downloadUrl)
             assertTrue(result.message.contains("later"))
             assertTrue(connection.closed)
         }
-        assertNull(AppUpdateChecker { Connection(200, " ".repeat(1_048_577)) }.check(current).downloadUrl)
+        assertNull(AppUpdateChecker { Connection(200, " ".repeat(1_048_577)) }.check(current).apk?.downloadUrl)
     }
 
     @Test fun offlineAndTimeoutAreRecoverableAndCloseConnection() {
         listOf(IOException("offline"), SocketTimeoutException()).forEach { failure ->
             val connection = Connection(200, failure = failure)
             val result = AppUpdateChecker { connection }.check(current)
-            assertNull(result.downloadUrl)
+            assertNull(result.apk?.downloadUrl)
             assertTrue(result.message.contains(if (failure is SocketTimeoutException) "timed out" else "internet"))
             assertTrue(connection.closed)
         }
-        assertNull(AppUpdateChecker { throw IOException("DNS failed") }.check(current).downloadUrl)
+        assertNull(AppUpdateChecker { throw IOException("DNS failed") }.check(current).apk?.downloadUrl)
     }
 
     @Test fun allResultMessagesHaveIndonesianTranslations() {

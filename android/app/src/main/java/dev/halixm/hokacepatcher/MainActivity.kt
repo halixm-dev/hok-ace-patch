@@ -1,10 +1,12 @@
 package dev.halixm.hokacepatcher
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.ComponentName
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
@@ -45,13 +47,7 @@ class MainActivity : Activity() {
     internal var nextStorageCheck = 0L
     private val refreshStatus = object : Runnable {
         override fun run() {
-            val file = File(filesDir, "worker-state.json")
-            workerStatus.text = if (!file.isFile) "No saved worker result." else runCatching {
-                WorkerStatus.describe(JSONObject(String(DurableFiles.readCommitted(file), Charsets.UTF_8)))
-            }.getOrElse { "Saved worker result cannot be read. Inspect recovery before opening the game." }
-            val emergency = runCatching { EmergencyRestoreStore(this@MainActivity).describe() }
-                .getOrElse { "Emergency restore record cannot be read. Keep the game closed and inspect recovery." }
-            if (emergency.isNotEmpty()) workerStatus.append("\n$emergency")
+            if (home.advanced.isShown) refreshTechnicalStatus()
             advanceAutomatic()
             refreshHome()
             resumeStorageWait()
@@ -163,10 +159,18 @@ class MainActivity : Activity() {
         loadSavedRun()
         removing = automatic && state?.getBoolean("removing") == true
         home = GuidedHome(this) { key ->
+            if (updateCheck.installing) return@GuidedHome
             DiagnosticTrace.event("ui", "Tap $key; busy $busy automatic $automatic provider ${provider().key} " +
                 "shizuku ${Shizuku.pingBinder()}")
             when (key) {
                 "check_update" -> updateCheck.checkAppUpdate()
+                "open_support" -> {
+                    try {
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://discord.gg/GczA2RfVg")))
+                    } catch (_: ActivityNotFoundException) {
+                        home.message("Install a browser or Discord to open the help link.")
+                    }
+                }
                 "start" -> beginAutomatic(explicit = true)
                 // The explicit Remove: one plain dialog at the tap, then no further question (ticket 13).
                 "remove" -> if (!PristineDelta.held(this)) {
@@ -316,6 +320,17 @@ class MainActivity : Activity() {
         // A restored or recreated activity already acted on its shortcut.
         if (state == null) LauncherShortcuts.action(intent)?.let { shortcut(it, SHORTCUT_TRIES) }
         if (state == null && !automatic) resumeSavedAction()
+        updateCheck.restore(state)
+    }
+
+    private fun refreshTechnicalStatus() {
+        val file = File(filesDir, "worker-state.json")
+        val status = if (!file.isFile) "No saved worker result." else runCatching {
+            WorkerStatus.describe(JSONObject(String(DurableFiles.readCommitted(file), Charsets.UTF_8)))
+        }.getOrElse { "Saved worker result cannot be read. Inspect recovery before opening the game." }
+        val emergency = runCatching { EmergencyRestoreStore(this).describe() }
+            .getOrElse { "Emergency restore record cannot be read. Keep the game closed and inspect recovery." }
+        workerStatus.setTextIfChanged(if (emergency.isEmpty()) status else "$status\n$emergency")
     }
 
     /**
@@ -449,13 +464,17 @@ class MainActivity : Activity() {
         shownRedownload = null
         loadSavedRun()
         val state = runCatching { savedWorker() }.getOrNull()
-        val pending = runCatching {
-            SessionJournal.pending(File(filesDir, "sessions")).isNotEmpty() ||
-                FirstSetupJournal.pending(this).isNotEmpty() ||
-                EmergencyRestoreStore(this).snapshot()?.optString("status") == "verification_pending"
+        // Both the status card and the recovery controls use the same journal reads for this refresh.
+        val patchPending = runCatching { SessionJournal.pending(File(filesDir, "sessions")).isNotEmpty() }
+        val setupPending = runCatching { FirstSetupJournal.pending(this).isNotEmpty() }
+        val emergencyPending = runCatching {
+            EmergencyRestoreStore(this).snapshot()?.optString("status") == "verification_pending"
         }
+        val pending = runCatching { patchPending.getOrThrow() || setupPending.getOrThrow() || emergencyPending.getOrThrow() }
         // Unreadable records (null) keep every recovery action; a stop with no records offers none.
-        val material = runCatching { RecoveryMaterial.read(this) }.getOrNull()
+        val material = runCatching {
+            RecoveryMaterial.fromPending(this, patchPending.getOrThrow(), setupPending.getOrThrow(), emergencyPending.getOrThrow())
+        }.getOrNull()
         val recoverable = material?.any ?: true
         home.recoveryActions(material)
         val messages = state?.optJSONArray("messages")
@@ -708,7 +727,18 @@ class MainActivity : Activity() {
     internal fun dispatchAuthorized(request: String) = startWorker(Intent(this, PatchWorkerService::class.java)
         .setAction(if (removing) "remove" else "patch").putExtra("request", request))
 
-    override fun onResume() { super.onResume(); shown = true; DiagnosticTrace.event("ui", "Activity resumed"); statusHandler.post(refreshStatus) }
+    override fun onStart() {
+        super.onStart()
+        updateCheck.checkAppUpdate(manual = false)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        shown = true
+        DiagnosticTrace.event("ui", "Activity resumed")
+        statusHandler.post(refreshStatus)
+        updateCheck.installIfReady()
+    }
     override fun onPause() { shown = false; DiagnosticTrace.event("ui", "Activity paused"); statusHandler.removeCallbacks(refreshStatus); super.onPause() }
 
     companion object {
@@ -722,6 +752,7 @@ class MainActivity : Activity() {
     @Deprecated("Activity result API retained for the minimal diagnostic UI")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (updateCheck.activityResult(requestCode, resultCode)) return
         if (requestCode != 1402 || resultCode != RESULT_OK || data?.data == null) return
         val uri = data.data!!
         runTask {
@@ -803,6 +834,7 @@ class MainActivity : Activity() {
         }
     }
     override fun onSaveInstanceState(state: Bundle) {
+        updateCheck.save(state)
         state.putString("log", output.text.toString())
         state.putBoolean("permission-requested", permissionRequested)
         state.putBoolean("waiting-shizuku", waitingForShizuku)

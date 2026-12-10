@@ -4,6 +4,8 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -56,7 +58,7 @@ class InterfaceProbeTest {
                 instrumentation.waitForIdleSync()
                 scenario.onActivity { activity ->
                     assertEquals("id", PatchLanguage.current(activity))
-                    assertEquals("Alat teknis", activity.window.decorView.findViewWithTag<TextView>("show-technical").text.toString())
+                    assertEquals("Alat teknis", activity.home.overflowMenu().menu.getItem(0).title.toString())
                     assertTrue(UiText.firstSetup(activity).contains("akan dihapus"))
                     // The finish-updates instruction sits on ③ before Start, in the interface language (ticket 13).
                     assertTrue(UiText.string(activity, "ready_before_start").startsWith("Selesaikan semua unduhan"))
@@ -74,13 +76,13 @@ class InterfaceProbeTest {
                 }
                 scenario.recreate()
                 scenario.onActivity { activity ->
-                    assertEquals("Alat teknis", activity.window.decorView.findViewWithTag<TextView>("show-technical").text.toString())
+                    assertEquals("Alat teknis", activity.home.overflowMenu().menu.getItem(0).title.toString())
                     activity.window.decorView.findViewWithTag<RadioButton>("language-en").performClick()
                 }
                 instrumentation.waitForIdleSync()
                 scenario.onActivity { activity ->
                     assertEquals("en", PatchLanguage.current(activity))
-                    assertEquals("Technical tools", activity.window.decorView.findViewWithTag<TextView>("show-technical").text.toString())
+                    assertEquals("Technical tools", activity.home.overflowMenu().menu.getItem(0).title.toString())
                     assertTrue(activity.window.decorView.findViewWithTag<TextView>("patcher-version").text.startsWith("Community patcher"))
                     val view = activity.window.decorView
                     val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
@@ -92,8 +94,7 @@ class InterfaceProbeTest {
         } finally { PatchLanguage.set(context, original) }
     }
 
-    /** ① Language: title, note, choices, then Remove translation, offered only while a delta is kept. */
-    @Test fun languageCardOffersRemovalOnlyWithAPristineDelta() {
+    @Test fun languageCardAndMenuReflectWhetherOriginalFilesAreBackedUp() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
         val original = PatchLanguage.current(context)
@@ -112,15 +113,15 @@ class InterfaceProbeTest {
                     scenario.onActivity { activity ->
                         val view = activity.window.decorView
                         val card = view.findViewWithTag<ViewGroup>("language-card")
-                        val order = listOf("language-note", "language-picker", "remove-translation")
+                        val order = listOf("language-note", "language-picker")
                             .map { tag -> (0 until card.childCount).indexOfFirst { card.getChildAt(it).tag == tag } }
                         val title = (0 until card.childCount).indexOfFirst {
                             (card.getChildAt(it) as? TextView)?.text?.toString() == UiText.text(activity, "Translation language") }
                         assertTrue("$code: title $title, then $order", title >= 0 && order.all { it > title } && order == order.sorted())
                         assertEquals(note, view.findViewWithTag<TextView>("language-note").text.toString())
-                        val remove = view.findViewWithTag<View>("remove-translation")
-                        assertEquals("$code, delta $held", if (held) View.VISIBLE else View.GONE, remove.visibility)
-                        if (held) assertEquals(UiText.text(activity, "Remove translation"), (remove as TextView).text.toString())
+                        val menu = activity.home.overflowMenu().menu
+                        assertEquals("$code, delta $held", if (held) 4 else 3, menu.size())
+                        if (held) assertEquals(UiText.text(activity, "Remove translation"), menu.getItem(3).title)
                     }
                 }
             }
@@ -134,8 +135,7 @@ class InterfaceProbeTest {
                     assertFalse(choice.isEnabled)
                     assertEquals(1f, choice.alpha)
                     assertEquals(activity.getColor(R.color.disabled_text), choice.currentTextColor)
-                    assertFalse(view.findViewWithTag<View>("remove-translation").isEnabled)
-                    assertEquals(activity.getColor(R.color.disabled_text), view.findViewWithTag<TextView>("remove-translation").currentTextColor)
+                    assertFalse(home.overflowMenu().menu.getItem(3).isEnabled)
                     home.languageEnabled(true)
                     assertTrue(choice.isEnabled)
                     assertEquals(activity.getColor(R.color.ink), choice.currentTextColor)
@@ -273,8 +273,7 @@ class InterfaceProbeTest {
         } finally { PatchLanguage.set(context, original) }
     }
 
-    /** Footer: the version, then one row of three text buttons; recovery leads with Restore, the rest grouped; every tag keeps its callback. */
-    @Test fun footerIsOneTextButtonRowAndRecoveryLeadsWithRestore() {
+    @Test fun mastheadMenuShowsTheUpdateBadgeAndRoutesUtilities() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             lateinit var home: GuidedHome
             val taps = mutableListOf<String>()
@@ -299,54 +298,54 @@ class InterfaceProbeTest {
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
             scenario.onActivity { activity ->
                 val view = activity.window.decorView
-                val footer = view.findViewWithTag<ViewGroup>("footer")
                 val masthead = view.findViewWithTag<ViewGroup>("patcher-masthead")
                 val wordmark = masthead.findViewWithTag<View>("patcher-wordmark")
                 assertEquals("HONOR OF KINGS ACE", wordmark.contentDescription)
                 assertTrue(wordmark.isAccessibilityHeading)
                 val version = masthead.findViewWithTag<TextView>("patcher-version")
-                val update = masthead.findViewWithTag<View>("check-app-update")
+                val button = masthead.findViewWithTag<View>("overflow-menu")
+                val badge = masthead.findViewWithTag<View>("update-badge")
                 val installedVersion = activity.packageManager.getPackageInfo(activity.packageName, 0).versionName
                 assertTrue(version.text.endsWith("v$installedVersion"))
-                assertEquals(version.parent, update.parent)
-                assertEquals(UiText.text(activity, "Check for updates"), update.contentDescription)
-                assertTrue(update.isEnabled)
-                home.checkingUpdate(true)
-                assertFalse(update.isEnabled)
-                assertEquals(UiText.text(activity, "Checking for updates…"), update.contentDescription)
-                home.checkingUpdate(false)
-                // Utility buttons share the footer or stack when a label would break inside a word.
-                val row = listOf("show-technical", "free-space").map { footer.findViewWithTag<View>(it) }
-                val places = row.map { IntArray(2).also(it::getLocationOnScreen) }
-                val stacked = places.any { it[1] != places[0][1] }
-                val (across, down) = if (stacked) 1 to 0 else 0 to 1
-                assertTrue(places.all { it[down] == places[0][down] })
-                assertEquals(places.map { it[across] }.sorted(), places.map { it[across] })
-                if (!stacked) assertTrue(row.all { it.width < footer.width / 2 })
-                for (button in row.filterIsInstance<TextView>()) {
-                    val layout = button.layout
-                    for (line in 0 until layout.lineCount - 1) {
-                        val end = layout.getLineEnd(line)
-                        assertFalse("${button.text} breaks inside a word",
-                            button.text[end - 1].isLetterOrDigit() && button.text[end].isLetterOrDigit())
-                    }
-                }
-                // Technical tools still opens the panel below the footer.
-                view.findViewWithTag<View>("show-technical").performClick()
+                assertEquals(UiText.text(activity, "More options"), button.contentDescription)
+                assertEquals(View.GONE, badge.visibility)
+                assertEquals(UiText.text(activity, "Check for updates"), home.overflowMenu().menu.getItem(2).title)
+                home.updateStatus(checking = true, available = false)
+                assertTrue(button.isEnabled)
+                assertEquals(UiText.text(activity, "Checking for updates…"), home.overflowMenu().menu.getItem(2).title)
+                home.updateStatus(checking = false, available = true)
+                assertEquals(View.VISIBLE, badge.visibility)
+                assertEquals(UiText.text(activity, "More options, update available"), button.contentDescription)
+                val menu = home.overflowMenu().menu
+                assertEquals(UiText.text(activity, "Update available"), menu.getItem(2).title)
+                assertTrue(menu.performIdentifierAction(menu.getItem(0).itemId, 0))
                 assertEquals(View.VISIBLE, home.advanced.visibility)
-                view.findViewWithTag<View>("show-technical").performClick()
+                assertTrue(menu.performIdentifierAction(menu.getItem(0).itemId, 0))
                 assertEquals(View.GONE, home.advanced.visibility)
+                assertTrue(menu.performIdentifierAction(menu.getItem(1).itemId, 0))
+                assertTrue(menu.performIdentifierAction(menu.getItem(2).itemId, 0))
+                val help = menu.findItem(5)
+                assertEquals(UiText.text(activity, "Help & report issues"), help.title)
+                assertTrue(menu.performIdentifierAction(help.itemId, 0))
+                assertEquals(listOf("free_space", "check_update", "open_support"), taps)
+                home.working(true)
+                assertFalse(home.overflowMenu().menu.getItem(1).isEnabled)
+                // The floating action stays above the scroll viewport near its trailing edge.
+                val primary = view.findViewWithTag<View>("next-step")
+                val scroll = view.findViewWithTag<View>("home-scroll")
+                assertTrue(primary.elevation > 0)
+                assertTrue(primary.width < scroll.width)
+                assertFalse(generateSequence(primary.parent) { it.parent }.any { it === scroll })
                 // Restore first, every other tool in the quieter group.
                 val options = view.findViewWithTag<ViewGroup>("recovery-options")
                 assertEquals("recover-patch", options.getChildAt(0).tag)
                 val more = view.findViewWithTag<ViewGroup>("more-recovery-tools")
                 assertEquals(UiText.text(activity, "More recovery tools"), shownTexts(more.getChildAt(0)).single())
-                for (tag in listOf("free-space-recovery", "recover-setup", "recover-apk", "verify-game", "export-log")) {
+                for (tag in listOf("recover-setup", "recover-apk", "verify-game", "export-log")) {
                     assertNotNull(tag, more.findViewWithTag<View>(tag))
                 }
                 // Every action still routes to its callback and has a 48 dp touch target.
-                val keys = mapOf("check-app-update" to "check_update", "free-space" to "free_space",
-                    "free-space-recovery" to "free_space", "recover-patch" to "recover", "recover-setup" to "setup_recover",
+                val keys = mapOf("recover-patch" to "recover", "recover-setup" to "setup_recover",
                     "recover-apk" to "installer", "verify-game" to "verify", "export-log" to "export")
                 for ((tag, key) in keys) {
                     taps.clear()
@@ -354,10 +353,39 @@ class InterfaceProbeTest {
                     assertEquals(tag, listOf(key), taps)
                 }
                 val minimum = 48 * activity.resources.displayMetrics.density - 1
-                for (tag in keys.keys + "show-technical") {
-                    val button = view.findViewWithTag<View>(tag)
-                    assertTrue("$tag is ${button.height}px", button.height >= minimum)
+                for (tag in keys.keys + "overflow-menu") {
+                    val target = view.findViewWithTag<View>(tag)
+                    assertTrue("$tag is ${target.height}px", target.height >= minimum)
                 }
+            }
+        }
+    }
+
+    @Test fun downloadWaitUsesMatchingFloatingButtons() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val home = GuidedHome(activity) { }
+                home.show("Waiting for downloads", "", "Open game", "game", recoveryNeeded = false,
+                    secondaryLabel = "Downloads finished")
+                home.progress(false, canStop = true)
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            scenario.onActivity { activity ->
+                val view = activity.window.decorView
+                val footer = view.findViewWithTag<ViewGroup>("footer")
+                val buttons = listOf("next-step", "start-again", "stop-automatic")
+                    .map { view.findViewWithTag<TextView>(it) }
+                val first = buttons.first()
+                assertTrue(first.elevation > 0)
+                for (button in buttons) {
+                    assertEquals(View.VISIBLE, button.visibility)
+                    assertEquals(first.elevation, button.elevation, 0f)
+                    assertEquals(first.minimumHeight, button.minimumHeight)
+                    assertEquals(first.currentTextColor, button.currentTextColor)
+                    assertEquals(footer.width - footer.paddingRight, button.right)
+                    assertTrue(button.width < footer.width - footer.paddingStart - footer.paddingEnd)
+                }
+                assertTrue(buttons.zipWithNext().all { (above, below) -> above.bottom <= below.top })
             }
         }
     }
@@ -370,7 +398,8 @@ class InterfaceProbeTest {
                 home = GuidedHome(activity) { }
                 home.logs((1..100).map { "Log line $it" })
                 home.addDiagnosticLog(TextView(activity).apply { text = (1..100).joinToString("\n") { "Diagnostic $it" } })
-                activity.window.decorView.findViewWithTag<View>("show-technical").performClick()
+                val menu = home.overflowMenu().menu
+                assertTrue(menu.performIdentifierAction(menu.getItem(0).itemId, 0))
             }
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
             scenario.onActivity { activity ->
@@ -392,6 +421,33 @@ class InterfaceProbeTest {
                     val cancel = MotionEvent.obtain(time, time + 150, MotionEvent.ACTION_CANCEL, 0f, 0f, 0)
                     scroll.dispatchTouchEvent(cancel); cancel.recycle()
                 }
+            }
+        }
+    }
+
+    @Test fun repeatedStatusPollLeavesVisibleTextAlone() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            scenario.onActivity { activity ->
+                val home = GuidedHome(activity) { }
+                fun refresh() {
+                    home.show("Ready when you are", "Keep the game closed.", "Start", "start", false)
+                    home.languageEnabled(true)
+                    home.stopping(false)
+                    home.logs(listOf("Preparation is ready"))
+                }
+                refresh()
+                var textChanges = 0
+                val watch = object : TextWatcher {
+                    override fun beforeTextChanged(text: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                    override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) { textChanges++ }
+                    override fun afterTextChanged(text: Editable?) = Unit
+                }
+                val view = activity.window.decorView
+                for (tag in listOf("next-step", "language-note", "stop-automatic", "live-patch-log", "result-note")) {
+                    view.findViewWithTag<TextView>(tag).addTextChangedListener(watch)
+                }
+                refresh()
+                assertEquals(0, textChanges)
             }
         }
     }

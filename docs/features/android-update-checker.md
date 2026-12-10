@@ -2,20 +2,20 @@
 
 ## Report
 
-The manual update checker opens from the icon next to the installed version in the Android
-masthead. Its accessible label, progress state, and result dialogs support English and Indonesian.
-The masthead and checker both read the installed APK's version from Android's package manager.
-Checks run on a separate executor and never use the patch worker or Shizuku. Duplicate taps
-are disabled until the check finishes; destroyed activities discard results and dismiss dialogs.
+The patcher checks for updates when the home screen opens. A newer APK adds a gold badge to
+the top-right menu and changes its entry to **Update available**. Startup failures stay quiet.
+The menu and launcher shortcut still support a manual check. Checks and downloads use a
+separate executor. The in-app download shows progress and can be cancelled.
 
-Local verification is recorded in the lab notebook under **2026-10-17 — Android patcher update
-checker**. Phone installation, browser download and Android installer acceptance require a device
-and have not been tested.
+On 2026-12-10 the debug build, lint, and update tests passed. The live `android-v2.1.2.2`
+release supplied the expected APK name, size and SHA-256, and its asset redirected to
+`release-assets.githubusercontent.com`. A signed in-app upgrade on a physical phone
+remains to be verified.
 
-`android/gradlew.bat -p android :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`
-passes. The first offline attempt compiled the app but lacked the test-only JSON dependency;
-retrying with network access completed verification. The public API's current APK name, upload
-state and exact download URL were also checked without credentials.
+On the connected Xiaomi running Android 12, the separate `.phonecheck` build reported
+2.1.2.2 on launch and downloaded that APK in the app over Wi-Fi. The download reached
+APK verification, which refused the release APK for the temporary package name. The
+phone kept its existing release-signed 2.1.2.2 installation.
 
 ## [S1] Problem
 
@@ -27,16 +27,15 @@ would incorrectly rank revision 10 below revision 9.
 
 | Area | Behavior |
 |---|---|
-| Trigger | Manual Check for updates button; no startup check or reminders |
+| Trigger | Silent startup check and manual check from the top-right menu or launcher shortcut |
 | Source | Unauthenticated HTTPS GET to the repository's latest-release endpoint |
 | Version | Compare four numeric components. Normalize older five-component tags first. |
 | Stable releases | Refuse draft, prerelease, unrelated tags and malformed metadata |
-| Download | Offer only a newer release with an uploaded, nonempty hok-ace-patch.apk |
-| Destination | Exact HTTPS GitHub asset URL for the returned repository/tag |
-| Installation | Browser handles download; Android handles user-approved installation |
-| Busy patcher | Ask the user to finish patching/recovery before opening the download |
+| Download | Stream the exact HTTPS release asset into private cache. Accept redirects only to GitHub release hosts. Verify the byte count and SHA-256 when GitHub supplies one. |
+| Installation | Verify package name, release version, a higher Android version code and compatible signing history before opening the system installer. Android prompts for approval and checks the APK again. |
+| Busy patcher | Require patching or recovery to finish before downloading or opening the installer |
 | Failures | Explain offline, timeout, rate limit, missing release/APK or invalid response; allow retry |
-| Limits | 10-second connect/read timeouts, 1 MiB response cap; disable HTTP redirects and caching |
+| Limits | 10-second metadata connect/read timeouts and 1 MiB metadata cap. Downloads use a 15-second read timeout and stop at the published APK size, up to 1 GiB. |
 
 The endpoint and public unauthenticated access follow the official
 [GitHub latest-release documentation](https://docs.github.com/en/rest/releases/releases#get-the-latest-release).
@@ -44,10 +43,6 @@ The request sets the recommended Accept header, API version and a product User-A
 is embedded. INTERNET is a normal Android permission and needs no runtime prompt. Download links
 use the specific returned tag, avoiding a moving latest/download target after a check.
 
-The handoff left UI and download policy open. This implementation chooses the recommended small
-manual checker and a browser download. No earlier publication authorization is carried forward.
-
 ## [S3] Out of Scope
 
-Automatic checks, reminder scheduling, managed APK downloads, silent installation, release
-publication and version bumps. This checks the patcher release, not the game's in-game updates.
+Silent installation, release publication, version bumps and in-game updates.
