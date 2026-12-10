@@ -26325,6 +26325,1606 @@
       "己方英雄护盾破碎时，对周围敌人造成其<color=#99DEB0>5%</color>最大生命值+<color=#99DEB0>15%</color>法术强度的伤害。己方每摧毁<color=#99DEB0>1座</color><a href=321><color=#99DEB0>╉图腾</color></a>，【大河流域】英雄永久<color=#99DEB0>+2%</color>最大生命值；物理、法术防御<color=#99DEB0>+2</color>（上限20次）。\n【大河流域】英雄≥<color=#99DEB0>5名</color>：己方<a href=321><color=#99DEB0>╉图腾</color></a>被摧毁时，其周围<color=#99DEB0>1格</color>友方获得该<a href=321><color=#99DEB0>╉图腾</color></a>等级<color=#99DEB0>20%</color>的<a href=3130011><color=#99DEB0>═临时等级</color></a>。\n【大河流域】英雄≥<color=#99DEB0>7名</color>：每摧毁1个<a href=321><color=#99DEB0>╉图腾</color></a>，本回合内己方单位最大生命<color=#99DEB0>+15%</color>、攻速<color=#99DEB0>+30%</color>，可叠加。": [
         "When an Own side Hero's Shield shatters, deal Damage to surrounding enemies equal to <color=#99DEB0>5%</color> of that Hero's Max HP + <color=#99DEB0>15%</color> Magic Attack. Each time you destroy <color=#99DEB0>1</color> <a href=321><color=#99DEB0>╉Totem</color></a>, [Riverlands] Heroes permanently gain <color=#99DEB0>+2%</color> Max HP and <color=#99DEB0>+2</color> Physical and Magic Defense (up to 20 times).\nWith ≥<color=#99DEB0>5</color> [Riverlands] Heroes: when an Own side <a href=321><color=#99DEB0>╉Totem</color></a> is destroyed, allies within <color=#99DEB0>1 tile</color> gain <a href=321><color=#99DEB0>╉Totem</color></a>'s Level <color=#99DEB0>20%</color> as <a href=3130011><color=#99DEB0>═Temporary Level</color></a>.\nWith ≥<color=#99DEB0>7</color> [Riverlands] Heroes: each time 1 <a href=321><color=#99DEB0>╉Totem</color></a> is destroyed, Own side units gain <color=#99DEB0>+15%</color> Max HP and <color=#99DEB0>+30%</color> Attack Speed this Round, stackable.",
         "Saat Shield Hero Pihak sendiri pecah, beri Damage ke musuh di sekitarnya sebesar <color=#99DEB0>5%</color> Max HP Hero itu + <color=#99DEB0>15%</color> Magic Attack. Tiap kali kamu menghancurkan <color=#99DEB0>1</color> <a href=321><color=#99DEB0>╉Totem</color></a>, Hero [Riverlands] permanen mendapat <color=#99DEB0>+2%</color> Max HP dan <color=#99DEB0>+2</color> Physical dan Magic Defense (maksimal 20 kali).\nDengan ≥<color=#99DEB0>5</color> Hero [Riverlands]: saat <a href=321><color=#99DEB0>╉Totem</color></a> Pihak sendiri dihancurkan, ally dalam <color=#99DEB0>1 petak</color> mendapat Level <a href=321><color=#99DEB0>╉Totem</color></a> itu <color=#99DEB0>20%</color> sebagai <a href=3130011><color=#99DEB0>═Temporary Level</color></a>.\nDengan ≥<color=#99DEB0>7</color> Hero [Riverlands]: tiap 1 <a href=321><color=#99DEB0>╉Totem</color></a> dihancurkan, unit Pihak sendiri mendapat <color=#99DEB0>+15%</color> Max HP dan <color=#99DEB0>+30%</color> Attack Speed Ronde ini, bisa ditumpuk."
+      ],
+      "非神性英雄{0}名": [
+        "Non-Divinity Heroes {0}",
+        "Hero Non-Divinity {0}"
+      ],
+      "第三轮拍卖后商店开启。": [
+        "The Shop opens after Auction 3.",
+        "Toko terbuka setelah Lelang 3."
+      ],
+      "靠山-山鬼假死结算补丁": [
+        "Backing - Mountain Spirit Feign Death Settlement Patch",
+        "Backing - Patch Settlement Feign Death Mountain Spirit"
+      ],
+      "逆天改命(干将莫邪)双剑": [
+        "Defy Fate (Gan & Mo) Dual Swords",
+        "Defy Fate (Gan & Mo) Dual Swords"
+      ],
+      "每名同阵营英雄+{0}等级": [
+        "Each Same-Faction Hero +{0}Level",
+        "Tiap Hero Same Faction +{0}Level"
+      ],
+      "打出后拆除焉知非福，不触发判定。": [
+        "After being Played, dismantle Who Knows What Fortune without Triggering judgment.",
+        "Setelah Dimainkan, bongkar Who Knows What Fortune tanpa Picu penilaian."
+      ],
+      "打出后更换吉星高照当前的随机强化。": [
+        "After being Played, Replace Lucky Stars' current Random Buff.",
+        "Setelah Dimainkan, Ganti Buff Acak Lucky Stars saat ini."
+      ],
+      "伤害加成 / 伤害减免 / 最大生命护盾": [
+        "Damage Addition / Damage Reduction / Max HP Shield",
+        "Damage Addition / Damage Reduction / Max HP Shield"
+      ],
+      "每回合，你首个获得的锦囊牌会变为强·锦囊。": [
+        "Each Round, the first Kit Card you Obtain becomes Strong · Kit.",
+        "Tiap Ronde, Kartu Kit pertama yang kamu Obtain menjadi Strong · Kit."
+      ],
+      "开战+{0}临时等级；自身等级×5护盾5秒；15秒免控": [
+        "Start Battle +{0}Temporary Level; Shield equal to own Level ×5 for 5s; Control Immunity for 15s.",
+        "Mulai Battle +{0}Temporary Level; Shield sebesar Level sendiri ×5 selama 5 dtk; Kebal Kontrol selama 15 dtk."
+      ],
+      "回合开始时，该阵营英雄获得场上该阵营人数×1～10的等级。": [
+        "At Round starts, Heroes of that Faction gain Levels equal to the number of that Faction on the field × 1～10.",
+        "Saat Ronde dimulai, Hero Faction itu mendapat Level sebesar jumlah Faction itu di arena × 1～10."
+      ],
+      "【逐鹿】英雄≥7名时，每合成4次【逐鹿】英雄，获得1张随机3-5阶效果锦囊。": [
+        "With ≥7 [Zhulu Plateau] Heroes, every 4 [Zhulu Plateau] Hero Combines, Obtain 1 Random 3-5 Tier Effect Kit.",
+        "Saat Hero [Zhulu Plateau] ≥7, tiap 4 kali Combine Hero [Zhulu Plateau], Obtain 1 Kit Efek 3-5 Tier Acak."
+      ],
+      "任意控制生效时，每名三分英雄法术强度+20、临时等级+5。可叠加，临时等级在战斗结束时还原。": [
+        "When any Control takes effect, each Three Kingdoms Hero gains Magic Attack +20 and Temporary Level +5. Stackable; Temporary Level is Reset when the Battle ends.",
+        "Saat Kontrol mana pun berlaku, tiap Hero Three Kingdoms mendapat Magic Attack +20 dan Temporary Level +5. Bisa Stacking; Temporary Level di-Reset saat Pertempuran berakhir."
+      ],
+      "战斗开始时，受强化英雄获得1～999临时等级，以及自身等级×5的护盾，持续5秒，并在15秒内免疫控制。": [
+        "At the start of combat, the Enhanced Hero gains 1～999 Temporary Level and a Shield equal to their Level ×5 for 5s, and is immune to Crowd Control for 15s.",
+        "Di awal pertarungan, Hero yang Diperkuat mendapat 1～999 Temporary Level dan Shield sebesar Level-nya ×5 selama 5 dtk, serta Kebal Crowd Control selama 15 dtk."
+      ],
+      "战斗开始时，该品阶英雄获得1%～20%伤害加成、1%～20%伤害减免，并获得最大生命值1%～20%的护盾。": [
+        "At the start of combat, Heroes of that Tier gain 1%～20% Damage Addition, 1%～20% Damage Reduction, and a Shield equal to 1%～20% of Max HP.",
+        "Di awal pertarungan, Hero Tier itu mendapat 1%～20% Damage Addition, 1%～20% Damage Reduction, dan Shield sebesar 1%～20% Max HP."
+      ],
+      "棋手生命值降至<color=#99DEB0>1</color>，己方全体英雄立即升至各自可达到的等级上限。": [
+        "The Chessplayer's health drops to <color=#99DEB0>1</color>, and all Own side Heroes immediately rise to the highest Level cap they can reach.",
+        "Health Chessplayer turun ke <color=#99DEB0>1</color>, dan semua Hero Pihak sendiri langsung naik ke batas Level tertinggi yang bisa dicapai masing-masing."
+      ],
+      "战斗开始时，若场上有干将莫邪，将其身上的原版装备分享给其他己方英雄。装备上限补到4，并按装备数×3给临时等级。": [
+        "At the start of combat, if Gan & Mo are on the field, share their original Equipment with other Own side Heroes. The Equipment cap is raised to 4, and Temporary Level is granted equal to Equipment count ×3.",
+        "Di awal pertarungan, jika Gan & Mo ada di arena, bagikan Equipment asli miliknya ke Hero Pihak sendiri lainnya. Batas Equipment ditambah menjadi 4, dan beri Temporary Level sebesar jumlah Equipment ×3."
+      ],
+      "立即获得<color=#99DEB0>1张</color>升·装备。在下回合开始时该装备将随机更换为另一张升·装备。": [
+        "Immediately Obtain <color=#99DEB0>1</color> Ascend · Equipment. At the start of the next Round, that Equipment is Randomly Replaced with another Ascend · Equipment.",
+        "Langsung Obtain <color=#99DEB0>1</color> Ascend · Equipment. Saat Ronde berikutnya dimulai, Equipment itu diganti Acak dengan Ascend · Equipment lain."
+      ],
+      "5人开战召唤虚妄图腾，图腾按自身被动生效。7人且场上仅剩1名英雄时，按本场阵亡大河真实等级之和召唤穿满装备的始祖熊灵（最高3000级）。": [
+        "With 5 Heroes, Summon an Illusion Totem at the start of battle; the Totem takes effect with its own Passive. With 7 Heroes and only 1 Hero left on the field, Summon a fully equipped Ancestral Bear Spirit whose Level equals the sum of the true Levels of Riverlands Heroes Defeated this battle (up to 3000 Levels).",
+        "Dengan 5 Hero, Summon Illusion Totem saat Mulai Battle; Totem berlaku dengan Pasif-nya sendiri. Dengan 7 Hero dan hanya tersisa 1 Hero di arena, Summon Ancestral Bear Spirit ber-Equipment lengkap dengan Level sebesar jumlah Level asli Hero Riverlands yang Dikalahkan di pertarungan ini (maksimal 3000 Level)."
+      ],
+      "你的英雄触发<color=#99DEB0>╪开团</color>时，所有英雄等级永久<color=#99DEB0>+6</color>。": [
+        "When your Hero Triggers <color=#99DEB0>╪Initiate</color>, all Heroes permanently gain <color=#99DEB0>+6</color> Levels.",
+        "Saat Hero-mu Picu <color=#99DEB0>╪Initiate</color>, semua Hero permanen mendapat <color=#99DEB0>+6</color> Level."
+      ],
+      "战斗开始时，你的英雄获得<color=#99DEB0>100</color>═临时等级。战斗结束时，存活英雄的此等级转化为双倍永久等级。": [
+        "At the start of combat, your Hero gains <color=#99DEB0>100</color> ═Temporary Level. At the end of the Battle, this Level on surviving Heroes is converted into double permanent Levels.",
+        "Di awal pertarungan, Hero-mu mendapat <color=#99DEB0>100</color> ═Temporary Level. Di akhir Pertempuran, Level ini pada Hero yang selamat diubah menjadi Level permanen dua kali lipat."
+      ],
+      "你的英雄每次触发<color=#99DEB0>╪开团</color>时，所有英雄等级<color=#99DEB0>+10</color>。": [
+        "Each time your Hero Triggers <color=#99DEB0>╪Initiate</color>, all Heroes gain <color=#99DEB0>+10</color> Levels.",
+        "Tiap kali Hero-mu Picu <color=#99DEB0>╪Initiate</color>, semua Hero mendapat <color=#99DEB0>+10</color> Level."
+      ],
+      "战斗开始时，随机将敌方<color=#99DEB0>1名</color>英雄的等级临时降为<color=#99DEB0>1</color>级。": [
+        "At the start of combat, Randomly reduce <color=#99DEB0>1</color> Enemy Hero's Level to <color=#99DEB0>1</color> temporarily.",
+        "Di awal pertarungan, Acak turunkan Level <color=#99DEB0>1</color> Hero Musuh menjadi <color=#99DEB0>1</color> untuk sementara."
+      ],
+      "战斗开始时，己方英雄临时偷取敌方同名英雄<color=#99DEB0>50%</color>等级，每名英雄只会因此效果改变一次等级。双方都拥有本天赋时，不互相偷取等级。": [
+        "At the start of combat, Own side Heroes temporarily Steal <color=#99DEB0>50%</color> of the Levels of Enemy Heroes with the same name; each Hero's Level changes only once from this Effect. If both sides have this Talent, they do not Steal Levels from each other.",
+        "Di awal pertarungan, Hero Pihak sendiri sementara Steal <color=#99DEB0>50%</color> Level Hero Musuh dengan nama sama; Level tiap Hero hanya berubah sekali karena Efek ini. Jika kedua pihak memiliki Talent ini, mereka tidak saling Steal Level."
+      ],
+      "卡牌指定英雄，最大生命值+50%、法术攻击力+50%、法术吸血+20%；该英雄每回合等级+55，等级上限突破至9999。战斗开始时，若场上有干将莫邪，将其身上的装备分享给其他己方英雄。装备上限补到4，并按装备数×3给临时等级。": [
+        "Card targets a Hero: Max HP +50%, Magic Attack +50%, Magic Lifesteal +20%; that Hero gains +55 Levels each Round, with the Level cap Broken Through to 9999. At the start of combat, if Gan & Mo are on the field, share their Equipment with other Own side Heroes. The Equipment cap is raised to 4, and Temporary Level is granted equal to Equipment count ×3.",
+        "Kartu menargetkan satu Hero: Max HP +50%, Magic Attack +50%, Magic Lifesteal +20%; Hero itu mendapat +55 Level tiap Ronde, dengan batas Level di-Breakthrough ke 9999. Di awal pertarungan, jika Gan & Mo ada di arena, bagikan Equipment miliknya ke Hero Pihak sendiri lainnya. Batas Equipment ditambah menjadi 4, dan beri Temporary Level sebesar jumlah Equipment ×3."
+      ],
+      "立即获得<color=#99DEB0>1张夺取援兵</color>。回合开始时，获得<color=#99DEB0>3张夺取援兵</color>：随机获得<color=#99DEB0>1张</color>具有╊夺取词条的英雄牌。": [
+        "Immediately Obtain <color=#99DEB0>1 Steal Reinforcements</color>. At Round starts, Obtain <color=#99DEB0>3 Steal Reinforcements</color>: Randomly Obtain <color=#99DEB0>1</color> Hero Card with the ╊Steal Trait.",
+        "Langsung Obtain <color=#99DEB0>1 Steal Reinforcements</color>. Saat Ronde dimulai, Obtain <color=#99DEB0>3 Steal Reinforcements</color>: Acak Obtain <color=#99DEB0>1</color> Kartu Hero dengan Trait ╊Steal."
+      ],
+      "立即获得<color=#99DEB0>1张闪现援兵</color>。回合开始时，获得<color=#99DEB0>2张闪现援兵</color>：卡牌<color=#99DEB0>5选2</color>（具有╋闪现词条的英雄牌）。": [
+        "Immediately Obtain <color=#99DEB0>1 Flash Reinforcements</color>. At Round starts, Obtain <color=#99DEB0>2 Flash Reinforcements</color>: Card <color=#99DEB0>choose 2 of 5</color> (Hero Cards with the ╋Flash Trait).",
+        "Langsung Obtain <color=#99DEB0>1 Flash Reinforcements</color>. Saat Ronde dimulai, Obtain <color=#99DEB0>2 Flash Reinforcements</color>: Kartu <color=#99DEB0>pilih 2 dari 5</color> (Kartu Hero dengan Trait ╋Flash)."
+      ],
+      "安琪拉的【炽热光辉】进化：40级后释放<color=#99DEB0>5道</color>旋转光柱。击败敌方英雄时，在其阵位召唤魔法书，对随机敌人释放<color=#99DEB0>1道</color>光柱，持续<color=#99DEB0>3秒</color>（种类和等级随被击败的敌人变化）。": [
+        "Angela's [Blazing Radiance] Evolution: after Level 40, cast <color=#99DEB0>5</color> spinning light pillars. When she defeats an Enemy Hero, Summon a magic book on their tile, casting <color=#99DEB0>1</color> light pillar at a Random enemy for <color=#99DEB0>3s</color> (type and Level vary with the Defeated enemy).",
+        "Evolusi [Blazing Radiance] Angela: setelah Level 40, lepas <color=#99DEB0>5</color> pilar cahaya berputar. Saat mengalahkan Hero Musuh, Summon buku sihir di petak Hero itu, melepas <color=#99DEB0>1</color> pilar cahaya ke musuh Acak selama <color=#99DEB0>3 dtk</color> (jenis dan Level mengikuti musuh yang Dikalahkan)."
+      ],
+      "指定1名英雄：等级<color=#99DEB0>+5</color>、法力值上限<color=#99DEB0>-5</color>。单回合内对同一英雄使用<color=#99DEB0>2张</color>：该英雄本回合成为神谕者，法术伤害可以暴击且暴击率<color=#99DEB0>+70%</color>。": [
+        "Target 1 Hero: Level <color=#99DEB0>+5</color>, Max Mana <color=#99DEB0>-5</color>. Use <color=#99DEB0>2</color> cards on the same Hero in one Round: that Hero becomes an Oracle this Round; Magic Damage can Crit and Crit Rate <color=#99DEB0>+70%</color>.",
+        "Targetkan 1 Hero: Level <color=#99DEB0>+5</color>, Max Mana <color=#99DEB0>-5</color>. Gunakan <color=#99DEB0>2</color> kartu pada Hero yang sama dalam satu Ronde: Hero itu menjadi Oracle Ronde ini; Magic Damage Bisa Crit dan Crit Rate <color=#99DEB0>+70%</color>."
+      ],
+      "场上同一阵营英雄达到<color=#99DEB0>4名</color>时，该阵营英雄获得<color=#99DEB0>12%</color>伤害加成、<color=#99DEB0>12%</color>伤害减免；每多<color=#99DEB0>1名</color>加成再<color=#99DEB0>+4%</color>。": [
+        "When Heroes of the same Faction on the field reach <color=#99DEB0>4</color>, that Faction's Heroes gain <color=#99DEB0>12%</color> Damage Addition and <color=#99DEB0>12%</color> Damage Reduction; each additional <color=#99DEB0>1</color> Hero adds <color=#99DEB0>+4%</color> more.",
+        "Saat Hero dari Faction yang sama di arena mencapai <color=#99DEB0>4</color>, Hero Faction itu mendapat <color=#99DEB0>12%</color> Damage Addition dan <color=#99DEB0>12%</color> Damage Reduction; tiap tambahan <color=#99DEB0>1</color> Hero menambah <color=#99DEB0>+4%</color> lagi."
+      ],
+      "你的【大河流域】英雄最大生命值 +5%、物理及法术防御 +5。\n战斗开始时，若【大河流域】英雄 ≥5 名，召唤1个虚妄图腾。\n战斗开始时若【大河流域】英雄 ≥7 名，当场上仅剩 1 名英雄时，召唤 1 只穿满装备，等级为本场已阵亡【大河流域】英雄真实等级之和的始祖熊灵（最高 3000 级），嘲讽周围 2 格敌人，持续 4 秒。": [
+        "Your [Riverlands] Heroes gain Max HP +5% and Physical and Magic Defense +5.\nAt the start of combat, if you have ≥5 [Riverlands] Heroes, Summon 1 Illusion Totem.\nAt the start of combat, if you have ≥7 [Riverlands] Heroes, once only 1 Hero remains on the field, Summon 1 fully equipped Ancestral Bear Spirit whose Level is the sum of the true Levels of [Riverlands] Heroes that have Fallen this battle (up to 3000 Levels), taunting enemies within 2 tiles for 4s.",
+        "Hero [Riverlands] milikmu mendapat Max HP +5% serta Physical dan Magic Defense +5.\nDi awal pertarungan, jika kamu memiliki ≥5 Hero [Riverlands], Summon 1 Illusion Totem.\nDi awal pertarungan, jika kamu memiliki ≥7 Hero [Riverlands], saat hanya tersisa 1 Hero di arena, Summon 1 Ancestral Bear Spirit ber-Equipment lengkap dengan Level sebesar jumlah Level asli Hero [Riverlands] yang telah Tumbang di pertarungan ini (maksimal 3000 Level), men-taunt musuh dalam 2 petak selama 4 dtk."
+      ],
+      "指定1名英雄：永久获得<color=#99DEB0>8%</color>攻击速度和<color=#99DEB0>2%</color>最大生命值。单回合对同一英雄使用<color=#99DEB0>2张</color>：本回合成为诫律者，周围<color=#99DEB0>1格</color>敌人双抗降低<color=#99DEB0>20</color>；受到控制时，敌方也会被控制相应时间。": [
+        "Target 1 Hero: permanently gain <color=#99DEB0>8%</color> Attack Speed and <color=#99DEB0>2%</color> Max HP. Use <color=#99DEB0>2</color> cards on the same Hero in one Round: they become a Preceptor this Round; enemies within <color=#99DEB0>1 tile</color> have both Resistances reduced by <color=#99DEB0>20</color>; when controlled, enemies are also controlled for the same duration.",
+        "Targetkan 1 Hero: permanen mendapat <color=#99DEB0>8%</color> Attack Speed dan <color=#99DEB0>2%</color> Max HP. Gunakan <color=#99DEB0>2</color> kartu pada Hero yang sama dalam satu Ronde: ia menjadi Preceptor Ronde ini; musuh dalam <color=#99DEB0>1 petak</color> mendapat kedua Resistance turun <color=#99DEB0>20</color>; saat terkena Kontrol, musuh juga terkena Kontrol dengan durasi sama."
+      ],
+      "打出后获得累积的{Energy}（当前{810299Diamond:0|0}）和全体英雄等级（当前{810299Level:0}）。持有时：胜利{Energy}<color=#99DEB0>+{0|5}</color>、等级<color=#99DEB0>+10</color>；失败{Energy}<color=#99DEB0>+{0|1}</color>、等级<color=#99DEB0>+50</color>；平局不计入。": [
+        "When Played, Obtain the accumulated {Energy} (currently {810299Diamond:0|0}) and all Hero Levels (currently {810299Level:0}). While held: Victory {Energy} <color=#99DEB0>+{0|5}</color>, Levels <color=#99DEB0>+10</color>; loss {Energy} <color=#99DEB0>+{0|1}</color>, Levels <color=#99DEB0>+50</color>; draws do not count.",
+        "Saat Dimainkan, Obtain {Energy} yang terkumpul (saat ini {810299Diamond:0|0}) dan Level semua Hero (saat ini {810299Level:0}). Selama dipegang: Menang {Energy} <color=#99DEB0>+{0|5}</color>, Level <color=#99DEB0>+10</color>; kalah {Energy} <color=#99DEB0>+{0|1}</color>, Level <color=#99DEB0>+50</color>; seri tidak dihitung."
+      ],
+      "本局累计吞噬\n3/35：每次斩杀后，己方全体获得5/10秒控制免疫。\n5/25/65：斩杀时吸收目标10%/20%/30%最大生命。\n10/40：【鲸吞】伤害提升至庄周50%/80%最大生命。\n15/55：释放时，对目标周围1格造成50%/100%伤害。\n20/90：斩杀后在目标原格生成梦域；90次时扩大至周围1圈。梦域在战斗结束时销毁。\n30/60：敌方进入梦域时，攻速和移速降低30%/50%。\n50/75：己方处于梦域时，每秒回复5/10点法力。\n70：己方处于梦域时获得双重施法。\n80：首次斩杀后，己方全体本场获得控制免疫。\n100：释放时，额外对生命值次低的敌人释放一次【鲸吞】。": [
+        "Total Devoured This Match\n3/35: after each execution, all Own side Heroes gain 5/10s Control Immunity.\n5/25/65: on execution, absorb 10%/20%/30% of the target's Max HP.\n10/40: [Swallow] Damage increases to 50%/80% of Zhuangzi's Max HP.\n15/55: when cast, deal 50%/100% Damage within 1 tile of the target.\n20/90: after execution, create a Dream Domain on the target's original tile; at 90 times, expand to the surrounding ring. The Dream Domain is destroyed when the battle ends.\n30/60: when enemies enter the Dream Domain, their Attack Speed and Movement Speed are reduced by 30%/50%.\n50/75: while Own side is in the Dream Domain, restore 5/10 Mana per second.\n70: while Own side is in the Dream Domain, they gain Double Cast.\n80: after the first execution, all Own side Heroes gain Control Immunity this battle.\n100: when cast, additionally cast [Swallow] once on the enemy with the second-lowest Health.",
+        "Total Devour Pertandingan Ini\n3/35: setelah tiap eksekusi, semua Hero Pihak sendiri mendapat Kebal Kontrol 5/10 dtk.\n5/25/65: saat eksekusi, serap 10%/20%/30% Max HP target.\n10/40: Damage [Swallow] naik menjadi 50%/80% Max HP Zhuangzi.\n15/55: saat dilepas, beri 50%/100% Damage dalam 1 petak target.\n20/90: setelah eksekusi, buat Dream Domain di petak asal target; saat 90 kali, perluas ke cincin sekitarnya. Dream Domain dihancurkan saat pertarungan berakhir.\n30/60: saat musuh masuk Dream Domain, Attack Speed dan Movement Speed mereka turun 30%/50%.\n50/75: saat Pihak sendiri berada di Dream Domain, pulihkan 5/10 Mana per detik.\n70: saat Pihak sendiri berada di Dream Domain, mereka mendapat Double Cast.\n80: setelah eksekusi pertama, semua Hero Pihak sendiri mendapat Kebal Kontrol pertarungan ini.\n100: saat dilepas, lepas tambahan [Swallow] sekali ke musuh dengan Health tertinggi kedua."
+      ],
+      "吕布和项羽共战时，为自身装备【极·方天画戟】和【极·霸王戟】（<color=#99DEB0>无法拆卸、无法销毁</color>）。\n吕布释放技能后，攻击速度提升<color=#99DEB0>200%</color>，普通攻击范围扩大<color=#99DEB0>1格</color>，持续<color=#99DEB0>5秒</color>；同时项羽立即向敌人最密集处冲锋，造成<color=#99DEB0>150+10%最大生命值</color>的物理伤害。吕布生命<color=#99DEB0>首次降至1点</color>时，吕布会进入<color=#99DEB0>2秒</color>无敌状态并且释放技能，释放完毕后触发<color=#99DEB0>1次</color>【极·霸王戟】的致命挥砍。": [
+        "While Lu Bu and Xiang Yu fight together, equip them with [Ultimate Sky Piercer] and [Ultimate Overlord Halberd] (<color=#99DEB0>Cannot be removed or destroyed</color>).\nAfter Lu Bu casts a Skill, his Attack Speed increases by <color=#99DEB0>200%</color> and his Basic Attack range expands by <color=#99DEB0>1 tile</color> for <color=#99DEB0>5s</color>; at the same time Xiang Yu immediately charges at the densest enemy position, dealing Physical Damage equal to <color=#99DEB0>150+10% Max HP</color>. When Lu Bu's Health <color=#99DEB0>first drops to 1</color>, he enters <color=#99DEB0>2s</color> of Invincibility and casts a Skill; after casting, Triggers <color=#99DEB0>1</color> lethal slash of [Ultimate Overlord Halberd].",
+        "Saat Lu Bu dan Xiang Yu bertarung bersama, pasang [Ultimate Sky Piercer] dan [Ultimate Overlord Halberd] pada mereka (<color=#99DEB0>Tidak bisa dilepas atau dihancurkan</color>).\nSetelah Lu Bu melepas Skill, Attack Speed-nya naik <color=#99DEB0>200%</color> dan jangkauan Serangan Dasarnya melebar <color=#99DEB0>1 petak</color> selama <color=#99DEB0>5 dtk</color>; sekaligus Xiang Yu langsung menyerbu titik musuh terpadat, memberi Physical Damage sebesar <color=#99DEB0>150+10% Max HP</color>. Saat Health Lu Bu <color=#99DEB0>pertama kali turun ke 1</color>, ia masuk <color=#99DEB0>2 dtk</color> Invincible dan melepas Skill; setelah selesai, Picu <color=#99DEB0>1</color> kali tebasan mematikan [Ultimate Overlord Halberd]."
+      ],
+      "暃与李白共战时，李白也获得【玉化】：对生命值低于暃技能中【必击败】阈值的敌人造成伤害时，则必击败。\n李白施放【青莲剑歌】期间，召唤暃的特效，对李白<color=#99DEB0>2格</color>内的所有敌人释放【凝玉之击】。\n二人每击败<color=#99DEB0>1名</color>敌人，各获得<color=#99DEB0>1层</color>【玉锋】：物理吸血<color=#99DEB0>+1%</color>、伤害加成<color=#99DEB0>+1%</color>，最多<color=#99DEB0>30层</color>。\n【玉锋】达到<color=#99DEB0>30层</color>后：暃的必击败阈值提高<color=#99DEB0>10%</color>；李白释放【青莲剑歌】会连续施放<color=#99DEB0>2次</color>，且剑阵范围扩大<color=#99DEB0>1格</color>。": [
+        "While Fei and Li Bai fight together, Li Bai also gains [Jade Petrification]: when dealing Damage to enemies whose Health is below the [Execute] threshold in Fei's Skill, they are executed.\nWhile Li Bai casts [Azure Lotus Sword Song], Summon Fei's effect, casting [Jade Strike] on all enemies within <color=#99DEB0>2 tiles</color> of Li Bai.\nEach <color=#99DEB0>1</color> enemy the two Defeat grants each of them <color=#99DEB0>1</color> [Jade Edge] stack: Physical Lifesteal <color=#99DEB0>+1%</color>, Damage Addition <color=#99DEB0>+1%</color>, up to <color=#99DEB0>30</color> stacks.\nAfter [Jade Edge] reaches <color=#99DEB0>30</color> stacks: Fei's execute threshold increases by <color=#99DEB0>10%</color>; Li Bai casts [Azure Lotus Sword Song] <color=#99DEB0>2</color> times in a row, and the sword array's range expands by <color=#99DEB0>1 tile</color>.",
+        "Saat Fei dan Li Bai bertarung bersama, Li Bai juga mendapat [Jade Petrification]: saat memberi Damage ke musuh yang Health-nya di bawah ambang [Execute] di Skill Fei, musuh itu dieksekusi.\nSelama Li Bai melepas [Azure Lotus Sword Song], Summon efek Fei, melepas [Jade Strike] ke semua musuh dalam <color=#99DEB0>2 petak</color> dari Li Bai.\nTiap <color=#99DEB0>1</color> musuh yang Dikalahkan keduanya memberi masing-masing <color=#99DEB0>1</color> lapis [Jade Edge]: Physical Lifesteal <color=#99DEB0>+1%</color>, Damage Addition <color=#99DEB0>+1%</color>, maksimal <color=#99DEB0>30</color> lapis.\nSetelah [Jade Edge] mencapai <color=#99DEB0>30</color> lapis: ambang eksekusi Fei naik <color=#99DEB0>10%</color>; Li Bai melepas [Azure Lotus Sword Song] <color=#99DEB0>2</color> kali berturut-turut, dan jangkauan sword array melebar <color=#99DEB0>1 petak</color>."
+      ],
+      "随机获得品阶/阵营/英雄强化，消耗{Energy}打出【时来运转】可以更换随机强化，费用依次递增。\n品阶：战斗开始时，该品阶英雄获得<color=#99DEB0>1%～20%</color>伤害加成、<color=#99DEB0>1%～20%</color>伤害减免，获得最大生命值<color=#99DEB0>1%～20%</color>的护盾。\n阵营：回合开始时，该阵营英雄获得场上该阵营人数×<color=#99DEB0>1～10</color>的等级。\n英雄：战斗开始时，受强化英雄获得<color=#99DEB0>1～999</color><a href=3130011><color=#99DEB0>═临时等级</color></a>，以及自身等级×<color=#99DEB0>5</color>的护盾，持续<color=#99DEB0>5秒</color>，并在<color=#99DEB0>15秒</color>内免疫控制。": [
+        "Randomly gain a Tier/Faction/Hero Enhancement; spend {Energy} to Play [Fortune Turns] and change the Random Buff, with the cost rising each time.\nTier: at the start of combat, Heroes of that Tier gain <color=#99DEB0>1%～20%</color> Damage Addition, <color=#99DEB0>1%～20%</color> Damage Reduction, and a Shield equal to <color=#99DEB0>1%～20%</color> of Max HP.\nFaction: at Round starts, Heroes of that Faction gain Levels equal to the number of that Faction on the field × <color=#99DEB0>1～10</color>.\nHero: at the start of combat, the Enhanced Hero gains <color=#99DEB0>1～999</color> <a href=3130011><color=#99DEB0>═Temporary Level</color></a>, plus a Shield equal to their Level × <color=#99DEB0>5</color>, lasting <color=#99DEB0>5s</color>, and Crowd Control Immunity for <color=#99DEB0>15s</color>.",
+        "Acak dapatkan Enhancement Tier/Faction/Hero; habiskan {Energy} untuk Main [Fortune Turns] dan ganti Buff Acak, dengan biaya naik tiap kali.\nTier: di awal pertarungan, Hero Tier itu mendapat <color=#99DEB0>1%～20%</color> Damage Addition, <color=#99DEB0>1%～20%</color> Damage Reduction, dan Shield sebesar <color=#99DEB0>1%～20%</color> Max HP.\nFaction: saat Ronde dimulai, Hero Faction itu mendapat Level sebesar jumlah Faction itu di arena × <color=#99DEB0>1～10</color>.\nHero: di awal pertarungan, Hero yang Diperkuat mendapat <color=#99DEB0>1～999</color> <a href=3130011><color=#99DEB0>═Temporary Level</color></a>, plus Shield sebesar Level-nya × <color=#99DEB0>5</color>, bertahan <color=#99DEB0>5 dtk</color>, dan Kebal Crowd Control selama <color=#99DEB0>15 dtk</color>."
+      ],
+      "卡牌指定英雄，最大生命值<color=#99DEB0>+50%</color>、物理攻击力<color=#99DEB0>+50%</color>、暴击率<color=#99DEB0>+60%</color>；该英雄每回合等级<color=#99DEB0>+65</color>，等级上限突破至<color=#99DEB0>9999</color>。\n战斗开始时，为己方每名大河流域英雄穿戴<color=#99DEB0>1</color>件随机<a href=6365171><color=#99DEB0>云中神兵</color></a>。\n云中神君造成伤害时会给目标叠<color=#99DEB0>1</color>层易伤，每层受到的伤害<color=#99DEB0>+4%</color>，最多<color=#99DEB0>5</color>层。云中君击杀英雄时，增加该英雄携带的易伤层数×<color=#99DEB0>4%</color>的物理攻击力（至多<color=#99DEB0>100%</color>）。": [
+        "Card targets a Hero: Max HP <color=#99DEB0>+50%</color>, Physical Attack <color=#99DEB0>+50%</color>, Crit Rate <color=#99DEB0>+60%</color>; that Hero gains <color=#99DEB0>+65</color> Levels each Round, with the Level cap Broken Through to <color=#99DEB0>9999</color>.\nAt the start of combat, equip each Own side Riverlands Hero with <color=#99DEB0>1</color> Random <a href=6365171><color=#99DEB0>Cloud Realm Divine Weapon</color></a>.\nWhen Cirrus deals Damage, he adds <color=#99DEB0>1</color> Vulnerability stack to the target; each stack increases Damage taken by <color=#99DEB0>+4%</color>, up to <color=#99DEB0>5</color> stacks. When Cirrus kills a Hero, he gains Physical Attack equal to that Hero's Vulnerability stacks × <color=#99DEB0>4%</color> (at most <color=#99DEB0>100%</color>).",
+        "Kartu menargetkan satu Hero: Max HP <color=#99DEB0>+50%</color>, Physical Attack <color=#99DEB0>+50%</color>, Crit Rate <color=#99DEB0>+60%</color>; Hero itu mendapat <color=#99DEB0>+65</color> Level tiap Ronde, dengan batas Level di-Breakthrough ke <color=#99DEB0>9999</color>.\nDi awal pertarungan, pasang <color=#99DEB0>1</color> <a href=6365171><color=#99DEB0>Cloud Realm Divine Weapon</color></a> Acak pada tiap Hero Riverlands Pihak sendiri.\nSaat Cirrus memberi Damage, ia menambah <color=#99DEB0>1</color> lapis Vulnerability ke target; tiap lapis menaikkan Damage yang diterima <color=#99DEB0>+4%</color>, maksimal <color=#99DEB0>5</color> lapis. Saat Cirrus membunuh Hero, ia mendapat Physical Attack sebesar lapis Vulnerability Hero itu × <color=#99DEB0>4%</color> (maksimal <color=#99DEB0>100%</color>)."
+      ],
+      "己方英雄护盾破碎时，对周围敌人造成其<color=#99DEB0>5%</color>最大生命值+<color=#99DEB0>15%</color>法术强度的伤害。己方每摧毁<color=#99DEB0>1座</color><a href=321><color=#99DEB0>╉图腾</color></a>，【大河流域】英雄永久<color=#99DEB0>+2%</color>最大生命值、物理、法术防御<color=#99DEB0>+2</color>（上限20次）。\n【大河流域】英雄≥<color=#99DEB0>5名</color>：己方<a href=321><color=#99DEB0>╉图腾</color></a>被摧毁时，其周围<color=#99DEB0>1格</color>友方获得该<a href=321><color=#99DEB0>╉图腾</color></a>等级<color=#99DEB0>20%</color>的<a href=3130011><color=#99DEB0>═临时等级</color></a>。\n【大河流域】英雄≥<color=#99DEB0>7名</color>：每摧毁1个<a href=321><color=#99DEB0>╉图腾</color></a>，本回合内己方单位最大生命<color=#99DEB0>+15%</color>、攻速<color=#99DEB0>+30%</color>，可叠加。": [
+        "When an Own side Hero's Shield shatters, deal Damage to surrounding enemies equal to <color=#99DEB0>5%</color> of that Hero's Max HP + <color=#99DEB0>15%</color> Magic Attack. Each time you destroy <color=#99DEB0>1</color> <a href=321><color=#99DEB0>╉Totem</color></a>, [Riverlands] Heroes permanently gain <color=#99DEB0>+2%</color> Max HP and <color=#99DEB0>+2</color> Physical and Magic Defense (up to 20 times).\nWith ≥<color=#99DEB0>5</color> [Riverlands] Heroes: when an Own side <a href=321><color=#99DEB0>╉Totem</color></a> is destroyed, allies within <color=#99DEB0>1 tile</color> gain <a href=321><color=#99DEB0>╉Totem</color></a>'s Level <color=#99DEB0>20%</color> as <a href=3130011><color=#99DEB0>═Temporary Level</color></a>.\nWith ≥<color=#99DEB0>7</color> [Riverlands] Heroes: each time 1 <a href=321><color=#99DEB0>╉Totem</color></a> is destroyed, Own side units gain <color=#99DEB0>+15%</color> Max HP and <color=#99DEB0>+30%</color> Attack Speed this Round, stackable.",
+        "Saat Shield Hero Pihak sendiri pecah, beri Damage ke musuh di sekitarnya sebesar <color=#99DEB0>5%</color> Max HP Hero itu + <color=#99DEB0>15%</color> Magic Attack. Tiap kali kamu menghancurkan <color=#99DEB0>1</color> <a href=321><color=#99DEB0>╉Totem</color></a>, Hero [Riverlands] permanen mendapat <color=#99DEB0>+2%</color> Max HP serta <color=#99DEB0>+2</color> Physical dan Magic Defense (maksimal 20 kali).\nDengan ≥<color=#99DEB0>5</color> Hero [Riverlands]: saat <a href=321><color=#99DEB0>╉Totem</color></a> Pihak sendiri dihancurkan, ally dalam <color=#99DEB0>1 petak</color> mendapat Level <a href=321><color=#99DEB0>╉Totem</color></a> itu <color=#99DEB0>20%</color> sebagai <a href=3130011><color=#99DEB0>═Temporary Level</color></a>.\nDengan ≥<color=#99DEB0>7</color> Hero [Riverlands]: tiap 1 <a href=321><color=#99DEB0>╉Totem</color></a> dihancurkan, unit Pihak sendiri mendapat <color=#99DEB0>+15%</color> Max HP dan <color=#99DEB0>+30%</color> Attack Speed Ronde ini, bisa ditumpuk."
+      ],
+      "能量刚好耗完": [
+        "Energy exactly used up",
+        "Energy habis pas"
+      ],
+      "金色扭蛋·效果": [
+        "Golden Capsule · Effect",
+        "Golden Capsule · Efek"
+      ],
+      "从3张效果扭蛋中选择一张。": [
+        "Select one of 3 Effect Capsules.",
+        "Pilih satu dari 3 Capsule Efek."
+      ],
+      "根据当前等级，从3个最高阶天赋中选择一个。": [
+        "Based on your Current Level, Select one of the 3 Highest-Tier Talents.",
+        "Berdasarkan Level Saat Ini, Pilih satu dari 3 Talent Tertinggi Tier."
+      ],
+      "回合开始时，如果能量刚好为0，则抽一次扭蛋。（每次拍卖后奖励升级！）": [
+        "At Round starts, if Energy is exactly 0, draw one capsule. (Rewards Upgrade after each Auction!)",
+        "Saat Ronde dimulai, jika Energy tepat 0, tarik satu capsule. (Hadiah Upgrade setelah tiap Lelang!)"
+      ],
+      "变猪冲撞": [
+        "Pig Charge",
+        "Terjang Babi"
+      ],
+      "普攻触发闪电链": [
+        "Basic Attacks Trigger Chain Lightning",
+        "Serangan Dasar Picu Chain Lightning"
+      ],
+      "普通装备│叠穿": [
+        "Common Equipment│Stack",
+        "Equipment Common│Tumpuk"
+      ],
+      "特殊装备│叠穿": [
+        "Special Equipment│Stack",
+        "Special Equipment│Tumpuk"
+      ],
+      "特殊装备│仅三分": [
+        "Special Equipment│Three Kingdoms Only",
+        "Special Equipment│Three Kingdoms Saja"
+      ],
+      "紫色彩蛋（趣味）": [
+        "Purple Easter Egg (Fun)",
+        "Easter Egg Ungu (Seru)"
+      ],
+      "红色彩蛋（攻击）": [
+        "Red Easter Egg (Attack)",
+        "Easter Egg Merah (Attack)"
+      ],
+      "蓝色彩蛋（法术）": [
+        "Blue Easter Egg (Magic)",
+        "Easter Egg Biru (Magic)"
+      ],
+      "随机前排趣味装备": [
+        "Random Front Row Fun Equipment",
+        "Equipment Seru Barisan Depan Acak"
+      ],
+      "黄色彩蛋（防御）": [
+        "Yellow Easter Egg (Defense)",
+        "Easter Egg Kuning (Pertahanan)"
+      ],
+      "受伤时嘲讽周围敌人": [
+        "Taunt surrounding enemies when Injured",
+        "Taunt musuh di sekitar saat Terluka"
+      ],
+      "开战伪装为敌方英雄": [
+        "Disguise as an Enemy Hero at Start Battle",
+        "Menyamar sebagai Hero Musuh saat Mulai Battle"
+      ],
+      "普通装备│限定远程": [
+        "Common Equipment│Ranged Only",
+        "Equipment Common│Khusus Jarak Jauh"
+      ],
+      "特殊装备│无法拆卸": [
+        "Special Equipment│Cannot Be Removed",
+        "Special Equipment│Tidak Bisa Dilepas"
+      ],
+      "特殊装备│限定近战": [
+        "Special Equipment│Melee Only",
+        "Special Equipment│Khusus Jarak Dekat"
+      ],
+      "一往无前，势不可挡。": [
+        "Advance without hesitation, unstoppable.",
+        "Maju tanpa ragu, tak terhentikan."
+      ],
+      "特殊装备│仅1~3阶": [
+        "Special Equipment│Tier 1~3 Only",
+        "Special Equipment│Hanya Tier 1~3"
+      ],
+      "战斗开始改造为两个单位": [
+        "Remodeled into two units at the start of combat",
+        "Diubah menjadi dua unit di awal pertarungan"
+      ],
+      "开战与最远敌人共舞并换位": [
+        "At Start Battle, dance with the farthest enemy and Swap positions",
+        "Saat Mulai Battle, berdansa dengan musuh terjauh dan Tukar posisi"
+      ],
+      "戴上它，你就是全场的矛头。": [
+        "Wear it, and you become the spearhead of the whole field.",
+        "Pakai ini, dan kamu menjadi ujung tombak seluruh arena."
+      ],
+      "承受一定伤害提升输出和防御": [
+        "Taking a certain amount of Damage increases Output and Defense",
+        "Menerima sejumlah Damage meningkatkan Output dan Pertahanan"
+      ],
+      "阵亡时抛出3个随机机关陷阱": [
+        "When Defeated, throw out 3 Random Mechanism Traps",
+        "Saat Dikalahkan, lempar 3 Mechanism Trap Acak"
+      ],
+      "一曲既起，谁还记得刀在何处。": [
+        "Once the song begins, who still remembers where the blade lies.",
+        "Saat lagu dimulai, siapa masih ingat di mana bilahnya."
+      ],
+      "纵使谢幕，也要留下一份念想。": [
+        "Even at the curtain call, leave behind a memory.",
+        "Bahkan di akhir pertunjukan, tinggalkan sebuah kenangan."
+      ],
+      "钢铁之躯，也能承载你的意志。": [
+        "Even a body of steel can carry your Will.",
+        "Bahkan tubuh baja pun bisa membawa Will-mu."
+      ],
+      "最好的伪装，是成为他们中的一员。": [
+        "The best disguise is to become one of them.",
+        "Penyamaran terbaik adalah menjadi salah satu dari mereka."
+      ],
+      "将造成伤害的40%转化为治疗量，平摊给所有三分英雄。": [
+        "Converts 40% of Damage dealt into Healing, distributed evenly among all Three Kingdoms Heroes.",
+        "Mengubah 40% Damage yang diberikan menjadi Healing, dibagi rata ke semua Hero Three Kingdoms."
+      ],
+      "穿戴给英雄，可从独锋、名刀·司命、余烬之拥、魔律之刃中选择1件。": [
+        "Equip to a Hero to Select 1 item from: Lone Blade, Destiny, Ember's Embrace, or Blade of Magic Law.",
+        "Pasang pada Hero untuk Pilih 1 item dari: Lone Blade, Destiny, Ember's Embrace, atau Blade of Magic Law."
+      ],
+      "穿戴给英雄，可从枯萎魔铠、极寒风暴、近卫荣耀、反伤重甲中选择1件。": [
+        "Equip to a Hero to Select 1 item from: Withering Armor, Glacial Buckler, Guardian's Glory, or Thorn Heavy Armor.",
+        "Pasang pada Hero untuk Pilih 1 item dari: Withering Armor, Glacial Buckler, Guardian's Glory, atau Thorn Heavy Armor."
+      ],
+      "穿戴给英雄，可从魂归低语、寒霜侵袭、自然法杖、金色圣剑中选择1件。": [
+        "Equip to a Hero to Select 1 item from: Whisper of Returning Souls, Frost Assault, Nature Staff, or Golden Blade.",
+        "Pasang pada Hero untuk Pilih 1 item dari: Whisper of Returning Souls, Frost Assault, Nature Staff, atau Golden Blade."
+      ],
+      "穿戴给英雄，可从魔力洪流、法源之杯、破茧之衣、聚灵水晶中选择1件。": [
+        "Equip to a Hero to Select 1 item from: Mana Torrent, Mana Chalice, Cocoon-Breaking Garment, or Spirit-Gathering Crystal.",
+        "Pasang pada Hero untuk Pilih 1 item dari: Mana Torrent, Mana Chalice, Cocoon-Breaking Garment, atau Spirit-Gathering Crystal."
+      ],
+      "穿戴给英雄，可从贤者之书、炽热支配者、生命魔典、剃魂利爪中选择1件。": [
+        "Equip to a Hero to Select 1 item from: Tome of Wisdom, Sanguine Dominator, Grimoire of Life, or Soul-Reaping Claw.",
+        "Pasang pada Hero untuk Pilih 1 item dari: Tome of Wisdom, Sanguine Dominator, Grimoire of Life, atau Soul-Reaping Claw."
+      ],
+      "穿戴给英雄，可从霸者重铠、不死鸟之眼、御法斗篷、红莲炎甲中选择1件。": [
+        "Equip to a Hero to Select 1 item from: Overlord's Armor, Eye of the Phoenix, Spellguard Cloak, or Crimson Lotus Armor.",
+        "Pasang pada Hero untuk Pilih 1 item dari: Overlord's Armor, Eye of the Phoenix, Spellguard Cloak, atau Crimson Lotus Armor."
+      ],
+      "战斗开始时，穿戴此装备的友方英雄会临时获得1件适合前排英雄的趣味装备！": [
+        "At the start of combat, the allied Hero wearing this Equipment temporarily gains 1 Fun Equipment suitable for Front Row Heroes!",
+        "Di awal pertarungan, Hero ally yang memakai Equipment ini sementara mendapat 1 Equipment Seru yang cocok untuk Hero Barisan Depan!"
+      ],
+      "王昭君和甄姬共战时，战斗开始，王昭君立即进入凛冬已至。每当场上有人获得<a href=25><color=#99DEB0>冰霜</color></a>或被冻结，己方英雄永久等级<color=#99DEB0>+3</color>，甄姬与王昭君的最大法力值<color=#99DEB0>-3</color>。\n甄姬的水流命中敌人时，王昭君在该目标处召唤暴风雪；若该处已有暴风雪，则刷新持续时间。\n王昭君和甄姬的技能对带有<a href=25><color=#99DEB0>冰霜</color></a>或处于冻结的英雄，额外造成<color=#99DEB0>150%</color>伤害。": [
+        "While Wang Zhaojun and Lady Zhen fight together, at the start of combat Wang Zhaojun immediately enters Winter Is Coming. Whenever anyone on the field gains <a href=25><color=#99DEB0>Frost</color></a> or is Frozen, Own side Heroes permanently gain <color=#99DEB0>+3</color> Levels, and Lady Zhen and Wang Zhaojun's Max Mana <color=#99DEB0>-3</color>.\nWhen Lady Zhen's water stream hits an enemy, Wang Zhaojun Summons a blizzard at that target; if a blizzard is already there, refresh its duration.\nWang Zhaojun and Lady Zhen's Skills, against Heroes who have <a href=25><color=#99DEB0>Frost</color></a> or are Frozen, deal an extra <color=#99DEB0>150%</color> Damage.",
+        "Saat Wang Zhaojun dan Lady Zhen bertarung bersama, di awal pertarungan Wang Zhaojun langsung masuk Winter Is Coming. Tiap kali seseorang di arena mendapat <a href=25><color=#99DEB0>Frost</color></a> atau dibekukan, Hero Pihak sendiri permanen mendapat <color=#99DEB0>+3</color> Level, dan Max Mana Lady Zhen dan Wang Zhaojun <color=#99DEB0>-3</color>.\nSaat aliran air Lady Zhen mengenai musuh, Wang Zhaojun Summon badai salju di target itu; jika sudah ada badai salju di sana, segarkan durasinya.\nSkill Wang Zhaojun dan Lady Zhen, terhadap Hero yang memiliki <a href=25><color=#99DEB0>Frost</color></a> atau sedang Frozen, memberi tambahan <color=#99DEB0>150%</color> Damage."
+      ],
+      "敌方英雄被施加异常效果时，额外触发：\n<a href=24><color=#99DEB0>灼烧</color></a>：累计施加<color=#99DEB0>3次</color>时，该英雄受到自身<color=#99DEB0>20%</color>最大生命值的真实伤害并晕眩<color=#99DEB0>2秒</color>，同时对周围<color=#99DEB0>2格</color>敌方英雄施加<a href=24><color=#99DEB0>灼烧</color></a>。\n<a href=23><color=#99DEB0>撕裂</color></a>：<a href=21><color=#99DEB0>╢激发</color></a>后保留<color=#99DEB0>1层</color>，<a href=21><color=#99DEB0>╢激发</color></a>伤害由<color=#99DEB0>5%</color>当前生命提升至<color=#99DEB0>7%</color>当前生命。\n<a href=25><color=#99DEB0>冰霜</color></a>：<a href=21><color=#99DEB0>╢激发</color></a>冻结时间+<color=#99DEB0>0.6秒</color>，冻结结束保留<color=#99DEB0>1层</color><a href=25><color=#99DEB0>冰霜</color></a>。\n每名英雄最多触发<color=#99DEB0>2次</color>。": [
+        "When Enemy Heroes are inflicted with abnormal effects, Trigger extra:\n<a href=24><color=#99DEB0>Burn</color></a>: when applied <color=#99DEB0>3 times</color> in total, that Hero takes True Damage equal to <color=#99DEB0>20%</color> of their own Max HP and is Stunned for <color=#99DEB0>2s</color>, while Enemy Heroes within <color=#99DEB0>2 tiles</color> are also inflicted with <a href=24><color=#99DEB0>Burn</color></a>.\n<a href=23><color=#99DEB0>Tear</color></a>: after <a href=21><color=#99DEB0>╢Inspire</color></a>, retain <color=#99DEB0>1</color> stack; <a href=21><color=#99DEB0>╢Inspire</color></a> Damage rises from <color=#99DEB0>5%</color> Current Health to <color=#99DEB0>7%</color> Current Health.\n<a href=25><color=#99DEB0>Frost</color></a>: <a href=21><color=#99DEB0>╢Inspire</color></a> Freeze duration +<color=#99DEB0>0.6s</color>; when Freeze ends, retain <color=#99DEB0>1</color> <a href=25><color=#99DEB0>Frost</color></a> stack.\nEach Hero can Trigger at most <color=#99DEB0>2 times</color>.",
+        "Saat Hero Musuh dikenai efek abnormal, Picu tambahan:\n<a href=24><color=#99DEB0>Burn</color></a>: saat diterapkan <color=#99DEB0>3 kali</color>, Hero itu menerima True Damage sebesar <color=#99DEB0>20%</color> Max HP-nya sendiri dan Stun selama <color=#99DEB0>2 dtk</color>, sekaligus Hero Musuh dalam <color=#99DEB0>2 petak</color> juga dikenai <a href=24><color=#99DEB0>Burn</color></a>.\n<a href=23><color=#99DEB0>Tear</color></a>: setelah <a href=21><color=#99DEB0>╢Inspire</color></a>, pertahankan <color=#99DEB0>1</color> lapis; Damage <a href=21><color=#99DEB0>╢Inspire</color></a> naik dari <color=#99DEB0>5%</color> Current Health menjadi <color=#99DEB0>7%</color> Current Health.\n<a href=25><color=#99DEB0>Frost</color></a>: durasi Freeze <a href=21><color=#99DEB0>╢Inspire</color></a> +<color=#99DEB0>0,6 dtk</color>; saat Freeze berakhir, pertahankan <color=#99DEB0>1</color> lapis <a href=25><color=#99DEB0>Frost</color></a>.\nTiap Hero maksimal Picu <color=#99DEB0>2 kali</color>."
+      ],
+      "首次受到伤害时，穿戴者进入隐身状态，且物理和法术攻击力+20%，持续6秒。": [
+        "The first time Damage is taken, the wearer enters Stealth and gains +20% Physical and Magic Attack for 6s.",
+        "Pertama kali menerima Damage, pemakai masuk Stealth dan mendapat +20% Physical dan Magic Attack selama 6 dtk."
+      ],
+      "释放技能时获得10%最大生命值护盾。\n若【梦奇】觉醒：每秒回复3%最大生命值。": [
+        "Gain a Shield equal to 10% Max HP when casting a Skill.\nIf [Menki] is Awakened: restore 3% Max HP per second.",
+        "Dapatkan Shield sebesar 10% Max HP saat melepas Skill.\nJika [Menki] Awaken: pulihkan 3% Max HP per detik."
+      ],
+      "法力值上限-20，获得╬整备：等级+7。穿戴者无法出售。若穿戴者离场，扣除10能量。": [
+        "Max Mana -20, gain ╬Prepare: Level +7. The wearer cannot be Sold. If the wearer leaves the field, deduct 10 Energy.",
+        "Max Mana -20, dapatkan ╬Prepare: Level +7. Pemakai tidak bisa Dijual. Jika pemakai meninggalkan arena, kurangi 10 Energy."
+      ],
+      "每次普攻获得10%攻速。\n若【后羿】觉醒：攻速上限变为5.0。每次普攻获得1%暴击率。": [
+        "Each Basic Attack grants 10% Attack Speed.\nIf [Hou Yi] is Awakened: Attack Speed cap becomes 5.0. Each Basic Attack grants 1% Crit Rate.",
+        "Tiap Serangan Dasar memberi 10% Attack Speed.\nJika [Hou Yi] Awaken: batas Attack Speed menjadi 5.0. Tiap Serangan Dasar memberi 1% Crit Rate."
+      ],
+      "击杀敌方英雄获得1点能量，每场战斗上限3点。\n若【太乙真人】觉醒：召唤丹炉，每10秒获得1点能量。": [
+        "Killing an Enemy Hero grants 1 Energy, up to 3 per battle.\nIf [Taiyi Zhenren] is Awakened: Summon a Cauldron, gaining 1 Energy every 10s.",
+        "Membunuh Hero Musuh memberi 1 Energy, maksimal 3 per pertarungan.\nJika [Taiyi Zhenren] Awaken: Summon Cauldron, mendapat 1 Energy tiap 10 dtk."
+      ],
+      "战斗开始及此后每5秒，获得12点双抗，上限3层。\n若【牛魔】觉醒：生命值低于50%时，免疫控制效果。": [
+        "At the start of combat and every 5s afterward, gain 12 points of both Resistances, up to 3 stacks.\nIf [Niu Mo] is Awakened: when Health is below 50%, gain Crowd Control Immunity.",
+        "Di awal pertarungan dan tiap 5 dtk setelahnya, dapatkan 12 poin kedua Resistance, maksimal 3 lapis.\nJika [Niu Mo] Awaken: saat Health di bawah 50%, dapatkan Kebal Crowd Control."
+      ],
+      "战斗开始时，穿戴魂附装备的建木英雄将变为专属装备穿戴至【神性】的英雄并给予该英雄自身等级一半的临时等级。": [
+        "At the start of combat, Soulbound Equipment worn by a The First Lands Hero becomes Exclusive Equipment equipped on a [Divinity] Hero and grants that Hero Temporary Level equal to half of their own Level.",
+        "Di awal pertarungan, Soulbound Equipment yang dipakai Hero The First Lands menjadi Exclusive Equipment yang dipasang pada Hero [Divinity] dan memberi Hero itu Temporary Level sebesar setengah Level-nya sendiri."
+      ],
+      "获得30%的最大生命值。\n若【猪八戒】觉醒：受伤时，对敌方造成自身最大生命值10%的法术伤害，冷却3秒。": [
+        "Gain 30% Max HP.\nIf [Zhu Bajie] is Awakened: when Injured, deal Magic Damage equal to 10% of your own Max HP to enemies, cooldown 3s.",
+        "Dapatkan 30% Max HP.\nJika [Zhu Bajie] Awaken: saat Terluka, beri Magic Damage sebesar 10% Max HP-mu sendiri ke musuh, cooldown 3 dtk."
+      ],
+      "获得50%暴击率和暴击效果。\n若【孙悟空】觉醒：每普攻6次，召唤孙悟空砸向当前目标，造成180%物理伤害。": [
+        "Gain 50% Crit Rate and Crit Damage.\nIf [Wukong] is Awakened: every 6 Basic Attacks, Summon Wukong to smash the Current target, dealing 180% Physical Damage.",
+        "Dapatkan 50% Crit Rate dan Crit Damage.\nJika [Wukong] Awaken: tiap 6 Serangan Dasar, Summon Wukong menghantam target Saat Ini, memberi 180% Physical Damage."
+      ],
+      "战斗开始时，穿戴魂附装备的建木英雄将变为专属装备穿戴至对应【神性】的英雄并给予该英雄自身等级一半的临时等级。": [
+        "At the start of combat, Soulbound Equipment worn by a The First Lands Hero becomes Exclusive Equipment equipped on the corresponding [Divinity] Hero and grants that Hero Temporary Level equal to half of their own Level.",
+        "Di awal pertarungan, Soulbound Equipment yang dipakai Hero The First Lands menjadi Exclusive Equipment yang dipasang pada Hero [Divinity] yang sesuai dan memberi Hero itu Temporary Level sebesar setengah Level-nya sendiri."
+      ],
+      "穿戴者在每场战斗中击败第1/2/3/4/5个英雄时，等级依次+1/2/3/4/5，之后每击败1个英雄，等级+5。": [
+        "Each time the wearer defeats the 1st/2nd/3rd/4th/5th Hero in a battle, gain +1/2/3/4/5 Levels respectively; afterward, each Hero defeated grants +5 Levels.",
+        "Tiap kali pemakai mengalahkan Hero ke-1/2/3/4/5 dalam suatu pertarungan, dapatkan +1/2/3/4/5 Level; setelah itu, tiap Hero yang dikalahkan memberi +5 Level."
+      ],
+      "造成伤害的30%转化为真实伤害。\n若【杨戬】觉醒：若当前攻击目标生命值百分比更高，则对目标造成2秒眩晕，冷却5秒。": [
+        "30% of Damage dealt is converted into True Damage.\nIf [Yang Jian] is Awakened: if the Current attack target has a higher Health percentage, Stun the target for 2s, cooldown 5s.",
+        "30% Damage yang diberikan diubah menjadi True Damage.\nJika [Yang Jian] Awaken: jika target serangan Saat Ini memiliki persentase Health lebih tinggi, Stun target selama 2 dtk, cooldown 5 dtk."
+      ],
+      "战斗开始及之后每3秒获得场上友军穿戴不屈意志数量x2的临时等级。阵亡时，将自身等级的30%平均分配给穿戴不屈意志的友军。": [
+        "At the start of combat and every 3s afterward, gain Temporary Level equal to 2× the number of Indomitable Will items worn by allied units on the field. When Defeated, distribute 30% of your own Level evenly among allies wearing Indomitable Will.",
+        "Di awal pertarungan dan tiap 3 dtk setelahnya, dapatkan Temporary Level sebesar 2× jumlah item Indomitable Will yang dipakai unit ally di arena. Saat Dikalahkan, bagikan 30% Level-mu sendiri secara merata ke ally yang memakai Indomitable Will."
+      ],
+      "战斗开始时，获得10%的伤害加成和200最大生命值，如果穿戴者等级等于42或者其倍数，则改为获得80%的伤害加成和800最大生命值。": [
+        "At the start of combat, gain 10% Damage Addition and 200 Max HP; if the wearer's Level is 42 or a multiple thereof, gain 80% Damage Addition and 800 Max HP instead.",
+        "Di awal pertarungan, dapatkan 10% Damage Addition dan 200 Max HP; jika Level pemakai 42 atau kelipatannya, dapatkan 80% Damage Addition dan 800 Max HP sebagai gantinya."
+      ],
+      "造成伤害后，若敌方英雄在3秒内阵亡，获得敌方20%的等级。\n若【姜子牙】觉醒：等级上限突破999。友方单位阵亡时，获得其50%的等级。": [
+        "After dealing Damage, if the Enemy Hero Falls within 3s, gain 20% of the enemy's Levels.\nIf [Ziya] is Awakened: Level cap Breaks Through 999. When an allied unit Falls, gain 50% of its Levels.",
+        "Setelah memberi Damage, jika Hero Musuh Tumbang dalam 3 dtk, dapatkan 20% Level musuh.\nJika [Ziya] Awaken: batas Level Breakthrough 999. Saat unit ally Tumbang, dapatkan 50% Level-nya."
+      ],
+      "通天臂自动普攻，战斗开始时穿戴者每有1级提升1%的攻速。普攻造成25%物理攻击力+25%法术攻击力的真实伤害，可触发穿戴者的普攻相关效果。": [
+        "Skyreach Arm attacks automatically; at the start of combat, the wearer gains 1% Attack Speed for each of their Levels. Basic Attacks deal True Damage equal to 25% Physical Attack + 25% Magic Attack and can Trigger the wearer's Basic Attack-related Effects.",
+        "Skyreach Arm menyerang otomatis; di awal pertarungan, pemakai mendapat 1% Attack Speed untuk tiap Level-nya. Serangan Dasar memberi True Damage sebesar 25% Physical Attack + 25% Magic Attack dan bisa Picu Efek terkait Serangan Dasar pemakai."
+      ],
+      "穿戴者获得<color=#ffffff>牺牲</color>：使自身周围1格的敌方单位立刻被施加2层伤口，之后每2秒被施加1层伤口，持续8秒。": [
+        "The wearer gains <color=#ffffff>Sacrifice</color>: Enemy units within 1 tile of the wearer are immediately inflicted with 2 Wound stacks, then 1 Wound stack every 2s for 8s.",
+        "Pemakai mendapat <color=#ffffff>Sacrifice</color>: unit Musuh dalam 1 petak dari pemakai langsung dikenai 2 lapis Wound, lalu 1 lapis Wound tiap 2 dtk selama 8 dtk."
+      ],
+      "战斗开始后每5秒，在敌方密集处生成月璇，每秒吸取月璇范围内敌方单位3法力值。\n若【嫦娥】觉醒：技能附带本场战斗累计回复法力值200%的法术伤害。": [
+        "Every 5s after combat starts, generate a Moon Halo at the densest enemy position, draining 3 Mana per second from Enemy units within the Moon Halo.\nIf [Chang'e] is Awakened: Skills carry Magic Damage equal to 200% of the Mana restored this battle.",
+        "Tiap 5 dtk setelah pertarungan dimulai, buat Moon Halo di titik musuh terpadat, menyedot 3 Mana per detik dari unit Musuh dalam Moon Halo.\nJika [Chang'e] Awaken: Skill membawa Magic Damage sebesar 200% Mana yang dipulihkan pertarungan ini."
+      ],
+      "每秒造成该次伤害4%的真实伤害，减少其50%生命回复效果，持续3秒。\n若【哪吒】觉醒：当前目标阵亡后，立刻移动到能攻击到场上血量最低英雄的最远位置。": [
+        "Each second, deal True Damage equal to 4% of that Damage instance and reduce the target's Life Regeneration Effect by 50% for 3s.\nIf [Nezha] is Awakened: after the Current target Falls, immediately move to the farthest position from which he can attack the lowest-Health Hero on the field.",
+        "Tiap detik, beri True Damage sebesar 4% dari instance Damage itu dan kurangi Efek Regenerasi Nyawa target 50% selama 3 dtk.\nJika [Nezha] Awaken: setelah target Saat Ini Tumbang, langsung bergerak ke posisi terjauh yang bisa menyerang Hero dengan Health terendah di arena."
+      ],
+      "击败敌方时，根据穿戴者阵营和等级召唤魔法书对随机敌人释放炽热光辉，每0.1秒造成魔法书15%法术攻击力的法术伤害，持续3秒。\n【穿戴者无阵营】\n随机释放一道光束": [
+        "When defeating an enemy, Summon a magic book based on the wearer's Faction and Level to cast Blazing Radiance at a Random enemy, dealing Magic Damage equal to 15% of the magic book's Magic Attack every 0.1s for 3s.\n[Wearer is Factionless]\nRandomly Fire a Beam",
+        "Saat mengalahkan musuh, Summon buku sihir berdasarkan Faction dan Level pemakai untuk melepas Blazing Radiance ke musuh Acak, memberi Magic Damage sebesar 15% Magic Attack buku sihir tiap 0,1 dtk selama 3 dtk.\n[Pemakai Factionless]\nMenembakkan Sinar Secara Acak"
+      ],
+      "每5秒获得5个狐火随机攻击周围敌人，每个狐火造成100+150%法术攻击力的法术伤害，并降低1点物理及法术防御。\n若【妲已】觉醒：击杀时会产生1个同等级的怨灵，持续5秒。": [
+        "Every 5s, gain 5 Fox Fires that Randomly attack surrounding enemies; each Fox Fire deals Magic Damage equal to 100+150% Magic Attack and reduces 1 Physical and Magic Defense.\nIf [Daji] is Awakened: kills generate 1 Wraith of the same Level for 5s.",
+        "Tiap 5 dtk, dapatkan 5 Fox Fire yang Acak menyerang musuh di sekitar; tiap Fox Fire memberi Magic Damage sebesar 100+150% Magic Attack dan mengurangi 1 Physical dan Magic Defense.\nJika [Daji] Awaken: pembunuhan menghasilkan 1 Wraith dengan Level sama selama 5 dtk."
+      ],
+      "击败敌方时，根据穿戴者阵营和等级召唤魔法书对随机敌人释放炽热光辉，每0.1秒造成魔法书15%法术攻击力的法术伤害，持续3秒。\n【穿戴者为建木】\n光束命中时，荆棘将困住敌人2秒": [
+        "When defeating an enemy, Summon a magic book based on the wearer's Faction and Level to cast Blazing Radiance at a Random enemy, dealing Magic Damage equal to 15% of the magic book's Magic Attack every 0.1s for 3s.\n[Wearer is The First Lands]\nWhen the beam hits, thorns trap the enemy for 2s",
+        "Saat mengalahkan musuh, Summon buku sihir berdasarkan Faction dan Level pemakai untuk melepas Blazing Radiance ke musuh Acak, memberi Magic Damage sebesar 15% Magic Attack buku sihir tiap 0,1 dtk selama 3 dtk.\n[Pemakai The First Lands]\nSaat sinar mengenai, duri menjebak musuh selama 2 dtk"
+      ],
+      "击败敌方时，根据穿戴者阵营和等级召唤魔法书对随机敌人释放炽热光辉，每0.1秒造成魔法书15%法术攻击力的法术伤害，持续3秒。\n【穿戴者为日落海】\n光束命中时，会禁止对方恢复法力值": [
+        "When defeating an enemy, Summon a magic book based on the wearer's Faction and Level to cast Blazing Radiance at a Random enemy, dealing Magic Damage equal to 15% of the magic book's Magic Attack every 0.1s for 3s.\n[Wearer is Sunset]\nWhen the beam hits, it prevents the enemy from restoring Mana",
+        "Saat mengalahkan musuh, Summon buku sihir berdasarkan Faction dan Level pemakai untuk melepas Blazing Radiance ke musuh Acak, memberi Magic Damage sebesar 15% Magic Attack buku sihir tiap 0,1 dtk selama 3 dtk.\n[Pemakai Sunset]\nSaat sinar mengenai, musuh dilarang memulihkan Mana"
+      ],
+      "击败敌方时，根据穿戴者阵营和等级召唤魔法书对随机敌人释放炽热光辉，每0.1秒造成魔法书15%法术攻击力的法术伤害，持续3秒。\n【穿戴者为逐鹿】\n光束命中时，召唤命中敌人的魂体为你而战": [
+        "When defeating an enemy, Summon a magic book based on the wearer's Faction and Level to cast Blazing Radiance at a Random enemy, dealing Magic Damage equal to 15% of the magic book's Magic Attack every 0.1s for 3s.\n[Wearer is Zhulu Plateau]\nWhen the beam hits, Summon the soul of the hit enemy to fight for you",
+        "Saat mengalahkan musuh, Summon buku sihir berdasarkan Faction dan Level pemakai untuk melepas Blazing Radiance ke musuh Acak, memberi Magic Damage sebesar 15% Magic Attack buku sihir tiap 0,1 dtk selama 3 dtk.\n[Pemakai Zhulu Plateau]\nSaat sinar mengenai, Summon arwah musuh yang terkena untuk bertarung bagimu"
+      ],
+      "击败敌方时，根据穿戴者阵营和等级召唤魔法书对随机敌人释放炽热光辉，每0.1秒造成魔法书15%法术攻击力的法术伤害，持续3秒。\n【穿戴者为大河】\n光束命中时，减少敌人50%攻击速度和移速": [
+        "When defeating an enemy, Summon a magic book based on the wearer's Faction and Level to cast Blazing Radiance at a Random enemy, dealing Magic Damage equal to 15% of the magic book's Magic Attack every 0.1s for 3s.\n[Wearer is Riverlands]\nWhen the beam hits, reduce the enemy's Attack Speed and Movement Speed by 50%",
+        "Saat mengalahkan musuh, Summon buku sihir berdasarkan Faction dan Level pemakai untuk melepas Blazing Radiance ke musuh Acak, memberi Magic Damage sebesar 15% Magic Attack buku sihir tiap 0,1 dtk selama 3 dtk.\n[Pemakai Riverlands]\nSaat sinar mengenai, kurangi Attack Speed dan Movement Speed musuh 50%"
+      ],
+      "法术伤害可以暴击。<color=#ffffff>暴击率+30%</color>。生命值上限+15%。唯一被动：露娜释放2次技能后，将释放1次【月下无限连】（仅露娜穿戴时生效，每场战斗限1次）。": [
+        "Magic Damage can Crit. <color=#ffffff>Crit Rate +30%</color>. Max HP +15%. Unique Passive: after Luna casts 2 Skills, she casts 1 [Infinite Moon Combo] (only takes effect when Luna wears it, once per battle).",
+        "Magic Damage Bisa Crit. <color=#ffffff>Crit Rate +30%</color>. Max HP +15%. Passive Unik: setelah Luna melepas 2 Skill, ia melepas 1 [Infinite Moon Combo] (hanya berlaku saat dipakai Luna, sekali per pertarungan)."
+      ],
+      "击败敌方时，根据穿戴者阵营和等级召唤魔法书对随机敌人释放炽热光辉，每0.1秒造成魔法书15%法术攻击力的法术伤害，持续3秒。\n【穿戴者为三分】\n光束命中时，每0.5秒为所有友军回复1.5%生命值": [
+        "When defeating an enemy, Summon a magic book based on the wearer's Faction and Level to cast Blazing Radiance at a Random enemy, dealing Magic Damage equal to 15% of the magic book's Magic Attack every 0.1s for 3s.\n[Wearer is Three Kingdoms]\nWhen the beam hits, restore 1.5% Health to all allies every 0.5s",
+        "Saat mengalahkan musuh, Summon buku sihir berdasarkan Faction dan Level pemakai untuk melepas Blazing Radiance ke musuh Acak, memberi Magic Damage sebesar 15% Magic Attack buku sihir tiap 0,1 dtk selama 3 dtk.\n[Pemakai Three Kingdoms]\nSaat sinar mengenai, pulihkan 1,5% Health ke semua ally tiap 0,5 dtk"
+      ],
+      "击败敌方时，根据穿戴者阵营和等级召唤魔法书对随机敌人释放炽热光辉，每0.1秒造成魔法书15%法术攻击力的法术伤害，持续3秒。\n【穿戴者为河洛】\n光束命中时，每0.5秒为全体友军增加自身1%总等级（最低1级）的临时等级": [
+        "When defeating an enemy, Summon a magic book based on the wearer's Faction and Level to cast Blazing Radiance at a Random enemy, dealing Magic Damage equal to 15% of the magic book's Magic Attack every 0.1s for 3s.\n[Wearer is Central Plains]\nWhen the beam hits, grant all allies Temporary Level equal to 1% of their own Total Level (minimum Level 1) every 0.5s",
+        "Saat mengalahkan musuh, Summon buku sihir berdasarkan Faction dan Level pemakai untuk melepas Blazing Radiance ke musuh Acak, memberi Magic Damage sebesar 15% Magic Attack buku sihir tiap 0,1 dtk selama 3 dtk.\n[Pemakai Central Plains]\nSaat sinar mengenai, beri semua ally Temporary Level sebesar 1% Total Level mereka sendiri (minimal Level 1) tiap 0,5 dtk"
+      ],
+      "法术伤害可以暴击。<color=#ffffff>暴击率+30%</color>。<color=#ffffff>物理防御力+20</color>，<color=#ffffff>法术防御力+20</color>。<color=#ffffff>唯一被动</color>：受到的伤害降低20%。": [
+        "Magic Damage can Crit. <color=#ffffff>Crit Rate +30%</color>. <color=#ffffff>Physical Defense +20</color>, <color=#ffffff>Magic Defense +20</color>. <color=#ffffff>Unique Passive</color>: Damage taken is reduced by 20%.",
+        "Magic Damage Bisa Crit. <color=#ffffff>Crit Rate +30%</color>. <color=#ffffff>Physical Defense +20</color>, <color=#ffffff>Magic Defense +20</color>. <color=#ffffff>Passive Unik</color>: Damage yang diterima turun 20%."
+      ],
+      "法术伤害可以暴击。<color=#ffffff>暴击率+30%</color>。<color=#ffffff>物理吸血+20%</color>，<color=#ffffff>法术吸血+20%</color>。<color=#ffffff>唯一被动</color>：释放技能后的2秒内免疫控制。": [
+        "Magic Damage can Crit. <color=#ffffff>Crit Rate +30%</color>. <color=#ffffff>Physical Lifesteal +20%</color>, <color=#ffffff>Magic Lifesteal +20%</color>. <color=#ffffff>Unique Passive</color>: Crowd Control Immunity for 2s after casting a Skill.",
+        "Magic Damage Bisa Crit. <color=#ffffff>Crit Rate +30%</color>. <color=#ffffff>Physical Lifesteal +20%</color>, <color=#ffffff>Magic Lifesteal +20%</color>. <color=#ffffff>Passive Unik</color>: Kebal Crowd Control selama 2 dtk setelah melepas Skill."
+      ],
+      "法术伤害可以暴击。<color=#ffffff>暴击率+30%</color>。<color=#ffffff>物理攻击力+20%</color>，<color=#ffffff>法术攻击力+20%</color>。<color=#ffffff>唯一被动</color>：法力值上限-20，且技能会直接击败生命值10%以下的敌人。": [
+        "Magic Damage can Crit. <color=#ffffff>Crit Rate +30%</color>. <color=#ffffff>Physical Attack +20%</color>, <color=#ffffff>Magic Attack +20%</color>. <color=#ffffff>Unique Passive</color>: Max Mana -20, and Skills directly defeat enemies below 10% Health.",
+        "Magic Damage Bisa Crit. <color=#ffffff>Crit Rate +30%</color>. <color=#ffffff>Physical Attack +20%</color>, <color=#ffffff>Magic Attack +20%</color>. <color=#ffffff>Passive Unik</color>: Max Mana -20, dan Skill langsung mengalahkan musuh di bawah 10% Health."
+      ],
+      "穿戴者获得<a href=11><color=#ffffff>╬<b>整备</b></color></a>：自身最多50级转化为<a href=3140012><color=#ffffff>╥<b>阿科米亚核心</b></color></a>等级，且该英雄不会被<a href=3140012><color=#ffffff>╥<b>阿科米亚核心</b></color></a>分配等级。": [
+        "The wearer gains <a href=11><color=#ffffff>╬<b>Prepare</b></color></a>: up to 50 of their own Levels are converted into <a href=3140012><color=#ffffff>╥<b>Arcomia Core</b></color></a> Levels, and this Hero will not be assigned Levels by <a href=3140012><color=#ffffff>╥<b>Arcomia Core</b></color></a>.",
+        "Pemakai mendapat <a href=11><color=#ffffff>╬<b>Prepare</b></color></a>: maksimal 50 Level-nya sendiri diubah menjadi Level <a href=3140012><color=#ffffff>╥<b>Arcomia Core</b></color></a>, dan Hero ini tidak akan diberi Level oleh <a href=3140012><color=#ffffff>╥<b>Arcomia Core</b></color></a>."
+      ],
+      "法术伤害可以暴击。<color=#ffffff>暴击率+30%</color>。穿戴者获得<a href=11><color=#ffffff>╬<b>整备</b></color></a>：自身最多50级转化为<a href=3140012><color=#ffffff>╥<b>阿科米亚核心</b></color></a>等级，且该英雄不会被<a href=3140012><color=#ffffff>╥<b>阿科米亚核心</b></color></a>分配等级。": [
+        "Magic Damage can Crit. <color=#ffffff>Crit Rate +30%</color>. The wearer gains <a href=11><color=#ffffff>╬<b>Prepare</b></color></a>: up to 50 of their own Levels are converted into <a href=3140012><color=#ffffff>╥<b>Arcomia Core</b></color></a> Levels, and this Hero will not be assigned Levels by <a href=3140012><color=#ffffff>╥<b>Arcomia Core</b></color></a>.",
+        "Magic Damage Bisa Crit. <color=#ffffff>Crit Rate +30%</color>. Pemakai mendapat <a href=11><color=#ffffff>╬<b>Prepare</b></color></a>: maksimal 50 Level-nya sendiri diubah menjadi Level <a href=3140012><color=#ffffff>╥<b>Arcomia Core</b></color></a>, dan Hero ini tidak akan diberi Level oleh <a href=3140012><color=#ffffff>╥<b>Arcomia Core</b></color></a>."
+      ],
+      "嗜血": [
+        "Bloodthirst",
+        "Haus Darah"
+      ],
+      "快拳": [
+        "Quick Fist",
+        "Tinju Cepat"
+      ],
+      "断空": [
+        "Sky Cleave",
+        "Tebas Langit"
+      ],
+      "重击": [
+        "Heavy Strike",
+        "Heavy Strike"
+      ],
+      "极刃斩": [
+        "Extreme Blade Slash",
+        "Extreme Blade Slash"
+      ],
+      "一骑当千": [
+        "One Against a Thousand",
+        "One Against a Thousand"
+      ],
+      "以德服人": [
+        "Rule by Virtue",
+        "Rule by Virtue"
+      ],
+      "凝玉之击": [
+        "Jade Strike",
+        "Jade Strike"
+      ],
+      "刚烈之斩": [
+        "Fierce Slash",
+        "Fierce Slash"
+      ],
+      "双防提升": [
+        "Dual Defense Up",
+        "Peningkatan Dual Defense"
+      ],
+      "基础技能": [
+        "Basic Skill",
+        "Skill Dasar"
+      ],
+      "天翔之龙": [
+        "Sky Soaring Dragon",
+        "Naga Terbang Langit"
+      ],
+      "妙手空空": [
+        "Sleight of Hand",
+        "Sleight of Hand"
+      ],
+      "巨盾冲击": [
+        "Great Shield Charge",
+        "Great Shield Charge"
+      ],
+      "开天辟地": [
+        "World Creation",
+        "Penciptaan Dunia"
+      ],
+      "恢复提升": [
+        "Healing Up",
+        "Peningkatan Pemulihan"
+      ],
+      "方天画斩": [
+        "Sky Piercer Slash",
+        "Sky Piercer Slash"
+      ],
+      "暴走熊猫": [
+        "Rampage Panda",
+        "Panda Mengamuk"
+      ],
+      "末日导弹": [
+        "Doomsday Missile",
+        "Doomsday Missile"
+      ],
+      "极刃风暴": [
+        "Blade Storm",
+        "Blade Storm"
+      ],
+      "桑木为引": [
+        "Mulberry Guiding",
+        "Panduan Pohon Murbei"
+      ],
+      "正义之手": [
+        "Hand of Justice",
+        "Hand of Justice"
+      ],
+      "燎原百斩": [
+        "Wildfire Hundred Slashes",
+        "Wildfire Hundred Slashes"
+      ],
+      "狂风通路": [
+        "Gale Passage",
+        "Jalur Angin Kencang"
+      ],
+      "秘术·影": [
+        "Secret Art · Shadow",
+        "Secret Art · Shadow"
+      ],
+      "策谋之刻": [
+        "Moment of Strategy",
+        "Moment of Strategy"
+      ],
+      "紧箍之咒": [
+        "Headband Curse",
+        "Kutukan Bindal"
+      ],
+      "虚妄破灭": [
+        "Shatter Illusion",
+        "Shatter Illusion"
+      ],
+      "铠型普攻": [
+        "Armor Form Basic Attack",
+        "Serangan Dasar Bentuk Armor"
+      ],
+      "魔神召唤": [
+        "Demon God Summon",
+        "Demon God Summon"
+      ],
+      "魔神显现": [
+        "Demon God Manifestation",
+        "Demon God Manifestation"
+      ],
+      "魔铠之力": [
+        "Power of the Demon Armor",
+        "Kekuatan Demon Armor"
+      ],
+      "麾召千锋": [
+        "Command: Thousand Blades",
+        "Command: Thousand Blades"
+      ],
+      "麾旌破阵": [
+        "Banner Breaks the Formation",
+        "Banner Menembus Formasi"
+      ],
+      "一骑当千！": [
+        "One Against a Thousand!",
+        "One Against a Thousand!"
+      ],
+      "从天而降！": [
+        "Descending from the Sky!",
+        "Turun dari Langit!"
+      ],
+      "凌霄·火莲": [
+        "Skyward · Fire Lotus",
+        "Skyward · Fire Lotus"
+      ],
+      "凌霄·真龙": [
+        "Skyward · True Dragon",
+        "Skyward · True Dragon"
+      ],
+      "回复量提升": [
+        "Healing Amount Up",
+        "Peningkatan Jumlah Pemulihan"
+      ],
+      "孙尚香机甲": [
+        "Lady Sun Mech",
+        "Lady Sun Mech"
+      ],
+      "战个痛快！": [
+        "Fight to the Fullest!",
+        "Bertarung Puas!"
+      ],
+      "狐火可弹射": [
+        "Fox Fire can Bounce",
+        "Fox Fire Bisa Memantul"
+      ],
+      "猕猴不好惹": [
+        "Macaques Are Not to Be Trifled With",
+        "Monyet Macaque Tidak Bisa Diremehkan"
+      ],
+      "神晖：融聚": [
+        "Divine Radiance: Fusion",
+        "Divine Radiance: Fusion"
+      ],
+      "神晖：诛灭": [
+        "Divine Radiance: Annihilation",
+        "Divine Radiance: Annihilation"
+      ],
+      "秘术·操控": [
+        "Secret Art · Control",
+        "Secret Art · Control"
+      ],
+      "达摩型普攻": [
+        "Damo Form Basic Attack",
+        "Serangan Dasar Bentuk Damo"
+      ],
+      "冰爆伤害提升": [
+        "Ice Burst Damage Up",
+        "Damage Ice Burst Meningkat"
+      ],
+      "击败后再下潜": [
+        "Dive Again After a Defeat",
+        "Menyelam Lagi Setelah Mengalahkan"
+      ],
+      "刚烈强化普攻": [
+        "Fierce Enhanced Basic Attack",
+        "Serangan Dasar Diperkuat Fierce"
+      ],
+      "剑气数量增加": [
+        "Sword Qi Count Increase",
+        "Jumlah Sword Qi Bertambah"
+      ],
+      "反击伤害提升": [
+        "Counterattack Damage Up",
+        "Damage Serangan Balik Meningkat"
+      ],
+      "反击概率提升": [
+        "Counterattack Chance Up",
+        "Peluang Serangan Balik Meningkat"
+      ],
+      "受击获得坚毅": [
+        "Gain Resolve When Hit",
+        "Dapatkan Resolve saat Terkena Serangan"
+      ],
+      "图腾种类增加": [
+        "Totem Types Increase",
+        "Jenis Totem Bertambah"
+      ],
+      "增益上限提升": [
+        "Buff Cap Up",
+        "Batas Buff Meningkat"
+      ],
+      "它在看你哟~": [
+        "It's watching you~",
+        "Dia sedang melihatmu~"
+      ],
+      "射击伤害提升": [
+        "Shot Damage Up",
+        "Damage Tembakan Meningkat"
+      ],
+      "巨盾伤害提升": [
+        "Great Shield Damage Up",
+        "Damage Great Shield Meningkat"
+      ],
+      "弹丸伤害提升": [
+        "Projectile Damage Up",
+        "Damage Proyektil Meningkat"
+      ],
+      "戳刺次数提升": [
+        "Thrust Count Increase",
+        "Jumlah Tusukan Bertambah"
+      ],
+      "提升灼烧伤害": [
+        "Increase Burn Damage",
+        "Tingkatkan Damage Burn"
+      ],
+      "横扫伤害提升": [
+        "Sweep Damage Up",
+        "Damage Sapuan Meningkat"
+      ],
+      "毒奶·思无邪": [
+        "Toxic Heal: Si Wu Xie",
+        "Toxic Heal: Si Wu Xie"
+      ],
+      "炮弹伤害提升": [
+        "Cannonball Damage Up",
+        "Damage Bola Meriam Meningkat"
+      ],
+      "狐火数量提升": [
+        "Fox Fire Count Increase",
+        "Jumlah Fox Fire Bertambah"
+      ],
+      "重击强化普攻": [
+        "Heavy Strike Enhanced Basic Attack",
+        "Serangan Dasar Diperkuat Heavy Strike"
+      ],
+      "钩锁伤害提升": [
+        "Hook Damage Up",
+        "Damage Hook Meningkat"
+      ],
+      "铠型变身普攻": [
+        "Armor Form Transform Basic Attack",
+        "Serangan Dasar Transformasi Bentuk Armor"
+      ],
+      "随指尖而舞。": [
+        "Dancing at the fingertips.",
+        "Menari di ujung jari."
+      ],
+      "额外挥舞匕首": [
+        "Extra Dagger Swing",
+        "Ayunan Dagger Ekstra"
+      ],
+      "飞船伤害提升": [
+        "Spaceship Damage Up",
+        "Damage Pesawat Meningkat"
+      ],
+      "一起去看玉烟火": [
+        "Let's Go See the Jade Fireworks",
+        "Ayo Lihat Kembang Api Jade"
+      ],
+      "冲击波数量提升": [
+        "Shockwave Count Increase",
+        "Jumlah Shockwave Bertambah"
+      ],
+      "冲锋伤害提升；": [
+        "Increases charge damage;",
+        "Meningkatkan damage terjangan;"
+      ],
+      "减蓝，伤害提高": [
+        "Mana Cost Down, Damage Up",
+        "Biaya Mana Turun, Damage Naik"
+      ],
+      "击败后提高伤害": [
+        "Damage Up After Defeat",
+        "Damage Meningkat Setelah Mengalahkan"
+      ],
+      "强化持续至5秒": [
+        "Enhancement lasts up to 5s",
+        "Enhancement bertahan hingga 5 dtk"
+      ],
+      "恢复生命值提升": [
+        "HP Restoration Up",
+        "Pemulihan HP Meningkat"
+      ],
+      "提升至2格范围": [
+        "Range increased to 2 tiles",
+        "Jangkauan meningkat jadi 2 petak"
+      ],
+      "提升至每秒2层": [
+        "Up to 2 stacks per second",
+        "Hingga 2 lapis per detik"
+      ],
+      "攻击力加成提升": [
+        "Attack Addition Up",
+        "Tambahan Attack Meningkat"
+      ],
+      "最大法力值降低": [
+        "Max Mana Reduced",
+        "Max Mana Berkurang"
+      ],
+      "未来强于过去！": [
+        "The Future Is Stronger Than the Past!",
+        "Masa Depan Lebih Kuat dari Masa Lalu!"
+      ],
+      "末日导弹发射！": [
+        "Doomsday Missile Launched!",
+        "Doomsday Missile Diluncurkan!"
+      ],
+      "梦魇即将降临…": [
+        "The Nightmare Is About to Descend…",
+        "Mimpi Buruk Segera Turun…"
+      ],
+      "绛天战甲·普攻": [
+        "Crimson Sky Battle Armor · Basic Attack",
+        "Crimson Sky Battle Armor · Serangan Dasar"
+      ],
+      "魔神一刀流技能": [
+        "Demon God One-Slash Style Skill",
+        "Skill Aliran Satu Tebasan Demon God"
+      ],
+      "魔神多发流技能": [
+        "Demon God Multi-Shot Style Skill",
+        "Skill Aliran Multi Tembakan Demon God"
+      ],
+      "魔神穿刺流技能": [
+        "Demon God Pierce Style Skill",
+        "Skill Aliran Tusukan Demon God"
+      ],
+      "魔神辅助流技能": [
+        "Demon God Support Style Skill",
+        "Skill Aliran Dukungan Demon God"
+      ],
+      "魔神连招流技能": [
+        "Demon God Combo Style Skill",
+        "Skill Aliran Combo Demon God"
+      ],
+      "上挑下劈伤害提升": [
+        "Upward Slash and Downward Cleave Damage Up",
+        "Damage Tebasan Atas dan Tebasan Bawah Meningkat"
+      ],
+      "召唤更多小型飞船": [
+        "Summon More Small Spaceships",
+        "Summon Lebih Banyak Pesawat Kecil"
+      ],
+      "图腾种类再次增加": [
+        "Totem Types Increase Again",
+        "Jenis Totem Bertambah Lagi"
+      ],
+      "增加1段范围斩击": [
+        "Adds 1 more area slash",
+        "Tambah 1 tebasan area"
+      ],
+      "增益目标增加1名": [
+        "Buff targets +1",
+        "Target Buff +1"
+      ],
+      "引爆印记伤害提升": [
+        "Detonated Mark Damage Up",
+        "Damage Tanda Detonasi Meningkat"
+      ],
+      "强化持续时间延长": [
+        "Enhancement Duration Up",
+        "Durasi Enhancement Bertambah"
+      ],
+      "强化普攻伤害提升": [
+        "Damage Basic Attack Diperkuat Meningkat",
+        "Damage Basic Attack Diperkuat Meningkat"
+      ],
+      "我，世界的法则！": [
+        "I Am the Law of the World!",
+        "Aku, Hukum Dunia!"
+      ],
+      "技能期间强化普攻": [
+        "Enhances Basic Attacks during the Skill",
+        "Perkuat Serangan Dasar selama Skill"
+      ],
+      "水流弹射次数提升": [
+        "Water Stream Bounce Count Up",
+        "Jumlah Pantulan Aliran Air Bertambah"
+      ],
+      "火区持续时间延长": [
+        "Fire Zone Duration Up",
+        "Durasi Zona Api Bertambah"
+      ],
+      "狼魂基础攻速提升": [
+        "Wolf Soul Base Attack Speed Boost",
+        "Attack Speed Dasar Wolf Soul Meningkat"
+      ],
+      "紧箍持续时间延长": [
+        "Headband Duration Up",
+        "Durasi Bindal Bertambah"
+      ],
+      "纯净能量伤害提升": [
+        "Pure Energy Damage Up",
+        "Damage Energi Murni Meningkat"
+      ],
+      "终点爆炸伤害提升": [
+        "End Point Explosion Damage Up",
+        "Damage Ledakan Titik Akhir Meningkat"
+      ],
+      "重击额外伤害提升": [
+        "Heavy Strike Extra Damage Up",
+        "Damage Ekstra Heavy Strike Meningkat"
+      ],
+      "额外生成纯净能量": [
+        "Generate Extra Pure Energy",
+        "Buat Energi Murni Ekstra"
+      ],
+      "仆从数量提升至3只": [
+        "Minion Count Increase to 3",
+        "Jumlah Minion Meningkat jadi 3"
+      ],
+      "伤害和恢复效果提升": [
+        "Damage and Recovery Effect Up",
+        "Damage dan Efek Pemulihan Meningkat"
+      ],
+      "击飞和眩晕时间延长": [
+        "Extends Knock Up and Stun Duration",
+        "Memperpanjang Durasi Knock Up dan Stun"
+      ],
+      "去呀，预示的光辉。": [
+        "Go forth, radiant omen.",
+        "Pergilah, cahaya pertanda."
+      ],
+      "双防和恢复效果提升": [
+        "Dual Defense and Recovery Effect Up",
+        "Dual Defense dan Efek Pemulihan Meningkat"
+      ],
+      "命中敌人恢复生命值": [
+        "Restore HP when hitting enemies",
+        "Pulihkan HP saat mengenai musuh"
+      ],
+      "回复量提升至250": [
+        "Healing Amount Up to 250",
+        "Jumlah Pemulihan Meningkat jadi 250"
+      ],
+      "强化普攻可分裂攻击": [
+        "Enhanced Basic Attacks can Split Attacks",
+        "Serangan Dasar Diperkuat Bisa Membelah Serangan"
+      ],
+      "强化普攻回复量提升": [
+        "Enhanced Basic Attack Healing Up",
+        "Pemulihan Serangan Dasar Diperkuat Meningkat"
+      ],
+      "恢复目标最大生命值": [
+        "Restore the target's Max HP",
+        "Pulihkan Max HP target"
+      ],
+      "惩戒射击-过渡普攻": [
+        "Punishing Shot - Transition Basic Attack",
+        "Punishing Shot - Serangan Dasar Transisi"
+      ],
+      "戳刺和挑飞伤害提升": [
+        "Thrust and Knock Up Damage Up",
+        "Damage Tusukan dan Knock Up Meningkat"
+      ],
+      "技能伤害随距离提升": [
+        "Skill Damage increases with distance",
+        "Damage Skill meningkat seiring jarak"
+      ],
+      "施放技能后提高双防": [
+        "Increases Dual Defense after casting a Skill",
+        "Meningkatkan Pertahanan Ganda setelah melepas Skill"
+      ],
+      "施放技能时获得护盾": [
+        "Gain Shield when casting a Skill",
+        "Dapatkan Shield saat melepas Skill"
+      ],
+      "时机成熟，依计发兵": [
+        "The time is right; send the troops as planned.",
+        "Waktunya tepat; kirim pasukan sesuai rencana."
+      ],
+      "极寒冰晶-叹息水流": [
+        "Deepfreeze Crystal - Sighing Stream",
+        "Deepfreeze Crystal - Sighing Stream"
+      ],
+      "极寒冰晶-禁锢寒霜": [
+        "Deepfreeze Crystal - Frost Imprisonment",
+        "Deepfreeze Crystal - Frost Imprisonment"
+      ],
+      "横扫和火区伤害提升": [
+        "Sweep and Fire Zone Damage Up",
+        "Damage Sapuan dan Zona Api Meningkat"
+      ],
+      "箭雨及挥砍伤害提升": [
+        "Arrow Rain and Slash Damage Up",
+        "Damage Arrow Rain dan Tebasan Meningkat"
+      ],
+      "绛天战甲·变身普攻": [
+        "Crimson Sky Battle Armor · Transformed Basic Attack",
+        "Crimson Sky Battle Armor · Serangan Dasar Transformasi"
+      ],
+      "绛天战甲·召唤魔铠": [
+        "Crimson Sky Battle Armor · Summon Demon Armor",
+        "Crimson Sky Battle Armor · Summon Demon Armor"
+      ],
+      "范围冰霜提升至2层": [
+        "Area Frost up to 2 stacks",
+        "Frost Area hingga 2 lapis"
+      ],
+      "遁入时控制全场敌人": [
+        "Control all enemies on the field when Diving",
+        "Kontrol semua musuh di arena saat Menyelam"
+      ],
+      "释放技能时获得护盾": [
+        "Gain Shield when casting a Skill",
+        "Dapatkan Shield saat melepas Skill"
+      ],
+      "以星布局，以慧指航。": [
+        "Lay out the board with stars, navigate with wisdom.",
+        "Tata papan dengan bintang, arahkan dengan kebijaksanaan."
+      ],
+      "劈击可扩散到多个目标": [
+        "Cleave can spread to multiple targets",
+        "Tebasan bisa menyebar ke beberapa target"
+      ],
+      "印记目标受到伤害提升": [
+        "Marked targets take increased Damage",
+        "Target bertanda menerima Damage lebih besar"
+      ],
+      "对有护盾角色伤害提高": [
+        "Increased Damage against characters with Shields",
+        "Damage ke karakter ber-Shield meningkat"
+      ],
+      "弹丸命中后恢复法力值": [
+        "Restore Mana after a projectile hits",
+        "Pulihkan Mana setelah proyektil mengenai"
+      ],
+      "弹射次数上限增加4次": [
+        "Bounce Count Limit +4",
+        "Batas Jumlah Pantulan +4"
+      ],
+      "强化普攻状态获得攻速": [
+        "Gain Attack Speed in Enhanced Basic Attack state",
+        "Dapatkan Attack Speed dalam Status Serangan Dasar Diperkuat"
+      ],
+      "强化普攻附带真实伤害": [
+        "Enhanced Basic Attacks carry True Damage",
+        "Serangan Dasar Diperkuat membawa True Damage"
+      ],
+      "施放技能时恢复生命值": [
+        "Restore HP when casting a Skill",
+        "Pulihkan HP saat melepas Skill"
+      ],
+      "桑木为引，乘风启程。": [
+        "Guided by the mulberry tree, set off on the wind.",
+        "Dipandu pohon murbei, berangkat bersama angin."
+      ],
+      "玄微有灵，万物相生。": [
+        "The profound has spirit; all things nurture one another.",
+        "Yang halus memiliki roh; segala sesuatu saling menghidupi."
+      ],
+      "额外命中周围2格敌人": [
+        "Additionally hits enemies within 2 tiles",
+        "Ekstra mengenai musuh dalam 2 petak"
+      ],
+      "再次释放技能时召唤分身": [
+        "Summon a Clone when casting a Skill again",
+        "Summon Klon saat melepas Skill lagi"
+      ],
+      "击败敌人后再次进入下潜": [
+        "Enter Dive again after defeating an enemy",
+        "Masuk Dive lagi setelah mengalahkan musuh"
+      ],
+      "印记引爆后获得攻击速度": [
+        "Gain Attack Speed after a Mark detonates",
+        "Dapatkan Attack Speed setelah Tanda meledak"
+      ],
+      "反击伤害提升至[0]点": [
+        "Counterattack Damage increased to [0]",
+        "Damage Serangan Balik meningkat jadi [0]"
+      ],
+      "受到致命伤害后横扫反击": [
+        "Sweep counterattack after taking lethal Damage",
+        "Serangan balik sapuan setelah menerima Damage fatal"
+      ],
+      "变身期间受击恢复怒意值": [
+        "Restore Rage when hit during Transformation",
+        "Pulihkan Rage saat terkena serangan selama Transformasi"
+      ],
+      "可将禁用装备分享给友军": [
+        "Can Share disabled Equipment with allies",
+        "Bisa Bagikan Equipment nonaktif ke ally"
+      ],
+      "命中回复生命，耗蓝加攻": [
+        "Hits restore HP; Mana spent adds Attack",
+        "Mengenai memulihkan HP; Mana terpakai menambah Attack"
+      ],
+      "增加技能范围，伤害提升": [
+        "Increases Skill Range, Damage Up",
+        "Menambah Jangkauan Skill, Damage Meningkat"
+      ],
+      "开局向棋盘中央掷出军旗": [
+        "At the start, throw the war banner to the center of the Board",
+        "Di awal, lempar panji perang ke tengah Papan"
+      ],
+      "弹丸伤害提升至100%": [
+        "Projectile Damage increased to 100%",
+        "Damage Proyektil meningkat jadi 100%"
+      ],
+      "技能伤害和恢复效果提升": [
+        "Skill Damage and Recovery Effect Up",
+        "Damage Skill dan Efek Pemulihan Meningkat"
+      ],
+      "护盾提升，保护目标增加": [
+        "Shield Boost, Protection targets +1",
+        "Shield Boost, Target Perlindungan bertambah"
+      ],
+      "护盾提升，眩晕时间延长": [
+        "Shield Boost, extends Stun Duration",
+        "Shield Boost, memperpanjang Durasi Stun"
+      ],
+      "斩击伤害提升并获得护盾": [
+        "Increases Slash Damage and gains a Shield",
+        "Meningkatkan damage Slash dan mendapat Shield"
+      ],
+      "无双时斩击变为真实伤害": [
+        "Slash becomes True Damage during Peerless",
+        "Slash menjadi True Damage saat Peerless"
+      ],
+      "极刃风暴的斩击伤害提升": [
+        "Blade Storm's Slash Damage Up",
+        "Damage Slash Blade Storm Meningkat"
+      ],
+      "额外召唤4架小型飞船。": [
+        "Summon 4 extra small spaceships.",
+        "Summon 4 pesawat kecil ekstra."
+      ],
+      "不再为人，自然高人一等！": [
+        "No longer human, naturally a cut above!",
+        "Bukan lagi manusia, tentu selangkah lebih tinggi!"
+      ],
+      "冰霜目标额外受到2次灼烧": [
+        "Frost targets take 2 extra Burn applications",
+        "Target Frost menerima 2 kali Burn ekstra"
+      ],
+      "击飞和眩晕时间延长至3秒": [
+        "Knock Up and Stun Duration extended to 3s",
+        "Durasi Knock Up dan Stun diperpanjang jadi 3 dtk"
+      ],
+      "剑气造成击飞并摧毁飞行物": [
+        "Sword Qi Knocks Up and destroys projectiles",
+        "Sword Qi menyebabkan Knock Up dan menghancurkan proyektil"
+      ],
+      "劈击可扩散到最多3名敌人": [
+        "Cleave can spread to up to 3 enemies",
+        "Tebasan bisa menyebar ke maksimal 3 musuh"
+      ],
+      "反击附带自身最大生命伤害": [
+        "Counterattack deals Damage based on own Max HP",
+        "Serangan balik memberi Damage berdasarkan Max HP sendiri"
+      ],
+      "在场时每3秒获得1能量。": [
+        "While on the field, gain 1 Energy every 3s.",
+        "Saat di arena, dapatkan 1 Energy tiap 3 dtk."
+      ],
+      "张开法阵提升射程和攻速。": [
+        "Open a magic circle to increase Range and Attack Speed.",
+        "Buka lingkaran sihir untuk menambah Jangkauan dan Attack Speed."
+      ],
+      "技能对范围内敌人造成击飞": [
+        "Skill Knocks Up enemies within range",
+        "Skill menyebabkan Knock Up musuh dalam jangkauan"
+      ],
+      "技能持续期间获得物理吸血": [
+        "Gain Physical Lifesteal while the Skill lasts",
+        "Dapatkan Physical Lifesteal selama Skill berlangsung"
+      ],
+      "提供免控，且被动护盾提升": [
+        "Provides Control Immunity, and Passive Shield Boost",
+        "Memberi Kebal Kontrol, dan Shield Pasif Meningkat"
+      ],
+      "提供双攻和双防，护盾提升": [
+        "Provides dual Attack and dual Defense, Shield Boost",
+        "Memberi dual Attack dan dual Defense, Shield Boost"
+      ],
+      "每第3次技能额外斩出剑气": [
+        "Every 3rd Skill also launches a Sword Qi",
+        "Tiap Skill ke-3 juga melepas Sword Qi ekstra"
+      ],
+      "狼魂的基础攻速提升20%": [
+        "Wolf Soul's Base Attack Speed +20%",
+        "Attack Speed Dasar Wolf Soul naik 20%"
+      ],
+      "不要惧怕风暴，它终将过去！": [
+        "Do not fear the storm; it will pass!",
+        "Jangan takut badai; ia akan berlalu!"
+      ],
+      "伤害减免提升，庇护目标增加": [
+        "Damage Reduction Up, Protection targets +1",
+        "Damage Reduction Meningkat, Target Perlindungan bertambah"
+      ],
+      "伤害提升至80%物理攻击力": [
+        "Damage increased to 80% Physical Attack",
+        "Damage meningkat jadi 80% Physical Attack"
+      ],
+      "击败敌人获得攻速和伤害增幅": [
+        "Defeating enemies grants Attack Speed and Damage Amplification",
+        "Mengalahkan musuh memberi Attack Speed dan Amplifikasi Damage"
+      ],
+      "分享自身主要属性给保护目标": [
+        "Share own main Properties with the protected target",
+        "Bagikan Properti utama sendiri ke target yang dilindungi"
+      ],
+      "力场结束时引爆电流造成晕眩": [
+        "When the Force Field ends, detonate the current to Stun",
+        "Saat Force Field berakhir, ledakkan arus untuk Stun"
+      ],
+      "可直接击败更高生命值的敌人": [
+        "Can directly Defeat enemies with higher Health",
+        "Bisa langsung Kalahkan musuh dengan Health lebih tinggi"
+      ],
+      "开战冲往敌方等级最高的敌人": [
+        "At Start Battle, charge at the Enemy with the Highest Level",
+        "Saat Mulai Battle, serbu Musuh dengan Level Tertinggi"
+      ],
+      "怒吼获得护盾、霸体和无敌。": [
+        "Roar grants a Shield, Super Armor, and Invincibility.",
+        "Raungan memberi Shield, Super Armor, dan Invincible."
+      ],
+      "持续恢复效果提升至[0]点": [
+        "Healing Over Time increased to [0]",
+        "Healing Over Time meningkat jadi [0]"
+      ],
+      "提升攻速并额外获得基础攻速": [
+        "Increases Attack Speed and grants extra Base Attack Speed",
+        "Menambah Attack Speed dan memberi Base Attack Speed ekstra"
+      ],
+      "攻击速度增益提升至[0]%": [
+        "Attack Speed Addition increased to [0]%",
+        "Tambahan Attack Speed meningkat jadi [0]%"
+      ],
+      "敌人冻结结束时受到法术伤害": [
+        "Enemies take Magic Damage when Freeze ends",
+        "Musuh menerima Magic Damage saat Beku berakhir"
+      ],
+      "深海的猎手，从不停止游弋。": [
+        "The hunter of the deep sea never stops roaming.",
+        "Pemburu laut dalam tak pernah berhenti berenang."
+      ],
+      "狐火伤害及法防降低数值提升": [
+        "Fox Fire Damage and Magic Defense reduction increased",
+        "Damage Fox Fire dan pengurangan Magic Defense meningkat"
+      ],
+      "眩晕时间延长，击退距离增加": [
+        "Stun Duration Up, Knockback distance increased",
+        "Durasi Stun Bertambah, jarak Knockback bertambah"
+      ],
+      "裂隙行进更远；攻击距离提升": [
+        "Rift travels farther; Attack Range Up",
+        "Rift melaju lebih jauh; Jangkauan Serangan Meningkat"
+      ],
+      "阵亡爆炸范围扩大，伤害提升": [
+        "When Defeated, explosion Range and Damage Up",
+        "Saat Dikalahkan, jangkauan ledakan dan Damage Meningkat"
+      ],
+      "降低生命恢复并降低护盾效果": [
+        "Reduces Health Regeneration and Shield Effect",
+        "Mengurangi Regenerasi Health dan Efek Shield"
+      ],
+      "额外翻滚一次砸出更强的一击": [
+        "Roll one extra time for a stronger strike",
+        "Berguling sekali lagi untuk hantaman lebih kuat"
+      ],
+      "三段普攻，每次命中眩晕目标。": [
+        "Three-stage Basic Attack; each hit Stuns the target.",
+        "Serangan Dasar tiga tahap; tiap serangan mengenai men-Stun target."
+      ],
+      "伤害减免提升，普攻后获得护盾": [
+        "Damage Reduction Up, gain a Shield after Basic Attacks",
+        "Damage Reduction Meningkat, dapatkan Shield setelah Serangan Dasar"
+      ],
+      "光矛伤害提升，并附带电流效果": [
+        "Light Spear Damage Up, and carries a Current Effect",
+        "Damage Light Spear Meningkat, dan membawa Efek Arus"
+      ],
+      "化身真龙，大范围施加2层冰霜": [
+        "Transform into a True Dragon, applying 2 Frost stacks in a large area",
+        "Berubah menjadi Naga Sejati, menerapkan 2 lapis Frost di area luas"
+      ],
+      "恢复提升至[0]%最大生命值": [
+        "Healing increased to [0]% Max HP",
+        "Pemulihan meningkat jadi [0]% Max HP"
+      ],
+      "技能会额外命中周围2格的敌人": [
+        "Skill also hits enemies within 2 tiles around",
+        "Skill ekstra mengenai musuh dalam 2 petak di sekitar"
+      ],
+      "每颗弹丸命中后恢复5点法力值": [
+        "Restore 5 Mana after each projectile hits",
+        "Pulihkan 5 Mana setelah tiap proyektil mengenai"
+      ],
+      "狂风对敌人造成物理伤害和击退": [
+        "Gale deals Physical Damage and Knockback to enemies",
+        "Angin Kencang memberi Physical Damage dan Knockback ke musuh"
+      ],
+      "获得攻速提升，持续至回合结束": [
+        "Gain Attack Speed Up until the end of the Round",
+        "Dapatkan Attack Speed Meningkat hingga Ronde berakhir"
+      ],
+      "额外发射能量炮，引爆电流增伤": [
+        "Fire an extra Energy Cannon; detonated current adds Damage",
+        "Tembakkan Energy Cannon ekstra; arus yang diledakkan menambah Damage"
+      ],
+      "伤害减免提升，反击时恢复生命值": [
+        "Damage Reduction Up, restore HP on counterattack",
+        "Damage Reduction Meningkat, pulihkan HP saat serangan balik"
+      ],
+      "共战时，我方冰冻延长至2.5秒": [
+        "When fighting together, Our Side's Freeze extends to 2.5s",
+        "Saat bertarung bersama, Beku Pihak Kita diperpanjang jadi 2,5 dtk"
+      ],
+      "印记目标会受到额外[0]%伤害": [
+        "Marked targets take an extra [0]% Damage",
+        "Target bertanda menerima [0]% Damage ekstra"
+      ],
+      "变身期间受击额外恢复5点怒意值": [
+        "Restore 5 extra Rage when hit during Transformation",
+        "Pulihkan 5 Rage ekstra saat terkena serangan selama Transformasi"
+      ],
+      "基础子弹扩充，每第3发子弹增强": [
+        "Base bullets expanded; every 3rd bullet is Enhanced",
+        "Peluru dasar diperluas; tiap peluru ke-3 Diperkuat"
+      ],
+      "士兵分担伤害比例提升至[0]%": [
+        "Soldier Damage sharing ratio increased to [0]%",
+        "Rasio pembagian Damage Soldier meningkat jadi [0]%"
+      ],
+      "子弹数量扩充，无视部分物理防御": [
+        "Bullet count expanded; ignores part of Physical Defense",
+        "Jumlah peluru diperluas; mengabaikan sebagian Physical Defense"
+      ],
+      "巨盾飞行期间还会击落敌方飞行物": [
+        "While the Great Shield flies, it also shoots down Enemy projectiles",
+        "Saat Great Shield terbang, ia juga menembak jatuh proyektil Musuh"
+      ],
+      "护盾提升，持续期间减免所受伤害": [
+        "Shield Boost; reduces Damage taken during its duration",
+        "Shield Boost; mengurangi Damage yang diterima selama durasinya"
+      ],
+      "普攻施放法阵造成伤害和击飞眩晕": [
+        "Basic Attacks cast a magic circle that deals Damage, Knock Up, and Stun",
+        "Serangan Dasar melepas lingkaran sihir yang memberi Damage, Knock Up, dan Stun"
+      ],
+      "每第二次强化普攻替换为燎原百斩": [
+        "Every second Enhanced Basic Attack is Replaced with Wildfire Hundred Slashes",
+        "Tiap Serangan Dasar Diperkuat kedua Diganti dengan Wildfire Hundred Slashes"
+      ],
+      "释放4次技能后进入精准射击状态": [
+        "After casting 4 Skills, enter Precise Shot state",
+        "Setelah melepas 4 Skill, masuk Status Precise Shot"
+      ],
+      "额外挥舞2段匕首，造成相同伤害": [
+        "Swing the dagger 2 extra times, dealing the same Damage",
+        "Ayunkan dagger 2 kali ekstra, memberi Damage sama"
+      ],
+      "额外生成1道更大范围的纯净能量": [
+        "Generate 1 extra Pure Energy with a larger area",
+        "Buat 1 Energi Murni ekstra dengan area lebih luas"
+      ],
+      "冰霜更易冻结；对冻结敌人额外增伤": [
+        "Frost Freezes more easily; extra Damage against Frozen enemies",
+        "Frost lebih mudah Membekukan; Damage ekstra ke musuh Frozen"
+      ],
+      "冲锋击飞敌人，勈砍造成物理伤害。": [
+        "Charge and Knock Up enemies, and slash to deal Physical Damage.",
+        "Charge dan Knock Up musuh, lalu tebas untuk memberi Physical Damage."
+      ],
+      "定身时间延长，强化普攻削减法力值": [
+        "Root Duration Up; Enhanced Basic Attacks reduce Mana",
+        "Durasi Root Bertambah; Serangan Dasar Diperkuat mengurangi Mana"
+      ],
+      "恢复效果提升，击飞并眩晕时间延长": [
+        "Recovery Effect Up, Knock Up and Stun Duration Up",
+        "Recovery Effect Meningkat, Durasi Knock Up dan Stun Bertambah"
+      ],
+      "技能持续期间获得[0]%伤害减免": [
+        "Gain [0]% Damage Reduction while the Skill lasts",
+        "Dapatkan [0]% Damage Reduction selama Skill berlangsung"
+      ],
+      "提供双防，毒奶伤害和恢复效果提升": [
+        "Provides Dual Defense; Toxic Heal Damage and Recovery Effect Up",
+        "Memberikan Dual Defense; Damage Toxic Heal dan Efek Pemulihan Meningkat"
+      ],
+      "施法立即恢复[0]%已损失生命值": [
+        "Casting immediately restores [0]% of lost Health",
+        "Cast langsung memulihkan [0]% Health yang hilang"
+      ],
+      "无双时扩大斩击范围，命中获得护盾": [
+        "During Peerless, expands Slash range and grants a Shield on hit",
+        "Saat Peerless, memperluas jangkauan Slash dan memberi Shield saat mengenai"
+      ],
+      "无双状态时，技能伤害变为真实伤害": [
+        "In Peerless state, Skill Damage becomes True Damage",
+        "Dalam Status Peerless, Damage Skill menjadi True Damage"
+      ],
+      "猩红神兽之力造成伤害时恢复生命值": [
+        "Restore HP when Scarlet Divine Beast's power deals Damage",
+        "Pulihkan HP saat kekuatan Scarlet Divine Beast memberi Damage"
+      ],
+      "突击伤害提升至200%法术攻击力": [
+        "Assault Damage increased to 200% Magic Attack",
+        "Damage Assault meningkat jadi 200% Magic Attack"
+      ],
+      "笔墨伤害提升至170%法术攻击力": [
+        "Ink Damage increased to 170% Magic Attack",
+        "Damage Ink meningkat jadi 170% Magic Attack"
+      ],
+      "纯净能量伤害提升，并引动神力打击": [
+        "Pure Energy Damage Up, and triggers a Divine Power strike",
+        "Damage Energi Murni Meningkat, dan memicu hantaman Kekuatan Ilahi"
+      ],
+      "范围扩大，砸击后横扫并恢复生命值": [
+        "Range expanded; after the slam, Sweep and restore HP",
+        "Jangkauan diperluas; setelah hantaman, Sapu dan pulihkan HP"
+      ],
+      "虎形态属性增益提升，猛击伤害提升": [
+        "Tiger Form Property Addition Up, Slam Damage Up",
+        "Tambahan Properti Wujud Harimau Meningkat, Damage Slam Meningkat"
+      ],
+      "伤害提升至[0]+[1]×当前等级": [
+        "Damage increased to [0]+[1]× Current Level",
+        "Damage meningkat jadi [0]+[1]× Level Saat Ini"
+      ],
+      "友军消耗法力值时，蔚蓝神兽获得护盾": [
+        "When allies spend Mana, Azure Divine Beast gains a Shield",
+        "Saat ally menghabiskan Mana, Azure Divine Beast mendapat Shield"
+      ],
+      "反击概率提升时间延长，反击冷却缩短": [
+        "Counterattack Chance and duration Up, Counterattack Cooldown reduced",
+        "Peluang dan durasi Serangan Balik Meningkat, Cooldown Serangan Balik berkurang"
+      ],
+      "回复量提升；获得攻速；附带真实伤害": [
+        "Healing Up; Gain Attack Speed; carries True Damage",
+        "Pemulihan Meningkat; Dapatkan Attack Speed; membawa True Damage"
+      ],
+      "对范围内敌人施加的冰霜提升至2层。": [
+        "Frost applied to enemies within range increased to 2 stacks.",
+        "Frost yang diterapkan ke musuh dalam jangkauan meningkat jadi 2 lapis."
+      ],
+      "斩击伤害提升，恢复生命值并获得护盾": [
+        "Slash Damage Up; restores HP and grants a Shield",
+        "Damage Slash Meningkat; memulihkan HP dan memberi Shield"
+      ],
+      "此去定要直至西天，不得真经誓不回还": [
+        "I will go all the way to the Western Heaven, and vow not to return without the true scriptures.",
+        "Aku akan pergi hingga Surga Barat, dan bersumpah tak kembali tanpa kitab suci sejati."
+      ],
+      "炮弹数量提升，飞行期间获得伤害减免": [
+        "Cannonball Count Up; gain Damage Reduction during flight",
+        "Jumlah Bola Meriam Bertambah; dapatkan Damage Reduction selama terbang"
+      ],
+      "猕猴只会普通攻击，但是猕猴不好惹！": [
+        "The macaque only uses Basic Attacks, but macaques are not to be trifled with!",
+        "Macaque hanya memakai Serangan Dasar, tapi macaque tidak bisa diremehkan!"
+      ],
+      "石盾范围扩大并降低附近敌人攻击速度": [
+        "Stone Shield range expands and reduces nearby enemies' Attack Speed",
+        "Jangkauan Stone Shield meluas dan mengurangi Attack Speed musuh di dekatnya"
+      ],
+      "额外在起点产生爆炸，为友方分摊伤害": [
+        "Explodes at the starting point too, sharing Damage for allies",
+        "Meledak juga di titik awal, membagi Damage untuk ally"
+      ],
+      "首次受到致命伤害时召唤傀儡代替死亡": [
+        "The first time lethal Damage is taken, Summon a puppet in place of death",
+        "Pertama kali menerima Damage fatal, Summon boneka sebagai pengganti kematian"
+      ],
+      "不可移动，每秒周围敌人施加电流效果。": [
+        "Cannot move; applies a Current Effect to nearby enemies every second.",
+        "Tidak bisa bergerak; menerapkan Efek Arus ke musuh di sekitar tiap detik."
+      ],
+      "伤害减免提升10%，持续时间延长5秒": [
+        "Damage Reduction +10%, Duration extended by 5s",
+        "Damage Reduction naik 10%, Durasi diperpanjang 5 dtk"
+      ],
+      "伤害提升至[0]+[1]%法术攻击力": [
+        "Damage increased to [0]+[1]% Magic Attack",
+        "Damage meningkat jadi [0]+[1]% Magic Attack"
+      ],
+      "伤害提升至[0]+[1]%物理攻击力": [
+        "Damage increased to [0]+[1]% Physical Attack",
+        "Damage meningkat jadi [0]+[1]% Physical Attack"
+      ],
+      "友军获得蔚蓝神兽之力后可短暂无限施法": [
+        "After allies gain the Azure Divine Beast's power, they can briefly cast without limit",
+        "Setelah ally mendapat kekuatan Azure Divine Beast, mereka bisa sebentar Cast tanpa batas"
+      ],
+      "墨迹爆发后恢复法力值并获得法术攻击力": [
+        "After Ink bursts, restore Mana and gain Magic Attack",
+        "Setelah Tinta meledak, pulihkan Mana dan dapatkan Magic Attack"
+      ],
+      "对具有冰霜效果的目标额外造成2次灼烧": [
+        "Deals 2 extra Burn applications to targets with Frost",
+        "Memberi 2 kali Burn ekstra ke target dengan Efek Frost"
+      ],
+      "引爆印记伤害提升至[0]%物理攻击力": [
+        "Detonated Mark Damage increased to [0]% Physical Attack",
+        "Damage Tanda Detonasi meningkat jadi [0]% Physical Attack"
+      ],
+      "护盾提升至[113302p1q1]点": [
+        "Shield increased to [113302p1q1]",
+        "Shield meningkat jadi [113302p1q1]"
+      ],
+      "持续吟唱到回合结束并周期生成巨型法阵": [
+        "Chants until the end of the Round, periodically generating a giant magic circle",
+        "Mantra hingga Ronde berakhir, berkala membuat lingkaran sihir raksasa"
+      ],
+      "生命值低于50%时，龙枪次数增加3次": [
+        "When Health is below 50%, Dragon Spear uses +3",
+        "Saat Health di bawah 50%, penggunaan Dragon Spear +3"
+      ],
+      "裂隙伤害提升；解锁能量臂所需普攻减少": [
+        "Rift Damage Up; fewer Basic Attacks needed to Unlock the Energy Arm",
+        "Damage Rift Meningkat; lebih sedikit Serangan Dasar untuk Buka Energy Arm"
+      ],
+      "遁入图腾后，禁锢并嘲讽全场敌人1秒。": [
+        "After Diving into a Totem, Imprisons and taunts all enemies on the field for 1s.",
+        "Setelah Menyelam ke Totem, Kurung dan taunt semua musuh di arena selama 1 dtk."
+      ],
+      "释放技能恢复生命值；受控时减少法力值": [
+        "Casting a Skill restores HP; reduces Mana when controlled",
+        "Melepas Skill memulihkan HP; mengurangi Mana saat terkena Kontrol"
+      ],
+      "首次释放技能后，普攻和暴击提供法力值": [
+        "After the first Skill cast, Basic Attacks and Critical hits grant Mana",
+        "Setelah Skill pertama dilepas, Serangan Dasar dan Critical hit memberi Mana"
+      ],
+      "冲击波数量提升，并降低敌人生命恢复效果": [
+        "Shockwave Count Up, and reduces enemies' HP Regeneration Effect",
+        "Jumlah Shockwave Bertambah, dan mengurangi Efek Regenerasi HP musuh"
+      ],
+      "冲锋伤害提升；普攻单目标命中时伤害提升": [
+        "Charge Damage Up; Damage Up when a Basic Attack hits a single target",
+        "Damage Terjangan Meningkat; Damage Meningkat saat Serangan Dasar mengenai satu target"
+      ],
+      "击败敌人后，5秒内造成伤害提高[0]%": [
+        "After defeating an enemy, Damage dealt +[0]% for 5s",
+        "Setelah mengalahkan musuh, Damage yang diberikan +[0]% selama 5 dtk"
+      ],
+      "命中冰霜5次时追加，命中冰冻时加速2秒": [
+        "Extra effect after hitting Frost 5 times; haste for 2s when hitting Frozen",
+        "Efek tambahan setelah mengenai Frost 5 kali; haste 2 dtk saat mengenai Frozen"
+      ],
+      "天眼攻击穿透造成范围伤害，生命恢复提升": [
+        "Third Eye Attack pierces to deal area Damage; Health Regeneration Up",
+        "Third Eye Attack menembus dan memberi Damage area; Regenerasi Health Meningkat"
+      ],
+      "技能伤害和恢复效果提升，造成击飞并眩晕": [
+        "Skill Damage and Recovery Effect Up, Knocks Up and Stuns",
+        "Damage Skill dan Efek Pemulihan Meningkat, Knock Up dan Stun"
+      ],
+      "沿用隐介藏形，对范围敌人施加1层冰霜。": [
+        "Keeps Stealth, applying 1 Frost stack to enemies in range.",
+        "Tetap Stealth, menerapkan 1 lapis Frost ke musuh dalam jangkauan."
+      ],
+      "狂风会对敌人造成100点物理伤害和击退": [
+        "Gale deals 100 Physical Damage and Knockback to enemies",
+        "Angin Kencang memberi 100 Physical Damage dan Knockback ke musuh"
+      ],
+      "生成法力漩涡，造成法术伤害并削减法力值": [
+        "Generate a Mana Vortex that deals Magic Damage and reduces Mana",
+        "Buat Mana Vortex yang memberi Magic Damage dan mengurangi Mana"
+      ],
+      "获得攻速提升至[0]%，持续至回合结束": [
+        "Gain Attack Speed Up to [0]% until the end of the Round",
+        "Dapatkan Attack Speed Meningkat hingga [0]% sampai Ronde berakhir"
+      ],
+      "释放分身造成伤害，获得强化禁用敌人装备": [
+        "Release a Clone to deal Damage, and gain an Enhanced Equipment Disable against enemies",
+        "Lepas Klon untuk memberi Damage, dan dapatkan Disable Equipment Diperkuat ke musuh"
+      ],
+      "金蝉永久获得庇佑；印记提供减伤且可分享": [
+        "Jin Chan permanently gains Blessing; Marks provide Damage Reduction and can be Shared",
+        "Jin Chan permanen mendapat Blessing; Tanda memberi Damage Reduction dan bisa Dibagikan"
+      ],
+      "三连斩之后会位移并对周围1格敌人进行斩击": [
+        "After the triple slash, dash and slash enemies within 1 tile",
+        "Setelah tebasan tiga kali, melesat dan menebas musuh dalam 1 petak"
+      ],
+      "使更多等级最高的友方英雄获得蔚蓝神兽之力": [
+        "Grant the Azure Divine Beast's power to more of the Highest-Level allied Heroes",
+        "Beri kekuatan Azure Divine Beast ke lebih banyak Hero ally dengan Level Tertinggi"
+      ],
+      "冰爆伤害提升至[0]+[1]%法术攻击力": [
+        "Ice Burst Damage increased to [0]+[1]% Magic Attack",
+        "Damage Ice Burst meningkat jadi [0]+[1]% Magic Attack"
+      ],
+      "减少[175102p1q2]点最大法力值": [
+        "Reduce Max Mana by [175102p1q2]",
+        "Kurangi Max Mana sebesar [175102p1q2]"
+      ],
+      "发射6枚炮弹，飞行期间获得30%伤害减免": [
+        "Fire 6 cannonballs; gain 30% Damage Reduction during flight",
+        "Tembakkan 6 bola meriam; dapatkan 30% Damage Reduction selama terbang"
+      ],
+      "召唤数量和上限提升；机械仆从攻击伤害提升": [
+        "Summon Count and cap Up; Mechanical Minion Attack Damage Up",
+        "Jumlah Summon dan batas Meningkat; Damage Serangan Mechanical Minion Meningkat"
+      ],
+      "增益友军普攻，对触发撕裂目标造成额外伤害": [
+        "Buffs allied Basic Attacks; deals extra Damage to targets Triggering Rend",
+        "Memperkuat Serangan Dasar ally; memberi Damage ekstra ke target yang Memicu Rend"
+      ],
+      "增益时间延长，强化状态下普攻施放穿透剑气": [
+        "Buff Duration Up; in Enhanced state, Basic Attacks launch piercing Sword Qi",
+        "Durasi Buff Bertambah; dalam Status Diperkuat, Serangan Dasar melepas Sword Qi penembus"
+      ],
+      "天眼攻击频率提升，施法后再次触发天眼攻击": [
+        "Heaven's Eye Attack frequency Up; Triggers Heaven's Eye Attack again after casting",
+        "Frekuensi Heaven's Eye Attack Meningkat; Picu Heaven's Eye Attack lagi setelah Cast"
+      ],
+      "强化下1次普攻为重击，造成额外物理伤害。": [
+        "Enhances the next Basic Attack into Heavy Strike, dealing extra Physical Damage.",
+        "Memperkuat Serangan Dasar berikutnya menjadi Heavy Strike, memberi Physical Damage ekstra."
       ]
     }
   }

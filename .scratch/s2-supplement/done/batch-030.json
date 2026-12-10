@@ -1,0 +1,322 @@
+{
+ "获得攻速提升，持续至回合结束": [
+  "Gain Attack Speed Up until the end of the Round",
+  "Dapatkan Attack Speed Meningkat hingga Ronde berakhir"
+ ],
+ "额外发射能量炮，引爆电流增伤": [
+  "Fire an extra Energy Cannon; detonated current adds Damage",
+  "Tembakkan Energy Cannon ekstra; arus yang diledakkan menambah Damage"
+ ],
+ "伤害减免提升，反击时恢复生命值": [
+  "Damage Reduction Up, restore HP on counterattack",
+  "Damage Reduction Meningkat, pulihkan HP saat serangan balik"
+ ],
+ "共战时，我方冰冻延长至2.5秒": [
+  "When fighting together, Our Side's Freeze extends to 2.5s",
+  "Saat bertarung bersama, Beku Pihak Kita diperpanjang jadi 2,5 dtk"
+ ],
+ "印记目标会受到额外[0]%伤害": [
+  "Marked targets take an extra [0]% Damage",
+  "Target bertanda menerima [0]% Damage ekstra"
+ ],
+ "变身期间受击额外恢复5点怒意值": [
+  "Restore 5 extra Rage when hit during Transformation",
+  "Pulihkan 5 Rage ekstra saat terkena serangan selama Transformasi"
+ ],
+ "基础子弹扩充，每第3发子弹增强": [
+  "Base bullets expanded; every 3rd bullet is Enhanced",
+  "Peluru dasar diperluas; tiap peluru ke-3 Diperkuat"
+ ],
+ "士兵分担伤害比例提升至[0]%": [
+  "Soldier Damage sharing ratio increased to [0]%",
+  "Rasio pembagian Damage Soldier meningkat jadi [0]%"
+ ],
+ "子弹数量扩充，无视部分物理防御": [
+  "Bullet count expanded; ignores part of Physical Defense",
+  "Jumlah peluru diperluas; mengabaikan sebagian Physical Defense"
+ ],
+ "巨盾飞行期间还会击落敌方飞行物": [
+  "While the Great Shield flies, it also shoots down Enemy projectiles",
+  "Saat Great Shield terbang, ia juga menembak jatuh proyektil Musuh"
+ ],
+ "护盾提升，持续期间减免所受伤害": [
+  "Shield Boost; reduces Damage taken during its duration",
+  "Shield Boost; mengurangi Damage yang diterima selama durasinya"
+ ],
+ "普攻施放法阵造成伤害和击飞眩晕": [
+  "Basic Attacks cast a magic circle that deals Damage, Knock Up, and Stun",
+  "Serangan Dasar melepas lingkaran sihir yang memberi Damage, Knock Up, dan Stun"
+ ],
+ "每第二次强化普攻替换为燎原百斩": [
+  "Every second Enhanced Basic Attack is Replaced with Wildfire Hundred Slashes",
+  "Tiap Serangan Dasar Diperkuat kedua Diganti dengan Wildfire Hundred Slashes"
+ ],
+ "释放4次技能后进入精准射击状态": [
+  "After casting 4 Skills, enter Precise Shot state",
+  "Setelah melepas 4 Skill, masuk Status Precise Shot"
+ ],
+ "额外挥舞2段匕首，造成相同伤害": [
+  "Swing the dagger 2 extra times, dealing the same Damage",
+  "Ayunkan dagger 2 kali ekstra, memberi Damage sama"
+ ],
+ "额外生成1道更大范围的纯净能量": [
+  "Generate 1 extra Pure Energy with a larger area",
+  "Buat 1 Energi Murni ekstra dengan area lebih luas"
+ ],
+ "冰霜更易冻结；对冻结敌人额外增伤": [
+  "Frost Freezes more easily; extra Damage against Frozen enemies",
+  "Frost lebih mudah Membekukan; Damage ekstra ke musuh Frozen"
+ ],
+ "冲锋击飞敌人，勈砍造成物理伤害。": [
+  "Charge and Knock Up enemies, and slash to deal Physical Damage.",
+  "Charge dan Knock Up musuh, lalu tebas untuk memberi Physical Damage."
+ ],
+ "定身时间延长，强化普攻削减法力值": [
+  "Root Duration Up; Enhanced Basic Attacks reduce Mana",
+  "Durasi Root Bertambah; Serangan Dasar Diperkuat mengurangi Mana"
+ ],
+ "恢复效果提升，击飞并眩晕时间延长": [
+  "Recovery Effect Up, Knock Up and Stun Duration Up",
+  "Recovery Effect Meningkat, Durasi Knock Up dan Stun Bertambah"
+ ],
+ "技能持续期间获得[0]%伤害减免": [
+  "Gain [0]% Damage Reduction while the Skill lasts",
+  "Dapatkan [0]% Damage Reduction selama Skill berlangsung"
+ ],
+ "提供双防，毒奶伤害和恢复效果提升": [
+  "Provides Dual Defense; Toxic Heal Damage and Recovery Effect Up",
+  "Memberikan Dual Defense; Damage Toxic Heal dan Efek Pemulihan Meningkat"
+ ],
+ "施法立即恢复[0]%已损失生命值": [
+  "Casting immediately restores [0]% of lost Health",
+  "Cast langsung memulihkan [0]% Health yang hilang"
+ ],
+ "无双时扩大斩击范围，命中获得护盾": [
+  "During Peerless, expands Slash range and grants a Shield on hit",
+  "Saat Peerless, memperluas jangkauan Slash dan memberi Shield saat mengenai"
+ ],
+ "无双状态时，技能伤害变为真实伤害": [
+  "In Peerless state, Skill Damage becomes True Damage",
+  "Dalam Status Peerless, Damage Skill menjadi True Damage"
+ ],
+ "猩红神兽之力造成伤害时恢复生命值": [
+  "Restore HP when Scarlet Divine Beast's power deals Damage",
+  "Pulihkan HP saat kekuatan Scarlet Divine Beast memberi Damage"
+ ],
+ "突击伤害提升至200%法术攻击力": [
+  "Assault Damage increased to 200% Magic Attack",
+  "Damage Assault meningkat jadi 200% Magic Attack"
+ ],
+ "笔墨伤害提升至170%法术攻击力": [
+  "Ink Damage increased to 170% Magic Attack",
+  "Damage Ink meningkat jadi 170% Magic Attack"
+ ],
+ "纯净能量伤害提升，并引动神力打击": [
+  "Pure Energy Damage Up, and triggers a Divine Power strike",
+  "Damage Energi Murni Meningkat, dan memicu hantaman Kekuatan Ilahi"
+ ],
+ "范围扩大，砸击后横扫并恢复生命值": [
+  "Range expanded; after the slam, Sweep and restore HP",
+  "Jangkauan diperluas; setelah hantaman, Sapu dan pulihkan HP"
+ ],
+ "虎形态属性增益提升，猛击伤害提升": [
+  "Tiger Form Property Addition Up, Slam Damage Up",
+  "Tambahan Properti Wujud Harimau Meningkat, Damage Slam Meningkat"
+ ],
+ "伤害提升至[0]+[1]×当前等级": [
+  "Damage increased to [0]+[1]× Current Level",
+  "Damage meningkat jadi [0]+[1]× Level Saat Ini"
+ ],
+ "友军消耗法力值时，蔚蓝神兽获得护盾": [
+  "When allies spend Mana, Azure Divine Beast gains a Shield",
+  "Saat ally menghabiskan Mana, Azure Divine Beast mendapat Shield"
+ ],
+ "反击概率提升时间延长，反击冷却缩短": [
+  "Counterattack Chance and duration Up, Counterattack Cooldown reduced",
+  "Peluang dan durasi Serangan Balik Meningkat, Cooldown Serangan Balik berkurang"
+ ],
+ "回复量提升；获得攻速；附带真实伤害": [
+  "Healing Up; Gain Attack Speed; carries True Damage",
+  "Pemulihan Meningkat; Dapatkan Attack Speed; membawa True Damage"
+ ],
+ "对范围内敌人施加的冰霜提升至2层。": [
+  "Frost applied to enemies within range increased to 2 stacks.",
+  "Frost yang diterapkan ke musuh dalam jangkauan meningkat jadi 2 lapis."
+ ],
+ "斩击伤害提升，恢复生命值并获得护盾": [
+  "Slash Damage Up; restores HP and grants a Shield",
+  "Damage Slash Meningkat; memulihkan HP dan memberi Shield"
+ ],
+ "此去定要直至西天，不得真经誓不回还": [
+  "I will go all the way to the Western Heaven, and vow not to return without the true scriptures.",
+  "Aku akan pergi hingga Surga Barat, dan bersumpah tak kembali tanpa kitab suci sejati."
+ ],
+ "炮弹数量提升，飞行期间获得伤害减免": [
+  "Cannonball Count Up; gain Damage Reduction during flight",
+  "Jumlah Bola Meriam Bertambah; dapatkan Damage Reduction selama terbang"
+ ],
+ "猕猴只会普通攻击，但是猕猴不好惹！": [
+  "The macaque only uses Basic Attacks, but macaques are not to be trifled with!",
+  "Macaque hanya memakai Serangan Dasar, tapi macaque tidak bisa diremehkan!"
+ ],
+ "石盾范围扩大并降低附近敌人攻击速度": [
+  "Stone Shield range expands and reduces nearby enemies' Attack Speed",
+  "Jangkauan Stone Shield meluas dan mengurangi Attack Speed musuh di dekatnya"
+ ],
+ "额外在起点产生爆炸，为友方分摊伤害": [
+  "Explodes at the starting point too, sharing Damage for allies",
+  "Meledak juga di titik awal, membagi Damage untuk ally"
+ ],
+ "首次受到致命伤害时召唤傀儡代替死亡": [
+  "The first time lethal Damage is taken, Summon a puppet in place of death",
+  "Pertama kali menerima Damage fatal, Summon boneka sebagai pengganti kematian"
+ ],
+ "不可移动，每秒周围敌人施加电流效果。": [
+  "Cannot move; applies a Current Effect to nearby enemies every second.",
+  "Tidak bisa bergerak; menerapkan Efek Arus ke musuh di sekitar tiap detik."
+ ],
+ "伤害减免提升10%，持续时间延长5秒": [
+  "Damage Reduction +10%, Duration extended by 5s",
+  "Damage Reduction naik 10%, Durasi diperpanjang 5 dtk"
+ ],
+ "伤害提升至[0]+[1]%法术攻击力": [
+  "Damage increased to [0]+[1]% Magic Attack",
+  "Damage meningkat jadi [0]+[1]% Magic Attack"
+ ],
+ "伤害提升至[0]+[1]%物理攻击力": [
+  "Damage increased to [0]+[1]% Physical Attack",
+  "Damage meningkat jadi [0]+[1]% Physical Attack"
+ ],
+ "友军获得蔚蓝神兽之力后可短暂无限施法": [
+  "After allies gain the Azure Divine Beast's power, they can briefly cast without limit",
+  "Setelah ally mendapat kekuatan Azure Divine Beast, mereka bisa sebentar Cast tanpa batas"
+ ],
+ "墨迹爆发后恢复法力值并获得法术攻击力": [
+  "After Ink bursts, restore Mana and gain Magic Attack",
+  "Setelah Tinta meledak, pulihkan Mana dan dapatkan Magic Attack"
+ ],
+ "对具有冰霜效果的目标额外造成2次灼烧": [
+  "Deals 2 extra Burn applications to targets with Frost",
+  "Memberi 2 kali Burn ekstra ke target dengan Efek Frost"
+ ],
+ "引爆印记伤害提升至[0]%物理攻击力": [
+  "Detonated Mark Damage increased to [0]% Physical Attack",
+  "Damage Tanda Detonasi meningkat jadi [0]% Physical Attack"
+ ],
+ "护盾提升至[113302p1q1]点": [
+  "Shield increased to [113302p1q1]",
+  "Shield meningkat jadi [113302p1q1]"
+ ],
+ "持续吟唱到回合结束并周期生成巨型法阵": [
+  "Chants until the end of the Round, periodically generating a giant magic circle",
+  "Mantra hingga Ronde berakhir, berkala membuat lingkaran sihir raksasa"
+ ],
+ "生命值低于50%时，龙枪次数增加3次": [
+  "When Health is below 50%, Dragon Spear uses +3",
+  "Saat Health di bawah 50%, penggunaan Dragon Spear +3"
+ ],
+ "裂隙伤害提升；解锁能量臂所需普攻减少": [
+  "Rift Damage Up; fewer Basic Attacks needed to Unlock the Energy Arm",
+  "Damage Rift Meningkat; lebih sedikit Serangan Dasar untuk Buka Energy Arm"
+ ],
+ "遁入图腾后，禁锢并嘲讽全场敌人1秒。": [
+  "After Diving into a Totem, Imprisons and taunts all enemies on the field for 1s.",
+  "Setelah Menyelam ke Totem, Kurung dan taunt semua musuh di arena selama 1 dtk."
+ ],
+ "释放技能恢复生命值；受控时减少法力值": [
+  "Casting a Skill restores HP; reduces Mana when controlled",
+  "Melepas Skill memulihkan HP; mengurangi Mana saat terkena Kontrol"
+ ],
+ "首次释放技能后，普攻和暴击提供法力值": [
+  "After the first Skill cast, Basic Attacks and Critical hits grant Mana",
+  "Setelah Skill pertama dilepas, Serangan Dasar dan Critical hit memberi Mana"
+ ],
+ "冲击波数量提升，并降低敌人生命恢复效果": [
+  "Shockwave Count Up, and reduces enemies' HP Regeneration Effect",
+  "Jumlah Shockwave Bertambah, dan mengurangi Efek Regenerasi HP musuh"
+ ],
+ "冲锋伤害提升；普攻单目标命中时伤害提升": [
+  "Charge Damage Up; Damage Up when a Basic Attack hits a single target",
+  "Damage Terjangan Meningkat; Damage Meningkat saat Serangan Dasar mengenai satu target"
+ ],
+ "击败敌人后，5秒内造成伤害提高[0]%": [
+  "After defeating an enemy, Damage dealt +[0]% for 5s",
+  "Setelah mengalahkan musuh, Damage yang diberikan +[0]% selama 5 dtk"
+ ],
+ "命中冰霜5次时追加，命中冰冻时加速2秒": [
+  "Extra effect after hitting Frost 5 times; haste for 2s when hitting Frozen",
+  "Efek tambahan setelah mengenai Frost 5 kali; haste 2 dtk saat mengenai Frozen"
+ ],
+ "天眼攻击穿透造成范围伤害，生命恢复提升": [
+  "Third Eye Attack pierces to deal area Damage; Health Regeneration Up",
+  "Third Eye Attack menembus dan memberi Damage area; Regenerasi Health Meningkat"
+ ],
+ "技能伤害和恢复效果提升，造成击飞并眩晕": [
+  "Skill Damage and Recovery Effect Up, Knocks Up and Stuns",
+  "Damage Skill dan Efek Pemulihan Meningkat, Knock Up dan Stun"
+ ],
+ "沿用隐介藏形，对范围敌人施加1层冰霜。": [
+  "Keeps Stealth, applying 1 Frost stack to enemies in range.",
+  "Tetap Stealth, menerapkan 1 lapis Frost ke musuh dalam jangkauan."
+ ],
+ "狂风会对敌人造成100点物理伤害和击退": [
+  "Gale deals 100 Physical Damage and Knockback to enemies",
+  "Angin Kencang memberi 100 Physical Damage dan Knockback ke musuh"
+ ],
+ "生成法力漩涡，造成法术伤害并削减法力值": [
+  "Generate a Mana Vortex that deals Magic Damage and reduces Mana",
+  "Buat Mana Vortex yang memberi Magic Damage dan mengurangi Mana"
+ ],
+ "获得攻速提升至[0]%，持续至回合结束": [
+  "Gain Attack Speed Up to [0]% until the end of the Round",
+  "Dapatkan Attack Speed Meningkat hingga [0]% sampai Ronde berakhir"
+ ],
+ "释放分身造成伤害，获得强化禁用敌人装备": [
+  "Release a Clone to deal Damage, and gain an Enhanced Equipment Disable against enemies",
+  "Lepas Klon untuk memberi Damage, dan dapatkan Disable Equipment Diperkuat ke musuh"
+ ],
+ "金蝉永久获得庇佑；印记提供减伤且可分享": [
+  "Jin Chan permanently gains Blessing; Marks provide Damage Reduction and can be Shared",
+  "Jin Chan permanen mendapat Blessing; Tanda memberi Damage Reduction dan bisa Dibagikan"
+ ],
+ "三连斩之后会位移并对周围1格敌人进行斩击": [
+  "After the triple slash, dash and slash enemies within 1 tile",
+  "Setelah tebasan tiga kali, melesat dan menebas musuh dalam 1 petak"
+ ],
+ "使更多等级最高的友方英雄获得蔚蓝神兽之力": [
+  "Grant the Azure Divine Beast's power to more of the Highest-Level allied Heroes",
+  "Beri kekuatan Azure Divine Beast ke lebih banyak Hero ally dengan Level Tertinggi"
+ ],
+ "冰爆伤害提升至[0]+[1]%法术攻击力": [
+  "Ice Burst Damage increased to [0]+[1]% Magic Attack",
+  "Damage Ice Burst meningkat jadi [0]+[1]% Magic Attack"
+ ],
+ "减少[175102p1q2]点最大法力值": [
+  "Reduce Max Mana by [175102p1q2]",
+  "Kurangi Max Mana sebesar [175102p1q2]"
+ ],
+ "发射6枚炮弹，飞行期间获得30%伤害减免": [
+  "Fire 6 cannonballs; gain 30% Damage Reduction during flight",
+  "Tembakkan 6 bola meriam; dapatkan 30% Damage Reduction selama terbang"
+ ],
+ "召唤数量和上限提升；机械仆从攻击伤害提升": [
+  "Summon Count and cap Up; Mechanical Minion Attack Damage Up",
+  "Jumlah Summon dan batas Meningkat; Damage Serangan Mechanical Minion Meningkat"
+ ],
+ "增益友军普攻，对触发撕裂目标造成额外伤害": [
+  "Buffs allied Basic Attacks; deals extra Damage to targets Triggering Rend",
+  "Memperkuat Serangan Dasar ally; memberi Damage ekstra ke target yang Memicu Rend"
+ ],
+ "增益时间延长，强化状态下普攻施放穿透剑气": [
+  "Buff Duration Up; in Enhanced state, Basic Attacks launch piercing Sword Qi",
+  "Durasi Buff Bertambah; dalam Status Diperkuat, Serangan Dasar melepas Sword Qi penembus"
+ ],
+ "天眼攻击频率提升，施法后再次触发天眼攻击": [
+  "Heaven's Eye Attack frequency Up; Triggers Heaven's Eye Attack again after casting",
+  "Frekuensi Heaven's Eye Attack Meningkat; Picu Heaven's Eye Attack lagi setelah Cast"
+ ],
+ "强化下1次普攻为重击，造成额外物理伤害。": [
+  "Enhances the next Basic Attack into Heavy Strike, dealing extra Physical Damage.",
+  "Memperkuat Serangan Dasar berikutnya menjadi Heavy Strike, memberi Physical Damage ekstra."
+ ]
+}

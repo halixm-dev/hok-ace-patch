@@ -1,0 +1,322 @@
+{
+ "首次受到伤害时，穿戴者进入隐身状态，且物理和法术攻击力+20%，持续6秒。": [
+  "The first time Damage is taken, the wearer enters Stealth and gains +20% Physical and Magic Attack for 6s.",
+  "Pertama kali menerima Damage, pemakai masuk Stealth dan mendapat +20% Physical dan Magic Attack selama 6 dtk."
+ ],
+ "释放技能时获得10%最大生命值护盾。\n若【梦奇】觉醒：每秒回复3%最大生命值。": [
+  "Gain a Shield equal to 10% Max HP when casting a Skill.\nIf [Menki] is Awakened: restore 3% Max HP per second.",
+  "Dapatkan Shield sebesar 10% Max HP saat melepas Skill.\nJika [Menki] Awaken: pulihkan 3% Max HP per detik."
+ ],
+ "法力值上限-20，获得╬整备：等级+7。穿戴者无法出售。若穿戴者离场，扣除10能量。": [
+  "Max Mana -20, gain ╬Prepare: Level +7. The wearer cannot be Sold. If the wearer leaves the field, deduct 10 Energy.",
+  "Max Mana -20, dapatkan ╬Prepare: Level +7. Pemakai tidak bisa Dijual. Jika pemakai meninggalkan arena, kurangi 10 Energy."
+ ],
+ "每次普攻获得10%攻速。\n若【后羿】觉醒：攻速上限变为5.0。每次普攻获得1%暴击率。": [
+  "Each Basic Attack grants 10% Attack Speed.\nIf [Hou Yi] is Awakened: Attack Speed cap becomes 5.0. Each Basic Attack grants 1% Crit Rate.",
+  "Tiap Serangan Dasar memberi 10% Attack Speed.\nJika [Hou Yi] Awaken: batas Attack Speed menjadi 5.0. Tiap Serangan Dasar memberi 1% Crit Rate."
+ ],
+ "击杀敌方英雄获得1点能量，每场战斗上限3点。\n若【太乙真人】觉醒：召唤丹炉，每10秒获得1点能量。": [
+  "Killing an Enemy Hero grants 1 Energy, up to 3 per battle.\nIf [Taiyi Zhenren] is Awakened: Summon a Cauldron, gaining 1 Energy every 10s.",
+  "Membunuh Hero Musuh memberi 1 Energy, maksimal 3 per pertarungan.\nJika [Taiyi Zhenren] Awaken: Summon Cauldron, mendapat 1 Energy tiap 10 dtk."
+ ],
+ "战斗开始及此后每5秒，获得12点双抗，上限3层。\n若【牛魔】觉醒：生命值低于50%时，免疫控制效果。": [
+  "At the start of combat and every 5s afterward, gain 12 points of both Resistances, up to 3 stacks.\nIf [Niu Mo] is Awakened: when Health is below 50%, gain Crowd Control Immunity.",
+  "Di awal pertarungan dan tiap 5 dtk setelahnya, dapatkan 12 poin kedua Resistance, maksimal 3 lapis.\nJika [Niu Mo] Awaken: saat Health di bawah 50%, dapatkan Kebal Crowd Control."
+ ],
+ "战斗开始时，穿戴魂附装备的建木英雄将变为专属装备穿戴至【神性】的英雄并给予该英雄自身等级一半的临时等级。": [
+  "At the start of combat, Soulbound Equipment worn by a The First Lands Hero becomes Exclusive Equipment equipped on a [Divinity] Hero and grants that Hero Temporary Level equal to half of their own Level.",
+  "Di awal pertarungan, Soulbound Equipment yang dipakai Hero The First Lands menjadi Exclusive Equipment yang dipasang pada Hero [Divinity] dan memberi Hero itu Temporary Level sebesar setengah Level-nya sendiri."
+ ],
+ "获得30%的最大生命值。\n若【猪八戒】觉醒：受伤时，对敌方造成自身最大生命值10%的法术伤害，冷却3秒。": [
+  "Gain 30% Max HP.\nIf [Zhu Bajie] is Awakened: when Injured, deal Magic Damage equal to 10% of your own Max HP to enemies, cooldown 3s.",
+  "Dapatkan 30% Max HP.\nJika [Zhu Bajie] Awaken: saat Terluka, beri Magic Damage sebesar 10% Max HP-mu sendiri ke musuh, cooldown 3 dtk."
+ ],
+ "获得50%暴击率和暴击效果。\n若【孙悟空】觉醒：每普攻6次，召唤孙悟空砸向当前目标，造成180%物理伤害。": [
+  "Gain 50% Crit Rate and Crit Damage.\nIf [Wukong] is Awakened: every 6 Basic Attacks, Summon Wukong to smash the Current target, dealing 180% Physical Damage.",
+  "Dapatkan 50% Crit Rate dan Crit Damage.\nJika [Wukong] Awaken: tiap 6 Serangan Dasar, Summon Wukong menghantam target Saat Ini, memberi 180% Physical Damage."
+ ],
+ "战斗开始时，穿戴魂附装备的建木英雄将变为专属装备穿戴至对应【神性】的英雄并给予该英雄自身等级一半的临时等级。": [
+  "At the start of combat, Soulbound Equipment worn by a The First Lands Hero becomes Exclusive Equipment equipped on the corresponding [Divinity] Hero and grants that Hero Temporary Level equal to half of their own Level.",
+  "Di awal pertarungan, Soulbound Equipment yang dipakai Hero The First Lands menjadi Exclusive Equipment yang dipasang pada Hero [Divinity] yang sesuai dan memberi Hero itu Temporary Level sebesar setengah Level-nya sendiri."
+ ],
+ "穿戴者在每场战斗中击败第1/2/3/4/5个英雄时，等级依次+1/2/3/4/5，之后每击败1个英雄，等级+5。": [
+  "Each time the wearer defeats the 1st/2nd/3rd/4th/5th Hero in a battle, gain +1/2/3/4/5 Levels respectively; afterward, each Hero defeated grants +5 Levels.",
+  "Tiap kali pemakai mengalahkan Hero ke-1/2/3/4/5 dalam suatu pertarungan, dapatkan +1/2/3/4/5 Level; setelah itu, tiap Hero yang dikalahkan memberi +5 Level."
+ ],
+ "造成伤害的30%转化为真实伤害。\n若【杨戬】觉醒：若当前攻击目标生命值百分比更高，则对目标造成2秒眩晕，冷却5秒。": [
+  "30% of Damage dealt is converted into True Damage.\nIf [Yang Jian] is Awakened: if the Current attack target has a higher Health percentage, Stun the target for 2s, cooldown 5s.",
+  "30% Damage yang diberikan diubah menjadi True Damage.\nJika [Yang Jian] Awaken: jika target serangan Saat Ini memiliki persentase Health lebih tinggi, Stun target selama 2 dtk, cooldown 5 dtk."
+ ],
+ "战斗开始及之后每3秒获得场上友军穿戴不屈意志数量x2的临时等级。阵亡时，将自身等级的30%平均分配给穿戴不屈意志的友军。": [
+  "At the start of combat and every 3s afterward, gain Temporary Level equal to 2× the number of Indomitable Will items worn by allied units on the field. When Defeated, distribute 30% of your own Level evenly among allies wearing Indomitable Will.",
+  "Di awal pertarungan dan tiap 3 dtk setelahnya, dapatkan Temporary Level sebesar 2× jumlah item Indomitable Will yang dipakai unit ally di arena. Saat Dikalahkan, bagikan 30% Level-mu sendiri secara merata ke ally yang memakai Indomitable Will."
+ ],
+ "战斗开始时，获得10%的伤害加成和200最大生命值，如果穿戴者等级等于42或者其倍数，则改为获得80%的伤害加成和800最大生命值。": [
+  "At the start of combat, gain 10% Damage Addition and 200 Max HP; if the wearer's Level is 42 or a multiple thereof, gain 80% Damage Addition and 800 Max HP instead.",
+  "Di awal pertarungan, dapatkan 10% Damage Addition dan 200 Max HP; jika Level pemakai 42 atau kelipatannya, dapatkan 80% Damage Addition dan 800 Max HP sebagai gantinya."
+ ],
+ "造成伤害后，若敌方英雄在3秒内阵亡，获得敌方20%的等级。\n若【姜子牙】觉醒：等级上限突破999。友方单位阵亡时，获得其50%的等级。": [
+  "After dealing Damage, if the Enemy Hero Falls within 3s, gain 20% of the enemy's Levels.\nIf [Ziya] is Awakened: Level cap Breaks Through 999. When an allied unit Falls, gain 50% of its Levels.",
+  "Setelah memberi Damage, jika Hero Musuh Tumbang dalam 3 dtk, dapatkan 20% Level musuh.\nJika [Ziya] Awaken: batas Level Breakthrough 999. Saat unit ally Tumbang, dapatkan 50% Level-nya."
+ ],
+ "通天臂自动普攻，战斗开始时穿戴者每有1级提升1%的攻速。普攻造成25%物理攻击力+25%法术攻击力的真实伤害，可触发穿戴者的普攻相关效果。": [
+  "Skyreach Arm attacks automatically; at the start of combat, the wearer gains 1% Attack Speed for each of their Levels. Basic Attacks deal True Damage equal to 25% Physical Attack + 25% Magic Attack and can Trigger the wearer's Basic Attack-related Effects.",
+  "Skyreach Arm menyerang otomatis; di awal pertarungan, pemakai mendapat 1% Attack Speed untuk tiap Level-nya. Serangan Dasar memberi True Damage sebesar 25% Physical Attack + 25% Magic Attack dan bisa Picu Efek terkait Serangan Dasar pemakai."
+ ],
+ "穿戴者获得<color=#ffffff>牺牲</color>：使自身周围1格的敌方单位立刻被施加2层伤口，之后每2秒被施加1层伤口，持续8秒。": [
+  "The wearer gains <color=#ffffff>Sacrifice</color>: Enemy units within 1 tile of the wearer are immediately inflicted with 2 Wound stacks, then 1 Wound stack every 2s for 8s.",
+  "Pemakai mendapat <color=#ffffff>Sacrifice</color>: unit Musuh dalam 1 petak dari pemakai langsung dikenai 2 lapis Wound, lalu 1 lapis Wound tiap 2 dtk selama 8 dtk."
+ ],
+ "战斗开始后每5秒，在敌方密集处生成月璇，每秒吸取月璇范围内敌方单位3法力值。\n若【嫦娥】觉醒：技能附带本场战斗累计回复法力值200%的法术伤害。": [
+  "Every 5s after combat starts, generate a Moon Halo at the densest enemy position, draining 3 Mana per second from Enemy units within the Moon Halo.\nIf [Chang'e] is Awakened: Skills carry Magic Damage equal to 200% of the Mana restored this battle.",
+  "Tiap 5 dtk setelah pertarungan dimulai, buat Moon Halo di titik musuh terpadat, menyedot 3 Mana per detik dari unit Musuh dalam Moon Halo.\nJika [Chang'e] Awaken: Skill membawa Magic Damage sebesar 200% Mana yang dipulihkan pertarungan ini."
+ ],
+ "每秒造成该次伤害4%的真实伤害，减少其50%生命回复效果，持续3秒。\n若【哪吒】觉醒：当前目标阵亡后，立刻移动到能攻击到场上血量最低英雄的最远位置。": [
+  "Each second, deal True Damage equal to 4% of that Damage instance and reduce the target's Life Regeneration Effect by 50% for 3s.\nIf [Nezha] is Awakened: after the Current target Falls, immediately move to the farthest position from which he can attack the lowest-Health Hero on the field.",
+  "Tiap detik, beri True Damage sebesar 4% dari instance Damage itu dan kurangi Efek Regenerasi Nyawa target 50% selama 3 dtk.\nJika [Nezha] Awaken: setelah target Saat Ini Tumbang, langsung bergerak ke posisi terjauh yang bisa menyerang Hero dengan Health terendah di arena."
+ ],
+ "击败敌方时，根据穿戴者阵营和等级召唤魔法书对随机敌人释放炽热光辉，每0.1秒造成魔法书15%法术攻击力的法术伤害，持续3秒。\n【穿戴者无阵营】\n随机释放一道光束": [
+  "When defeating an enemy, Summon a magic book based on the wearer's Faction and Level to cast Blazing Radiance at a Random enemy, dealing Magic Damage equal to 15% of the magic book's Magic Attack every 0.1s for 3s.\n[Wearer is Factionless]\nRandomly Fire a Beam",
+  "Saat mengalahkan musuh, Summon buku sihir berdasarkan Faction dan Level pemakai untuk melepas Blazing Radiance ke musuh Acak, memberi Magic Damage sebesar 15% Magic Attack buku sihir tiap 0,1 dtk selama 3 dtk.\n[Pemakai Factionless]\nMenembakkan Sinar Secara Acak"
+ ],
+ "每5秒获得5个狐火随机攻击周围敌人，每个狐火造成100+150%法术攻击力的法术伤害，并降低1点物理及法术防御。\n若【妲已】觉醒：击杀时会产生1个同等级的怨灵，持续5秒。": [
+  "Every 5s, gain 5 Fox Fires that Randomly attack surrounding enemies; each Fox Fire deals Magic Damage equal to 100+150% Magic Attack and reduces 1 Physical and Magic Defense.\nIf [Daji] is Awakened: kills generate 1 Wraith of the same Level for 5s.",
+  "Tiap 5 dtk, dapatkan 5 Fox Fire yang Acak menyerang musuh di sekitar; tiap Fox Fire memberi Magic Damage sebesar 100+150% Magic Attack dan mengurangi 1 Physical dan Magic Defense.\nJika [Daji] Awaken: pembunuhan menghasilkan 1 Wraith dengan Level sama selama 5 dtk."
+ ],
+ "击败敌方时，根据穿戴者阵营和等级召唤魔法书对随机敌人释放炽热光辉，每0.1秒造成魔法书15%法术攻击力的法术伤害，持续3秒。\n【穿戴者为建木】\n光束命中时，荆棘将困住敌人2秒": [
+  "When defeating an enemy, Summon a magic book based on the wearer's Faction and Level to cast Blazing Radiance at a Random enemy, dealing Magic Damage equal to 15% of the magic book's Magic Attack every 0.1s for 3s.\n[Wearer is The First Lands]\nWhen the beam hits, thorns trap the enemy for 2s",
+  "Saat mengalahkan musuh, Summon buku sihir berdasarkan Faction dan Level pemakai untuk melepas Blazing Radiance ke musuh Acak, memberi Magic Damage sebesar 15% Magic Attack buku sihir tiap 0,1 dtk selama 3 dtk.\n[Pemakai The First Lands]\nSaat sinar mengenai, duri menjebak musuh selama 2 dtk"
+ ],
+ "击败敌方时，根据穿戴者阵营和等级召唤魔法书对随机敌人释放炽热光辉，每0.1秒造成魔法书15%法术攻击力的法术伤害，持续3秒。\n【穿戴者为日落海】\n光束命中时，会禁止对方恢复法力值": [
+  "When defeating an enemy, Summon a magic book based on the wearer's Faction and Level to cast Blazing Radiance at a Random enemy, dealing Magic Damage equal to 15% of the magic book's Magic Attack every 0.1s for 3s.\n[Wearer is Sunset]\nWhen the beam hits, it prevents the enemy from restoring Mana",
+  "Saat mengalahkan musuh, Summon buku sihir berdasarkan Faction dan Level pemakai untuk melepas Blazing Radiance ke musuh Acak, memberi Magic Damage sebesar 15% Magic Attack buku sihir tiap 0,1 dtk selama 3 dtk.\n[Pemakai Sunset]\nSaat sinar mengenai, musuh dilarang memulihkan Mana"
+ ],
+ "击败敌方时，根据穿戴者阵营和等级召唤魔法书对随机敌人释放炽热光辉，每0.1秒造成魔法书15%法术攻击力的法术伤害，持续3秒。\n【穿戴者为逐鹿】\n光束命中时，召唤命中敌人的魂体为你而战": [
+  "When defeating an enemy, Summon a magic book based on the wearer's Faction and Level to cast Blazing Radiance at a Random enemy, dealing Magic Damage equal to 15% of the magic book's Magic Attack every 0.1s for 3s.\n[Wearer is Zhulu Plateau]\nWhen the beam hits, Summon the soul of the hit enemy to fight for you",
+  "Saat mengalahkan musuh, Summon buku sihir berdasarkan Faction dan Level pemakai untuk melepas Blazing Radiance ke musuh Acak, memberi Magic Damage sebesar 15% Magic Attack buku sihir tiap 0,1 dtk selama 3 dtk.\n[Pemakai Zhulu Plateau]\nSaat sinar mengenai, Summon arwah musuh yang terkena untuk bertarung bagimu"
+ ],
+ "击败敌方时，根据穿戴者阵营和等级召唤魔法书对随机敌人释放炽热光辉，每0.1秒造成魔法书15%法术攻击力的法术伤害，持续3秒。\n【穿戴者为大河】\n光束命中时，减少敌人50%攻击速度和移速": [
+  "When defeating an enemy, Summon a magic book based on the wearer's Faction and Level to cast Blazing Radiance at a Random enemy, dealing Magic Damage equal to 15% of the magic book's Magic Attack every 0.1s for 3s.\n[Wearer is Riverlands]\nWhen the beam hits, reduce the enemy's Attack Speed and Movement Speed by 50%",
+  "Saat mengalahkan musuh, Summon buku sihir berdasarkan Faction dan Level pemakai untuk melepas Blazing Radiance ke musuh Acak, memberi Magic Damage sebesar 15% Magic Attack buku sihir tiap 0,1 dtk selama 3 dtk.\n[Pemakai Riverlands]\nSaat sinar mengenai, kurangi Attack Speed dan Movement Speed musuh 50%"
+ ],
+ "法术伤害可以暴击。<color=#ffffff>暴击率+30%</color>。生命值上限+15%。唯一被动：露娜释放2次技能后，将释放1次【月下无限连】（仅露娜穿戴时生效，每场战斗限1次）。": [
+  "Magic Damage can Crit. <color=#ffffff>Crit Rate +30%</color>. Max HP +15%. Unique Passive: after Luna casts 2 Skills, she casts 1 [Infinite Moon Combo] (only takes effect when Luna wears it, once per battle).",
+  "Magic Damage Bisa Crit. <color=#ffffff>Crit Rate +30%</color>. Max HP +15%. Passive Unik: setelah Luna melepas 2 Skill, ia melepas 1 [Infinite Moon Combo] (hanya berlaku saat dipakai Luna, sekali per pertarungan)."
+ ],
+ "击败敌方时，根据穿戴者阵营和等级召唤魔法书对随机敌人释放炽热光辉，每0.1秒造成魔法书15%法术攻击力的法术伤害，持续3秒。\n【穿戴者为三分】\n光束命中时，每0.5秒为所有友军回复1.5%生命值": [
+  "When defeating an enemy, Summon a magic book based on the wearer's Faction and Level to cast Blazing Radiance at a Random enemy, dealing Magic Damage equal to 15% of the magic book's Magic Attack every 0.1s for 3s.\n[Wearer is Three Kingdoms]\nWhen the beam hits, restore 1.5% Health to all allies every 0.5s",
+  "Saat mengalahkan musuh, Summon buku sihir berdasarkan Faction dan Level pemakai untuk melepas Blazing Radiance ke musuh Acak, memberi Magic Damage sebesar 15% Magic Attack buku sihir tiap 0,1 dtk selama 3 dtk.\n[Pemakai Three Kingdoms]\nSaat sinar mengenai, pulihkan 1,5% Health ke semua ally tiap 0,5 dtk"
+ ],
+ "击败敌方时，根据穿戴者阵营和等级召唤魔法书对随机敌人释放炽热光辉，每0.1秒造成魔法书15%法术攻击力的法术伤害，持续3秒。\n【穿戴者为河洛】\n光束命中时，每0.5秒为全体友军增加自身1%总等级（最低1级）的临时等级": [
+  "When defeating an enemy, Summon a magic book based on the wearer's Faction and Level to cast Blazing Radiance at a Random enemy, dealing Magic Damage equal to 15% of the magic book's Magic Attack every 0.1s for 3s.\n[Wearer is Central Plains]\nWhen the beam hits, grant all allies Temporary Level equal to 1% of their own Total Level (minimum Level 1) every 0.5s",
+  "Saat mengalahkan musuh, Summon buku sihir berdasarkan Faction dan Level pemakai untuk melepas Blazing Radiance ke musuh Acak, memberi Magic Damage sebesar 15% Magic Attack buku sihir tiap 0,1 dtk selama 3 dtk.\n[Pemakai Central Plains]\nSaat sinar mengenai, beri semua ally Temporary Level sebesar 1% Total Level mereka sendiri (minimal Level 1) tiap 0,5 dtk"
+ ],
+ "法术伤害可以暴击。<color=#ffffff>暴击率+30%</color>。<color=#ffffff>物理防御力+20</color>，<color=#ffffff>法术防御力+20</color>。<color=#ffffff>唯一被动</color>：受到的伤害降低20%。": [
+  "Magic Damage can Crit. <color=#ffffff>Crit Rate +30%</color>. <color=#ffffff>Physical Defense +20</color>, <color=#ffffff>Magic Defense +20</color>. <color=#ffffff>Unique Passive</color>: Damage taken is reduced by 20%.",
+  "Magic Damage Bisa Crit. <color=#ffffff>Crit Rate +30%</color>. <color=#ffffff>Physical Defense +20</color>, <color=#ffffff>Magic Defense +20</color>. <color=#ffffff>Passive Unik</color>: Damage yang diterima turun 20%."
+ ],
+ "法术伤害可以暴击。<color=#ffffff>暴击率+30%</color>。<color=#ffffff>物理吸血+20%</color>，<color=#ffffff>法术吸血+20%</color>。<color=#ffffff>唯一被动</color>：释放技能后的2秒内免疫控制。": [
+  "Magic Damage can Crit. <color=#ffffff>Crit Rate +30%</color>. <color=#ffffff>Physical Lifesteal +20%</color>, <color=#ffffff>Magic Lifesteal +20%</color>. <color=#ffffff>Unique Passive</color>: Crowd Control Immunity for 2s after casting a Skill.",
+  "Magic Damage Bisa Crit. <color=#ffffff>Crit Rate +30%</color>. <color=#ffffff>Physical Lifesteal +20%</color>, <color=#ffffff>Magic Lifesteal +20%</color>. <color=#ffffff>Passive Unik</color>: Kebal Crowd Control selama 2 dtk setelah melepas Skill."
+ ],
+ "法术伤害可以暴击。<color=#ffffff>暴击率+30%</color>。<color=#ffffff>物理攻击力+20%</color>，<color=#ffffff>法术攻击力+20%</color>。<color=#ffffff>唯一被动</color>：法力值上限-20，且技能会直接击败生命值10%以下的敌人。": [
+  "Magic Damage can Crit. <color=#ffffff>Crit Rate +30%</color>. <color=#ffffff>Physical Attack +20%</color>, <color=#ffffff>Magic Attack +20%</color>. <color=#ffffff>Unique Passive</color>: Max Mana -20, and Skills directly defeat enemies below 10% Health.",
+  "Magic Damage Bisa Crit. <color=#ffffff>Crit Rate +30%</color>. <color=#ffffff>Physical Attack +20%</color>, <color=#ffffff>Magic Attack +20%</color>. <color=#ffffff>Passive Unik</color>: Max Mana -20, dan Skill langsung mengalahkan musuh di bawah 10% Health."
+ ],
+ "穿戴者获得<a href=11><color=#ffffff>╬<b>整备</b></color></a>：自身最多50级转化为<a href=3140012><color=#ffffff>╥<b>阿科米亚核心</b></color></a>等级，且该英雄不会被<a href=3140012><color=#ffffff>╥<b>阿科米亚核心</b></color></a>分配等级。": [
+  "The wearer gains <a href=11><color=#ffffff>╬<b>Prepare</b></color></a>: up to 50 of their own Levels are converted into <a href=3140012><color=#ffffff>╥<b>Arcomia Core</b></color></a> Levels, and this Hero will not be assigned Levels by <a href=3140012><color=#ffffff>╥<b>Arcomia Core</b></color></a>.",
+  "Pemakai mendapat <a href=11><color=#ffffff>╬<b>Prepare</b></color></a>: maksimal 50 Level-nya sendiri diubah menjadi Level <a href=3140012><color=#ffffff>╥<b>Arcomia Core</b></color></a>, dan Hero ini tidak akan diberi Level oleh <a href=3140012><color=#ffffff>╥<b>Arcomia Core</b></color></a>."
+ ],
+ "法术伤害可以暴击。<color=#ffffff>暴击率+30%</color>。穿戴者获得<a href=11><color=#ffffff>╬<b>整备</b></color></a>：自身最多50级转化为<a href=3140012><color=#ffffff>╥<b>阿科米亚核心</b></color></a>等级，且该英雄不会被<a href=3140012><color=#ffffff>╥<b>阿科米亚核心</b></color></a>分配等级。": [
+  "Magic Damage can Crit. <color=#ffffff>Crit Rate +30%</color>. The wearer gains <a href=11><color=#ffffff>╬<b>Prepare</b></color></a>: up to 50 of their own Levels are converted into <a href=3140012><color=#ffffff>╥<b>Arcomia Core</b></color></a> Levels, and this Hero will not be assigned Levels by <a href=3140012><color=#ffffff>╥<b>Arcomia Core</b></color></a>.",
+  "Magic Damage Bisa Crit. <color=#ffffff>Crit Rate +30%</color>. Pemakai mendapat <a href=11><color=#ffffff>╬<b>Prepare</b></color></a>: maksimal 50 Level-nya sendiri diubah menjadi Level <a href=3140012><color=#ffffff>╥<b>Arcomia Core</b></color></a>, dan Hero ini tidak akan diberi Level oleh <a href=3140012><color=#ffffff>╥<b>Arcomia Core</b></color></a>."
+ ],
+ "嗜血": [
+  "Bloodthirst",
+  "Haus Darah"
+ ],
+ "快拳": [
+  "Quick Fist",
+  "Tinju Cepat"
+ ],
+ "断空": [
+  "Sky Cleave",
+  "Tebas Langit"
+ ],
+ "重击": [
+  "Heavy Strike",
+  "Heavy Strike"
+ ],
+ "极刃斩": [
+  "Extreme Blade Slash",
+  "Extreme Blade Slash"
+ ],
+ "一骑当千": [
+  "One Against a Thousand",
+  "One Against a Thousand"
+ ],
+ "以德服人": [
+  "Rule by Virtue",
+  "Rule by Virtue"
+ ],
+ "凝玉之击": [
+  "Jade Strike",
+  "Jade Strike"
+ ],
+ "刚烈之斩": [
+  "Fierce Slash",
+  "Fierce Slash"
+ ],
+ "双防提升": [
+  "Dual Defense Up",
+  "Peningkatan Dual Defense"
+ ],
+ "基础技能": [
+  "Basic Skill",
+  "Skill Dasar"
+ ],
+ "天翔之龙": [
+  "Sky Soaring Dragon",
+  "Naga Terbang Langit"
+ ],
+ "妙手空空": [
+  "Sleight of Hand",
+  "Sleight of Hand"
+ ],
+ "巨盾冲击": [
+  "Great Shield Charge",
+  "Great Shield Charge"
+ ],
+ "开天辟地": [
+  "World Creation",
+  "Penciptaan Dunia"
+ ],
+ "恢复提升": [
+  "Healing Up",
+  "Peningkatan Pemulihan"
+ ],
+ "方天画斩": [
+  "Sky Piercer Slash",
+  "Sky Piercer Slash"
+ ],
+ "暴走熊猫": [
+  "Rampage Panda",
+  "Panda Mengamuk"
+ ],
+ "末日导弹": [
+  "Doomsday Missile",
+  "Doomsday Missile"
+ ],
+ "极刃风暴": [
+  "Blade Storm",
+  "Blade Storm"
+ ],
+ "桑木为引": [
+  "Mulberry Guiding",
+  "Panduan Pohon Murbei"
+ ],
+ "正义之手": [
+  "Hand of Justice",
+  "Hand of Justice"
+ ],
+ "燎原百斩": [
+  "Wildfire Hundred Slashes",
+  "Wildfire Hundred Slashes"
+ ],
+ "狂风通路": [
+  "Gale Passage",
+  "Jalur Angin Kencang"
+ ],
+ "秘术·影": [
+  "Secret Art · Shadow",
+  "Secret Art · Shadow"
+ ],
+ "策谋之刻": [
+  "Moment of Strategy",
+  "Moment of Strategy"
+ ],
+ "紧箍之咒": [
+  "Headband Curse",
+  "Kutukan Bindal"
+ ],
+ "虚妄破灭": [
+  "Shatter Illusion",
+  "Shatter Illusion"
+ ],
+ "铠型普攻": [
+  "Armor Form Basic Attack",
+  "Serangan Dasar Bentuk Armor"
+ ],
+ "魔神召唤": [
+  "Demon God Summon",
+  "Demon God Summon"
+ ],
+ "魔神显现": [
+  "Demon God Manifestation",
+  "Demon God Manifestation"
+ ],
+ "魔铠之力": [
+  "Power of the Demon Armor",
+  "Kekuatan Demon Armor"
+ ],
+ "麾召千锋": [
+  "Command: Thousand Blades",
+  "Command: Thousand Blades"
+ ],
+ "麾旌破阵": [
+  "Banner Breaks the Formation",
+  "Banner Menembus Formasi"
+ ],
+ "一骑当千！": [
+  "One Against a Thousand!",
+  "One Against a Thousand!"
+ ],
+ "从天而降！": [
+  "Descending from the Sky!",
+  "Turun dari Langit!"
+ ],
+ "凌霄·火莲": [
+  "Skyward · Fire Lotus",
+  "Skyward · Fire Lotus"
+ ],
+ "凌霄·真龙": [
+  "Skyward · True Dragon",
+  "Skyward · True Dragon"
+ ],
+ "回复量提升": [
+  "Healing Amount Up",
+  "Peningkatan Jumlah Pemulihan"
+ ],
+ "孙尚香机甲": [
+  "Lady Sun Mech",
+  "Lady Sun Mech"
+ ],
+ "战个痛快！": [
+  "Fight to the Fullest!",
+  "Bertarung Puas!"
+ ],
+ "狐火可弹射": [
+  "Fox Fire can Bounce",
+  "Fox Fire Bisa Memantul"
+ ],
+ "猕猴不好惹": [
+  "Macaques Are Not to Be Trifled With",
+  "Monyet Macaque Tidak Bisa Diremehkan"
+ ],
+ "神晖：融聚": [
+  "Divine Radiance: Fusion",
+  "Divine Radiance: Fusion"
+ ],
+ "神晖：诛灭": [
+  "Divine Radiance: Annihilation",
+  "Divine Radiance: Annihilation"
+ ],
+ "秘术·操控": [
+  "Secret Art · Control",
+  "Secret Art · Control"
+ ],
+ "达摩型普攻": [
+  "Damo Form Basic Attack",
+  "Serangan Dasar Bentuk Damo"
+ ]
+}
