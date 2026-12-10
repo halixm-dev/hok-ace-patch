@@ -23125,6 +23125,1606 @@
       "水流伤害降低15%，冻结时间延长1秒。": [
         "Water Damage -15%, Freeze Time +1s.",
         "Damage Air -15%, Waktu Beku +1 dtk."
+      ],
+      "香香击杀引爆敌人，爆炸击杀可继续连锁。": [
+        "When Xiangxiang Kills an enemy it explodes; explosion Kills can Continue the chain.",
+        "Saat Xiangxiang Kill musuh, musuh meledak; Kill dari ledakan bisa Lanjutkan rantai."
+      ],
+      "每轮连续施法增加1次，水流伤害降低5%。": [
+        "Consecutive Casts per Round +1, Water Damage -5%.",
+        "Cast Beruntun per Ronde +1, Damage Air -5%."
+      ],
+      "分身冲撞距离增加1米，冲撞伤害降低10%。": [
+        "Clone Charge Distance +1m, Charge Damage -10%.",
+        "Jarak Terjangan Klon +1 m, Damage Terjangan -10%."
+      ],
+      "分身冲撞距离增加2米，冲撞伤害降低15%。": [
+        "Clone Charge Distance +2m, Charge Damage -15%.",
+        "Jarak Terjangan Klon +2 m, Damage Terjangan -15%."
+      ],
+      "撞击命中的敌人获得3秒燃烧，每跳6点伤害。": [
+        "Enemies hit by the Charge Obtain 3s Burn, 6 Damage per tick.",
+        "Musuh yang terkena Terjangan Obtain Burn 3 dtk, 6 Damage per tick."
+      ],
+      "每轮连续施法增加1次，冲撞伤害降低10%。": [
+        "Consecutive Casts per Round +1, Charge Damage -10%.",
+        "Cast Beruntun per Ronde +1, Damage Terjangan -10%."
+      ],
+      "同一目标重复命中的伤害衰减减少10个百分点。": [
+        "Damage falloff on repeated hits to the same target reduced by 10 percentage points.",
+        "Penurunan Damage pada hit berulang ke target sama berkurang 10 poin persentase."
+      ],
+      "同一目标重复命中的伤害衰减减少20个百分点。": [
+        "Damage falloff on repeated hits to the same target reduced by 20 percentage points.",
+        "Penurunan Damage pada hit berulang ke target sama berkurang 20 poin persentase."
+      ],
+      "同一目标重复命中的伤害衰减减少40个百分点。": [
+        "Damage falloff on repeated hits to the same target reduced by 40 percentage points.",
+        "Penurunan Damage pada hit berulang ke target sama berkurang 40 poin persentase."
+      ],
+      "同时攻击目标数增加1个，激光伤害降低40%。": [
+        "Simultaneous Attack Target Count +1, Laser Damage -40%.",
+        "Jumlah Target Attack Serentak +1, Damage Laser -40%."
+      ],
+      "命中冻结目标时，获得持续2秒的冻结光束效果。": [
+        "Hitting a Frozen target grants a 2s Freezing Beam Effect.",
+        "Mengenai target Beku memberi Efek Freezing Beam 2 dtk."
+      ],
+      "命中燃烧目标时，弹射次数增加2次，持续1秒。": [
+        "Hitting a Burning target: Bounce Count +2 for 1s.",
+        "Mengenai target Terbakar: Jumlah Pantulan +2 selama 1 dtk."
+      ],
+      "每次施法的目标数增加1个，水流伤害降低50%。": [
+        "Target Count per Cast +1, Water Damage -50%.",
+        "Jumlah Target per Cast +1, Damage Air -50%."
+      ],
+      "每股水流弹射次数增加2次，水流伤害降低10%。": [
+        "Bounce Count per Water Stream +2, Water Damage -10%.",
+        "Jumlah Pantulan per Aliran Air +2, Damage Air -10%."
+      ],
+      "每股水流弹射次数增加3次，水流伤害降低20%。": [
+        "Bounce Count per Water Stream +3, Water Damage -20%.",
+        "Jumlah Pantulan per Aliran Air +3, Damage Air -20%."
+      ],
+      "撞击冻结目标时，结束冻结并造成500点额外伤害。": [
+        "Charging a Frozen target ends the Freeze and deals 500 Extra Damage.",
+        "Menerjang target Beku mengakhiri Beku dan memberi 500 Damage Ekstra."
+      ],
+      "每次施法的分身数量增加1个，冲撞伤害降低35%。": [
+        "Clone Quantity per Cast +1, Charge Damage -35%.",
+        "Jumlah Klon per Cast +1, Damage Terjangan -35%."
+      ],
+      "甄姬释放水流，在敌人间弹射，造成伤害并冻结敌人。": [
+        "Lady Zhen releases a Water Stream that bounces between enemies, dealing Damage and Freezing them.",
+        "Lady Zhen melepas Aliran Air yang memantul antar musuh, memberi Damage dan membekukan mereka."
+      ],
+      "不再击退，碰撞宽度变为4米，冲撞伤害提高250%。": [
+        "No longer knocks back; collision width becomes 4m, Charge Damage +250%.",
+        "Tidak lagi mendorong; lebar tabrakan menjadi 4 m, Damage Terjangan +250%."
+      ],
+      "命中燃烧或冻结敌人时额外发射1枚导弹，每轮最多3次。": [
+        "Hitting a Burning or Frozen enemy fires 1 Extra Missile, up to 3 times per Round.",
+        "Mengenai musuh Terbakar atau Beku menembakkan 1 Rudal Ekstra, maksimal 3 kali per Ronde."
+      ],
+      "敌方踩中时触发，将其弹至场地最右侧，触发1次后消失。": [
+        "Triggers when an Enemy steps on it, launching them to the far right of the field; disappears after 1 Trigger.",
+        "Picu saat Musuh menginjaknya, melontarkan mereka ke paling kanan arena; hilang setelah 1 Picu."
+      ],
+      "周瑜召唤火焰，对范围内的敌人造成伤害，并施加燃烧效果。": [
+        "Zhou Yu Summons flames that deal Damage to enemies in range and apply Burn.",
+        "Zhou Yu Summon api yang memberi Damage ke musuh dalam jangkauan dan menerapkan Burn."
+      ],
+      "导弹命中时，对落点附近的敌人造成与本次命中相同的伤害。": [
+        "On Missile hit, enemies near the impact take the same Damage as this hit.",
+        "Saat Rudal mengenai, musuh di dekat titik jatuh menerima Damage sama dengan hit ini."
+      ],
+      "每次施法的火焰数量增加1团，火焰与燃烧伤害降低30%。": [
+        "Flame Quantity per Cast +1, Flame and Burn Damage -30%.",
+        "Jumlah Api per Cast +1, Damage Api dan Bakar -30%."
+      ],
+      "冻结敌人死亡时，按80%概率冻结附近4米内的未冻结敌人。": [
+        "When a Frozen enemy dies, 80% Probability to Freeze nearby unfrozen enemies within 4m.",
+        "Saat musuh Beku mati, Peluang 80% membekukan musuh belum Beku dalam 4 m."
+      ],
+      "燃烧每跳结束冻结并造成140点伤害，目标3秒内不再被冻结。": [
+        "Each Burn tick ends Freeze and deals 140 Damage; the target cannot be Frozen again for 3s.",
+        "Tiap tick Burn mengakhiri Beku dan memberi 140 Damage; target tak bisa dibekukan lagi selama 3 dtk."
+      ],
+      "蒙犽发射数枚导弹，随机攻击敌人并造成伤害，同时施加易伤效果。": [
+        "Meng Ya fires several Missiles, attacking Random enemies for Damage and applying Vulnerability.",
+        "Meng Ya menembakkan beberapa Rudal, menyerang musuh Acak untuk Damage dan menerapkan Kerapuhan."
+      ],
+      "随机为10名友方恢复50%生命值，并获得3秒50%移速加成。": [
+        "Randomly restore 50% Health to 10 allies and grant 50% Movement Speed for 3s.",
+        "Secara Acak memulihkan 50% Health ke 10 sekutu dan memberi 50% Movement Speed selama 3 dtk."
+      ],
+      "项羽释放分身冲向敌人，对路径上的敌人造成伤害，并将他们击退至终点。": [
+        "Xiang Yu sends a Clone charging at enemies, dealing Damage along the path and knocking them back to the endpoint.",
+        "Xiang Yu melepas Klon menerjang musuh, memberi Damage di sepanjang jalur dan mendorong mereka ke titik akhir."
+      ],
+      "召唤机枪香香。充能1.5秒后向随机敌人连射30发，每发300点物理伤害。": [
+        "Summon Gatling Xiangxiang. After 1.5s Charge, fires 30 shots at Random enemies, 300 Physical Damage each.",
+        "Summon Xiangxiang Senapan Mesin. Setelah Charge 1,5 dtk, menembak 30 kali ke musuh Acak, 300 Physical Damage per tembakan."
+      ],
+      "每轮连续施法结束时，引爆所有带燃烧的敌人，每个造成当前燃烧每跳伤害的3倍。": [
+        "At the end of each Round's Consecutive Casts, detonate all Burning enemies, each dealing 3x the Current Burn Damage per tick.",
+        "Di akhir Cast Beruntun tiap Ronde, ledakkan semua musuh Terbakar, masing-masing memberi 3x Damage Bakar per tick Saat Ini."
+      ],
+      "香香击杀叠加狂暴，每层暴击率提高8%、伤害提高8%，最多20层，持续4秒。": [
+        "Xiangxiang Kills stack Berserk: each stack grants +8% Crit Rate and +8% Damage, up to 20 stacks, lasting 4s.",
+        "Kill Xiangxiang menumpuk Berserk: tiap lapis memberi +8% Crit Rate dan +8% Damage, maksimal 20 lapis, selama 4 dtk."
+      ],
+      "香香向随机敌人发射1枚炮弹，对落点周围1格敌人造成200点物理伤害并冰冻1秒。": [
+        "Xiangxiang fires 1 shell at a Random enemy, dealing 200 Physical Damage to enemies within 1 tile and Freezing them for 1s.",
+        "Xiangxiang menembakkan 1 peluru ke musuh Acak, memberi 200 Physical Damage ke musuh dalam 1 petak dan membekukan 1 dtk."
+      ],
+      "获得时燃烧伤害提高15%，带燃烧敌人死亡时再永久提高1%，累计最多提高150%。": [
+        "On Obtain, Burn Damage +15%; when a Burning enemy dies, permanently +1% more, up to +150% total.",
+        "Saat Obtain, Damage Bakar +15%; saat musuh Terbakar mati, Permanen +1% lagi, maksimal +150% total."
+      ],
+      "打出后获得3张<color=#ffffff><b>电磁弹簧</b></color>。": [
+        "After Play, Obtain 3 <color=#ffffff><b>Electromagnetic Spring</b></color>.",
+        "Setelah Main, Obtain 3 <color=#ffffff><b>Electromagnetic Spring</b></color>."
+      ],
+      "召唤激光香香。充能3秒后持续发射3秒，发射期间每秒结算3次伤害，每次造成100点伤害。": [
+        "Summon Laser Xiangxiang. After 3s Charge, fires for 3s, settling 3 Damage instances per second at 100 Damage each.",
+        "Summon Xiangxiang Laser. Setelah Charge 3 dtk, menembak 3 dtk, menyelesaikan 3 Damage per detik, 100 Damage tiap kali."
+      ],
+      "召唤狙击香香。充能1.5秒后向当前生命百分比最高的敌人连射2发，每发145点物理伤害。": [
+        "Summon Snipe Xiangxiang. After 1.5s Charge, fires 2 shots at the enemy with the Highest Current Health percentage, 145 Physical Damage each.",
+        "Summon Snipe Xiangxiang. Setelah Charge 1,5 dtk, menembak 2 kali ke musuh dengan persentase Health Saat Ini Tertinggi, 145 Physical Damage per tembakan."
+      ],
+      "本次激光发射持续时间+5秒、伤害+10%，发射结束时失效；充能阶段使用时立即充满并开始发射。": [
+        "This Laser's Duration +5s and Damage +10%, expires when firing ends; if Used during Charge, instantly fills and starts firing.",
+        "Durasi Laser ini +5 dtk dan Damage +10%, hangus saat penembakan berakhir; jika Digunakan saat Charge, langsung penuh dan Mulai menembak."
+      ],
+      "召唤炮击香香。充能1.5秒后向随机3名敌人各发射1枚炮弹，爆炸范围依次为1、2、3格，每发900点物理伤害。": [
+        "Summon Artillery Xiangxiang. After 1.5s Charge, fires 1 shell at each of 3 Random enemies; blast radius 1, 2, 3 tiles respectively, 900 Physical Damage each.",
+        "Summon Xiangxiang Artileri. Setelah Charge 1,5 dtk, menembakkan 1 peluru ke masing-masing 3 musuh Acak; radius ledakan 1, 2, 3 petak, 900 Physical Damage per tembakan."
+      ],
+      "香香向随机敌人发射1枚炮弹，对落点周围1格敌人造成200点物理伤害并施加燃烧；燃烧持续3秒，每0.5秒造成10点物理伤害。": [
+        "Xiangxiang fires 1 shell at a Random enemy, dealing 200 Physical Damage to enemies within 1 tile and applying Burn; Burn lasts 3s, 10 Physical Damage every 0.5s.",
+        "Xiangxiang menembakkan 1 peluru ke musuh Acak, memberi 200 Physical Damage ke musuh dalam 1 petak dan menerapkan Burn; Burn 3 dtk, 10 Physical Damage tiap 0,5 dtk."
+      ],
+      "在指定位置构筑1个<color=#ffffff><b>电磁弹簧</b></color>。敌方踩中时触发，将其弹至场地最右侧，触发1次后消失。": [
+        "Build 1 <color=#ffffff><b>Electromagnetic Spring</b></color> at the Targeted position. Triggers when an Enemy steps on it, launching them to the far right of the field; disappears after 1 Trigger.",
+        "Bangun 1 <color=#ffffff><b>Electromagnetic Spring</b></color> di posisi Ditargetkan. Picu saat Musuh menginjaknya, melontarkan mereka ke paling kanan arena; hilang setelah 1 Picu."
+      ],
+      "在指定位置构筑1个<color=#ffffff><b>热能陷阱</b></color>。敌方进入触发范围后立即爆炸，对周围1格敌人造成真实伤害并眩晕。": [
+        "Build 1 <color=#ffffff><b>Thermal Trap</b></color> at the Targeted position. Explodes immediately when an Enemy Enters its Trigger range, dealing True Damage and stunning enemies within 1 tile.",
+        "Bangun 1 <color=#ffffff><b>Thermal Trap</b></color> di posisi Ditargetkan. Langsung meledak saat Musuh Masuk jangkauan Picu, memberi True Damage dan stun musuh dalam 1 petak."
+      ],
+      "指定场上1个格子，创建1个满蓝的<color=#ffffff><b>吕布</b></color>，释放一次仅伤害固定为100点的【魔神降世】，随后移除吕布。": [
+        "Target 1 tile on the field, create 1 full-mana <color=#ffffff><b>Lu Bu</b></color> that casts [Demon God Descent] with fixed 100 Damage, then Remove Lu Bu.",
+        "Targetkan 1 petak di arena, buat 1 <color=#ffffff><b>Lu Bu</b></color> mana penuh yang melepas [Demon God Descent] dengan Damage tetap 100, lalu Hapus Lu Bu."
+      ],
+      "指定场上1个格子，创建1个满蓝的<color=#ffffff><b>姜子牙</b></color>，释放一次仅伤害固定为100点的【天人法则】，随后移除姜子牙。": [
+        "Target 1 tile on the field, create 1 full-mana <color=#ffffff><b>Ziya</b></color> that casts [Law of Heaven and Man] with fixed 100 Damage, then Remove Ziya.",
+        "Targetkan 1 petak di arena, buat 1 <color=#ffffff><b>Ziya</b></color> mana penuh yang melepas [Law of Heaven and Man] dengan Damage tetap 100, lalu Hapus Ziya."
+      ],
+      "获得1张天赋牌<color=#FFE897>兵行险招</color>：打出后，获得1张基础装备牌及1张<color=#FFE897>险中求富</color>（持有时获胜累积奖励，失败则消失）。": [
+        "Gain 1 Talent Card <color=#FFE897>Risky Tactics</color>: Upon playing, gain 1 Basic Equipment Card and 1 <color=#FFE897>Fortune's Gamble</color> (Accumulate Rewards upon winning while held; disappears upon defeat).",
+        "Dapatkan 1 Talent Card <color=#FFE897>Risky Tactics</color>: Setelah bermain, gain 1 Basic Equipment Card dan 1 <color=#FFE897>Fortune 's Gamble</color> (Accumulate Reward setelah menang sementara diadakan) menghilang setelah kekalahan)."
+      ],
+      "登神": [
+        "Ascension",
+        "Ascension"
+      ],
+      "可触发": [
+        "Triggerable",
+        "Bisa Dipicu"
+      ],
+      "品阶数": [
+        "Tier Count",
+        "Jumlah Tier"
+      ],
+      "已开奖": [
+        "Drawn",
+        "Sudah Diundi"
+      ],
+      "已觉醒": [
+        "Awakened",
+        "Sudah Awaken"
+      ],
+      "已触发": [
+        "Triggered",
+        "Sudah Dipicu"
+      ],
+      "开心值": [
+        "Happiness",
+        "Happiness"
+      ],
+      "距开奖": [
+        "Until Draw",
+        "Hingga Undian"
+      ],
+      "预言中": [
+        "Predicting",
+        "Memprediksi"
+      ],
+      "不可触发": [
+        "Untriggerable",
+        "Tidak Bisa Dipicu"
+      ],
+      "冰封·凛": [
+        "Frozen · Lin",
+        "Beku · Lin"
+      ],
+      "复仇真言": [
+        "Revenge Mantra",
+        "Mantra Pembalasan"
+      ],
+      "存钱扭蛋": [
+        "Savings Gacha",
+        "Savings Gacha"
+      ],
+      "收集数量": [
+        "Collector Quantity",
+        "Jumlah Kolektor"
+      ],
+      "桎梏整备": [
+        "Shackles Prepare",
+        "Prepare Belenggu"
+      ],
+      "法力迸发": [
+        "Mana Burst",
+        "Ledakan Mana"
+      ],
+      "涌泉灵药": [
+        "Spring Elixir",
+        "Eliksir Mata Air"
+      ],
+      "牺牲英雄": [
+        "Sacrifice Hero",
+        "Sacrifice Hero"
+      ],
+      "神兵武库": [
+        "Divine Armory",
+        "Gudang Senjata Dewa"
+      ],
+      "金色彩蛋": [
+        "Golden Egg",
+        "Telur Emas"
+      ],
+      "预言失败": [
+        "Prediction Failed",
+        "Prediksi Gagal"
+      ],
+      "预言成功": [
+        "Prediction Success",
+        "Prediksi Berhasil"
+      ],
+      "额外攻速": [
+        "Extra Attack Speed",
+        "Attack Speed Ekstra"
+      ],
+      "额外暴击": [
+        "Extra Critical hit",
+        "Critical hit Ekstra"
+      ],
+      "取出能量。": [
+        "Withdraw Energy.",
+        "Tarik Energy."
+      ],
+      "变为{0}": [
+        "Becomes {0}",
+        "Menjadi {0}"
+      ],
+      "哪吒&敖隐": [
+        "Nezha & Ao'yin",
+        "Nezha & Ao'yin"
+      ],
+      "回收站开启": [
+        "Recycle Bin Open",
+        "Tong Daur Ulang Dibuka"
+      ],
+      "夺取-梦奇": [
+        "Steal - Menki",
+        "Steal - Menki"
+      ],
+      "夺取-牛魔": [
+        "Steal - Niu Mo",
+        "Steal - Niu Mo"
+      ],
+      "夺取-玄策": [
+        "Steal - Xuance",
+        "Steal - Xuance"
+      ],
+      "已登场5阶": [
+        "Deployed Tier 5",
+        "Deploy Tier 5"
+      ],
+      "已获取4张": [
+        "Obtained 4",
+        "Didapat 4"
+      ],
+      "开心值展示": [
+        "Happiness Exhibit",
+        "Pameran Happiness"
+      ],
+      "核心已自毁": [
+        "Core Self-Destructed",
+        "Core Sudah Meledak Sendiri"
+      ],
+      "死循环测试": [
+        "Infinite Loop Test",
+        "Tes Loop Tanpa Henti"
+      ],
+      "登神·觉醒": [
+        "Ascension · Awakened",
+        "Ascension · Awaken"
+      ],
+      "夺取-云中君": [
+        "Steal - Cirrus",
+        "Steal - Cirrus"
+      ],
+      "已吞噬生命值": [
+        "Devoured Health",
+        "Health yang Di-Devour"
+      ],
+      "已获得效果牌": [
+        "Effect Card Obtained",
+        "Kartu Efek Didapat"
+      ],
+      "开心值{0}": [
+        "Happiness {0}",
+        "Happiness {0}"
+      ],
+      "弹匣UI清理": [
+        "Magazine UI Cleanup",
+        "Pembersihan UI Magazen"
+      ],
+      "打出古币数量": [
+        "Ancient Coins Played",
+        "Jumlah Ancient Coin Dimainkan"
+      ],
+      "机甲拼装完成": [
+        "Mecha Assembly Finished",
+        "Perakitan Mecha Selesai"
+      ],
+      "群星扭蛋禁手": [
+        "Starry Gacha Ban",
+        "Larangan Starry Gacha"
+      ],
+      "获得：{0}": [
+        "Obtained: {0}",
+        "Didapat: {0}"
+      ],
+      "进行3选1。": [
+        "Choose 1 of 3.",
+        "Pilih 1 dari 3."
+      ],
+      "原初之力{0}": [
+        "Primordial Power {0}",
+        "Kekuatan Purba {0}"
+      ],
+      "存活{0}回合": [
+        "Survive {0} Rounds",
+        "Bertahan {0} Ronde"
+      ],
+      "收集数量{0}": [
+        "Collector Quantity {0}",
+        "Jumlah Kolektor {0}"
+      ],
+      "智能探索-刘禅": [
+        "Smart Explore - Liu Shan",
+        "Jelajahi Pintar - Liu Shan"
+      ],
+      "本回合已达上限": [
+        "Limit reached this Round",
+        "Batas tercapai Ronde ini"
+      ],
+      "机甲-刘禅效果": [
+        "Mecha - Liu Shan Effect",
+        "Efek Mecha - Liu Shan"
+      ],
+      "机甲-刘禅选择": [
+        "Mecha - Liu Shan Select",
+        "Pilih Mecha - Liu Shan"
+      ],
+      "机甲拼装控制器": [
+        "Mecha Assembly Control",
+        "Kontrol Perakitan Mecha"
+      ],
+      "机甲提升-刘禅": [
+        "Mecha Upgrade - Liu Shan",
+        "Upgrade Mecha - Liu Shan"
+      ],
+      "能源召唤-刘禅": [
+        "Energy Summon - Liu Shan",
+        "Summon Energy - Liu Shan"
+      ],
+      "良缘赐福-发放": [
+        "Good Match Blessing - Grant",
+        "Berkah Jodoh - Berikan"
+      ],
+      "虎步生风-闪现": [
+        "Tiger Steps Wind - Flash",
+        "Langkah Macan Angin - Flash"
+      ],
+      "通用提升-刘禅": [
+        "General Upgrade - Liu Shan",
+        "Upgrade General - Liu Shan"
+      ],
+      "墨子机甲拼装解锁": [
+        "Mozi Mecha Assembly Unlock",
+        "Buka Perakitan Mecha Mozi"
+      ],
+      "夺取-S2云中君": [
+        "Steal - S2 Cirrus",
+        "Steal - S2 Cirrus"
+      ],
+      "建木-升级效果牌": [
+        "The First Lands - Upgrade Effect Card",
+        "The First Lands - Upgrade Kartu Efek"
+      ],
+      "彩蛋涂装禁手管理": [
+        "Easter Egg Skin Ban Management",
+        "Kelola Larangan Easter Egg Skin"
+      ],
+      "机甲-孙尚香效果": [
+        "Mecha - Lady Sun Effect",
+        "Efek Mecha - Lady Sun"
+      ],
+      "极速扭蛋禁手管理": [
+        "Speed Capsule Ban Management",
+        "Kelola Larangan Kapsul Kilat"
+      ],
+      "永久获得【闪现】": [
+        "Permanently Obtain [Flash]",
+        "Permanent Obtain [Flash]"
+      ],
+      "立即获得1能量。": [
+        "Immediately Obtain 1 energy.",
+        "Langsung Obtain 1 energi."
+      ],
+      "距开奖{0}回合": [
+        "{0} Rounds Until Draw",
+        "{0} Ronde Hingga Undian"
+      ],
+      "额外+{0}等级": [
+        "Extra +{0} Level",
+        "Ekstra +{0} Level"
+      ],
+      "╬整备：等级+7。": [
+        "╬Prepare: Level +7.",
+        "╬Prepare: Level +7."
+      ],
+      "机甲拼装·武器离手": [
+        "Mecha Assembly · Weapon Release",
+        "Perakitan Mecha · Lepas Senjata"
+      ],
+      "机甲拼装·腿部离手": [
+        "Mecha Assembly · Legs Release",
+        "Perakitan Mecha · Lepas Kaki"
+      ],
+      "机甲拼装·躯干离手": [
+        "Mecha Assembly · Torso Release",
+        "Perakitan Mecha · Lepas Tubuh"
+      ],
+      "随机获得1件神兵。": [
+        "Randomly Obtain 1 Divine Weapon.",
+        "Acak Obtain 1 Senjata Dewa."
+      ],
+      "预期增加等级{0}": [
+        "Expected Level Increase {0}",
+        "Perkiraan Kenaikan Level {0}"
+      ],
+      "额外攻速：{0}%": [
+        "Extra Attack Speed: {0}%",
+        "Attack Speed Ekstra: {0}%"
+      ],
+      "额外暴击：{0}%": [
+        "Extra Critical hit: {0}%",
+        "Critical hit Ekstra: {0}%"
+      ],
+      "高阶机甲提升-刘禅": [
+        "Advanced Mecha Upgrade - Liu Shan",
+        "Upgrade Mecha Lanjutan - Liu Shan"
+      ],
+      "高阶能源召唤-刘禅": [
+        "Advanced Energy Summon - Liu Shan",
+        "Summon Energy Lanjutan - Liu Shan"
+      ],
+      "高阶通用提升-刘禅": [
+        "Advanced General Upgrade - Liu Shan",
+        "Upgrade General Lanjutan - Liu Shan"
+      ],
+      "回收站{0}/{1}": [
+        "Recycle Bin {0}/{1}",
+        "Tong Daur Ulang {0}/{1}"
+      ],
+      "已吞噬生命值：{0}": [
+        "Devoured Health: {0}",
+        "Health Di-Devour: {0}"
+      ],
+      "已获得{0}/{1}": [
+        "Obtained {0}/{1}",
+        "Didapat {0}/{1}"
+      ],
+      "已触发{0}/{1}": [
+        "Triggered {0}/{1}",
+        "Dipicu {0}/{1}"
+      ],
+      "效果牌{0}/{1}": [
+        "Effect Card {0}/{1}",
+        "Kartu Efek {0}/{1}"
+      ],
+      "花费2能量进行投资。": [
+        "Cost 2 Energy to invest.",
+        "Biaya 2 Energy untuk berinvestasi."
+      ],
+      "牺牲英雄{0}/{1}": [
+        "Sacrifice Hero {0}/{1}",
+        "Sacrifice Hero {0}/{1}"
+      ],
+      "霸王·共战成长（辅助）": [
+        "Overlord · Co-Battle Growth (Auxiliary)",
+        "Overlord · Pertumbuhan Bertempur Bersama (Auxiliary)"
+      ],
+      "建木英雄牌{0}/{1}": [
+        "The First Lands Hero Card {0}/{1}",
+        "Kartu Hero The First Lands {0}/{1}"
+      ],
+      "打出古币数量{0}/{1}": [
+        "Ancient Coins Played {0}/{1}",
+        "Jumlah Ancient Coin Dimainkan {0}/{1}"
+      ],
+      "立即往扭蛋机中投入7枚扭蛋币。": [
+        "Immediately insert 7 Gacha Coins into the Gacha Machine.",
+        "Langsung masukkan 7 Gacha Coin ke Mesin Gacha."
+      ],
+      "立即往扭蛋机中投入12枚扭蛋币。": [
+        "Immediately insert 12 Gacha Coins into the Gacha Machine.",
+        "Langsung masukkan 12 Gacha Coin ke Mesin Gacha."
+      ],
+      "随机获得2件幻形法器 · 觉醒。": [
+        "Randomly Obtain 2 Phantom Artifacts · Awaken.",
+        "Acak Obtain 2 Phantom Artifact · Awaken."
+      ],
+      "使用后的3个回合，商店购买消耗-1。": [
+        "For 3 Rounds after Use, Store Purchase Cost -1.",
+        "Selama 3 Ronde setelah Gunakan, Biaya Pembelian Toko -1."
+      ],
+      "打出获得5能量，或是与其他积木拼装。": [
+        "Play to Obtain 5 Energy, or assemble with Other blocks.",
+        "Main untuk Obtain 5 Energy, atau rakit dengan balok Lainnya."
+      ],
+      "打开彩蛋涂装，获得1件随机趣味装备。": [
+        "Open the Easter Egg Skin to Obtain 1 Random fun Equipment.",
+        "Buka Easter Egg Skin untuk Obtain 1 Equipment lucu Acak."
+      ],
+      "根据棋手生命值管理极速扭蛋禁手状态。": [
+        "Manage the Speed Capsule Ban Status based on Chessplayer health.",
+        "Kelola Status Larangan Kapsul Kilat berdasarkan Health Chessplayer."
+      ],
+      "棋手等级达到3级后才能打开彩蛋涂装。": [
+        "Easter Egg Skin can only be opened after Player Level reaches 3.",
+        "Easter Egg Skin hanya bisa dibuka setelah Level Pemain mencapai 3."
+      ],
+      "每战斗3秒，吕布和项羽等级永久+1。": [
+        "Every 3s of Battle, Lu Bu and Xiang Yu permanently gain +1 Level.",
+        "Tiap 3 dtk Pertempuran, Lu Bu dan Xiang Yu Permanen +1 Level."
+      ],
+      "移除你已有的趣味装备，重新获得1件。": [
+        "Remove your current fun Equipment and Obtain 1 new one.",
+        "Hapus Equipment lucu milikmu dan Obtain 1 yang baru."
+      ],
+      "立即获得{0|6}{Energy}。": [
+        "Immediately Obtain {0|6}{Energy}.",
+        "Langsung Obtain {0|6}{Energy}."
+      ],
+      "获得3张随机非回收站内的觉醒英雄卡。": [
+        "Obtain 3 Random Awaken Heroes cards not in the Recycle Bin.",
+        "Obtain 3 kartu Awaken Hero Acak yang tidak ada di Tong Daur Ulang."
+      ],
+      "均分你场上所有【三分】英雄的永久等级。": [
+        "Evenly distribute the Permanent Level of all your [Three Kingdoms] Heroes on the field.",
+        "Bagikan rata Level Permanen semua Hero [Three Kingdoms] milikmu di arena."
+      ],
+      "打出获得10能量，或是与其他积木拼装。": [
+        "Play to Obtain 10 Energy, or assemble with Other blocks.",
+        "Main untuk Obtain 10 Energy, atau rakit dengan balok Lainnya."
+      ],
+      "每回合主动打出的第1张效果牌触发2次。": [
+        "The first Effect Card actively played each Round triggers twice.",
+        "Effect Card pertama yang dimainkan secara aktif tiap Ronde aktif dua kali."
+      ],
+      "完成三个模块选择后驭驶能源机甲参与战斗。": [
+        "After Finishing three module Selections, pilot the Energy Mecha into Battle.",
+        "Setelah Selesai memilih tiga modul, kendarai Mecha Energy untuk Ikut Serta dalam Pertempuran."
+      ],
+      "拼装后该英雄离场，墨子获得其一半的等级。": [
+        "After assembly, that Hero goes to Departure and Mozi Obtains half their Level.",
+        "Setelah dirakit, Hero itu Keberangkatan dan Mozi Obtain setengah Level-nya."
+      ],
+      "旋转八音盒，七号的开心值+2，经验+1。": [
+        "Wind the music box: No. 7 gains Happiness +2 and EXP +1.",
+        "Putar kotak musik: No. 7 mendapat Happiness +2 dan EXP +1."
+      ],
+      "2张4阶英雄卡选择其一，获得其4张英雄牌。": [
+        "Choose 1 of 2 Tier 4 Hero cards, then Obtain 4 copies of that Hero Card.",
+        "Pilih 1 dari 2 Kartu Hero Tier 4, lalu Obtain 4 salinan Kartu Hero tersebut."
+      ],
+      "指定一名友方英雄，战斗开始时幻化为该英雄！": [
+        "Target an allied Hero; at the start of combat, Transmog into that Hero!",
+        "Targetkan satu Hero sekutu; di awal pertarungan, Transmog menjadi Hero itu!"
+      ],
+      "战斗开始时，所有友方单位获得15%临时等级。": [
+        "At the start of combat, all allied units Obtain 15% Temporary Level.",
+        "Di awal pertarungan, semua unit sekutu Obtain 15% Temporary Level."
+      ],
+      "战斗开始时，穿戴本装备的【建木】英雄被吞噬。": [
+        "At the start of combat, the [The First Lands] Hero Wearing this Equipment is Devoured.",
+        "Di awal pertarungan, Hero [The First Lands] yang Memakai Equipment ini di-Devour."
+      ],
+      "第8回合前不可打出；第8回合解锁并停止计数。": [
+        "Cannot be Played before Round 8; unlocks on Round 8 and stops counting.",
+        "Tidak bisa Dimainkan sebelum Ronde 8; terbuka di Ronde 8 dan berhenti menghitung."
+      ],
+      "凑齐4种积木，随机拼装出一名555级的5阶英雄": [
+        "Collect all 4 block types to Randomly assemble a Level 555 Tier 5 Hero.",
+        "Kumpulkan 4 jenis balok untuk Acak merakit Hero Tier 5 Level 555."
+      ],
+      "获得 5 张你场上主导阵营对应的效果牌至手牌。": [
+        "Obtain 5 Effect Cards of your dominant Faction on the field into your Hand.",
+        "Obtain 5 Kartu Efek dari Faction dominan di arena ke Tangan."
+      ],
+      "金属风暴·墨子首次达到100级时解锁机甲拼装。": [
+        "Unlocks Mecha Assembly when Metal Storm · Mozi first reaches Level 100.",
+        "Buka Perakitan Mecha saat Badai Logam · Mozi pertama mencapai Level 100."
+      ],
+      "3选1获得一件强化版建木装备，可穿戴给任意英雄。": [
+        "Choose 1 of 3 to Obtain an Enhanced The First Lands Equipment, Equippable on any Hero.",
+        "Pilih 1 dari 3 untuk Obtain Equipment The First Lands yang Diperkuat, Bisa dipasang pada Hero mana pun."
+      ],
+      "打出后3选1，选定后每回合开始为所有友军加等级。": [
+        "After Play, choose 1 of 3; once chosen, all allies gain Level each Round starts.",
+        "Setelah Main, pilih 1 dari 3; setelah dipilih, semua sekutu mendapat Level tiap Ronde dimulai."
+      ],
+      "获得1点棋手生命，如果生命值小于40，再获得3点": [
+        "Obtain 1 Player Health; if Health is below 40, Obtain 3 more.",
+        "Obtain 1 Health Pemain; jika Health di bawah 40, Obtain 3 lagi."
+      ],
+      "转移后清除自身负面状态，并5秒内免疫受到的控制。": [
+        "After teleporting, cleanse all negative Status effects and become immune to crowd control for 5 seconds.",
+        "Setelah teleport, bersihkan semua Status negatif dari diri sendiri dan kebal crowd control selama 5 detik."
+      ],
+      "被控或战斗结束时清空子弹并隐藏弹匣UI（内部逻辑）": [
+        "Clear bullets and hide the Magazine UI when controlled or when Battle ends (internal logic)",
+        "Hapus peluru dan sembunyikan UI Magazen saat dikontrol atau Pertempuran berakhir (logika internal)"
+      ],
+      "预测下场战斗胜利，预测成功，获得1张4阶英雄兑换券。": [
+        "Predict Battle Victory in the next battle: on Success, Obtain 1 Tier 4 Hero Voucher.",
+        "Prediksi Menang Bertempur di laga berikutnya: jika Berhasil, Obtain 1 Voucher Hero Tier 4."
+      ],
+      "产生6点因缘后，获得1张秘技牌<b>因缘际会</b>。": [
+        "After generating 6 Fate points, Obtain 1 Secret Skill card <b>Fated Encounter</b>.",
+        "Setelah menghasilkan 6 poin Takdir, Obtain 1 kartu Secret Skill <b>Fated Encounter</b>."
+      ],
+      "拼装后部件英雄离场，墨子继承其一半等级并切换机甲形态。": [
+        "After assembly, the component Hero goes to Departure; Mozi inherits half their Level and Switches to Mecha form.",
+        "Setelah dirakit, Hero komponen Keberangkatan; Mozi mewarisi setengah Level-nya dan Ganti ke bentuk Mecha."
+      ],
+      "指定1名英雄，随机摧毁其1件装备，随机获得1件基础装备。": [
+        "Target 1 Hero, Randomly destroy 1 of their Equipment, and Randomly Obtain 1 Basic Equipment.",
+        "Targetkan 1 Hero, Acak hancurkan 1 Equipment-nya, dan Acak Obtain 1 Equipment Dasar."
+      ],
+      "指定一名场上的英雄将其移除，获得一张相同品阶的英雄兑换券": [
+        "Target a Hero on the field and Remove it to Obtain 1 Hero Exchange Ticket of the same Tier.",
+        "Targetkan Hero di arena dan Hapus untuk Obtain 1 Hero Exchange Ticket dengan Tier sama."
+      ],
+      "指定一名场上的英雄将其移除，获得两张相同品阶的英雄兑换券": [
+        "Target a Hero on the field and Remove it to Obtain 2 Hero Exchange Tickets of the same Tier.",
+        "Targetkan Hero di arena dan Hapus untuk Obtain 2 Hero Exchange Ticket dengan Tier sama."
+      ],
+      "随机触发1名英雄的1次╬整备或╨登场效果，一共触发9999次。": [
+        "Randomly Trigger 1 Hero's ╬Prepare or ╨Deploy Effect, 9999 times in total.",
+        "Acak Picu 1 Efek ╬Prepare atau ╨Deploy Hero, total 9999 kali."
+      ],
+      "使场上等级最低的英雄与等级最高的英雄交换等级（不包括临时等级）。": [
+        "Swap Level between the lowest-Level and Highest-Level Hero on the field (excluding Temporary Level).",
+        "Tukar Level antara Hero Level terendah dan Hero Level Tertinggi di arena (tidak termasuk Temporary Level)."
+      ],
+      "仅三分英雄穿戴。将受到伤害的40%转化为治疗量，平摊给所有场上英雄。": [
+        "Equippable by Three Kingdoms heroes only. Converts 40% of Damage received into Healing, distributed equally among all heroes on the board.",
+        "Hanya bisa dipakai Hero Three Kingdoms. Ubah 40% damage yang diterima menjadi Healing, yang dibagi rata ke semua Hero di papan."
+      ],
+      "穿戴者每累计损失 30% 最大生命，对周围 1 格敌人嘲讽 2 秒。": [
+        "Every time the Wearer loses a cumulative 30% Max HP, taunts enemies within 1 tile for 2s.",
+        "Tiap kali Pemakai kehilangan total 30% Max HP, taunt musuh dalam 1 petak selama 2 dtk."
+      ],
+      "扔一枚骰子，如果点数≥3，则获得3点能量，如果点数＜3，获得1点经验。": [
+        "Roll a Dice; if the result ≥3, Obtain 3 Energy; if <3, Obtain 1 EXP.",
+        "Lempar Dadu; jika hasil ≥3, Obtain 3 Energy; jika <3, Obtain 1 EXP."
+      ],
+      "播放七号最喜欢的音乐，让全场英雄跳起舞来，全体英雄等级+2，开心值+2。": [
+        "Play No. 7's favorite Music, making all Heroes Dance: All Heroes Level +2, Happiness +2.",
+        "Main Musik favorit No. 7, membuat semua Hero Dance: Level Semua Hero +2, Happiness +2."
+      ],
+      "每回合可以打开黑市：选择商品并替换此前持有的黑市商品。商品每回合降价2。": [
+        "Each Round you can open the Black Market: Select an Item and Replace the Black Market Item you held. Items drop in price by 2 each Round.",
+        "Tiap Ronde kamu bisa membuka Black Market: Pilih Item dan Ganti Item Black Market yang dipegang. Harga Item turun 2 tiap Ronde."
+      ],
+      "每次普通攻击获得5%攻速，可叠加。\n若【后羿】觉醒:攻速上限变为6.0。": [
+        "Each Basic Attack grants 5% Attack Speed, Stacking.\nIf [Hou Yi] Awakens: Attack Speed cap becomes 6.0.",
+        "Tiap Serangan Dasar memberi 5% Attack Speed, Stacking.\nJika [Hou Yi] Awaken: batas Attack Speed menjadi 6.0."
+      ],
+      "消耗所有能量，每13能量兑换1件珍品宝箱，剩余每5能量兑换1件基础装备。": [
+        "Cost all Energy: every 13 Energy Exchanges for 1 Treasure Chest; every 5 Remaining Energy Exchanges for 1 Basic Equipment.",
+        "Biaya semua Energy: tiap 13 Energy Tukar 1 Treasure Chest; tiap 5 Energy Tersisa Tukar 1 Equipment Dasar."
+      ],
+      "战斗开始以及过程中出现的所有友方单位会获得1次等同阿科米亚核心等级的护盾。": [
+        "All allied units present at the start of combat and appearing during it Obtain 1 Shield equal to Arcomia Core Level.",
+        "Semua unit sekutu yang ada saat pertarungan dimulai dan yang muncul selama itu Obtain 1 Shield sebesar Level Arcomia Core."
+      ],
+      "随机2名英雄获得<color=#FFE897>30</color>法力值。": [
+        "2 Random Heroes Obtain <color=#FFE897>30</color> Mana.",
+        "2 Hero Acak Obtain <color=#FFE897>30</color> Mana."
+      ],
+      "战斗开始时，获得1张混沌裂隙。每3回合在商店中对混沌裂隙进行四选一免费强化！": [
+        "At the beginning of the Battle, get 1 Chaos Rift. Every 3 rounds, choose one of four Free enhancements for Chaos Rift in the store!",
+        "Di awal Pertempuran, dapatkan 1 Chaos Rift. Setiap 3 ronde, pilih satu dari empat peningkatan Gratis untuk Chaos Rift di toko!"
+      ],
+      "指定1名英雄，至多偷取╥阿科米亚核心20级，将偷取的等级按1.5倍加给自身。": [
+        "Target 1 Hero, steal up to ╥Arcomia Core Level 20, and add the stolen Level to yourself at 1.5x.",
+        "Targetkan 1 Hero, curi hingga ╥Arcomia Core Level 20, dan tambahkan Level curian ke diri sendiri sebesar 1.5x."
+      ],
+      "消耗所有能量，获得一张极速成长，指定一名英雄等级增加。（每1能量获得3等级）": [
+        "Cost all Energy to Obtain 1 Rapid Growth; a Targeted Hero gains Level. (3 Levels per 1 energy)",
+        "Biaya semua Energy untuk Obtain 1 Rapid Growth; Hero Ditargetkan mendapat Level. (3 Level per 1 energi)"
+      ],
+      "每回合获得1张<color=#FFE897>择决</color>，2选1效果。": [
+        "Each Round you get 1<color=#FFE897>Choice</color>, choose 1 Effect from 2.",
+        "Setiap Ronde kamu mendapat 1<color=#FFE897>Pilihan</color>, pilih 1 Efek dari 2."
+      ],
+      "立即获得1张核心升级：选择一项阿科米亚核心的升级策略。每过3回合，再获得1张。": [
+        "Immediately Obtain 1 Core Upgrade: Select an Arcomia Core Upgrade strategy. Every 3 Rounds, Obtain 1 more.",
+        "Langsung Obtain 1 Core Upgrade: Pilih strategi Upgrade Arcomia Core. Tiap 3 Ronde, Obtain 1 lagi."
+      ],
+      "花费2点能量，本回合开战时，对手的场上抓1个英雄，等级为其30%，有一定概率抓空。": [
+        "Cost 2 Energy: when this Round's battle starts, grab 1 Hero from the Opponent's field at 30% of its Level; there is a Probability of grabbing nothing.",
+        "Biaya 2 Energy: saat Mulai Battle Ronde ini, ambil 1 Hero dari arena Lawan sebesar 30% Level-nya; ada Peluang gagal mengambil."
+      ],
+      "可放置1个3级<color=#ffffff><b>热能陷阱</b></color>。": [
+        "Can place 1 Level 3 <color=#ffffff><b>Thermal Trap</b></color>.",
+        "Bisa menempatkan 1 <color=#ffffff><b>Thermal Trap</b></color> Level 3."
+      ],
+      "可放置1个3级<color=#ffffff><b>电磁弹簧</b></color>。": [
+        "Can place 1 Level 3 <color=#ffffff><b>Electromagnetic Spring</b></color>.",
+        "Bisa menempatkan 1 <color=#ffffff><b>Electromagnetic Spring</b></color> Level 3."
+      ],
+      "战斗开始及此后每4秒，获得20点双抗，上限3层。\n若【牛魔】觉醒:穿者免疫控制效果。": [
+        "At the start of combat and every 4s thereafter, Obtain 20 Defenses, up to 3 stacks.\nIf [Niu Mo] Awakens: the Wearer has Crowd Control Immunity.",
+        "Di awal pertarungan dan tiap 4 dtk setelahnya, Obtain 20 Pertahanan, maksimal 3 lapis.\nJika [Niu Mo] Awaken: Pemakai mendapat Kebal Crowd Control."
+      ],
+      "战斗开始时，召唤基础技能指定玩家的最高级英雄出战（携带其装备），该英雄只存在10秒。": [
+        "At the start of combat, Summon the Highest-Level Hero of the player Targeted by the Base Skill to Deploy (with their Equipment); this Hero exists for only 10s.",
+        "Di awal pertarungan, Summon Hero Tertinggi milik pemain yang Ditargetkan Skill Dasar untuk Deploy (beserta Equipment-nya); Hero ini hanya ada 10 dtk."
+      ],
+      "使用后打开梦幻商店（每次拍卖后获得1次机会，还剩:{740005chance:0}）。": [
+        "Open the dream store after Use (Obtain 1 chance after each Auction, remaining: {740005chance:0}).",
+        "Buka dream store setelah Gunakan (Obtain 1 kesempatan tiap Lelang, tersisa: {740005chance:0})."
+      ],
+      "可放置1个3级<color=#ffffff><b>等离子屏障</b></color>。": [
+        "Can place 1 Level 3 <color=#ffffff><b>plasma Shield</b></color>.",
+        "Bisa menempatkan 1 <color=#ffffff><b>plasma Shield</b></color> Level 3."
+      ],
+      "战斗开始时，少司缘和其因缘值最高的玩家共享双方最高等级的英雄（不包含装备和词条效果）。": [
+        "At the start of combat, Dyadia and the player with the Highest Fate value Share each other's Highest-Level Hero (excluding Equipment and Trait Effects).",
+        "Di awal pertarungan, Dyadia dan pemain dengan nilai Takdir Tertinggi saling Bagikan Hero dengan Level Tertinggi (tanpa Equipment dan Efek Trait)."
+      ],
+      "指定一名英雄，变为同品阶的其他英雄并+2级，每回合最多4次，每2次使用后所需能量+1。": [
+        "Target a Hero, transform it into another Hero of the same Tier and +2 Level; up to 4 times per Round, and after every 2 Uses the Energy Cost +1.",
+        "Targetkan 1 Hero, ubah menjadi Hero lain dengan Tier sama dan +2 Level; maksimal 4 kali per Ronde, dan tiap 2 kali Gunakan biaya Energy +1."
+      ],
+      "获得6枚古币。每枚有60%概率为普通古币、20%概率为精致古币、20%概率为破损古币。": [
+        "Obtain 6 Ancient Coins. Each has 60% Probability to be a Common Ancient Coin, 20% to be an Exquisite Ancient Coin, and 20% to be a Damaged Ancient Coin.",
+        "Obtain 6 Ancient Coin. Masing-masing punya Peluang 60% menjadi Ancient Coin Common, 20% Exquisite Ancient Coin, dan 20% Damaged Ancient Coin."
+      ],
+      "预测下场战斗胜利，预测成功，获得1张终极复印机。预言成功2次，额外获得1张终极复印机。": [
+        "Predict Battle Victory in the next battle: on Success, Obtain 1 Ultimate Copier. 2x Success grants 1 Extra Ultimate Copier.",
+        "Prediksi Menang Bertempur di laga berikutnya: jika Berhasil, Obtain 1 Ultimate Copier. Berhasil 2x dapat 1 Ultimate Copier Ekstra."
+      ],
+      "战斗开始时，穿戴者被改造为 1 个故障机器人和 1 个机关傀儡，二者等级均为穿戴者等级。": [
+        "At the start of combat, the Wearer is converted into 1 Glitch Robot and 1 Mechanical Puppet, both at the Wearer's Level.",
+        "Di awal pertarungan, Pemakai diubah menjadi 1 Glitch Robot dan 1 Mechanical Puppet, keduanya dengan Level Pemakai."
+      ],
+      "获得{AddEnergy:1|0}{Energy}。（最多共{0|6}{Energy}）": [
+        "Obtain {AddEnergy:1|0}{Energy}. (Up to {0|6}{Energy} total)",
+        "Obtain {AddEnergy:1|0}{Energy}. (Maksimal total {0|6}{Energy})"
+      ],
+      "普攻命中时吸取目标5点法力值。\n若【嫦娥】觉醒:穿戴者技能附带本回合回复法力值的额外法术伤害。": [
+        "On Basic Attack hit, drain 5 Mana from the target.\nIf [Chang'e] Awakens: the Wearer's Skills carry Extra Magic Damage equal to Mana restored this Round.",
+        "Saat Serangan Dasar mengenai, sedot 5 Mana dari target.\nJika [Chang'e] Awaken: Skill Pemakai membawa Magic Damage Ekstra sebesar Mana yang dipulihkan Ronde ini."
+      ],
+      "每获得1张不同的英雄牌或效果牌，收集进度+1，回合开始时，全体英雄获得收集进度×20%的等级。": [
+        "Each time you Obtain a different Hero Card or Effect Card, Collector Progress +1; at Round starts, all Heroes gain Level equal to Collector Progress ×20%.",
+        "Setiap Obtain Kartu Hero atau Kartu Efek berbeda, Progres Kolektor +1; saat Ronde dimulai, semua Hero mendapat Level sebesar Progres Kolektor ×20%."
+      ],
+      "<color=#FFE897>牛魔</color>的卡牌效果还会使1名随机友军获得【魔牛之佑】。": [
+        "<color=#FFE897>Niu Mo</color>'s Card Effect also makes 1 Random ally Obtain [Demon Bull's Blessing].",
+        "Efek Kartu <color=#FFE897>Niu Mo</color> juga membuat 1 sekutu Acak Obtain [Berkah Banteng Siluman]."
+      ],
+      "指定1名【河洛】英雄+2级。战斗开始时，此等级额外+50%。如果处于最后1名，则等级+100%。": [
+        "Target 1 [Central Plains] Hero +2 Level. At the start of combat, this Level gains Extra+50%. If in last place, Level +100%.",
+        "Targetkan 1 Hero [Central Plains] +2 Level. Di awal pertarungan, Level ini mendapat Extra+50%. Jika di posisi terakhir, Level +100%."
+      ],
+      "获得50%暴击率和暴击效果。\n若【孙悟空】觉醒:每普通攻击6次，召唤孙空挥舞金箍棒砸向当前目标。": [
+        "Obtain 50% Crit Rate and Crit Damage.\nIf [Wukong] Awakens: every 6 Basic Attacks, Summon Sun Kong to swing his staff at the Current target.",
+        "Obtain 50% Crit Rate dan Crit Damage.\nJika [Wukong] Awaken: tiap 6 Serangan Dasar, Summon Sun Kong mengayunkan tongkatnya ke target Saat Ini."
+      ],
+      "获得1张马可和1张百里守约。共战时，获得3═临时等级。战斗胜利时，至多保留他们获得的20═临时等级。": [
+        "Gain 1 Marco and 1 Shouyue. When fighting together, they gain 3 ═Temporary Levels. On Battle Victory, they keep up to 20 of the ═Temporary Levels they gained.",
+        "Dapatkan 1 Marco dan 1 Shouyue. Saat bertarung bersama, keduanya mendapatkan 3 ═Temporary Level. Saat Menang Bertempur, mereka menyimpan hingga 20 ═Temporary Level yang didapat."
+      ],
+      "马可、百里守约共战，释放技能时创造分身<color=#FFE897>朝敌人释放技能</color>。": [
+        "Marco and Shouyue fight together; when casting skills, they create clones that <color=#FFE897>cast skills at enemies</color>.",
+        "Marco dan Shouyue bertarung bersama: saat menggunakan Skill, mereka menciptakan klon yang <color=#FFE897>menggunakan Skill ke arah musuh</color>."
+      ],
+      "战斗开始时，穿戴者变为猪猪冲撞敌方英雄，冲撞1次后变回原形。被冲撞到的敌方英雄也将变为猪猪，持续3秒。": [
+        "At the start of combat, the Wearer becomes a Piggy and charges an Enemy Hero; after 1 charge, reverts to normal. Enemy Heroes hit also become Piggies for 3s.",
+        "Di awal pertarungan, Pemakai menjadi Piggy dan menerjang Hero Musuh; setelah 1 terjangan, kembali normal. Hero Musuh yang terkena juga menjadi Piggy selama 3 dtk."
+      ],
+      "体型增大，获得80%的最大生命值。\n若【猪八戒】觉醒:受伤时，对敌方造成穿戴者最大生命值2%的法术伤害。": [
+        "Size increases, Obtain 80% Max HP.\nIf [Zhu Bajie] Awakens: when Injuried, deal Magic Damage equal to 2% of the Wearer's Max HP to the Enemy.",
+        "Ukuran membesar, Obtain 80% Max HP.\nJika [Zhu Bajie] Awaken: saat Terluka, beri Magic Damage sebesar 2% Max HP Pemakai ke Musuh."
+      ],
+      "战斗胜利计数+1。计数到3时，立即获得1件天赋装备。战斗失败销毁此卡牌并获得{0|2}{Energy}。": [
+        "Battle Victory count +1. At 3, immediately Obtain 1 Talent Equipment. On Battle Defeat, destroy this Card and Obtain {0|2}{Energy}.",
+        "Hitungan Menang Bertempur +1. Saat mencapai 3, langsung Obtain 1 Talent Equipment. Saat Defeat Bertempur, hancurkan Kartu ini dan Obtain {0|2}{Energy}."
+      ],
+      "指定一名英雄，吸取它至多30等级。同时获得白色扭蛋（指定一名英雄，吐出吸取到的全部等级），使用3次后消失。": [
+        "Target a Hero and drain up to 30 Levels from it. Also Obtain a White Gacha (Target a Hero to release All drained Levels); disappears after 3 Uses.",
+        "Targetkan 1 Hero dan sedot hingga 30 Level darinya. Juga Obtain White Gacha (Targetkan 1 Hero untuk melepaskan Semua Level yang disedot); hilang setelah 3 kali Gunakan."
+      ],
+      "场上随机英雄等级+5，触发2次，若对象为<b>温柔呼唤</b>英雄则额外等级+3，每次使用后，触发次数+2。": [
+        "A Random Hero on the board gains +5 Level, Triggering 2 times; if the target is a <b>Gentle Call</b> Hero, Bonus Level +3; after each Use, Trigger Count +2.",
+        "Hero acak di arena mendapat +5 Level, Picu 2 kali; jika target Hero <b>Gentle Call</b>, Level Bonus +3; setelah tiap Gunakan, Jumlah Pemicu +2."
+      ],
+      "打出古币时分别有<color=#FFE897>30%、15%、5%概率额外触发1、2、3次 </color>。": [
+        "When Playing Ancient Coins, there is a <color=#FFE897>30%, 15%, 5% Probability to Trigger 1, 2, 3 Extra times respectively </color>.",
+        "Saat Main Ancient Coin, ada <color=#FFE897>Peluang 30%, 15%, 5% untuk Picu 1, 2, 3 kali Ekstra masing-masing </color>."
+      ],
+      "普攻时有35%的概率触发闪电链，最多可以攻击7人。造成30+自身等级*2的法术伤害。对非英雄的单位造成2倍伤害。": [
+        "Basic Attacks have a 35% Probability to Trigger a lightning chain that can Attack up to 7 targets, dealing 30 + own Level*2 Magic Damage. Deals double Damage to non-Hero units.",
+        "Serangan Dasar punya Peluang 35% untuk Picu rantai petir yang bisa Attack hingga 7 target, memberi 30 + Level sendiri*2 Magic Damage. Memberi Damage ganda ke unit non-Hero."
+      ],
+      "指定一名英雄移除装备，获得同品阶的随机装备牌（每次拍卖后获得1次机会，还剩:{740017chance:0}次）。": [
+        "Target a Hero to Remove its Equipment and Obtain a Random Equipment Card of the same Tier (Obtain 1 chance after each Auction, remaining: {740017chance:0}).",
+        "Targetkan 1 Hero untuk Hapus Equipment-nya dan Obtain Kartu Equipment Acak dengan Tier sama (Obtain 1 kesempatan tiap Lelang, tersisa: {740017chance:0})."
+      ],
+      "穿戴者获取杨戬的天眼。\n若【杨戬】觉醒:若当前攻击目标生命值百分比比穿戴者高，则对目标造成2秒眩量，具有5秒冷却。": [
+        "The Wearer Gets Yang Jian's Heavenly Eye.\nIf [Yang Jian] Awakens: if the Current Attack target's Health percentage is higher than the Wearer's, stun the target for 2s (5s cooldown).",
+        "Pemakai Dapatkan Mata Surgawi Yang Jian.\nJika [Yang Jian] Awaken: jika persentase Health target Attack Saat Ini lebih tinggi dari Pemakai, stun target 2 dtk (cooldown 5 dtk)."
+      ],
+      "击杀敌方英雄时，获得1点能量，每场上限5点。\n若【太乙真人】觉醒:在我方最后一排召唤丹炉，存活时每10s获得1点能量。": [
+        "When Killing an Enemy Hero, Obtain 1 Energy, up to 5 per battle.\nIf [Taiyi Zhenren] Awakens: Summon a Cauldron in Our Side's last row; while alive, Obtain 1 Energy every 10s.",
+        "Saat Kill Hero Musuh, Obtain 1 Energy, maksimal 5 per pertarungan.\nJika [Taiyi Zhenren] Awaken: Summon Kuali di baris terakhir Pihak Kita; saat hidup, Obtain 1 Energy tiap 10 dtk."
+      ],
+      "获得1张<color=#FFE897>挂帅</color>：指定1名【三分】英雄使其等级等同于1名最近的【三分】英雄。": [
+        "Gain 1 <color=#FFE897>Commander</color>: Target 1 [Three Kingdoms] Hero to make its Level equal to the nearest [Three Kingdoms] Hero.",
+        "Dapatkan 1 <color=#FFE897>Commander</color>: Targetkan 1 Hero [Three Kingdoms] agar Level-nya sama dengan Hero [Three Kingdoms] terdekat."
+      ],
+      "释放技能时召唤梦力泡泡包裹自己，获得20%最大生命值护盾。\n若【梦奇】觉醒:穿戴者在战斗开始后每秒回复5%最大生命值。": [
+        "On Skill cast, Summon a Dream Bubble around yourself, Obtain a Shield equal to 20% Max HP.\nIf [Menki] Awakens: the Wearer restores 5% Max HP per second after combat begins.",
+        "Saat Skill dilepas, Summon Gelembung Mimpi di sekitar diri, Obtain Shield sebesar 20% Max HP.\nJika [Menki] Awaken: Pemakai memulihkan 5% Max HP per detik setelah pertarungan dimulai."
+      ],
+      "预测下场战斗胜利，预测成功，获得1个珍品宝箱。预言成功2次，额外获得1个珍品宝箱。全部预言成功，额外再获得1张新生力量。": [
+        "Predict Battle Victory in the next battle: on Success, Obtain 1 Treasure Chest. 2x Success grants 1 Extra Treasure Chest. All Success grants 1 more Extra New Force.",
+        "Prediksi Menang Bertempur di laga berikutnya: jika Berhasil, Obtain 1 Treasure Chest. Berhasil 2x dapat 1 Treasure Chest Ekstra. Semua Berhasil dapat 1 New Force Ekstra lagi."
+      ],
+      "炮弹最终伤害+25%，每命中5个单位，该加成永久+2%。（总加成{xiangxiangBazookaDamage:25}%）": [
+        "Cannonball final Damage +25%; every 5 units hit permanently adds +2% to this Addition. (Total Addition {xiangxiangBazookaDamage:25}%)",
+        "Damage akhir Cannonball +25%; tiap 5 unit terkena Permanen menambah +2% ke Tambahan ini. (Total Tambahan {xiangxiangBazookaDamage:25}%)"
+      ],
+      "许愿指定的英雄等级增加，如果愿望灵验，等级+15，如不灵，则等级+5。七号开心值≥4时一定灵验（开心值小于4时，灵验概率为50%）。": [
+        "Wish for the Targeted Hero's Level to increase: if the wish comes true, Level +15; if not, Level +5. When No. 7's Happiness ≥4, it always comes true (at Happiness below 4, Probability is 50%).",
+        "Berharap Level Hero Ditargetkan naik: jika harapan terkabul, Level +15; jika tidak, Level +5. Saat Happiness No. 7 ≥4, pasti terkabul (saat Happiness di bawah 4, Peluang 50%)."
+      ],
+      "唯一\n携带者在首次被击败的2秒后复苏，复苏后<color=#9ff5d0>回复▉30%生命值</color>，不可叠加。（分身不继承）": [
+        "only\nThe bearer will recover 2 seconds after being Defeated for the first time. After recovery, he will <color=#9ff5d0>recover ▉30% Health</color> and cannot be superimposed. (Clones do not inherit)",
+        "Unik\nPengguna akan hidup kembali 2 detik setelah Dikalahkan untuk pertama kalinya. Setelah hidup kembali, <color=#9ff5d0>pulihkan ▉30% HP</color>, tidak dapat ditumpuk. (Klon tidak mewarisi)"
+      ],
+      "魔神将投掷方天画戟砸地并在落点生成持续8秒的杀戮场（杀戮场范围随秘技卡使用增加，范围内己方获得魔神等级值50%的物攻且敌方物防-15）。": [
+        "The Demon God throws the Sky Piercer to the ground, Generating an 8s Killing Field at the impact (its radius grows with Secret Skill Use; allies inside Obtain Physical Attack equal to 50% of Demon God's Level and enemies get -15 Physical Defense).",
+        "Demon God melempar Sky Piercer ke tanah, Buat Killing Field 8 dtk di titik jatuh (radiusnya bertambah seiring Gunakan Secret Skill; Pihak sendiri di dalamnya Obtain Physical Attack sebesar 50% Level Demon God dan Musuh mendapat -15 Physical Defense)."
+      ],
+      "每秒生成1团狐火，达到5团时一并发射，随机攻击最近2格敌人。\n若【妲已】觉醒:5团狐火命中1个敌人时，则召唤1个敌方的魂体作战，持续5秒。": [
+        "Generate 1 Foxfire per second; at 5, fire them together, Randomly Attacking enemies in the nearest 2 tiles.\nIf [Daji] Awakens: when 5 Foxfires hit 1 enemy, Summon 1 Enemy spirit to fight for 5s.",
+        "Buat 1 Foxfire per detik; saat mencapai 5, tembakkan bersamaan, Acak menyerang musuh di 2 petak terdekat.\nJika [Daji] Awaken: saat 5 Foxfire mengenai 1 musuh, Summon 1 roh Musuh untuk bertarung selama 5 dtk."
+      ],
+      "<color=#FFE897>封神一瞬</color>指定的英雄在战斗开始时获得30%物理和法术吸血，并在15秒内免疫控制效果（压制除外）。": [
+        "<color=#FFE897>Moment of Sanctification</color>: The Targeted Hero gains 30% Physical and Spell Lifesteal at the start of combat and is immune to crowd control (except Suppression) for 15 seconds.",
+        "<color=#FFE897>Moment of Apotheosis</color>: Hero Ditargetkan Obtain 30% Physical dan Spell Lifesteal di awal pertarungan dan Kebal Crowd Control (kecuali Suppression) selama 15 dtk."
+      ],
+      "指定1名英雄，临时等级<color=#FFE897>+5</color>，本回合获得<color=#FFE897>300</color>点护盾。": [
+        "Target 1 Hero: Temporary Level <color=#FFE897>+5</color>, Obtain a <color=#FFE897>300</color> Shield this Round.",
+        "Targetkan 1 Hero: Temporary Level <color=#FFE897>+5</color>, Obtain <color=#FFE897>300</color> Shield Ronde ini."
+      ],
+      "<b>╆转瞬</b>\n冻结场上1名英雄。战斗结束后，该英雄变为同阵营且高1阶的英雄，并将其等级提升至己方场上最高等级（不足100级则提升至100级）。": [
+        "<b>╆Fleeting</b>\nFreeze 1 Hero on the field. After the Battle, that Hero becomes a Same Faction Hero 1 Tier higher, and its Level is raised to the Max level on Own side's field (or to 100 if below 100).",
+        "<b>╆Fleeting</b>\nBeku 1 Hero di arena. Setelah Pertempuran, Hero itu menjadi Hero Same Faction 1 Tier lebih tinggi, dan Level-nya dinaikkan ke Level maks di arena Pihak sendiri (atau ke 100 jika di bawah 100)."
+      ],
+      "每次普攻额外回复<color=#ffffff>2点法力值</color>，技能伤害附带<color=#ffffff>10点物理防御穿透</color>。": [
+        "Each Basic Attack restores <color=#ffffff>2 Extra Mana</color>; Skill Damage carries <color=#ffffff>10 Physical Penetration</color>.",
+        "Tiap Serangan Dasar memulihkan <color=#ffffff>2 Mana Ekstra</color>; Damage Skill membawa <color=#ffffff>10 Physical Penetration</color>."
+      ],
+      "<color=#FFE897>每次商店买牌后将其记录在扭蛋中</color>。记录25张后可以开启，连续3次从记录中随机展示5张选择2张。开启后扭蛋消失。": [
+        "<color=#FFE897>Each time you buy a card in the Shop, Record it in the Gacha</color>. After Recording 25 cards it can be Turned On: 3 times in a row, Randomly Exhibit 5 cards from the Record and Select 2. The Gacha disappears after opening.",
+        "<color=#FFE897>Tiap kali membeli kartu di Toko, Rekam di Gacha</color>. Setelah merekam 25 kartu bisa Nyalakan: 3 kali berturut-turut, Acak Pamerkan 5 kartu dari Rekaman dan Pilih 2. Gacha hilang setelah dibuka."
+      ],
+      "指定一个格子变为混沌格：站在上面的英雄战斗开始后变为同阶且双倍等级的其他随机英雄。前两排变为战士或坦克，后两排变为射手、法师或刺客。最多同时有两个混沌格。": [
+        "Target a tile to become a Chaos Tile: a Hero standing on it becomes another Random hero of the same Tier with double Level after combat begins. The front two rows become Warrior or Tank; the back two rows become Marksman, Mage, or Assassin. At most two Chaos Tiles at once.",
+        "Targetkan 1 petak menjadi Chaos Tile: Hero yang berdiri di atasnya menjadi Hero acak lain dengan Tier sama dan Level ganda setelah pertarungan dimulai. Dua baris depan menjadi Warrior atau Tank; dua baris belakang menjadi Marksman, Mage, atau Assassin. Maksimal dua Chaos Tile sekaligus."
+      ],
+      "获得1张<color=#FFE897>大明星</color>：随机上阵1名不在场等级为棋手等级x7的5阶英雄，其觉醒进度为1，此后每经过2回合则额外+1。": [
+        "Gain 1 <color=#FFE897>Superstar</color>: Randomly Deploy a Tier 5 Hero not currently on the board with a Level equal to Chessplayer Level × 7. Its Awaken Progress starts at 1 and increases by 1 every 2 rounds thereafter.",
+        "Dapatkan 1 <color=#FFE897>Superstar</color>: Deploy a Tier 5 Hero tidak saat ini di papan dengan Level sama dengan catur Player Level Episode 7. Its Awaken Progress dimulai dari 1 dan meningkat oleh 1 setiap 2 putaran sesudahnya."
+      ],
+      "击败敌方英雄时，姜子牙出现抽取其10%等级临时添加至装备者。\n若【姜子牙】觉醒:当前目标血量低于15%时，姜子牙出现将其斩杀并抽取其10%等级临时添加至装备者。": [
+        "When Defeat Enemy Hero, Ziya appears to drain 10% of its Level and temporarily Add it to the Equipment wearer.\nIf [Ziya] Awakens: when the Current target's Health is below 15%, Ziya appears to execute it and drain 10% of its Level to temporarily Add to the Equipment wearer.",
+        "Saat Defeat Musuh Hero, Ziya muncul menyedot 10% Level-nya dan sementara Tambah ke pemakai Equipment.\nJika [Ziya] Awaken: saat Health target Saat Ini di bawah 15%, Ziya muncul mengeksekusinya dan menyedot 10% Level-nya untuk sementara Tambah ke pemakai Equipment."
+      ],
+      "每回合开始时，扭蛋获得2能量（棋手生命值低于30时变为3）。每次合成，扭蛋获得1能量。使用时，一次性获得所有存下的能量。当前:{740007chucun:0}能量。": [
+        "At Round starts, the Gacha Obtains 2 Energy (becomes 3 when Chessplayer health is below 30). Each Combine, the Gacha Obtains 1 Energy. When Used, Obtain all stored Energy at once. Current: {740007chucun:0} Energy.",
+        "Saat Ronde dimulai, Gacha Obtain 2 Energy (menjadi 3 saat Health Chessplayer di bawah 30). Tiap Combine, Gacha Obtain 1 Energy. Saat Digunakan, Obtain semua Energy tersimpan sekaligus. Saat Ini: {740007chucun:0} Energy."
+      ],
+      "<color=#FFE897>获得1张盗火</color>。回合开始时，再获得1张（╆转瞬。指定1名英雄，至多偷取╥阿科米亚核心20级，将偷取的等级按1.5倍加给自身。）。": [
+        "<color=#FFE897>Gain 1 Fire Thief</color>. Gain 1 more at the start of the Round. (╆Fleeting. Target 1 Hero to steal up to 20 Levels from ╥Arcomia Core, then add the stolen Level to yourself at 1.5x.)",
+        "<color=#FFE897>Dapatkan 1 Fire Thief</color>. Dapatkan 1 lagi di awal Ronde. (╆Fleeting. Targetkan 1 Hero untuk mencuri hingga 20 Level dari ╥Arcomia Core, lalu tambahkan Level curian ke diri sendiri sebesar 1.5x.)"
+      ],
+      "召唤古币机，<color=#FFE897>每对其使用4张古币牌（精致古币视为2次）</color>，获得：随机5张河洛英雄牌；之后随机：1张超速成长、1张装备牌或10能量。": [
+        "Summon an Ancient Coin Machine. <color=#FFE897>For every 4 Ancient Coin Cards Used on it (Exquisite Ancient Coins count as 2)</color>, Obtain: 5 Random Central Plains Hero Cards; afterwards, Randomly: 1 Rapid Growth, 1 Equipment Card, or 10 Energy.",
+        "Summon Ancient Coin Machine. <color=#FFE897>Tiap 4 Kartu Ancient Coin yang Digunakan padanya (Exquisite Ancient Coin dihitung 2)</color>, Obtain: 5 Kartu Hero Central Plains Acak; setelah itu, secara Acak: 1 Rapid Growth, 1 Kartu Equipment, atau 10 Energy."
+      ],
+      "获得1张蔡文姬和1张扁鹊。共战时，扁鹊会固定对蔡文姬释放技能，蔡文姬获得50%移速，<color=#FFE897>持续在敌方附近游走并造成伤害</color>（详见技能面板）。": [
+        "Receive 1 Cai Yan and 1 Dr Bian. When fighting together, Dr Bian always casts skills on Cai Yan, and Cai Yan gains 50% Movement Speed and <color=#FFE897>continuously wanders near enemies to deal Damage</color> (see Skill panel for details).",
+        "Dapatkan 1 Cai Yan dan 1 Dr Bian. Saat bertarung bersama, Dr Bian selalu menggunakan skill pada Cai Yan, dan Cai Yan mendapat 50% Movement Speed serta <color=#FFE897>terus berkeliaran di dekat musuh untuk memberikan damage</color> (lihat panel Skill untuk detailnya)."
+      ],
+      "获得2张神秘英雄牌。手动刷新时，随机变为不低于当前<color=#FFE897>棋手等级相应品阶的英雄牌</color>。每回合有15%概率自动销毁并获得{0|3}{Energy}。": [
+        "Gain 2 Mysterious Hero Cards. On each Manual Refresh, they randomly turn into <color=#FFE897>Hero Cards of a Tier matching your Current Player Level</color>. Each Round, there is a 15% chance one is automatically destroyed and you gain {0|3}{Energy}.",
+        "Dapatkan 2 Kartu Hero Misterius. Setiap Refresh Manual, kartu berubah secara acak menjadi <color=#FFE897>Kartu Hero dengan Tier sesuai Level Pemain Saat Ini</color>. Setiap Ronde, ada peluang 15% kartu otomatis hancur dan kamu mendapatkan {0|3}{Energy}."
+      ],
+      "获得1张<color=#FFE897>回收站</color>：此卡在手牌内时，你卖出英雄或英雄牌不再获得能量，回收站计数+1。计数达到10后可开启，获得3张随机非回收站内的觉醒英雄卡。": [
+        "Obtain 1 <color=#FFE897>Recycle Bin</color>: while this card is in your Hand, selling Heroes or Hero Cards no longer grants Energy, and Recycle Bin count +1. At count 10 it can be Turned On to Obtain 3 Random Awaken Heroes cards not in the Recycle Bin.",
+        "Obtain 1 <color=#FFE897>Recycle Bin</color>: selama kartu ini di Tangan, menjual Hero atau Kartu Hero tidak lagi memberi Energy, dan hitungan Recycle Bin +1. Saat mencapai 10 bisa Nyalakan untuk Obtain 3 kartu Awaken Hero Acak yang tidak ada di Recycle Bin."
+      ],
+      "获得1张<color=#FFE897>古币</color>。古币牌<color=#FFE897>只能对非【河洛】英雄主动使用</color>：随机变成其他同阶非【河洛】英雄，等级额外+7。": [
+        "Gain 1 <color=#FFE897>Ancient Coin</color>. Ancient Coin Cards <color=#FFE897>can only be Actively used on non-Central Plains heroes</color>: Randomly transform into another non-Central Plains Hero of the same Tier, with an additional +7 levels.",
+        "Dapatkan 1 <color=#FFE897>Ancient Coin</color>. Kartu Ancient Coin <color=#FFE897>hanya dapat digunakan secara Aktif pada hero non-Central Plains</color>: Berubah secara acak menjadi Hero non-Central Plains lain dengan Tier yang sama, dengan tambahan +7 level."
+      ],
+      "每有一名英雄阵亡或吕小布损失1点棋手生命值时，魔神之心都将摄取1点魂灵，当摄取魂灵达到12/30/45时，获得秘技牌<b>饕餮灭世</b>。\n获取所有秘技牌后，每新获得3点魂灵，魔神之心等级+2。": [
+        "Whenever a Hero Fallen or Little Lu Bu loses 1 Chessplayer health, the Demon God's Heart absorbs 1 Soul; at 12/30/45 Souls, Obtain the Secret Skill card <b>Taotie Apocalypse</b>.\nAfter Get all Secret Skill cards, each 3 Newly Obtained Souls grants Demon God's Heart Level +2.",
+        "Tiap kali Hero Tumbang atau Lu Bu Kecil kehilangan 1 Health Chessplayer, Demon God's Heart menyerap 1 Jiwa; saat mencapai 12/30/45 Jiwa, Obtain kartu Secret Skill <b>Taotie Apocalypse</b>.\nSetelah Dapatkan semua kartu Secret Skill, tiap 3 Jiwa Baru yang didapat memberi Level Demon God's Heart +2."
+      ],
+      "<color=#ffffff><b>可叠穿</b></color>。<color=#ffffff>法术攻击力+100</color>，<color=#ffffff>法术吸血+60%</color>。": [
+        "<color=#ffffff><b>Stackable</b></color>. <color=#ffffff>Magic Attack +100</color>, <color=#ffffff>Spell blood sucking +60%</color>.",
+        "<color=#ffffff><b>Bisa ditumpuk</b></color>. <color=#ffffff>Magic Attack +100</color>, <color=#ffffff>Magic Lifesteal +60%</color>."
+      ],
+      "造成伤害时附加炙炼火种，每秒对敌人造成该次伤害10%的真实伤害，持续3秒，且炙炼火种会减少其50%的生命回复效果。\n若【哪吒】觉醒，当前目标阵亡后，携带者立刻移动到能攻击到场上血量最低英雄的最远位置。": [
+        "Dealing Damage applies a Blazing Ember Seed that deals True Damage equal to 10% of that Damage per second for 3s, and the Seed reduces the target's Life regeneration by 50%.\nIf [Nezha] Awakens, after the Current target is Defeated, the bearer immediately moves to the farthest position from which it can Attack the lowest-Health Hero on the field.",
+        "Memberi Damage menerapkan Blazing Ember Seed yang memberi True Damage sebesar 10% dari Damage itu per detik selama 3 dtk, dan Seed mengurangi Regenerasi nyawa target 50%.\nJika [Nezha] Awaken, setelah target Saat Ini Dikalahkan, pembawa langsung bergerak ke posisi terjauh untuk bisa Attack Hero dengan Health terendah di arena."
+      ],
+      "香香继承友方英雄中最高暴击效果的80%，每射击1次，本回合香香暴击率+35%。（当前暴击率{xiangxiangSniperCri1:0}%，暴击效果{xiangxiangSniperCri2:0}%）": [
+        "Xiangxiang inherits 80% of the Highest Crit Damage among allied Heroes; each shot grants +35% Crit Rate this Round. (Current Crit Rate {xiangxiangSniperCri1:0}%, Crit Damage {xiangxiangSniperCri2:0}%)",
+        "Xiangxiang mewarisi 80% Crit Damage Tertinggi di antara Hero sekutu; tiap tembakan memberi +35% Crit Rate Ronde ini. (Crit Rate Saat Ini {xiangxiangSniperCri1:0}%, Crit Damage {xiangxiangSniperCri2:0}%)"
+      ],
+      "战斗开始时，穿戴装备最多的【建木】英雄攻击速度+{houyiRongguang:4}%。（每次<a href=13><color=#ffffff>╦<b>合成</b></color></a>时额外提升4%）": [
+        "At the start of combat, the [The First Lands] Hero Wearing the Most Equipment gains Attack Speed +{houyiRongguang:4}%. (Extra +4% per <a href=13><color=#ffffff>╦<b>Combine</b></color></a>.)",
+        "Di awal pertarungan, Hero [The First Lands] dengan Equipment Terbanyak mendapat Attack Speed +{houyiRongguang:4}%. (Ekstra +4% tiap <a href=13><color=#ffffff>╦<b>Combine</b></color></a>.)"
+      ],
+      "获得<color=#FFE897>贤者的庇护</color>：穿戴者会在首次被击败的2秒后<a href=16><color=#ffffff>╧<b>复生</b></color></a>，恢复50%生命值。": [
+        "Obtain <color=#FFE897>Sage's Sanctuary</color>: the Wearer will <a href=16><color=#ffffff>╧<b>Revive</b></color></a> 2s after being Defeated for the first time, restoring 50% Health.",
+        "Obtain <color=#FFE897>Sage's Sanctuary</color>: Pemakai akan <a href=16><color=#ffffff>╧<b>Revive</b></color></a> 2 dtk setelah Dikalahkan pertama kali, memulihkan 50% Health."
+      ],
+      "在触发5次怦然心动后，小妲己获得1张<color=#FFE897>心之引力</color>。\n<color=#FFE897>心之引力</color>：获得5次临时刷新。接下来5次刷新时，商店里的牌购买消耗-1。": [
+        "After Triggering Heartbeat 5 times, Little Daji Obtains 1 <color=#FFE897>Heart's Gravity</color>.\n<color=#FFE897>Heart's Gravity</color>: Obtain 5 Temporary refresh. For the next 5 Refreshes, cards in the Shop Buy Cost -1.",
+        "Setelah Picu Heartbeat 5 kali, Little Daji Obtain 1 <color=#FFE897>Heart's Gravity</color>.\n<color=#FFE897>Heart's Gravity</color>: Obtain 5 Refresh sementara. Untuk 5 Refresh berikutnya, Biaya Beli kartu di Toko -1."
+      ],
+      "战斗开始时，穿戴装备最多的【建木】英雄获得法术暴击，且暴击率+{dajiRongguang: 2}%。（每次<a href=13><color=#ffffff>╦<b>合成</b></color></a>时额外提升2%）": [
+        "At the start of combat, the [The First Lands] Hero Wearing the Most Equipment Obtains Spell Crit and +{dajiRongguang: 2}% Crit Rate. (Extra +2% per <a href=13><color=#ffffff>╦<b>Combine</b></color></a>.)",
+        "Di awal pertarungan, Hero [The First Lands] dengan Equipment Terbanyak Obtain Spell Crit dan +{dajiRongguang: 2}% Crit Rate. (Ekstra +2% tiap <a href=13><color=#ffffff>╦<b>Combine</b></color></a>.)"
+      ],
+      "使用4张<color=#FFE897>镜像</color>后，获得1张<color=#FFE897>万镜</color>。累计完成3次后任务需求固定为8。\n<color=#FFE897>万镜</color>：随机复制场上的4张英雄牌。": [
+        "After Using 4 <color=#FFE897>mirror</color>, Obtain 1 <color=#FFE897>Myriad Mirrors</color>. After Finishing 3 times, the Task requirement stays at 8.\n<color=#FFE897>Myriad Mirrors</color>: Randomly Copy 4 Hero Cards on the field.",
+        "Setelah Gunakan 4 <color=#FFE897>cermin</color>, Obtain 1 <color=#FFE897>Myriad Mirrors</color>. Setelah Selesai 3 kali, syarat Misi tetap 8.\n<color=#FFE897>Myriad Mirrors</color>: Acak Salin 4 Kartu Hero di arena."
+      ],
+      "扣除当前所有{Energy}：小于{0|2}，获得2张英雄牌；{0|2}-{0|4}，获得1张基础装备牌；大于等于{0|5}，获得1张<color=#ffffff><b>5阶英雄兑换券</b></color>，2张3阶及以上效果锦囊牌。": [
+        "Subtract all Current {Energy}: below {0|2}, Obtain 2 Hero Cards; {0|2}-{0|4}, Obtain 1 Basic Equipment Card; {0|5} or above, Obtain 1 <color=#ffffff><b>Tier 5 Hero Voucher</b></color> and 2 Tier 3 and above Effect Guide Cards.",
+        "Kurangi semua {Energy} Saat Ini: di bawah {0|2}, Obtain 2 Kartu Hero; {0|2}-{0|4}, Obtain 1 Kartu Equipment Dasar; {0|5} ke atas, Obtain 1 <color=#ffffff><b>Voucher Hero Tier 5</b></color> dan 2 Kartu Panduan Efek Tier 3 ke atas."
+      ],
+      "备战阶段若场上有3个【建木】英雄，则我方战场显现日之塔印记，<color=#FFE897>站在格子上的英雄会获得对应效果</color>：\n塔顶：开团效果额外触发1次\n塔身：夺取随机塔基英雄7级\n塔基：等级+20，战斗开始时，失去这些等级": [
+        "During Prepare, if there are 3 [The First Lands] Heroes on the field, the Mark of the Sun Tower appears on Our battlefield; <color=#FFE897>Heroes standing on its tiles Obtain the corresponding Effect</color>:\nTower Top: Initiate Effect Triggers 1 Extra time\nTower Body: Steal 7 Levels from a Random Tower Base Hero\nTower Base: Level +20; at the start of combat, lose these Levels",
+        "Saat Prepare, jika ada 3 Hero [The First Lands] di arena, Tanda Menara Matahari muncul di Medan perang kita; <color=#FFE897>Hero yang berdiri di petaknya Obtain Efek yang sesuai</color>:\nPuncak Menara: Efek Initiate Picu 1 kali Ekstra\nTubuh Menara: Steal 7 Level dari Hero Dasar Menara Acak\nDasar Menara: Level +20; di awal pertarungan, kehilangan Level tersebut"
+      ],
+      "每4个回合，乔汐获得1张<color=#FFE897>潮汐的交响</color>。\n<color=#FFE897>潮汐的交响</color>：场上随机英雄等级+5，触发2次，若对象为<b>温柔呼唤</b>英雄则额外等级+3，每次使用后，触发次数+2。": [
+        "Every 4 Rounds, Qiao Xi Obtains 1 <color=#FFE897>Symphony of Tides</color>.\n<color=#FFE897>Symphony of Tides</color>: A Random hero on the field Level +5, Triggers 2 times; if the target is a <b>Gentle Call</b> Hero, Bonus Level +3; after each Use, Trigger Count +2.",
+        "Setiap 4 Ronde, Qiao Xi Obtain 1 <color=#FFE897>Symphony of Tides</color>.\n<color=#FFE897>Symphony of Tides</color>: Hero acak di arena Level +5, Picu 2 kali; jika target Hero <b>Gentle Call</b>, Level Bonus +3; setelah tiap Gunakan, Jumlah Pemicu +2."
+      ],
+      "指定1名英雄，使其获得<color=#FFE897>1000</color>最大生命值，<color=#FFE897>100</color>双攻，<color=#FFE897>10</color>双抗，<color=#FFE897>10%</color>体型提升。": [
+        "Target 1 Hero: Obtain <color=#FFE897>1000</color> Max HP, <color=#FFE897>100</color> Dual Attack, <color=#FFE897>10</color> Defenses, and <color=#FFE897>10%</color> increased size.",
+        "Targetkan 1 Hero: Obtain <color=#FFE897>1000</color> Max HP, <color=#FFE897>100</color> Dual Attack, <color=#FFE897>10</color> Pertahanan, dan <color=#FFE897>10%</color> ukuran membesar."
+      ],
+      "购买王昭君、西施、貂蝉、杨玉环时触发对应效果，若其<color=#FFE897>在场</color>则额外触发1次：\n昭君：场上英雄等级+1\n西施：场上英雄法力值上限-1\n貂蝉：免费刷新次数+2\n玉环：随机2个商店槽位换成<color=#FFE897>四美英雄</color>": [
+        "Buying Wang Zhaojun, Shi, Diaochan, or Yuhuan Triggers the corresponding Effect, plus 1 Extra Trigger if they are <color=#FFE897>on the field</color>:\nZhaojun: Hero Level on the field +1\nShi: Hero Mana cap on the field -1\nDiaochan: Free refresh count +2\nYuhuan: 2 Random Store Slots become <color=#FFE897>Four Beauties Heroes</color>",
+        "Membeli Wang Zhaojun, Shi, Diaochan, atau Yuhuan Picu Efek yang sesuai, ditambah 1 Picu Ekstra jika mereka <color=#FFE897>ada di arena</color>:\nZhaojun: Level Hero di arena +1\nShi: batas Mana Hero di arena -1\nDiaochan: jumlah Refresh gratis +2\nYuhuan: 2 Slot Toko Acak menjadi <color=#FFE897>Hero Four Beauties</color>"
+      ],
+      "触发开团时，积攒1层原初之力，若其觉醒则额外获得3层。开战时，<color=#FFE897>根据层数为我方建木英雄带来强化</color>：\n1：每层提供1点双攻和1%攻速\n50：每层额外提供0.3%最大生命值和0.3%生命护盾恢复效果\n100：并且召唤等级等于当前层数1.5倍的随机神性英雄，并为其佩戴1件合适的魂附装备": [
+        "When Initiate Triggers, gain 1 stack of Primordial Power; if Awakened, gain 3 Extra stacks. At Start Battle, <color=#FFE897>grant enhancements to Our Side's The First Lands Heroes based on stacks</color>:\n1: Each stack provides 1 Dual Attack and 1% Attack Speed\n50: Each stack additionally provides 0.3% Max HP and 0.3% Health Shield recovery Effect\n100: Also Summon a Random Divine Hero at 1.5x the Current stacks, equipped with 1 suitable Soulbound Equipment",
+        "Saat Initiate Picu, kumpulkan 1 lapis Kekuatan Purba; jika Awaken, dapat 3 lapis Ekstra. Saat Mulai Battle, <color=#FFE897>beri penguatan ke Hero The First Lands Pihak Kita berdasarkan lapis</color>:\n1: Tiap lapis memberi 1 Dual Attack dan 1% Attack Speed\n50: Tiap lapis juga memberi 0.3% Max HP dan 0.3% Efek pemulihan Health Shield\n100: Juga Summon Hero Ilahi Acak dengan Level 1.5x jumlah lapis Saat Ini, dan pakaikan 1 Perlengkapan Ikatan Jiwa yang cocok"
+      ],
+      "累积造成10/15/20/30点棋手伤害后，获得1张<color=#FFE897>武器改造</color>，获得4张<color=#FFE897>武器改造</color>后，秘技任务要求固定为50点棋手伤害。每回合开始时秘技进度+1。\n<color=#FFE897>武器改造</color>：香香的攻击力+20%。进行1次武器改造方案选择。": [
+        "After accumulating 10/15/20/30 points of player Damage, Obtain 1 <color=#FFE897>Weapon Modification</color>; after obtaining 4 <color=#FFE897>Weapon Modification</color>, the Secret mission requirement is fixed at 50 player Damage points. At Round starts, Secret Skill Progress +1.\n<color=#FFE897>Weapon Modification</color>: Xiangxiang's Attack +20%. Make 1 Weapon Modification plan Select.",
+        "Setelah mengumpulkan 10/15/20/30 poin Damage pemain, Obtain 1 <color=#FFE897>Weapon Modification</color>; setelah mendapat 4 <color=#FFE897>Weapon Modification</color>, syarat Misi rahasia tetap 50 poin Damage pemain. Saat Ronde dimulai, Progres Secret Skill +1.\n<color=#FFE897>Weapon Modification</color>: Attack Xiangxiang +20%. Lakukan 1 Pilih rencana Weapon Modification."
+      ],
+      "获得1枚<color=#FFE897>存款扭蛋</color>：每回合开始存款增加2点（棋手生命值低于40时增加3点）。使用时，选择取现、再投资、重组。\n<color=#FFE897>取现</color>：取出能量。\n<color=#FFE897>天使投资</color>：消耗所有能量，获得一张极速成长，指定一名英雄等级增加。（每1能量获得3等级）\n<color=#FFE897>重组</color>：消耗所有能量，每13能量兑换1件珍品宝箱，剩余每5能量兑换1件基础装备。": [
+        "Obtain 1 <color=#FFE897>Savings Gacha</color>: at Round starts, savings +2 (or +3 when Chessplayer health is below 40). When Used, choose Withdraw, Reinvest, or Restructure.\n<color=#FFE897>Withdraw</color>: take out Energy.\n<color=#FFE897>Angel Investment</color>: Cost all Energy to Obtain 1 Rapid Growth; a Targeted Hero gains Level. (3 Levels per 1 energy)\n<color=#FFE897>Restructure</color>: Cost all Energy: every 13 Energy Exchanges for 1 Treasure Chest; every 5 Remaining Energy Exchanges for 1 Basic Equipment.",
+        "Obtain 1 <color=#FFE897>Savings Gacha</color>: saat Ronde dimulai, tabungan +2 (atau +3 saat Health Chessplayer di bawah 40). Saat Digunakan, pilih Withdraw, Investasi Ulang, atau Restrukturisasi.\n<color=#FFE897>Withdraw</color>: tarik Energy.\n<color=#FFE897>Angel Investment</color>: Biaya semua Energy untuk Obtain 1 Rapid Growth; Hero Ditargetkan mendapat Level. (3 Level per 1 energi)\n<color=#FFE897>Restrukturisasi</color>: Biaya semua Energy: tiap 13 Energy Tukar 1 Treasure Chest; tiap 5 Energy Tersisa Tukar 1 Equipment Dasar."
+      ],
+      "获得1张嬴政和1张武则天。回合开始时，若<color=#FFE897>二人同时在场</color>，可以从2种统治方针中选择1种生效。方针在每次选择后会获得强化。\n<color=#FFE897>大同</color>：全体友军<color=#FFE897>永久+3级</color>，下场战斗开始时，<color=#FFE897>所有友军等级临时均分</color>。（每次使用后+3级）\n<color=#FFE897>独断</color>：立刻在<color=#FFE897>嬴政和武则天中随机一人</color>，下场战斗开始时使其吸收<color=#FFE897>其他友军</color>的等级。（使用后强化吸收能力）": [
+        "Gain 1 Ying Zheng and 1 Wu Zetian. At the start of each Round, if <color=#FFE897>both are deployed</color>, choose 1 of 2 governing policies. The chosen policy is Enhanced after each selection.\n<color=#FFE897>Great Unity</color>: All allies <color=#FFE897>permanently gain 3 Levels</color>. At the start of the next Battle, <color=#FFE897>All allied Levels are temporarily evenly redistributed</color>. (Every Use +3 Levels)\n<color=#FFE897>Autocracy</color>: Immediately Select <color=#FFE897>either Ying Zheng or Wu Zetian at Random</color>; at the start of the next Battle, the selected Hero absorbs the Levels of <color=#FFE897>Other allies</color>. (Absorption strengthens after Use)",
+        "Dapatkan 1 Ying Zheng dan 1 Wu Zetian. Saat Ronde dimulai, jika <color=#FFE897>keduanya ada di arena</color>, pilih 1 dari 2 kebijakan pemerintahan yang berlaku. Kebijakan diperkuat setelah tiap pilihan.\n<color=#FFE897>Great Unity</color>: Semua sekutu <color=#FFE897>Permanen +3 Level</color>. Saat pertarungan berikutnya dimulai, <color=#FFE897>Semua Level sekutu dibagi rata sementara</color>. (Tiap Gunakan +3 Level)\n<color=#FFE897>Autocracy</color>: Langsung Pilih <color=#FFE897>salah satu dari Ying Zheng atau Wu Zetian secara Acak</color>; saat pertarungan berikutnya dimulai, Hero terpilih menyerap Level <color=#FFE897>sekutu Lainnya</color>. (Penyerapan diperkuat setelah Gunakan)"
+      ],
+      "指定1名英雄等级+100。": [
+        "Increase the Level of 1 target Hero by 100.",
+        "Naikkan Level 1 Hero target sebanyak 100."
+      ],
+      "降低周围敌人双防并获得一半数值": [
+        "Reduce nearby enemies' Defenses and gain half that amount",
+        "Kurangi Pertahanan musuh di sekitar dan Obtain setengah nilainya"
+      ],
+      "<color=#ffffff>阵亡后复生持续战斗8秒</color>，并生成一圈月光之地笼罩自身周围1格，阻挡敌人的攻击和动向。": [
+        "<color=#ffffff>Revive after being Defeated and keep fighting for 8s</color>, Generating a ring of Moonlit Land around yourself within 1 tile that blocks enemy Attacks and movement.",
+        "<color=#ffffff>Revive setelah Dikalahkan dan terus bertarung 8 dtk</color>, Buat lingkaran Moonlit Land di sekitar diri dalam 1 petak yang menghalangi Attack dan gerakan musuh."
+      ],
+      "临摹": [
+        "Tracing",
+        "Menjiplak"
+      ],
+      "余威": [
+        "Lingering Might",
+        "Sisa Kekuatan"
+      ],
+      "偷师": [
+        "Steal Technique",
+        "Curi Ilmu"
+      ],
+      "兵戈": [
+        "Weapons of War",
+        "Senjata Perang"
+      ],
+      "回响": [
+        "Echo",
+        "Gema"
+      ],
+      "并吞": [
+        "Annex",
+        "Aneksasi"
+      ],
+      "归真": [
+        "Return to Truth",
+        "Kembali ke Sejati"
+      ],
+      "换骨": [
+        "Rebone",
+        "Ganti Tulang"
+      ],
+      "法驾": [
+        "Imperial Carriage",
+        "Kereta Kekaisaran"
+      ],
+      "连奏": [
+        "Legato",
+        "Legato"
+      ],
+      "靠山": [
+        "Backing",
+        "Sandaran"
+      ],
+      "一枝春": [
+        "Spring Branch",
+        "Dahan Musim Semi"
+      ],
+      "基本功": [
+        "Basics",
+        "Dasar"
+      ],
+      "手捧雷": [
+        "Handheld Mine",
+        "Ranjau Genggam"
+      ],
+      "一落千丈": [
+        "Plummet",
+        "Jatuh Drastis"
+      ],
+      "众生奉神": [
+        "All Beings Worship",
+        "Semua Makhluk Menyembah"
+      ],
+      "升·凝渊": [
+        "Ascend · Abyssal Freeze",
+        "Ascend · Abyssal Freeze"
+      ],
+      "升·影牙": [
+        "Ascend · Shadow Fang",
+        "Ascend · Shadow Fang"
+      ],
+      "升·日渊": [
+        "Ascend · Sun Abyss",
+        "Ascend · Sun Abyss"
+      ],
+      "升·独锋": [
+        "Ascend · Lone Blade",
+        "Ascend · Pedang Tunggal"
+      ],
+      "升·破晓": [
+        "Ascend · Daybreaker",
+        "Ascend · Daybreaker"
+      ],
+      "塞翁失马": [
+        "Blessing in Disguise",
+        "Berkah Terselubung"
+      ],
+      "大河再兴": [
+        "Riverlands Revival",
+        "Kebangkitan Riverlands"
+      ],
+      "天骄临世": [
+        "Heaven's Chosen Descends",
+        "Turunnya Pilihan Langit"
+      ],
+      "层出不穷": [
+        "Endless Waves",
+        "Gelombang Tanpa Henti"
+      ],
+      "左右逢源": [
+        "All-Sided Advantage",
+        "Untung di Semua Sisi"
+      ],
+      "建木助力": [
+        "The First Lands Aid",
+        "Bantuan The First Lands"
+      ],
+      "建木君荣": [
+        "The First Lands Glory",
+        "Kemuliaan The First Lands"
+      ],
+      "建木援兵": [
+        "The First Lands Reinforcements",
+        "Bala Bantuan The First Lands"
+      ],
+      "建木策援": [
+        "The First Lands Tactical Aid",
+        "Bantuan Taktis The First Lands"
+      ],
+      "强·传承": [
+        "Strong · Inheritance",
+        "Strong · Inheritance"
+      ],
+      "强·唤醒": [
+        "Strong · Awaken",
+        "Strong · Awaken"
+      ],
+      "强·求贤": [
+        "Strong · Recruit",
+        "Strong · Rekrut"
+      ],
+      "强·照影": [
+        "Strong · Shadow Projection",
+        "Strong · Shadow Projection"
+      ],
+      "强·遗志": [
+        "Strong · Last Will",
+        "Strong · Last Will"
+      ],
+      "战术贯通": [
+        "Tactical Mastery",
+        "Penguasaan Taktik"
+      ],
+      "持之以恒": [
+        "Persistence",
+        "Kegigihan"
+      ],
+      "推波助澜": [
+        "Add Fuel to the Fire",
+        "Menambah Bahan Bakar"
+      ],
+      "旭日初光": [
+        "Rising Sun's First Light",
+        "Cahaya Pertama Matahari Terbit"
+      ],
+      "桃园结义": [
+        "Peach Garden Oath",
+        "Sumpah Taman Persik"
+      ],
+      "海都算盘": [
+        "Sunset Abacus",
+        "Sempoa Sunset"
+      ],
+      "滥竽充数": [
+        "Fill the Ranks",
+        "Isi Barisan"
+      ],
+      "焉知非福": [
+        "Who Knows What Fortune",
+        "Siapa Tahu Berkah"
+      ],
+      "独木成林": [
+        "One Tree, A Forest",
+        "Satu Pohon, Sebuah Hutan"
+      ],
+      "神临一堂": [
+        "Gods Gather",
+        "Para Dewa Berkumpul"
+      ],
+      "神恩反哺": [
+        "Divine Grace Returned",
+        "Berkah Dewa Dibalas"
+      ],
+      "神木分辉": [
+        "Divine Tree's Radiance",
+        "Cahaya Pohon Dewa"
+      ],
+      "神躯不灭": [
+        "Immortal Divine Body",
+        "Tubuh Dewa Abadi"
+      ],
+      "穹顶之下": [
+        "Under the Dome",
+        "Di Bawah Kubah"
+      ],
+      "绝境新生": [
+        "Rebirth in Despair",
+        "Lahir Baru di Keputusasaan"
+      ],
+      "脱胎换骨": [
+        "Reborn",
+        "Lahir Kembali"
+      ],
+      "腰缠万贯": [
+        "Filthy Rich",
+        "Kaya Raya"
+      ],
+      "触底反弹": [
+        "Bottom Bounce",
+        "Pantulan Terendah"
+      ],
+      "超·大同": [
+        "Super · Great Unity",
+        "Super · Great Unity"
+      ],
+      "铁锁横江": [
+        "Iron Chain Across the River",
+        "Rantai Besi Melintasi Sungai"
+      ],
+      "雁过拔毛": [
+        "Pluck Feathers",
+        "Cabut Bulu"
+      ],
+      "骰子占位": [
+        "Dice Slot",
+        "Slot Dadu"
+      ],
+      "╟神性系列": [
+        "╟Divinity Series",
+        "╟Seri Divinity"
+      ],
+      "╡控制系列": [
+        "╡Control Series",
+        "╡Seri Kontrol"
+      ],
+      "不动·天穹": [
+        "Immovable · Firmament",
+        "Tak Tergerak · Cakrawala"
+      ],
+      "劣质·影牙": [
+        "Inferior · Shadow Fang",
+        "Inferior · Shadow Fang"
+      ],
+      "契约·冰寒": [
+        "Contract · Icecold",
+        "Contract · Dingin Membeku"
+      ],
+      "契约·凌霄": [
+        "Contract · Skyward",
+        "Contract · Menuju Langit"
+      ],
+      "契约·同行": [
+        "Contract · Companionship",
+        "Contract · Kebersamaan"
+      ],
+      "契约·炉息": [
+        "Contract · Furnace Breath",
+        "Contract · Napas Tungku"
+      ],
+      "契约·玉锋": [
+        "Contract · Jade Edge",
+        "Contract · Bilah Giok"
+      ],
+      "契约·风息": [
+        "Contract · Wind Breath",
+        "Contract · Napas Angin"
+      ],
+      "强·日之塔": [
+        "Strong · Sun Tower",
+        "Strong · Menara Matahari"
+      ],
+      "强·牺牲品": [
+        "Strong · Sacrifice",
+        "Strong · Sacrifice"
+      ],
+      "强·研读会": [
+        "Strong · Study Session",
+        "Strong · Sesi Belajar"
+      ],
+      "抽4张牌。": [
+        "Draw 4 cards.",
+        "Tarik 4 kartu."
+      ],
+      "三分（周瑜）": [
+        "Three Kingdoms (Zhou Yu)",
+        "Three Kingdoms (Zhou Yu)"
+      ],
+      "升·余烬之拥": [
+        "Ascend · Ember's Embrace",
+        "Ascend · Pelukan Bara"
+      ],
+      "升·制裁之剑": [
+        "Ascend · Sanction Sword",
+        "Ascend · Sanction Sword"
+      ],
+      "升·剃魂利爪": [
+        "Ascend · Soul-Reaping Claw",
+        "Ascend · Cakar Penyabit Jiwa"
+      ],
+      "升·反伤重甲": [
+        "Ascend · Thorn Heavy Armor",
+        "Ascend · Thorn Heavy Armor"
+      ],
+      "升·寒霜侵袭": [
+        "Ascend · Frost Assault",
+        "Ascend · Frost Assault"
+      ],
+      "升·御法斗篷": [
+        "Ascend · Spellguard Cloak",
+        "Ascend · Jubah Pelindung Sihir"
+      ],
+      "升·无尽巨剑": [
+        "Ascend · Endless Greatsword",
+        "Ascend · Endless Greatsword"
+      ],
+      "升·极寒风暴": [
+        "Ascend · Glacial Buckler",
+        "Ascend · Glacial Buckler"
+      ],
+      "升·枯萎魔铠": [
+        "Ascend · Withering Armor",
+        "Ascend · Zirah Pelapuk"
+      ],
+      "升·法源之杯": [
+        "Ascend · Mana Chalice",
+        "Ascend · Mana Chalice"
+      ],
+      "升·生命魔典": [
+        "Ascend · Grimoire of Life",
+        "Ascend · Grimoire of Life"
+      ],
+      "升·破茧之衣": [
+        "Ascend · Cocoon-Breaking Garment",
+        "Ascend · Cocoon-Breaking Garment"
+      ],
+      "升·红莲炎甲": [
+        "Ascend · Crimson Lotus Armor",
+        "Ascend · Crimson Lotus Armor"
+      ],
+      "升·纯净苍穹": [
+        "Ascend · Pure Sky",
+        "Ascend · Pure Sky"
+      ],
+      "升·聚灵水晶": [
+        "Ascend · Spirit-Gathering Crystal",
+        "Ascend · Spirit-Gathering Crystal"
+      ],
+      "升·自然法杖": [
+        "Ascend · Nature Staff",
+        "Ascend · Nature Staff"
+      ],
+      "升·贤者之书": [
+        "Ascend · Tome of Wisdom",
+        "Ascend · Tome of Wisdom"
+      ],
+      "升·近卫荣耀": [
+        "Ascend · Guardian's Glory",
+        "Ascend · Guardian's Glory"
+      ],
+      "升·金色圣剑": [
+        "Ascend · Golden Blade",
+        "Ascend · Golden Blade"
+      ],
+      "升·霸者重铠": [
+        "Ascend · Overlord's Armor",
+        "Ascend · Overlord's Armor"
+      ],
+      "升·魂归低语": [
+        "Ascend · Whisper of Returning Souls",
+        "Ascend · Bisikan Roh yang Kembali"
+      ],
+      "升·魔力洪流": [
+        "Ascend · Mana Torrent",
+        "Ascend · Arus Deras Mana"
+      ],
+      "升·魔律之刃": [
+        "Ascend · Blade of Magic Law",
+        "Ascend · Blade of Magic Law"
+      ],
+      "喜从天降·一": [
+        "Unexpected Fortune · I",
+        "Rezeki Tak Terduga · I"
+      ],
+      "喜从天降·三": [
+        "Unexpected Fortune · III",
+        "Rezeki Tak Terduga · III"
+      ],
+      "喜从天降·二": [
+        "Unexpected Fortune · II",
+        "Rezeki Tak Terduga · II"
+      ],
+      "喜从天降·五": [
+        "Unexpected Fortune · V",
+        "Rezeki Tak Terduga · V"
+      ],
+      "喜从天降·六": [
+        "Unexpected Fortune · VI",
+        "Rezeki Tak Terduga · VI"
+      ],
+      "喜从天降·四": [
+        "Unexpected Fortune · IV",
+        "Rezeki Tak Terduga · IV"
+      ],
+      "异常效果系列": [
+        "Error Effect Series",
+        "Seri Efek Error"
+      ],
+      "强·2阶英雄": [
+        "Strong · Tier 2 Hero",
+        "Strong · Hero Tier 2"
+      ],
+      "强·4阶英雄": [
+        "Strong · Tier 4 Hero",
+        "Strong · Hero Tier 4"
+      ],
+      "强·5阶英雄": [
+        "Strong · Tier 5 Hero",
+        "Strong · Hero Tier 5"
+      ],
+      "强·三分来客": [
+        "Strong · Three Kingdoms Visitor",
+        "Strong · Three Kingdoms Visitor"
+      ],
+      "强·临阵磨枪": [
+        "Strong · Sharpening Weapons Before Battle",
+        "Strong · Sharpening Weapons Before Battle"
+      ],
+      "强·全军动员": [
+        "Strong · Full Army Mobilization",
+        "Strong · Full Army Mobilization"
+      ],
+      "强·吸纳人才": [
+        "Strong · Talent Acquisition",
+        "Strong · Perolehan Talent"
+      ],
+      "强·呼朋唤友": [
+        "Strong · Call for Friends",
+        "Strong · Panggil Teman"
+      ],
+      "强·常规武器": [
+        "Strong · Standard Weapon",
+        "Strong · Senjata Standar"
+      ],
+      "强·广纳良才": [
+        "Strong · Talent Scout",
+        "Strong · Talent Scout"
+      ],
+      "强·应急物资": [
+        "Strong · Emergency Supplies",
+        "Strong · Emergency Supplies"
+      ],
+      "强·度命之护": [
+        "Strong · Life-Saving Guard",
+        "Strong · Life-Saving Guard"
+      ],
+      "强·建木来客": [
+        "Strong · The First Lands Visitor",
+        "Strong · The First Lands Visitor"
+      ],
+      "强·开团号令": [
+        "Strong · Initiate Command",
+        "Strong · Initiate Command"
+      ],
+      "强·惊喜补贴": [
+        "Strong · Surprise Subsidy",
+        "Strong · Surprise Subsidy"
+      ],
+      "强·战略物资": [
+        "Strong · Strategic Supplies",
+        "Strong · Strategic Supplies"
+      ],
+      "强·扶倾济弱": [
+        "Strong · Support the Weak",
+        "Strong · Support the Weak"
+      ],
+      "强·挑选武装": [
+        "Strong · Select Weapon",
+        "Strong · Pilih Senjata"
+      ],
+      "强·整备高手": [
+        "Strong · Prepare Expert",
+        "Strong · Prepare Expert"
+      ],
+      "强·有福同享": [
+        "Strong · Shared Fortune",
+        "Strong · Shared Fortune"
+      ],
+      "强·武装分解": [
+        "Strong · Weapon Dismantle",
+        "Strong · Weapon Dismantle"
+      ],
+      "强·武装置换": [
+        "Strong · Weapon Swap",
+        "Strong · Tukar Senjata"
+      ],
+      "强·武装重构": [
+        "Strong · Weapon Reconstruction",
+        "Strong · Weapon Reconstruction"
+      ],
+      "强·河洛来客": [
+        "Strong · Central Plains Visitor",
+        "Strong · Central Plains Visitor"
+      ],
+      "强·灵光集市": [
+        "Strong · Inspiration Market",
+        "Strong · Pasar Ilham"
+      ],
+      "强·登场人物": [
+        "Strong · Deployed Character",
+        "Strong · Karakter Ter-deploy"
+      ],
+      "强·移花接木": [
+        "Strong · Grafting",
+        "Strong · Grafting"
+      ],
+      "强·简易协作": [
+        "Strong · Simple Collaboration",
+        "Strong · Simple Collaboration"
+      ],
+      "强·精密协作": [
+        "Strong · Precise Collaboration",
+        "Strong · Precise Collaboration"
+      ],
+      "强·精选武装": [
+        "Strong · Selected Armament",
+        "Strong · Selected Armament"
+      ],
+      "强·超级补贴": [
+        "Strong · Super Subsidy",
+        "Strong · Super Subsidy"
+      ],
+      "强·逐鹿来客": [
+        "Strong · Zhulu Plateau Visitor",
+        "Strong · Zhulu Plateau Visitor"
+      ],
+      "强·阵营祝福": [
+        "Strong · Faction Blessing",
+        "Strong · Faction Blessing"
+      ],
+      "强·集体唤醒": [
+        "Strong · Mass Awakening",
+        "Strong · Mass Awakening"
+      ],
+      "强·高级人才": [
+        "Strong · High-Level Talent",
+        "Strong · Talent Level Tinggi"
       ]
     }
   }
