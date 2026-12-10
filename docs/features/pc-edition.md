@@ -33,6 +33,15 @@ a worker that monitors the child process.
 
 ## Report
 
+### S2 PC package staging
+
+On game data 2.1.2.1, Windows recorded `0xC0000374` during the Indonesian package 1 metadata
+build. The child exited before publishing `install.json`. On a copy of the same game, the old
+builder emitted five shards in the package 1 metadata batch. The PC build now passes the same
+1 GiB shard limit and `AllInOne: false` as the standalone QtsVFS builder. Replaying the failed
+batch through the updated PC hook built all 534 assets into one shard. On the copied game,
+the patched package 1 stage read back and verified all 534 replacements through QtsVFS.
+
 ### S2 package 19 artwork
 
 The S2 PC install stores the 445×120 room buttons as RGBA32 and the 380×120 lobby buttons as BC7.
