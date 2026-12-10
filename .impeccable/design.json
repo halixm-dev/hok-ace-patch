@@ -1,0 +1,491 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-24T18:13:11Z",
+  "title": "Design System: HOK ACE Language Patcher",
+  "extensions": {
+    "colorMeta": {
+      "page-top": {
+        "role": "primary",
+        "displayName": "Indigo Shell",
+        "tonalRamp": [
+          "oklch(15% 0.1366 276.1)",
+          "oklch(25% 0.1366 276.1)",
+          "oklch(35% 0.1366 276.1)",
+          "oklch(45% 0.1366 276.1)",
+          "oklch(55% 0.1366 276.1)",
+          "oklch(68% 0.1366 276.1)",
+          "oklch(82% 0.1366 276.1)",
+          "oklch(95% 0.1366 276.1)"
+        ]
+      },
+      "page-mid": {
+        "role": "primary",
+        "displayName": "Mid Periwinkle",
+        "tonalRamp": [
+          "oklch(15% 0.1395 277.3)",
+          "oklch(25% 0.1395 277.3)",
+          "oklch(35% 0.1395 277.3)",
+          "oklch(45% 0.1395 277.3)",
+          "oklch(55% 0.1395 277.3)",
+          "oklch(68% 0.1395 277.3)",
+          "oklch(82% 0.1395 277.3)",
+          "oklch(95% 0.1395 277.3)"
+        ]
+      },
+      "page-bottom": {
+        "role": "primary",
+        "displayName": "Pale Periwinkle",
+        "tonalRamp": [
+          "oklch(15% 0.0605 276.8)",
+          "oklch(25% 0.0605 276.8)",
+          "oklch(35% 0.0605 276.8)",
+          "oklch(45% 0.0605 276.8)",
+          "oklch(55% 0.0605 276.8)",
+          "oklch(68% 0.0605 276.8)",
+          "oklch(82% 0.0605 276.8)",
+          "oklch(95% 0.0605 276.8)"
+        ]
+      },
+      "card": {
+        "role": "neutral",
+        "displayName": "Light Periwinkle Card",
+        "tonalRamp": [
+          "oklch(15% 0.0190 276.3)",
+          "oklch(25% 0.0190 276.3)",
+          "oklch(35% 0.0190 276.3)",
+          "oklch(45% 0.0190 276.3)",
+          "oklch(55% 0.0190 276.3)",
+          "oklch(68% 0.0190 276.3)",
+          "oklch(82% 0.0190 276.3)",
+          "oklch(95% 0.0190 276.3)"
+        ]
+      },
+      "card-solid": {
+        "role": "neutral",
+        "displayName": "Windows Card",
+        "tonalRamp": [
+          "oklch(15% 0.0190 276.3)",
+          "oklch(25% 0.0190 276.3)",
+          "oklch(35% 0.0190 276.3)",
+          "oklch(45% 0.0190 276.3)",
+          "oklch(55% 0.0190 276.3)",
+          "oklch(68% 0.0190 276.3)",
+          "oklch(82% 0.0190 276.3)",
+          "oklch(95% 0.0190 276.3)"
+        ]
+      },
+      "card-edge": {
+        "role": "neutral",
+        "displayName": "Periwinkle Border",
+        "tonalRamp": [
+          "oklch(15% 0.0654 277.1)",
+          "oklch(25% 0.0654 277.1)",
+          "oklch(35% 0.0654 277.1)",
+          "oklch(45% 0.0654 277.1)",
+          "oklch(55% 0.0654 277.1)",
+          "oklch(68% 0.0654 277.1)",
+          "oklch(82% 0.0654 277.1)",
+          "oklch(95% 0.0654 277.1)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "White Surface",
+        "tonalRamp": [
+          "oklch(15% 0.0000 0.0)",
+          "oklch(25% 0.0000 0.0)",
+          "oklch(35% 0.0000 0.0)",
+          "oklch(45% 0.0000 0.0)",
+          "oklch(55% 0.0000 0.0)",
+          "oklch(68% 0.0000 0.0)",
+          "oklch(82% 0.0000 0.0)",
+          "oklch(95% 0.0000 0.0)"
+        ]
+      },
+      "surface-subtle": {
+        "role": "neutral",
+        "displayName": "Soft Periwinkle",
+        "tonalRamp": [
+          "oklch(15% 0.0314 277.9)",
+          "oklch(25% 0.0314 277.9)",
+          "oklch(35% 0.0314 277.9)",
+          "oklch(45% 0.0314 277.9)",
+          "oklch(55% 0.0314 277.9)",
+          "oklch(68% 0.0314 277.9)",
+          "oklch(82% 0.0314 277.9)",
+          "oklch(95% 0.0314 277.9)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Indigo Ink",
+        "tonalRamp": [
+          "oklch(15% 0.0865 273.8)",
+          "oklch(25% 0.0865 273.8)",
+          "oklch(35% 0.0865 273.8)",
+          "oklch(45% 0.0865 273.8)",
+          "oklch(55% 0.0865 273.8)",
+          "oklch(68% 0.0865 273.8)",
+          "oklch(82% 0.0865 273.8)",
+          "oklch(95% 0.0865 273.8)"
+        ]
+      },
+      "text-muted": {
+        "role": "neutral",
+        "displayName": "Muted Indigo",
+        "tonalRamp": [
+          "oklch(15% 0.0783 277.0)",
+          "oklch(25% 0.0783 277.0)",
+          "oklch(35% 0.0783 277.0)",
+          "oklch(45% 0.0783 277.0)",
+          "oklch(55% 0.0783 277.0)",
+          "oklch(68% 0.0783 277.0)",
+          "oklch(82% 0.0783 277.0)",
+          "oklch(95% 0.0783 277.0)"
+        ]
+      },
+      "outline": {
+        "role": "neutral",
+        "displayName": "Control Outline",
+        "tonalRamp": [
+          "oklch(15% 0.0727 278.2)",
+          "oklch(25% 0.0727 278.2)",
+          "oklch(35% 0.0727 278.2)",
+          "oklch(45% 0.0727 278.2)",
+          "oklch(55% 0.0727 278.2)",
+          "oklch(68% 0.0727 278.2)",
+          "oklch(82% 0.0727 278.2)",
+          "oklch(95% 0.0727 278.2)"
+        ]
+      },
+      "panel-top": {
+        "role": "primary",
+        "displayName": "Action Indigo Hover",
+        "tonalRamp": [
+          "oklch(15% 0.1357 274.7)",
+          "oklch(25% 0.1357 274.7)",
+          "oklch(35% 0.1357 274.7)",
+          "oklch(45% 0.1357 274.7)",
+          "oklch(55% 0.1357 274.7)",
+          "oklch(68% 0.1357 274.7)",
+          "oklch(82% 0.1357 274.7)",
+          "oklch(95% 0.1357 274.7)"
+        ]
+      },
+      "panel-bottom": {
+        "role": "primary",
+        "displayName": "Action Indigo",
+        "tonalRamp": [
+          "oklch(15% 0.1220 274.6)",
+          "oklch(25% 0.1220 274.6)",
+          "oklch(35% 0.1220 274.6)",
+          "oklch(45% 0.1220 274.6)",
+          "oklch(55% 0.1220 274.6)",
+          "oklch(68% 0.1220 274.6)",
+          "oklch(82% 0.1220 274.6)",
+          "oklch(95% 0.1220 274.6)"
+        ]
+      },
+      "on-panel": {
+        "role": "neutral",
+        "displayName": "Text on Indigo",
+        "tonalRamp": [
+          "oklch(15% 0.0000 0.0)",
+          "oklch(25% 0.0000 0.0)",
+          "oklch(35% 0.0000 0.0)",
+          "oklch(45% 0.0000 0.0)",
+          "oklch(55% 0.0000 0.0)",
+          "oklch(68% 0.0000 0.0)",
+          "oklch(82% 0.0000 0.0)",
+          "oklch(95% 0.0000 0.0)"
+        ]
+      },
+      "on-panel-muted": {
+        "role": "neutral",
+        "displayName": "Supporting Text on Indigo",
+        "tonalRamp": [
+          "oklch(15% 0.0190 276.3)",
+          "oklch(25% 0.0190 276.3)",
+          "oklch(35% 0.0190 276.3)",
+          "oklch(45% 0.0190 276.3)",
+          "oklch(55% 0.0190 276.3)",
+          "oklch(68% 0.0190 276.3)",
+          "oklch(82% 0.0190 276.3)",
+          "oklch(95% 0.0190 276.3)"
+        ]
+      },
+      "accent-gold": {
+        "role": "secondary",
+        "displayName": "Masthead Gold",
+        "tonalRamp": [
+          "oklch(15% 0.1299 91.1)",
+          "oklch(25% 0.1299 91.1)",
+          "oklch(35% 0.1299 91.1)",
+          "oklch(45% 0.1299 91.1)",
+          "oklch(55% 0.1299 91.1)",
+          "oklch(68% 0.1299 91.1)",
+          "oklch(82% 0.1299 91.1)",
+          "oklch(95% 0.1299 91.1)"
+        ]
+      },
+      "confirm-right": {
+        "role": "primary",
+        "displayName": "Focus Periwinkle",
+        "tonalRamp": [
+          "oklch(15% 0.0800 279.1)",
+          "oklch(25% 0.0800 279.1)",
+          "oklch(35% 0.0800 279.1)",
+          "oklch(45% 0.0800 279.1)",
+          "oklch(55% 0.0800 279.1)",
+          "oklch(68% 0.0800 279.1)",
+          "oklch(82% 0.0800 279.1)",
+          "oklch(95% 0.0800 279.1)"
+        ]
+      },
+      "success": {
+        "role": "tertiary",
+        "displayName": "Verified Green",
+        "tonalRamp": [
+          "oklch(15% 0.0980 157.9)",
+          "oklch(25% 0.0980 157.9)",
+          "oklch(35% 0.0980 157.9)",
+          "oklch(45% 0.0980 157.9)",
+          "oklch(55% 0.0980 157.9)",
+          "oklch(68% 0.0980 157.9)",
+          "oklch(82% 0.0980 157.9)",
+          "oklch(95% 0.0980 157.9)"
+        ]
+      },
+      "success-surface": {
+        "role": "tertiary",
+        "displayName": "Verified Surface",
+        "tonalRamp": [
+          "oklch(15% 0.0403 160.1)",
+          "oklch(25% 0.0403 160.1)",
+          "oklch(35% 0.0403 160.1)",
+          "oklch(45% 0.0403 160.1)",
+          "oklch(55% 0.0403 160.1)",
+          "oklch(68% 0.0403 160.1)",
+          "oklch(82% 0.0403 160.1)",
+          "oklch(95% 0.0403 160.1)"
+        ]
+      },
+      "warning": {
+        "role": "tertiary",
+        "displayName": "Attention Amber",
+        "tonalRamp": [
+          "oklch(15% 0.0989 78.4)",
+          "oklch(25% 0.0989 78.4)",
+          "oklch(35% 0.0989 78.4)",
+          "oklch(45% 0.0989 78.4)",
+          "oklch(55% 0.0989 78.4)",
+          "oklch(68% 0.0989 78.4)",
+          "oklch(82% 0.0989 78.4)",
+          "oklch(95% 0.0989 78.4)"
+        ]
+      },
+      "warning-surface": {
+        "role": "tertiary",
+        "displayName": "Attention Surface",
+        "tonalRamp": [
+          "oklch(15% 0.0473 82.7)",
+          "oklch(25% 0.0473 82.7)",
+          "oklch(35% 0.0473 82.7)",
+          "oklch(45% 0.0473 82.7)",
+          "oklch(55% 0.0473 82.7)",
+          "oklch(68% 0.0473 82.7)",
+          "oklch(82% 0.0473 82.7)",
+          "oklch(95% 0.0473 82.7)"
+        ]
+      },
+      "error": {
+        "role": "tertiary",
+        "displayName": "Error Red",
+        "tonalRamp": [
+          "oklch(15% 0.1927 27.7)",
+          "oklch(25% 0.1927 27.7)",
+          "oklch(35% 0.1927 27.7)",
+          "oklch(45% 0.1927 27.7)",
+          "oklch(55% 0.1927 27.7)",
+          "oklch(68% 0.1927 27.7)",
+          "oklch(82% 0.1927 27.7)",
+          "oklch(95% 0.1927 27.7)"
+        ]
+      },
+      "error-surface": {
+        "role": "tertiary",
+        "displayName": "Error Surface",
+        "tonalRamp": [
+          "oklch(15% 0.0418 25.2)",
+          "oklch(25% 0.0418 25.2)",
+          "oklch(35% 0.0418 25.2)",
+          "oklch(45% 0.0418 25.2)",
+          "oklch(55% 0.0418 25.2)",
+          "oklch(68% 0.0418 25.2)",
+          "oklch(82% 0.0418 25.2)",
+          "oklch(95% 0.0418 25.2)"
+        ]
+      },
+      "disabled-fill": {
+        "role": "neutral",
+        "displayName": "Disabled Surface",
+        "tonalRamp": [
+          "oklch(15% 0.0314 277.9)",
+          "oklch(25% 0.0314 277.9)",
+          "oklch(35% 0.0314 277.9)",
+          "oklch(45% 0.0314 277.9)",
+          "oklch(55% 0.0314 277.9)",
+          "oklch(68% 0.0314 277.9)",
+          "oklch(82% 0.0314 277.9)",
+          "oklch(95% 0.0314 277.9)"
+        ]
+      },
+      "disabled-text": {
+        "role": "neutral",
+        "displayName": "Disabled Text",
+        "tonalRamp": [
+          "oklch(15% 0.0617 278.4)",
+          "oklch(25% 0.0617 278.4)",
+          "oklch(35% 0.0617 278.4)",
+          "oklch(45% 0.0617 278.4)",
+          "oklch(55% 0.0617 278.4)",
+          "oklch(68% 0.0617 278.4)",
+          "oklch(82% 0.0617 278.4)",
+          "oklch(95% 0.0617 278.4)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "title": {
+        "displayName": "Masthead",
+        "purpose": "The patcher name."
+      },
+      "heading": {
+        "displayName": "Section heading",
+        "purpose": "Section titles and Android result values."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Instructions and details."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Status, field labels, and masthead metadata."
+      },
+      "button": {
+        "displayName": "Control",
+        "purpose": "Choice and action labels."
+      },
+      "log": {
+        "displayName": "Activity",
+        "purpose": "Technical log output."
+      }
+    },
+    "breakpoints": [
+      {
+        "name": "windows-workspace",
+        "value": "740px"
+      },
+      {
+        "name": "android-two-columns",
+        "value": "360px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Desktop treatment for the current patching action.",
+      "html": "<button class=\"ds-primary\">Start patching</button>",
+      "css": ".ds-primary { font:600 14px Commissioner,sans-serif; border-radius:12px; min-height:36px; padding:0 12px; background:#262B73; color:#fff; border:2px solid #262B73; min-height:44px; } .ds-primary:hover { background:#343B8E; } .ds-primary:focus-visible,.ds-target-selected:focus-visible { border-color:#BFC6FF; } .ds-secondary:focus-visible,.ds-target:focus-visible { border-color:#343B8E; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "An outlined supporting action.",
+      "html": "<button class=\"ds-secondary\">Save log for help</button>",
+      "css": ".ds-secondary { font:600 14px Commissioner,sans-serif; border-radius:12px; min-height:36px; padding:0 12px; background:#fff; color:#161B4A; border:2px solid #6E74A3; } .ds-secondary:hover { background:#E2E6FD; } .ds-primary:focus-visible,.ds-target-selected:focus-visible { border-color:#BFC6FF; } .ds-secondary:focus-visible,.ds-target:focus-visible { border-color:#343B8E; }"
+    },
+    {
+      "name": "Text Button",
+      "kind": "button",
+      "refersTo": "button-text",
+      "description": "An Android help action on the setup card.",
+      "html": "<div class=\"ds-help-card\"><button class=\"ds-text\">Connection guide</button></div>",
+      "css": ".ds-help-card { background:#EEF1FF; color:#161B4A; border:1px solid #B8C0EE; border-radius:20px; padding:20px; } .ds-text { font:600 14px Commissioner,sans-serif; background:transparent; border:0; min-height:48px; padding:8px; text-align:left; color:#161B4A; } .ds-text:active,.ds-text:focus-visible { background:#161b4a2e; border-radius:20px; }"
+    },
+    {
+      "name": "Destructive Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "The action that follows destructive consent.",
+      "html": "<button class=\"ds-danger\">Continue</button>",
+      "css": ".ds-danger { font:600 14px Commissioner,sans-serif; border-radius:12px; min-height:36px; padding:0 12px; min-height:44px; background:#BA1A1A; color:#fff; border:1px solid #BA1A1A; } .ds-danger:hover { background:#A41D27; }"
+    },
+    {
+      "name": "Folder Path",
+      "kind": "input",
+      "refersTo": "folder-path",
+      "description": "A wrapping, read-only folder path under the folder picker.",
+      "html": "<div class=\"ds-folder\"><div class=\"ds-folder-label\">Working folder</div><div class=\"ds-path\">C:\\Users\\Player\\Documents\\HOK ACE Patcher</div></div>",
+      "css": ".ds-folder { background:#EEF1FF; color:#161B4A; border:1px solid #B8C0EE; border-radius:20px; padding:20px; } .ds-folder-label { font:600 12px Commissioner,sans-serif; color:#434978; } .ds-path { background:#fff; color:#161B4A; border-radius:12px; font:400 14px Commissioner,sans-serif; padding:8px; overflow-wrap:anywhere; margin-top:4px; }"
+    },
+    {
+      "name": "Status Label",
+      "kind": "chip",
+      "refersTo": "status",
+      "description": "Read-only text marks progress, attention, or a verified result.",
+      "html": "<div class=\"ds-state-card\"><span class=\"ds-state\">In progress</span> <span class=\"ds-state ds-state-verified\">Verified complete</span> <span class=\"ds-state ds-state-attention\">Needs attention</span></div>",
+      "css": ".ds-state-card { background:#EEF1FF; color:#161B4A; border:1px solid #B8C0EE; border-radius:20px; padding:20px; } .ds-state { font:600 12px Commissioner,sans-serif; background:#E2E6FD; color:#161B4A; border-radius:12px; padding:4px 12px; display:inline-block; } .ds-state-verified { background:#D6F5E3; color:#1B6B45; } .ds-state-attention { background:#FFEDCC; color:#7A5400; }"
+    },
+    {
+      "name": "Setup Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "The Android setup card uses a borderless lilac and periwinkle gradient.",
+      "html": "<section class=\"ds-card\"><h3 class=\"ds-card-title\">Patch setup</h3><div class=\"ds-card-copy\">Choose the translation language.</div></section>",
+      "css": ".ds-card { background:linear-gradient(90deg,#fff 20%,#E6DCFA 48%,#CFD6FA 76%,#E2E6FD); color:#161B4A; border-radius:20px; padding:20px; } .ds-card-title { font:700 20px \"Ace Heading\",sans-serif; margin:0 0 8px; } .ds-card-copy { font:400 14px Commissioner,sans-serif; color:#434978; }"
+    },
+    {
+      "name": "Android Radio Choice",
+      "kind": "input",
+      "refersTo": "choice",
+      "description": "An Android connection choice with a short prerequisite and a filled selected row.",
+      "html": "<label class=\"ds-choice\"><input type=\"radio\" checked><span>Shizuku<span class=\"ds-choice-hint\">Requires the Shizuku app to be running.</span></span></label>",
+      "css": ".ds-choice { font:600 14px Commissioner,sans-serif; display:flex; align-items:center; gap:8px; background:transparent; min-height:48px; padding:0 12px; color:#161B4A; border-radius:12px; } .ds-choice:has(:checked) { background:#E2E6FD; } .ds-choice input { accent-color:#161B4A; } .ds-choice:active { background:#d6daf0; } .ds-choice-hint { display:block; font-size:.88em; font-weight:400; }"
+    },
+    {
+      "name": "Target Switch",
+      "kind": "nav",
+      "refersTo": "target-selected",
+      "description": "Windows switches between the PC and Android USB workspaces.",
+      "html": "<nav class=\"ds-targets\"><button class=\"ds-target ds-target-selected\" aria-pressed=\"true\">PC</button><button class=\"ds-target\" aria-pressed=\"false\">Android USB</button></nav>",
+      "css": ".ds-targets { display:flex; gap:8px; background:#3F459A; padding:16px; } .ds-target { font:600 14px Commissioner,sans-serif; border-radius:12px; min-height:36px; padding:0 12px; background:#fff; color:#161B4A; border:2px solid #6E74A3; } .ds-target-selected { background:#262B73; color:#fff; border:2px solid #262B73; } .ds-target:hover { background:#E2E6FD; } .ds-target-selected:hover { background:#343B8E; } .ds-primary:focus-visible,.ds-target-selected:focus-visible { border-color:#BFC6FF; } .ds-secondary:focus-visible,.ds-target:focus-visible { border-color:#343B8E; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Status first",
+    "overview": "The Android patcher and both Windows targets share the Stitch workspace. The masthead identifies the community patcher and its installed version. Android adds the supplied white mark, gradient wordmark, and a Check for updates icon beside the version. Light cards give the current state, its next action, and setup clear places in the workspace.\n\nKeep the interface calm while the patcher works and specific when the player needs to act. Show the worker's current step and use the run's own counts for results.",
+    "keyCharacteristics": [
+      "Indigo shell with light periwinkle cards and white inset surfaces.",
+      "Current status before setup, with the next action within reach.",
+      "Gold metadata in the masthead and explicit labels for verified results and attention."
+    ],
+    "rules": [
+      {
+        "name": "The Verified Success Rule",
+        "body": "Show a verified result in green. The status label tells the player what the patcher verified.",
+        "section": "colors"
+      }
+    ],
+    "dos": [
+      "Do keep shared English and Indonesian text in `resources/ui/strings.json`. The selected translation sets the interface language. Technical logs keep their original wording.",
+      "Do say that some game text stays Chinese. Label counts as applied or skipped.",
+      "Do pair the supplied Android masthead artwork with the community patcher label."
+    ],
+    "donts": []
+  }
+}
