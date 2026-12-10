@@ -234,6 +234,10 @@ needs no further scan. Dictionaries that still need repair retain the existing l
 refusal reporting and read-back verification. Timing and byte-equivalence evidence are in the
 lab notebook's offline staging performance sections.
 
+**2026-12-10: S2 Diamond Frenzy card previews.** `35BD8168FDC2341A` and `B91D26C481D7BB36`
+use the same 307200-byte chunks. Both keep their three original keys and gain one measured key
+when translations need a fourth chunk. [Device evidence](../evidence/2026-12-10-s2-apk.md#diamond-frenzy-talent-card-previews)
+
 **2026-10-17: avoid full-size temporary copies in writable shard I/O.** `Shard` allocates one
 bytearray and fills it through `readinto`, handling short reads and refusing a file whose size
 changes while it is loaded. `save` writes a memoryview bounded to the same declared size as before,

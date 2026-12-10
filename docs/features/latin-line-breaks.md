@@ -24,6 +24,13 @@ and text laid out before the next `Create` split. The edit now also resets it ev
 `UIPrefabClass` is prime-only, so the edit reaches the phone through the append pass. Both patchers carry it
 (the Android patcher bundles `tools/`), for every language.
 
+S2 data 2.0.1.2 moved `UIPrefabClass` into the override layer as compiled Lua 5.4. Its measured chunk
+calls the reset before `Create` fills text and registers at most one LateUpdate handler per runner.
+The reset ran on the Redmi but the Encyclopedia still split titles mid-word. The S2 Hero, Effect,
+Equipment and Talent lists now measure their names and place a word break within the two-line slot.
+Long names shrink to keep both lines visible. See the
+[S2 package 10 check](../evidence/2026-12-10-s2-apk.md#s2-package-10-layout).
+
 ### Verification
 
 - **Offline:**

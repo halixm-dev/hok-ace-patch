@@ -1,0 +1,452 @@
+"""Verify the S2 hooks against package 10 of data 2.0.1.2 (requires Lupa's Lua 5.4).
+
+Run with Python 3.12 and pass the path to the pristine package directory.
+Use --emit-hooks to print the generated literal for tools/s2_lua.py.
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+from lupa.lua54 import LuaRuntime
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "resources" / "runtime")]
+
+import extra_text
+import s2_lua
+from qts_relocate import install_btree_slot_map, read_raw
+from wxq_patch.qtsvfs import QtsPackage
+
+_METHODS = {
+    s2_lua.CAMP_ITEM: ((5,),),
+    s2_lua.CAMP_BAR: ((1, 0),),
+    s2_lua.TOP_CAMP_ITEM: ((5,),),
+    s2_lua.PREFAB: ((8,),),
+    s2_lua.FILTER: ((2,),),
+    s2_lua.RANK: ((32,), (34,)),
+    s2_lua.ATLAS_EFFECT: ((6,),),
+    s2_lua.ATLAS_HERO: ((5,),),
+    s2_lua.ATLAS_EQUIPMENT: ((6,),),
+    s2_lua.ATLAS_TALENT: ((5,),),
+}
+
+_LINE_RESET = """
+local reset = rawget(_G, "HOKACE_LineBreakReset")
+if reset == nil then
+    local setter
+    local runner
+    local function resetFlag()
+        if setter == nil then
+            pcall(function() setter = CS.UnityEngine.TextRendering.SetFlag end)
+        end
+        if setter then pcall(setter, false) end
+    end
+    reset = function()
+        resetFlag()
+        pcall(function()
+            local current = CoroutineService:GetRunner()
+            if current ~= nil and current ~= runner then
+                CoroutineService:AddLateUpdate(resetFlag)
+                runner = current
+            end
+        end)
+    end
+    rawset(_G, "HOKACE_LineBreakReset", reset)
+end
+reset()
+"""
+
+_TOP_CAMP_ITEM = """
+function(item)
+    local label = item.lineupName
+    -- The compact S2 Card tabs leave 160 layout units for the name and room beside it for the icon.
+    label.fontSize = 20
+    local width = label.preferredWidth
+    if width > 160 then
+        label.fontSize = math.max(1, math.floor(20 * 160 / width))
+    end
+end
+"""
+
+_ATLAS_WORD_WRAP = """
+function(item)
+    local label = item.name
+    local original = label.text
+    local defaults = rawget(_G, "HOKACE_AtlasNameDefaults")
+    if defaults == nil then
+        defaults = setmetatable({}, {__mode = "k"})
+        rawset(_G, "HOKACE_AtlasNameDefaults", defaults)
+    end
+    local style = defaults[item]
+    if style == nil then
+        style = {label.fontSize, label.horizontalOverflow}
+        defaults[item] = style
+    end
+    label.fontSize, label.horizontalOverflow = style[1], style[2]
+    if not original:find("[A-Za-z]") or original:find("[<>]") then return end
+    local width = label.rectTransform.rect.width
+    local text = original:gsub("[\\r\\n]+", " ")
+    local widest = label.preferredWidth
+    if width <= 0 or widest <= width then return end
+    if text ~= original then
+        label.text = text
+        widest = label.preferredWidth
+    end
+    local ok = pcall(function()
+        local wrapped = text
+        -- The prefab has room for two lines. Choose the split that needs the least shrinking.
+        for first, last in text:gmatch("()%s+()") do
+            local left, right = text:sub(1, first - 1), text:sub(last)
+            if left ~= "" and right ~= "" then
+                label.text = left
+                local leftWidth = label.preferredWidth
+                label.text = right
+                local lineWidth = math.max(leftWidth, label.preferredWidth)
+                if lineWidth < widest then
+                    wrapped, widest = left .. "\\n" .. right, lineWidth
+                end
+            end
+        end
+        if widest > width then
+            label.fontSize = math.max(1, math.floor(style[1] * width / widest))
+        end
+        label.horizontalOverflow = CS.UnityEngine.HorizontalWrapMode.Overflow
+        label.text = wrapped
+    end)
+    if not ok then
+        label.fontSize, label.horizontalOverflow, label.text = style[1], style[2], original
+    end
+end
+"""
+
+
+class _Reader:
+    """Walk prototype boundaries and optionally translate test bytecode to stock opcodes."""
+
+    def __init__(self, raw: bytes, opcode_delta: int = 0) -> None:
+        self.raw = bytearray(raw)
+        self.pos = 32  # the header plus the main closure's upvalue count
+        self.opcode_delta = opcode_delta
+        self.ranges: dict[tuple[int, ...], tuple[int, int, int, int]] = {}
+
+    def _count(self) -> int:
+        value = 0
+        while True:
+            digit = self.raw[self.pos]
+            self.pos += 1
+            value = (value << 7) | (digit & 127)
+            if digit & 128:
+                return value
+
+    def _skip_string(self) -> None:
+        length = self._count()
+        self.pos += max(length - 1, 0)
+
+    def _prototype(self, path: tuple[int, ...]) -> None:
+        start = self.pos
+        self._skip_string()
+        self._count()
+        self._count()
+        self.pos += 3  # parameters, varargs, stack size
+        instructions = self._count()
+        for offset in range(self.pos, self.pos + instructions * 4, 4):
+            opcode = self.raw[offset] & 127
+            converted = opcode + self.opcode_delta
+            assert 0 <= converted < 128
+            self.raw[offset] = (self.raw[offset] & 128) | converted
+        self.pos += instructions * 4
+        for _ in range(self._count()):
+            tag = self.raw[self.pos]
+            self.pos += 1
+            if tag in (3, 19):
+                self.pos += 8
+            elif tag in (4, 20):
+                self._skip_string()
+            else:
+                assert tag in (0, 1, 17), tag
+        upvalues = self._count()
+        descriptors = self.pos
+        self.pos += upvalues * 3
+        for i in range(self._count()):
+            self._prototype(path + (i,))
+        lines = self._count()
+        self.pos += lines
+        for _ in range(self._count()):
+            self._count()
+            self._count()
+        for _ in range(self._count()):
+            self._skip_string()
+            self._count()
+            self._count()
+        for _ in range(self._count()):
+            self._skip_string()
+        self.ranges[path] = (start, self.pos, upvalues, descriptors)
+
+    def read(self) -> _Reader:
+        self._prototype(())
+        assert self.pos == len(self.raw)
+        return self
+
+    def method(self, path: tuple[int, ...]) -> bytes:
+        start, end, upvalues, _ = self.ranges[path]
+        return bytes(self.raw[:31] + bytes([upvalues]) + self.raw[start:end])
+
+
+def _hooks(lua: LuaRuntime) -> dict[int, bytes]:
+    item, _ = extra_text._camp_tab_names_fit()
+    helper = item[0][1].removesuffix(item[0][0])
+    old_cache = "local _campTabNameSize = {}"
+    assert helper.startswith(old_cache)
+    cache = """local _campTabNameSize = rawget(_G, "HOKACE_CampTabNameSize")
+if _campTabNameSize == nil then
+    _campTabNameSize = {}
+    rawset(_G, "HOKACE_CampTabNameSize", _campTabNameSize)
+end"""
+    sources = {
+        s2_lua.CAMP_ITEM: "function(item)\n" + cache + helper[len(old_cache):] + "_fitCampTabName(item)\nend",
+        s2_lua.CAMP_BAR: """function(item)
+            pcall(function() rawset(_G, "HOKACE_CampTabSpace", item.layout.space.x) end)
+        end""",
+        s2_lua.TOP_CAMP_ITEM: _TOP_CAMP_ITEM,
+        s2_lua.PREFAB: "function()\n" + _LINE_RESET + "end",
+        s2_lua.ATLAS_EFFECT: _ATLAS_WORD_WRAP,
+    }
+    dump = lua.eval(b"function(source) return string.dump(assert(load(source)), true) end")
+    hooks = {}
+    for asset, source in sources.items():
+        chunk = dump(("return " + source).encode())
+        reader = _Reader(chunk, opcode_delta=1).read()
+        start, end, count, descriptors = reader.ranges[(0,)]
+        assert count == 1 and reader.raw[descriptors:descriptors + 3] == b"\x00\x00\x00"
+        # The bar's async method keeps _ENV in its second upvalue; the other two use the first.
+        reader.raw[descriptors + 1] = int(asset == s2_lua.CAMP_BAR)
+        hooks[asset] = bytes(reader.raw[start:end])
+    return hooks
+
+
+def _emit_hooks(hooks: dict[int, bytes]) -> None:
+    names = {
+        s2_lua.CAMP_ITEM: "CAMP_ITEM",
+        s2_lua.CAMP_BAR: "CAMP_BAR",
+        s2_lua.TOP_CAMP_ITEM: "TOP_CAMP_ITEM",
+        s2_lua.PREFAB: "PREFAB",
+        s2_lua.ATLAS_EFFECT: "ATLAS_EFFECT",
+    }
+    print("_HOOKS = {")
+    for asset, hook in hooks.items():
+        print(f"    {names[asset]}: bytes.fromhex(")
+        hex_bytes = hook.hex()
+        for start in range(0, len(hex_bytes), 96):
+            print(f'        "{hex_bytes[start:start + 96]}"')
+        print("    ),")
+    print("}")
+
+
+def main() -> None:
+    """Load and exercise the edited game methods with Lua 5.4."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("package", type=Path, nargs="?")
+    parser.add_argument("--emit-hooks", action="store_true")
+    args = parser.parse_args()
+    lua = LuaRuntime(encoding=None)
+    hooks = _hooks(lua)
+    if args.emit_hooks:
+        _emit_hooks(hooks)
+        return
+    if args.package is None:
+        parser.error("pass the S2 package directory")
+    assert hooks == s2_lua._HOOKS, "compiled hooks changed"
+    install_btree_slot_map()
+    package = QtsPackage(args.package)
+    slots = package.build_slot_map()
+    run = lua.eval(b"function(chunk) return assert(load(chunk, nil, 'b')) end")
+    for asset, paths in _METHODS.items():
+        raw = read_raw(package, slots, asset)
+        assert raw is not None
+        new = extra_text.rewrite_script(asset, raw, SimpleNamespace(unique={"通用": "General"}))
+        assert new is not None and new != raw
+        assert s2_lua.rewrite(asset, new, "General") is None
+        assert s2_lua.rewrite(asset, raw + b"\0", "General") is None
+        converted = _Reader(new, opcode_delta=-1).read()
+        run(bytes(converted.raw))  # Lua loads the whole chunk without executing game initialization.
+        if asset in s2_lua.ATLAS_ITEMS:
+            wrap = run(converted.method(paths[0] + (0,)))
+            lua.execute(_ATLAS_MOCK, wrap)
+            print(f"{asset:016X} passed")
+            continue
+        functions = [run(converted.method(path)) for path in paths]
+        _exercise(lua, asset, functions)
+        print(f"{asset:016X} passed")
+
+
+def _exercise(lua: LuaRuntime, asset: int, functions: list) -> None:
+    """Call the changed game functions with only the APIs their test paths reach."""
+    lua.execute(_MOCKS[asset], *functions)
+
+
+_ATLAS_MOCK = br"""
+    local wrap = ...
+    CS = {UnityEngine = {HorizontalWrapMode = {Overflow = 1}}}
+    local label = setmetatable({
+        rectTransform = {rect = {width = 12}}, horizontalOverflow = 0,
+        fontSize = 30, text = 'Support Tactics',
+    }, {
+        __index = function(t, key)
+            if key == 'preferredWidth' then return #t.text end
+        end,
+    })
+    local item = {name = label}
+    wrap(item)
+    assert(label.text == 'Support\nTactics' and label.horizontalOverflow == 1)
+    label.text = 'Damaged Ancient Coin'
+    label.rectTransform.rect.width = 11
+    wrap(item)
+    assert(label.text == 'Damaged\nAncient Coin' and label.fontSize == 27)
+    label.text = 'Damaged Ancient\nCoin'
+    wrap(item)
+    assert(label.text == 'Damaged\nAncient Coin')
+    label.text = 'Ancient Coin'
+    label.rectTransform.rect.width = 12
+    wrap(item)
+    assert(label.text == 'Ancient Coin' and label.fontSize == 30 and label.horizontalOverflow == 0)
+"""
+
+
+_MOCKS = {
+    s2_lua.CAMP_ITEM: b"""
+        local setData = ...
+        local configs = {
+            {RelationName = 'Three Kingdoms', CardCollection_Icon_Small = '1'},
+            {RelationName = 'Sunset', CardCollection_Icon_Small = '2'},
+        }
+        Localize = {GetString = function() return 'All' end}
+        PBDataManager = {ResRelationConfDataBin = {Get = function(id) return configs[id] end}}
+        HeroCollectData = {
+            GetSeasonId = function() return 1 end,
+            GetTgtSeasonRelationArray = function() return {1, 2} end,
+        }
+        HOKACE_CampTabSpace = 20
+        local function item(id)
+            local label = setmetatable({fontSize = 28}, {
+                __index = function(t, k)
+                    if k == 'preferredWidth' then return #t.text * t.fontSize * 0.6 end
+                    if k == 'GetInstanceID' then return function() return id end end
+                end,
+            })
+            return {
+                name = label,
+                teamImage = {rectTransform = {rect = {width = 64}}},
+                SetName = function(self, text) self.name.text = text end,
+                SetSelect = function(self, selected) self.selected = selected end,
+                SetTeamImage = function(self, icon) self.icon = icon end,
+            }
+        end
+        for id, config in ipairs(configs) do
+            local tab = item(id)
+            for _ = 1, 2 do
+                setData(tab, {curRelationId = id, selectRelationId = 1})
+                assert(tab.name.text == config.RelationName and tab.icon == config.CardCollection_Icon_Small)
+                assert(tab.selected == (id == 1))
+                assert(tab.name.fontSize == math.floor((195 + 20 - 64 + 16) / (14 * 0.6)))
+            end
+        end
+    """,
+    s2_lua.CAMP_BAR: b"""
+        local populate = ...
+        local viewData = {{}, {}}
+        local populated
+        local bar = {
+            layout = {},
+            list = {GetWidth = function() return 412 end},
+            campTabList = {UpdateListView = function() assert(HOKACE_CampTabSpace == 22) end},
+            campTabListTimiList = {
+                SetData = function(_, data) assert(data == viewData); populated = true end,
+                SetSelectIndex = function(_, index) assert(index == 2) end,
+            },
+            Await = function(_, frames) assert(frames == 1) end,
+            ConvertRelationToIndex = function() return 2 end,
+        }
+        CSVector2 = function(x, y) return {x = x, y = y} end
+        CoroutineService = {WaitFramesForPromise = function(_, frames) return frames end}
+        debug.setupvalue(populate, 1, bar)
+        debug.setupvalue(populate, 2, _ENV)
+        debug.setupvalue(populate, 3, viewData)
+        populate()
+        assert(populated and bar.layout.space.x == 22)
+    """,
+    s2_lua.PREFAB: b"""
+        local create = ...
+        local flag = true
+        local runner = {}
+        local callbacks = {}
+        CS = nil
+        CoroutineService = {
+            GetRunner = function() return runner end,
+            AddLateUpdate = function(_, callback) callbacks[#callbacks + 1] = callback end,
+        }
+        osgame_log = {cat = {}, error = function() end}
+        local prefab = {vGetPath = function() return false end}
+        create(prefab)
+        assert(flag == true)
+        CS = {UnityEngine = {TextRendering = {SetFlag = function(value) flag = value end}}}
+        create(prefab)
+        assert(flag == false)
+        create(prefab)
+        assert(#callbacks == 1)
+        flag = true
+        callbacks[1]()
+        assert(flag == false)
+        runner = {}
+        create(prefab)
+        assert(#callbacks == 2)
+    """,
+    s2_lua.TOP_CAMP_ITEM: b"""
+        local bind = ...
+        HeroCollect_MiscEnum = {RelationFilter_All = -1}
+        PBDataManager = {ResRelationConfDataBin = {Get = function()
+            return {RelationName = 'Three Kingdoms', CardCollection_Icon_Small = 'icon'}
+        end}}
+        local item = {
+            lineupName = {fontSize = 36, preferredWidth = 158},
+            SetLineupName = function(self, text) self.lineupName.text = text end,
+            SetLineupIcon = function(self, icon) self.icon = icon end,
+            SetTransparency = function(self, value) self.opacity = value end,
+        }
+        bind(item, {relationID = 1, selected = true})
+        assert(item.lineupName.text == 'Three Kingdoms' and item.icon == 'icon')
+        assert(item.lineupName.fontSize == 20)
+        item.lineupName.preferredWidth = 200
+        bind(item, {relationID = 1, selected = true})
+        assert(item.lineupName.fontSize == 16)
+        item.lineupName.preferredWidth = 158
+        bind(item, {relationID = 1, selected = true})
+        assert(item.lineupName.fontSize == 20)
+    """,
+    s2_lua.FILTER: b"""
+        local descriptor = ...
+        PBDataManager = {ResRelationConfDataBin = {Get = function() return {RelationName = 'Sunset'} end}}
+        assert(descriptor({}, -1).className == 'General')
+        assert(descriptor({}, 5).className == 'Sunset')
+    """,
+    s2_lua.RANK: b"""
+        local title, simple = ...
+        local rank = {_ResolveSeasonID = function() return 2 end}
+        PBDataManager = {ResRankDataBin = {GetFirst_BySeasonID_Rank_Level = function() return {Rank = 1} end}}
+        ResData = {EPvpRankType = {PVP_RANK_TYPE_KING = 100}}
+        PVPSHOW_CONFIG = {ShowRoman = true}
+        Localize = {GetString = function(key)
+            return key == 'SimpleRankLevel1' and 'Star' or 'Supreme Star'
+        end}
+        assert(title(rank, 1, 3) == 'Supreme Star III')
+        assert(simple(rank, 1, 3, true) == 'Star III')
+        PVPSHOW_CONFIG.ShowRoman = false
+        assert(simple(rank, 1, 3, false) == 'Supreme Star 3')
+    """,
+}
+
+
+if __name__ == "__main__":
+    main()

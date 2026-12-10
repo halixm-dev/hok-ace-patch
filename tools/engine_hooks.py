@@ -5,8 +5,8 @@ replacing module attributes. Each is looked up by name at call time (`adaptive._
 calls `scan` and `commit` through the module, `commit` and `find_restore` call `receipt_root` the
 same way), so the replacement is seen by every caller:
 
-- `load_catalog`: the catalog as it loads gets the catalog supplement, the measured mode copies of its
-  tables (`catalog_updates.admit_tables`) and the terminology table (`terminology`). Both editions take it; the mobile pipeline installs it before its first load.
+- `load_catalog`: the catalog as it loads gets the catalog supplement, the measured mode copies and update
+  successors of its tables (`catalog_updates.admit_tables`) and the terminology table (`terminology`). Both editions take it; the mobile pipeline installs it before its first load.
 - `scan`: the language's resource terms are expanded in the replacements the scan materialized
   (`resource_tokens.expand_staged`). PC jobs use the Windows Rust scanner when it can handle the
   inputs. The mobile pipeline calls `expand_staged` itself after dropping uncatalogued tables.
