@@ -1042,6 +1042,35 @@ pub fn retry_totals(packages: &[Value]) -> Value {
 /// The scanner's census as `build_patch` adjusts it: `Counter` keys in their first-set order.
 pub type Counts = IndexMap<String, i64>;
 
+/// `_scan_text(game, catalog, work)`: the scan, with the census of uncatalogued tables that
+/// translate nothing taken out, so they never reach the pristine-layer check. Tables that do
+/// translate stay counted here and go through `drop_uncatalogued_tables`.
+pub fn scan_text(
+    game: &Path,
+    catalog_dir: &Path,
+    catalog: &CatalogData,
+    text: &crate::translation::Catalog,
+    work: &Path,
+) -> Result<(scan::ScanReport, Counts), PyError> {
+    let report = scan::scan(game, catalog_dir, catalog, text, work, true)?;
+    let mut counts: Counts = report
+        .total
+        .iter()
+        .map(|(k, v)| ((*k).to_owned(), *v as i64))
+        .collect();
+    exclude_uncatalogued_noop(&mut counts, &report.uncatalogued_noop);
+    Ok((report, counts))
+}
+
+/// `for key, count in uncatalogued.items(): counts[key] -= count`.
+fn exclude_uncatalogued_noop(counts: &mut Counts, noop: &IndexMap<&'static str, usize>) {
+    for (&key, &count) in noop {
+        if count != 0 {
+            *counts.entry(key.to_owned()).or_insert(0) -= count as i64;
+        }
+    }
+}
+
 /// `_drop_uncatalogued_tables(plans, catalog, counts, log)`: drop the replacements for tables the
 /// catalog has no record for, and take the census down with them.
 pub fn drop_uncatalogued_tables(
@@ -1261,12 +1290,7 @@ pub fn build_patch(
     let rebuilt: HashSet<String> = HashSet::new();
 
     let text = catalog.text_view();
-    let report = scan::scan(game, catalog_dir, catalog, &text, &work.join("scan"), true)?;
-    let mut counts: Counts = report
-        .total
-        .iter()
-        .map(|(k, v)| ((*k).to_owned(), *v as i64))
-        .collect();
+    let (report, mut counts) = scan_text(game, catalog_dir, catalog, &text, &work.join("scan"))?;
     let skipped_count = report.skipped.len();
     let fingerprints = report.fingerprints;
     let fallbacks = report.fallbacks;
@@ -1544,6 +1568,53 @@ mod tests {
             slot_error_offset("no safe insertion point for slot x"),
             None
         );
+    }
+
+    #[test]
+    fn scan_excludes_only_uncatalogued_noop_tables() {
+        // `check_pristine_delta.py`'s case: table 1 translates, table 2 is already English, and
+        // table 3, outside the catalog, has six unknown records and translates nothing.
+        let mut counts: Counts = [
+            ("tables", 3),
+            ("records", 9),
+            ("translated", 1),
+            ("unknown", 6),
+            ("already_english", 2),
+        ]
+        .into_iter()
+        .map(|(key, value)| (key.to_owned(), value))
+        .collect();
+        let noop: IndexMap<&'static str, usize> = [
+            ("records", 6),
+            ("unknown", 6),
+            ("translated", 0),
+            ("tables", 1),
+        ]
+        .into();
+        exclude_uncatalogued_noop(&mut counts, &noop);
+        let expected: Counts = [
+            ("tables", 2),
+            ("records", 3),
+            ("translated", 1),
+            ("unknown", 0),
+            ("already_english", 2),
+        ]
+        .into_iter()
+        .map(|(key, value)| (key.to_owned(), value))
+        .collect();
+        assert_eq!(counts, expected);
+        assert_eq!(
+            counts.keys().collect::<Vec<_>>(),
+            expected.keys().collect::<Vec<_>>()
+        );
+
+        let mut none_translated: Counts =
+            [("tables".to_owned(), 1), ("unknown".to_owned(), 6)].into();
+        exclude_uncatalogued_noop(
+            &mut none_translated,
+            &[("unknown", 6), ("translated", 0), ("tables", 1)].into(),
+        );
+        assert!(!none_translated.contains_key("translated"));
     }
 
     #[test]

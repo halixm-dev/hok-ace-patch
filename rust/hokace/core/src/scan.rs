@@ -207,6 +207,10 @@ pub struct ScanReport {
     pub skipped: Vec<Skip>,
     /// `qts_relocate.BTREE_FALLBACKS` entries this scan added: shard path and reason.
     pub fallbacks: Vec<(String, String)>,
+    /// What `build_device_patch._scan_text` collects while the scan runs: the counts of tables the
+    /// catalog has no record for that translated nothing, plus one `tables` each. `total` still
+    /// includes them; `build_device_patch::scan_text` takes them out.
+    pub uncatalogued_noop: IndexMap<&'static str, usize>,
 }
 
 fn file_name(path: &Path) -> String {
@@ -599,6 +603,14 @@ impl Counter {
     }
 }
 
+/// `_scan_text`'s `track`: `uncatalogued.update(counts)` and one more `tables`.
+fn record_noop(noop: &mut Counter, counts: &[(&'static str, usize)]) {
+    for &(key, count) in counts {
+        noop.add(key, count);
+    }
+    noop.add("tables", 1);
+}
+
 fn get(counts: &[(&'static str, usize)], key: &str) -> usize {
     counts
         .iter()
@@ -734,6 +746,7 @@ fn scan_impl(
     let (packages, skipped) = discover_packages(&game, catalog, exact_errors)?;
     let mut report = ScanReport::default();
     let mut total = Counter::default();
+    let mut noop = Counter::default();
     let mut details = Vec::new();
     for package in packages {
         let mut before = IndexMap::new();
@@ -829,6 +842,9 @@ fn scan_impl(
                     }
                 }
                 if get(&result.counts, "translated") == 0 {
+                    if !catalog.known.contains(&i128::from(hash)) {
+                        record_noop(&mut noop, &result.counts);
+                    }
                     continue;
                 }
                 (result.output, result.counts)
@@ -868,6 +884,7 @@ fn scan_impl(
         }
     }
     report.total = total.0;
+    report.uncatalogued_noop = noop.0;
     report.skipped = skipped.into_iter().chain(details).collect();
     Ok(report)
 }
