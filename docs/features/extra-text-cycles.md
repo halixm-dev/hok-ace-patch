@@ -34,6 +34,11 @@ Career's three are the fourteenth to sixteenth, each a hook running its 1.x edit
 - Activate Privilege (`89729889DF8FCE3B`, `UIPrivilegeInvitationItem`): at the end of its refresh, the
   icon sits 12 units left of the title (`_PRIVILEGE_ICON_GAP`).
 
+The chessplayer detail panel (`3EF1BE086B77011A`, `UILordOverviewInfoItem`) is the seventeenth. A hook
+after `_RefreshLayout` in `OnSwitchOperationType` runs `_LORD_DETAIL_SPACING` on every tab switch: the
+Overview, Skill and Combat Power tabs share one size and split the panel's width, and the chessplayer
+and skin names fit beside each other.
+
 **2026-11-21: `9E924AAB5066EE19`, the Super Weekend room perks, cleared on the mobile edition.** The first
 sealed config bin outside the lineup bins to be rewritten: `rewrite_config` now reseals any sealed bin
 after the generic `pb_text` rewrite and token expansion (`_resealed`), and refuses one that does not read

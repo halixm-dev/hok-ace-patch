@@ -4365,5 +4365,9 @@
  "战斗结束时，你每存活1名英雄，获得1{Energy}。": {
   "en": "At the end of battle, gain 1 {Energy} for each of your surviving Heroes.",
   "id": "Di akhir Pertempuran, dapatkan 1 {Energy} untuk setiap Hero milikmu yang masih bertahan."
+ },
+ "经典皮肤": {
+  "en": "Classic Skin",
+  "id": "Skin Klasik"
  }
 }
