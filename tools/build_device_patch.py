@@ -9,6 +9,7 @@ pushed back to files/QtsVFSCache/packages/<package id>/ on the device.
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 import hashlib
 import json
 import os
@@ -371,6 +372,30 @@ def _retry_totals(metrics: dict) -> dict:
     return totals
 
 
+def _scan_text(game: pathlib.Path, catalog: pathlib.Path, work: pathlib.Path) -> tuple:
+    """Capture the census of uncatalogued tables which never produce a replacement file."""
+    from wxq_patch import adaptive
+
+    translate = adaptive.translate_table
+    uncatalogued: Counter[str] = Counter()
+
+    def track(raw: bytes, asset: int, active_catalog, *, build_output: bool = True) -> tuple:
+        result, counts = translate(raw, asset, active_catalog, build_output=build_output)
+        if asset not in active_catalog.known and not counts.get("translated"):
+            uncatalogued.update(counts)
+            uncatalogued["tables"] += 1
+        return result, counts
+
+    adaptive.translate_table = track
+    try:
+        plans, fingerprints, counts, skipped = adaptive.scan(game, catalog, work, materialize=True)
+    finally:
+        adaptive.translate_table = translate
+    for key, count in uncatalogued.items():
+        counts[key] -= count
+    return plans, fingerprints, counts, skipped
+
+
 def _drop_uncatalogued_tables(plans, catalog, counts, log) -> list:
     """Drop the replacements for tables the catalog has no record for, and take the census down with them.
 
@@ -489,7 +514,8 @@ def build_patch(game: pathlib.Path, catalog: pathlib.Path, work: pathlib.Path, o
     The text pass stages **the catalog's tables** (`catalog.known`) and nothing else: `adaptive.scan`
     recognizes a localization table by shape and can resolve strings for one the catalog has no record
     for, and those belong to a device cycle rather than to a normal run
-    (`_drop_uncatalogued_tables`).
+    (`_drop_uncatalogued_tables`). The census also excludes uncatalogued tables that generate no
+    replacement (`_scan_text`), so they cannot trigger the pristine-layer check.
 
     - `catalog` decides the language. `languages.for_catalog` reads it from the directory name
       (`catalog` → English, `catalog_id` → Indonesian, anything else → English), and the run logs
@@ -721,9 +747,7 @@ def build_patch(game: pathlib.Path, catalog: pathlib.Path, work: pathlib.Path, o
                                  if key not in ("textures_considered", "textures_skipped")})
     rebuilt = {entry["package_id"] for entry in packages}
 
-    plans, fingerprints, counts, skipped = adaptive.scan(
-        game, catalog, work / "scan", materialize=True
-    )
+    plans, fingerprints, counts, skipped = _scan_text(game, catalog, work / "scan")
     plans = _drop_uncatalogued_tables(plans, loaded_catalog, counts, log)
     expand_staged(plans, log, language.resource_terms)
 
