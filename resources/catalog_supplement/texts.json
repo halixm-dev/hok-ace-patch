@@ -18322,5 +18322,1610 @@
         "Wu Feng memulai dengan 3 Energy tambahan sehingga kuat di awal game."
       ]
     }
+  },
+  {
+    "note": "S2 (2.0.1.2): strings the successor text tables added (catalog_updates.SEASON_TABLE_SUCCESSORS); card, hero, talent, equipment, tower and event texts.",
+    "texts": {
+      "伪神": [
+        "False God",
+        "Dewa Palsu"
+      ],
+      "催熟": [
+        "Rapid Growth",
+        "Pematangan Cepat"
+      ],
+      "共装": [
+        "Shared Gear",
+        "Gear Bersama"
+      ],
+      "关羽": [
+        "Guan Yu",
+        "Guan Yu"
+      ],
+      "凝华": [
+        "Condensation",
+        "Kondensasi"
+      ],
+      "吟行": [
+        "Chanting March",
+        "Pawai Nyanyian"
+      ],
+      "头奖": [
+        "Jackpot",
+        "Jackpot"
+      ],
+      "孙权": [
+        "Sun Quan",
+        "Sun Quan"
+      ],
+      "山猕": [
+        "Mountain Macaque",
+        "Kera Gunung"
+      ],
+      "张飞": [
+        "Zhang Fei",
+        "Zhang Fei"
+      ],
+      "桎梏": [
+        "Shackles",
+        "Belenggu"
+      ],
+      "登云": [
+        "Cloud Ascent",
+        "Naik Awan"
+      ],
+      "登天": [
+        "Sky Ascent",
+        "Naik Langit"
+      ],
+      "盟约": [
+        "Pact",
+        "Pakta"
+      ],
+      "绝音": [
+        "Silence",
+        "Hening"
+      ],
+      "能源": [
+        "Energy Source",
+        "Sumber Energi"
+      ],
+      "通才": [
+        "All-Rounder",
+        "Serba Bisa"
+      ],
+      "集结": [
+        "Rally",
+        "Berkumpul"
+      ],
+      "再看看": [
+        "Look Again",
+        "Lihat Lagi"
+      ],
+      "出战数": [
+        "Deploy Count",
+        "Jumlah Deploy"
+      ],
+      "分身符": [
+        "Clone Talisman",
+        "Jimat Klon"
+      ],
+      "回收站": [
+        "Recycle Bin",
+        "Tempat Daur Ulang"
+      ],
+      "回马枪": [
+        "Counter Thrust",
+        "Tusukan Balik"
+      ],
+      "小红花": [
+        "Little Red Flower",
+        "Bunga Merah Kecil"
+      ],
+      "怨离别": [
+        "Parting Sorrow",
+        "Duka Perpisahan"
+      ],
+      "收割术": [
+        "Reaping Art",
+        "Teknik Menuai"
+      ],
+      "收割者": [
+        "Reaper",
+        "Penuai"
+      ],
+      "汲取术": [
+        "Lifesteal Art",
+        "Teknik Lifesteal"
+      ],
+      "用牌数": [
+        "Cards Played",
+        "Jumlah Kartu Dipakai"
+      ],
+      "登云梯": [
+        "Cloud Ladder",
+        "Tangga Awan"
+      ],
+      "空空儿": [
+        "Kongkong'er",
+        "Kongkong'er"
+      ],
+      "缩骨丹": [
+        "Shrinking Pill",
+        "Pil Pengecil"
+      ],
+      "群英会": [
+        "Heroes' Gathering",
+        "Perkumpulan Hero"
+      ],
+      "谢谢嗷": [
+        "Thanks!",
+        "Makasih!"
+      ],
+      "近视眼": [
+        "Nearsighted",
+        "Rabun Dekat"
+      ],
+      "迷魂曲": [
+        "Bewitching Tune",
+        "Lagu Pemikat"
+      ],
+      "钟无艳": [
+        "Zhong Wuyan",
+        "Zhong Wuyan"
+      ],
+      "集卡册": [
+        "Card Album",
+        "Album Kartu"
+      ],
+      "万灵相生": [
+        "All Spirits Harmonize",
+        "Harmoni Segala Roh"
+      ],
+      "两级反转": [
+        "Complete Reversal",
+        "Pembalikan Total"
+      ],
+      "临别礼物": [
+        "Parting Gift",
+        "Hadiah Perpisahan"
+      ],
+      "乌合之众": [
+        "Motley Crew",
+        "Gerombolan Acak"
+      ],
+      "二次出击": [
+        "Second Strike",
+        "Serangan Kedua"
+      ],
+      "云中神君": [
+        "Cloud Deity",
+        "Dewa Awan"
+      ],
+      "以旧换新": [
+        "Trade-In",
+        "Tukar Tambah"
+      ],
+      "仿生核心": [
+        "Bionic Core",
+        "Bionic Core"
+      ],
+      "伐木计划": [
+        "Logging Plan",
+        "Rencana Penebangan"
+      ],
+      "伪装斗篷": [
+        "Camouflage Cloak",
+        "Jubah Kamuflase"
+      ],
+      "使用能量": [
+        "Use Energy",
+        "Gunakan Energy"
+      ],
+      "信徒降临": [
+        "Believer's Arrival",
+        "Kedatangan Pengikut"
+      ],
+      "借将升格": [
+        "Borrowed Ascension",
+        "Ascension Pinjaman"
+      ],
+      "元歌傀儡": [
+        "Yuan Ge's Puppet",
+        "Boneka Yuan Ge"
+      ],
+      "六六大顺": [
+        "Lucky Sixes",
+        "Keberuntungan Enam"
+      ],
+      "冤缘化解": [
+        "Grudge Resolved",
+        "Dendam Terurai"
+      ],
+      "刷新次数": [
+        "Refresh Count",
+        "Jumlah Refresh"
+      ],
+      "剃魂利爪": [
+        "Soul-Rending Claws",
+        "Cakar Pencabik Jiwa"
+      ],
+      "加速扭蛋": [
+        "Speed Gacha",
+        "Gacha Cepat"
+      ],
+      "卦象·合": [
+        "Hexagram: Harmony",
+        "Heksagram: Harmoni"
+      ],
+      "双剑合璧": [
+        "Twin Swords United",
+        "Pedang Kembar Bersatu"
+      ],
+      "叠影重重": [
+        "Layered Shadows",
+        "Bayangan Berlapis"
+      ],
+      "古币大师": [
+        "Ancient Coin Master",
+        "Master Ancient Coin"
+      ],
+      "合成指南": [
+        "Combine Guide",
+        "Panduan Combine"
+      ],
+      "四两千斤": [
+        "Four Ounces Moves a Thousand",
+        "Empat Ons Gerakkan Seribu"
+      ],
+      "因缘连结": [
+        "Karmic Bond",
+        "Ikatan Takdir"
+      ],
+      "团队失败": [
+        "Team Fail",
+        "Tim Gagal"
+      ],
+      "团队胜利": [
+        "Team Victory",
+        "Tim Menang"
+      ],
+      "图腾共鸣": [
+        "Totem Resonance",
+        "Totem Resonance"
+      ],
+      "均分等级": [
+        "Average Level",
+        "Level Rata-rata"
+      ],
+      "天使投资": [
+        "Angel Investment",
+        "Investasi Malaikat"
+      ],
+      "天命轮转": [
+        "Wheel of Fate",
+        "Roda Takdir"
+      ],
+      "天枢秘藏": [
+        "Tianshu Vault",
+        "Brankas Tianshu"
+      ],
+      "天降神器": [
+        "Heavenly Artifact",
+        "Artifact Surga"
+      ],
+      "失败回合": [
+        "Failed Round",
+        "Ronde Gagal"
+      ],
+      "头奖等级": [
+        "Jackpot Level",
+        "Level Jackpot"
+      ],
+      "妙计成双": [
+        "Twin Schemes",
+        "Siasat Kembar"
+      ],
+      "安慰小熊": [
+        "Comfort Bear",
+        "Beruang Hiburan"
+      ],
+      "容灾备份": [
+        "Disaster Backup",
+        "Cadangan Darurat"
+      ],
+      "巨化灵药": [
+        "Giant Elixir",
+        "Eliksir Raksasa"
+      ],
+      "巨灵赐福": [
+        "Giant's Blessing",
+        "Berkah Raksasa"
+      ],
+      "平步青云": [
+        "Meteor Rise",
+        "Melambung Tinggi"
+      ],
+      "建木派对": [
+        "The First Lands Party",
+        "Pesta The First Lands"
+      ],
+      "开门见喜": [
+        "First-Draw Fortune",
+        "Keberuntungan Awal"
+      ],
+      "强援不断": [
+        "Endless Reinforcements",
+        "Bantuan Tanpa Henti"
+      ],
+      "归元复始": [
+        "Return to Origin",
+        "Kembali ke Asal"
+      ],
+      "彩蛋重选": [
+        "Easter Egg Reselect",
+        "Pilih Ulang Easter Egg"
+      ],
+      "我好装啊": [
+        "Look at My Gear!",
+        "Keren Banget Gear-ku!"
+      ],
+      "战术回炉": [
+        "Tactical Reforge",
+        "Tempa Ulang Taktis"
+      ],
+      "抓娃娃机": [
+        "Claw Machine",
+        "Mesin Capit"
+      ],
+      "投资奖励": [
+        "Investment Rewards",
+        "Hadiah Investasi"
+      ],
+      "拍卖终章": [
+        "Auction Finale",
+        "Akhir Lelang"
+      ],
+      "挑衅假面": [
+        "Taunting Mask",
+        "Topeng Ejekan"
+      ],
+      "故技重施": [
+        "Old Trick Revisited",
+        "Trik Lama Diulang"
+      ],
+      "散作繁星": [
+        "Scatter Like Stars",
+        "Tersebar Seperti Bintang"
+      ],
+      "散财老人": [
+        "Generous Elder",
+        "Tetua Dermawan"
+      ],
+      "数量压制": [
+        "Quantity Suppression",
+        "Penekanan Jumlah"
+      ],
+      "新神当立": [
+        "Rise of New Gods",
+        "Kebangkitan Dewa Baru"
+      ],
+      "日之塔基": [
+        "Tower of Sun Base",
+        "Dasar Menara Matahari"
+      ],
+      "日之塔顶": [
+        "Tower of Sun Peak",
+        "Puncak Menara Matahari"
+      ],
+      "星源之力": [
+        "Power of Starlight",
+        "Kekuatan Cahaya Bintang"
+      ],
+      "智能探索": [
+        "Smart Explore",
+        "Jelajahi Cerdas"
+      ],
+      "机甲强化": [
+        "Mecha Enhance",
+        "Perkuat Mecha"
+      ],
+      "机甲提升": [
+        "Mecha Boost",
+        "Peningkatan Mecha"
+      ],
+      "机甲改造": [
+        "Mecha Mod",
+        "Modifikasi Mecha"
+      ],
+      "机甲进阶": [
+        "Mecha Advanced",
+        "Mecha Lanjutan"
+      ],
+      "极寒秘术": [
+        "Frost Arcana",
+        "Arcana Beku"
+      ],
+      "核心升级": [
+        "Core Upgrade",
+        "Upgrade Core"
+      ],
+      "桎梏之人": [
+        "Shackled One",
+        "Yang Terbelenggu"
+      ],
+      "桎梏清算": [
+        "Shackle Reckoning",
+        "Perhitungan Belenggu"
+      ],
+      "模块调度": [
+        "Module Dispatch",
+        "Pengaturan Modul"
+      ],
+      "武装置换": [
+        "Armament Swap",
+        "Tukar Persenjataan"
+      ],
+      "泰坦之躯": [
+        "Titan's Body",
+        "Tubuh Titan"
+      ],
+      "泽被苍生": [
+        "Grace Upon All",
+        "Berkah Bagi Semua"
+      ],
+      "淘金时刻": [
+        "Gold Rush",
+        "Demam Emas"
+      ],
+      "源源不断": [
+        "Endless Stream",
+        "Mengalir Tanpa Henti"
+      ],
+      "潮汐同盟": [
+        "Tide Alliance",
+        "Aliansi Tide"
+      ],
+      "灵光集市": [
+        "Spiritlight Market",
+        "Pasar Cahaya Roh"
+      ],
+      "灵火之力": [
+        "Power of Spiritfire",
+        "Kekuatan Api Roh"
+      ],
+      "烧起来了": [
+        "Heating Up!",
+        "Mulai Memanas!"
+      ],
+      "特邀扭蛋": [
+        "Special Invitation Gacha",
+        "Gacha Undangan Spesial"
+      ],
+      "独断·四": [
+        "Arbitrary IV",
+        "Arbitrary IV"
+      ],
+      "狼魂不灭": [
+        "Undying Wolf Soul",
+        "Wolf Soul Abadi"
+      ],
+      "猪突猛进": [
+        "Reckless Charge",
+        "Serbuan Membabi Buta"
+      ],
+      "王者归来": [
+        "Honor Return",
+        "Kembalinya Honor"
+      ],
+      "珍品宝库": [
+        "Treasure Vault",
+        "Brankas Harta"
+      ],
+      "真火之力": [
+        "Power of Truefire",
+        "Kekuatan Api Sejati"
+      ],
+      "碎甲余烬": [
+        "Shattered Armor Embers",
+        "Bara Zirah Hancur"
+      ],
+      "神仙人脉": [
+        "Divine Connections",
+        "Koneksi Dewa"
+      ],
+      "神器满载": [
+        "Artifact Overload",
+        "Penuh Artifact"
+      ],
+      "神明垂佑": [
+        "Divine Blessing",
+        "Berkah Ilahi"
+      ],
+      "神装插槽": [
+        "God-tier Gear Slot",
+        "Slot Gear Level Dewa"
+      ],
+      "稳胜预言": [
+        "Sure-Win Prophecy",
+        "Ramalan Pasti Menang"
+      ],
+      "突破：苍": [
+        "Breakthrough: Azure",
+        "Breakthrough: Azure"
+      ],
+      "等登等登": [
+        "Ta-da-da-da!",
+        "Jeng-jeng-jeng!"
+      ],
+      "算力冗余": [
+        "Compute Redundancy",
+        "Redundansi Komputasi"
+      ],
+      "粉碎积木": [
+        "Shatter Blocks",
+        "Hancurkan Balok"
+      ],
+      "紧急增援": [
+        "Emergency Reinforcements",
+        "Bantuan Darurat"
+      ],
+      "紫色彩蛋": [
+        "Purple Easter Egg",
+        "Easter Egg Ungu"
+      ],
+      "红色彩蛋": [
+        "Red Easter Egg",
+        "Easter Egg Merah"
+      ],
+      "终成棋局": [
+        "The Board Is Set",
+        "Papan Telah Terbentuk"
+      ],
+      "终极预言": [
+        "Ultimate Prophecy",
+        "Ramalan Pamungkas"
+      ],
+      "群星扭蛋": [
+        "Starry Gacha",
+        "Gacha Bintang"
+      ],
+      "胜利扭蛋": [
+        "Victory Gacha",
+        "Gacha Menang"
+      ],
+      "能源强化": [
+        "Energy Enhance",
+        "Perkuat Energi"
+      ],
+      "能量涌动": [
+        "Energy Surge",
+        "Gelombang Energy"
+      ],
+      "能量涌现": [
+        "Energy Emergence",
+        "Kemunculan Energy"
+      ],
+      "能量补给": [
+        "Energy Supply",
+        "Pasokan Energy"
+      ],
+      "自毁程序": [
+        "Self-Destruct Protocol",
+        "Protokol Penghancur Diri"
+      ],
+      "良缘赐福": [
+        "Blessed Bond",
+        "Berkah Ikatan Baik"
+      ],
+      "英雄积木": [
+        "Hero Blocks",
+        "Balok Hero"
+      ],
+      "荆棘书卷": [
+        "Thorn Scroll",
+        "Gulungan Duri"
+      ],
+      "蓝色彩蛋": [
+        "Blue Easter Egg",
+        "Easter Egg Biru"
+      ],
+      "虎步生风": [
+        "Tiger's Stride",
+        "Langkah Harimau"
+      ],
+      "血战到底": [
+        "Fight to the End",
+        "Bertarung Sampai Akhir"
+      ],
+      "血脉同辉": [
+        "Bloodline Radiance",
+        "Sinar Garis Darah"
+      ],
+      "见贤思齐": [
+        "Emulate the Wise",
+        "Teladani yang Bijak"
+      ],
+      "触发合成": [
+        "Trigger Combine",
+        "Picu Combine"
+      ],
+      "触发开团": [
+        "Trigger Initiate",
+        "Picu Initiate"
+      ],
+      "触发整备": [
+        "Trigger Prepare",
+        "Picu Prepare"
+      ],
+      "触发登场": [
+        "Trigger Deploy",
+        "Picu Deploy"
+      ],
+      "记号扭蛋": [
+        "Mark Gacha",
+        "Gacha Tanda"
+      ],
+      "豪赌预言": [
+        "High-Stakes Prophecy",
+        "Ramalan Taruhan Besar"
+      ],
+      "赏金猎人": [
+        "Bounty Hunter",
+        "Pemburu Hadiah"
+      ],
+      "超频扭蛋": [
+        "Overclock Gacha",
+        "Gacha Overclock"
+      ],
+      "过载协议": [
+        "Overload Protocol",
+        "Protokol Overload"
+      ],
+      "这波神了": [
+        "Godlike Play!",
+        "Permainan Dewa!"
+      ],
+      "通用提升": [
+        "General Boost",
+        "Peningkatan General"
+      ],
+      "通用进阶": [
+        "General Advanced",
+        "General Lanjutan"
+      ],
+      "遗落信标": [
+        "Lost Beacon",
+        "Suar Terlupakan"
+      ],
+      "重赏死士": [
+        "Heavily Rewarded Zealot",
+        "Prajurit Bayaran Berani Mati"
+      ],
+      "金色雕像": [
+        "Golden Statue",
+        "Patung Emas"
+      ],
+      "金色雕塑": [
+        "Golden Sculpture",
+        "Pahatan Emas"
+      ],
+      "集体飞跃": [
+        "Group Leap",
+        "Lompatan Bersama"
+      ],
+      "集魂扭蛋": [
+        "Soul-Gathering Gacha",
+        "Gacha Pengumpul Jiwa"
+      ],
+      "额外负重": [
+        "Extra Load",
+        "Beban Ekstra"
+      ],
+      "饯行佳酿": [
+        "Farewell Brew",
+        "Minuman Perpisahan"
+      ],
+      "魔涌莲花": [
+        "Mana-Surge Lotus",
+        "Teratai Gelombang Mana"
+      ],
+      "魔神之心": [
+        "Demon God's Heart",
+        "Hati Demon God"
+      ],
+      "魔神强化": [
+        "Demon God Enhance",
+        "Perkuat Demon God"
+      ],
+      "黄色彩蛋": [
+        "Yellow Easter Egg",
+        "Easter Egg Kuning"
+      ],
+      "一样一样的": [
+        "Exact Same Thing",
+        "Sama Persis"
+      ],
+      "万能医药箱": [
+        "All-Purpose Medkit",
+        "Kotak Medis Serbaguna"
+      ],
+      "使用英雄牌": [
+        "Use Hero Card",
+        "Gunakan Kartu Hero"
+      ],
+      "全周期覆盖": [
+        "Full-Cycle Coverage",
+        "Cakupan Siklus Penuh"
+      ],
+      "关键词次数": [
+        "Keyword Count",
+        "Jumlah Kata Kunci"
+      ],
+      "冰之心·凛": [
+        "Heart of Ice: Frigid",
+        "Heart of Ice: Beku"
+      ],
+      "古币大师2": [
+        "Ancient Coin Master 2",
+        "Master Ancient Coin 2"
+      ],
+      "后羿的荣光": [
+        "Hou Yi's Glory",
+        "Kejayaan Hou Yi"
+      ],
+      "四美·西施": [
+        "Four Beauties: Shi",
+        "Four Beauties: Shi"
+      ],
+      "四美·貂蝉": [
+        "Four Beauties: Diaochan",
+        "Four Beauties: Diaochan"
+      ],
+      "好活，当赏": [
+        "Well Played, Deserves a Reward",
+        "Bagus, Layak Dihadiahi"
+      ],
+      "妲己的荣光": [
+        "Daji's Glory",
+        "Kejayaan Daji"
+      ],
+      "封印·亡骸": [
+        "Seal: Corpse",
+        "Segel: Mayat"
+      ],
+      "封印·共噬": [
+        "Seal: Mutual Devour",
+        "Segel: Saling Melahap"
+      ],
+      "封印·共鸣": [
+        "Seal: Resonance",
+        "Segel: Resonance"
+      ],
+      "封印·分流": [
+        "Seal: Diversion",
+        "Segel: Pengalihan"
+      ],
+      "封印·吸灵": [
+        "Seal: Spirit Siphon",
+        "Segel: Serap Roh"
+      ],
+      "封印·时契": [
+        "Seal: Time Pact",
+        "Segel: Pakta Waktu"
+      ],
+      "封印·汇聚": [
+        "Seal: Convergence",
+        "Segel: Konvergensi"
+      ],
+      "封印·灾厄": [
+        "Seal: Calamity",
+        "Segel: Malapetaka"
+      ],
+      "封印·破茧": [
+        "Seal: Emerge",
+        "Segel: Keluar Kepompong"
+      ],
+      "封印·禁锢": [
+        "Seal: Imprison",
+        "Segel: Kurung"
+      ],
+      "封印·锐意": [
+        "Seal: Keen Edge",
+        "Segel: Ketajaman"
+      ],
+      "封印·降临": [
+        "Seal: Descent",
+        "Segel: Kedatangan"
+      ],
+      "小猪存钱罐": [
+        "Piggy Bank",
+        "Celengan Babi"
+      ],
+      "建木征召令": [
+        "The First Lands Draft Order",
+        "Perintah Rekrut The First Lands"
+      ],
+      "弈星·强化": [
+        "Yixing: Enhance",
+        "Yixing: Perkuat"
+      ],
+      "强援不断2": [
+        "Endless Reinforcements 2",
+        "Bantuan Tanpa Henti 2"
+      ],
+      "战术大师2": [
+        "Tactical Master 2",
+        "Tactical Master 2"
+      ],
+      "戟戟如律令": [
+        "Halberd's Decree",
+        "Titah Tombak"
+      ],
+      "打出到账！": [
+        "Play to Cash In!",
+        "Main Langsung Cair!"
+      ],
+      "把人整神了": [
+        "Mind-Blowing!",
+        "Bikin Melongo!"
+      ],
+      "旋转八音盒": [
+        "Spinning Music Box",
+        "Kotak Musik Berputar"
+      ],
+      "核心科技树": [
+        "Core Tech Tree",
+        "Pohon Core Tech"
+      ],
+      "梦奇的荣光": [
+        "Menki's Glory",
+        "Kejayaan Menki"
+      ],
+      "牛魔·强化": [
+        "Niu Mo: Enhance",
+        "Niu Mo: Perkuat"
+      ],
+      "牛魔的荣光": [
+        "Niu Mo's Glory",
+        "Kejayaan Niu Mo"
+      ],
+      "玩具挖掘机": [
+        "Toy Excavator",
+        "Ekskavator Mainan"
+      ],
+      "班叔的礼物": [
+        "Uncle Ban's Gift",
+        "Hadiah Uncle Ban"
+      ],
+      "生成召唤物": [
+        "Generate Summon",
+        "Buat Summon"
+      ],
+      "破阵·杀域": [
+        "Breaker: Killing Zone",
+        "Penembus: Zona Bunuh"
+      ],
+      "破阵·狂澜": [
+        "Breaker: Raging Tide",
+        "Penembus: Gelombang Mengamuk"
+      ],
+      "破阵·绝境": [
+        "Breaker: Desperate Stand",
+        "Penembus: Batas Terakhir"
+      ],
+      "破阵·裂地": [
+        "Breaker: Earthsplitter",
+        "Penembus: Pembelah Bumi"
+      ],
+      "破阵·贯刺": [
+        "Breaker: Piercing Thrust",
+        "Penembus: Tusukan Menembus"
+      ],
+      "获得天眼。": [
+        "Obtain Sky Eye.",
+        "Obtain Mata Langit."
+      ],
+      "觉醒·封魔": [
+        "Awaken: Demon Seal",
+        "Awaken: Segel Iblis"
+      ],
+      "觉醒·幻影": [
+        "Awaken: Phantom",
+        "Awaken: Bayangan"
+      ],
+      "觉醒·收割": [
+        "Awaken: Reap",
+        "Awaken: Tuai"
+      ],
+      "觉醒·梦魇": [
+        "Awaken: Nightmare",
+        "Awaken: Mimpi Buruk"
+      ],
+      "觉醒·裁断": [
+        "Awaken: Judgment",
+        "Awaken: Penghakiman"
+      ],
+      "贪狼·催征": [
+        "Greedy Wolf: Rally",
+        "Greedy Wolf: Seruan"
+      ],
+      "贪狼·噬魂": [
+        "Greedy Wolf: Soul Devour",
+        "Greedy Wolf: Pelahap Jiwa"
+      ],
+      "贪狼·回响": [
+        "Greedy Wolf: Echo",
+        "Greedy Wolf: Gema"
+      ],
+      "贪狼·奉献": [
+        "Greedy Wolf: Devotion",
+        "Greedy Wolf: Pengabdian"
+      ],
+      "贪狼·孤锋": [
+        "Greedy Wolf: Lone Blade",
+        "Greedy Wolf: Bilah Tunggal"
+      ],
+      "贪狼·崩山": [
+        "Greedy Wolf: Mountain Shatter",
+        "Greedy Wolf: Penghancur Gunung"
+      ],
+      "贪狼·庇护": [
+        "Greedy Wolf: Shelter",
+        "Greedy Wolf: Perlindungan"
+      ],
+      "贪狼·破甲": [
+        "Greedy Wolf: Armor Break",
+        "Greedy Wolf: Penghancur Armor"
+      ],
+      "贪狼·稳固": [
+        "Greedy Wolf: Steadfast",
+        "Greedy Wolf: Kokoh"
+      ],
+      "贪狼·索命": [
+        "Greedy Wolf: Soul Claim",
+        "Greedy Wolf: Penuntut Nyawa"
+      ],
+      "贪狼·裂创": [
+        "Greedy Wolf: Rending Wound",
+        "Greedy Wolf: Luka Robek"
+      ],
+      "贪狼·轮回": [
+        "Greedy Wolf: Samsara",
+        "Greedy Wolf: Samsara"
+      ],
+      "超级推土机": [
+        "Super Bulldozer",
+        "Bulldozer Super"
+      ],
+      "遥控直升机": [
+        "RC Helicopter",
+        "Helikopter RC"
+      ],
+      "集魂展示卡": [
+        "Soul-Gathering Exhibit Card",
+        "Kartu Pameran Pengumpul Jiwa"
+      ],
+      "饯行佳酿+": [
+        "Farewell Brew+",
+        "Minuman Perpisahan+"
+      ],
+      "不开心的七号": [
+        "Unhappy No. 7",
+        "No. 7 yang Murung"
+      ],
+      "享受神仙待遇": [
+        "Divine Treatment",
+        "Perlakuan Dewa"
+      ],
+      "保留当前英雄": [
+        "Keep Current Hero",
+        "Simpan Hero Saat Ini"
+      ],
+      "元歌傀儡·改": [
+        "Yuan Ge's Puppet: Mod",
+        "Boneka Yuan Ge: Mod"
+      ],
+      "全都不白来啊": [
+        "Nothing Goes to Waste!",
+        "Semuanya Tidak Sia-sia!"
+      ],
+      "冰，冰，冰~": [
+        "Ice, Ice, Ice~",
+        "Es, Es, Es~"
+      ],
+      "击败敌方英雄": [
+        "Defeat Enemy Hero",
+        "Defeat Hero Musuh"
+      ],
+      "卡牌突破：苍": [
+        "Card Breakthrough: Azure",
+        "Breakthrough Kartu: Azure"
+      ],
+      "原初之力·一": [
+        "Primordial Power I",
+        "Kekuatan Purba I"
+      ],
+      "原初之力·三": [
+        "Primordial Power III",
+        "Kekuatan Purba III"
+      ],
+      "原初之力·二": [
+        "Primordial Power II",
+        "Kekuatan Purba II"
+      ],
+      "受到棋手伤害": [
+        "Take player Damage",
+        "Terima Damage pemain"
+      ],
+      "四美·杨玉环": [
+        "Four Beauties: Yuhuan",
+        "Four Beauties: Yuhuan"
+      ],
+      "四美·王昭君": [
+        "Four Beauties: Wang Zhaojun",
+        "Four Beauties: Wang Zhaojun"
+      ],
+      "团队低阶出战": [
+        "Team Low Tier Deploy",
+        "Tim Deploy Tier Rendah"
+      ],
+      "团队使用卡牌": [
+        "Team Use cards",
+        "Tim Gunakan kartu"
+      ],
+      "团队使用能量": [
+        "Team Use Energy",
+        "Tim Gunakan Energy"
+      ],
+      "团队击败英雄": [
+        "Team Defeat hero",
+        "Tim Defeat hero"
+      ],
+      "团队刷新商店": [
+        "Team Refresh store",
+        "Tim Refresh toko"
+      ],
+      "团队提升等级": [
+        "Team Level Up",
+        "Tim Level Up"
+      ],
+      "团队高阶出战": [
+        "Team High Tier Deploy",
+        "Tim Deploy Tier Tinggi"
+      ],
+      "均分永久等级": [
+        "Average Permanent Level",
+        "Level Permanen Rata-rata"
+      ],
+      "复制扭蛋等级": [
+        "Gacha Replication Level",
+        "Level Replikasi Gacha"
+      ],
+      "定向能源召唤": [
+        "Targeted Energy Summon",
+        "Summon Energi Terarah"
+      ],
+      "小偷复出计划": [
+        "Thief's Comeback Plan",
+        "Rencana Kembalinya Pencuri"
+      ],
+      "己方英雄阵亡": [
+        "Own side Hero Fallen",
+        "Hero Pihak sendiri Tumbang"
+      ],
+      "异世界传送门": [
+        "Otherworld Portal",
+        "Portal Dunia Lain"
+      ],
+      "强援不断等级": [
+        "Endless Reinforcements Level",
+        "Level Bantuan Tanpa Henti"
+      ],
+      "我就装一会儿": [
+        "Just Flexing for a Bit",
+        "Pamer Sebentar Saja"
+      ],
+      "战斗誓言等级": [
+        "Battle Oath Level",
+        "Level Sumpah Tempur"
+      ],
+      "抉择扭蛋等级": [
+        "Choice Capsule Level",
+        "Level Kapsul Pilihan"
+      ],
+      "提供法术防御": [
+        "Provides Magic Defense",
+        "Memberikan Magic Defense"
+      ],
+      "核心提供等级": [
+        "Core Provided Level",
+        "Level yang Diberikan Core"
+      ],
+      "核心等级增加": [
+        "Core Level Increase",
+        "Peningkatan Level Core"
+      ],
+      "橘色瑞克积木": [
+        "Orange Rick Blocks",
+        "Balok Rick Oranye"
+      ],
+      "混沌扭蛋等级": [
+        "Chaos Capsule Level",
+        "Level Kapsul Kekacauan"
+      ],
+      "灵感扭蛋等级": [
+        "Inspiration Capsule Level",
+        "Level Kapsul Inspirasi"
+      ],
+      "紧急增援等级": [
+        "Emergency Reinforcements Level",
+        "Level Bantuan Darurat"
+      ],
+      "终极积木奖励": [
+        "Ultimate Block Rewards",
+        "Hadiah Balok Pamungkas"
+      ],
+      "英雄等级提升": [
+        "Hero Level Up",
+        "Level Hero Naik"
+      ],
+      "英雄释放技能": [
+        "Hero Casts Skill",
+        "Hero Mengeluarkan Skill"
+      ],
+      "获得2能量。": [
+        "Obtain 2 Energy.",
+        "Obtain 2 Energy."
+      ],
+      "蓝色瑞克积木": [
+        "Blue Rick Blocks",
+        "Balok Rick Biru"
+      ],
+      "造成棋手伤害": [
+        "Deal player Damage",
+        "Berikan Damage pemain"
+      ],
+      "随机能源召唤": [
+        "Random Energy Summon",
+        "Summon Energi Acak"
+      ],
+      "额外提升等级": [
+        "Extra Level Up",
+        "Level Up Ekstra"
+      ],
+      "高阶机甲提升": [
+        "High Tier Mecha Boost",
+        "Peningkatan Mecha Tier Tinggi"
+      ],
+      "高阶通用提升": [
+        "High Tier General Boost",
+        "Peningkatan General Tier Tinggi"
+      ],
+      "魔力扭蛋等级": [
+        "Magic Gacha Level",
+        "Level Magic Gacha"
+      ],
+      "魔神之心幻影": [
+        "Demon God's Heart Phantom",
+        "Bayangan Hati Demon God"
+      ],
+      "黑市扭蛋等级": [
+        "Black Market Capsule Level",
+        "Level Kapsul Pasar Gelap"
+      ],
+      "6阶·金色扭蛋": [
+        "Tier 6: Golden Gacha",
+        "Tier 6: Golden Gacha"
+      ],
+      "三生·彩色扭蛋": [
+        "Three Lives: Color Gacha",
+        "Tiga Kehidupan: Color Gacha"
+      ],
+      "专属·彩色扭蛋": [
+        "Exclusive: Color Gacha",
+        "Eksklusif: Color Gacha"
+      ],
+      "同心同行·共济": [
+        "Together as One: Mutual Aid",
+        "Bersama Sehati: Saling Bantu"
+      ],
+      "同心同行·相扶": [
+        "Together as One: Support",
+        "Bersama Sehati: Saling Topang"
+      ],
+      "同心同行·结伴": [
+        "Together as One: Companion",
+        "Bersama Sehati: Companion"
+      ],
+      "因缘际会·了缘": [
+        "Fated Encounter: Destiny Fulfilled",
+        "Fated Encounter: Takdir Terpenuhi"
+      ],
+      "因缘际会·缘深": [
+        "Fated Encounter: Deep Bond",
+        "Fated Encounter: Ikatan Dalam"
+      ],
+      "因缘际会·缘起": [
+        "Fated Encounter: Origin",
+        "Fated Encounter: Awal Mula"
+      ],
+      "因缘际会·赐福": [
+        "Fated Encounter: Blessing",
+        "Fated Encounter: Berkah"
+      ],
+      "团队触发关键词": [
+        "Team Trigger Keyword",
+        "Tim Picu Kata Kunci"
+      ],
+      "天冷了，多穿点": [
+        "It's Cold, Bundle Up",
+        "Dingin Nih, Pakai Baju Hangat"
+      ],
+      "开心七号的玩具": [
+        "Happy No. 7's Toy",
+        "Mainan No. 7 yang Senang"
+      ],
+      "我一定会回来的": [
+        "I'll Be Back!",
+        "Aku Pasti Kembali!"
+      ],
+      "我不再做选择了": [
+        "No More Choices!",
+        "Aku Tidak Memilih Lagi!"
+      ],
+      "折扣·彩色扭蛋": [
+        "Discount: Color Gacha",
+        "Diskon: Color Gacha"
+      ],
+      "机甲拼装·武器": [
+        "Mecha Assembly: Weapon",
+        "Rakit Mecha: Senjata"
+      ],
+      "机甲拼装·腿部": [
+        "Mecha Assembly: Legs",
+        "Rakit Mecha: Kaki"
+      ],
+      "机甲拼装·躯干": [
+        "Mecha Assembly: Torso",
+        "Rakit Mecha: Tubuh"
+      ],
+      "极寒秘术·共鸣": [
+        "Frost Arcana: Resonance",
+        "Arcana Beku: Resonance"
+      ],
+      "极寒秘术·凝华": [
+        "Frost Arcana: Condensation",
+        "Arcana Beku: Kondensasi"
+      ],
+      "极寒秘术·集结": [
+        "Frost Arcana: Rally",
+        "Arcana Beku: Berkumpul"
+      ],
+      "梦圆繁星·盾山": [
+        "Starry Dream: Dunshan",
+        "Mimpi Bintang: Dunshan"
+      ],
+      "现在流行动物塑": [
+        "Animal Personas Are Trending Now",
+        "Persona Hewan Lagi Tren Sekarang"
+      ],
+      "等级·彩色改造": [
+        "Level: Color Mod",
+        "Level: Modifikasi Warna"
+      ],
+      "等级·金色改造": [
+        "Level: Gold Mod",
+        "Level: Modifikasi Emas"
+      ],
+      "老资历我敬你们": [
+        "Respect to the Veterans",
+        "Hormat untuk Para Veteran"
+      ],
+      "能量·彩色改造": [
+        "Energy: Color Mod",
+        "Energy: Modifikasi Warna"
+      ],
+      "能量·金色扭蛋": [
+        "Energy: Gold Gacha",
+        "Energy: Gacha Emas"
+      ],
+      "获得1点能量。": [
+        "Obtain 1 Energy.",
+        "Dapatkan 1 Energy."
+      ],
+      "获得6点能量。": [
+        "Gain 6 Energy.",
+        "Dapatkan 6 Energy."
+      ],
+      "获得8点能量。": [
+        "Obtain 8 Energy.",
+        "Dapatkan 8 Energy."
+      ],
+      "让你们装起来了": [
+        "Look at You All Showing Off",
+        "Keren Banget Kalian Pamer"
+      ],
+      "请神请到本人了": [
+        "Summoned the Real God",
+        "Memanggil Dewa Aslinya"
+      ],
+      "鸿运当头，66": [
+        "Good Fortune, 66",
+        "Good Fortune, 66"
+      ],
+      "黑市·4阶英雄": [
+        "Black Market: Tier 4 Hero",
+        "Pasar Gelap: Hero Tier 4"
+      ],
+      "黑市·5阶英雄": [
+        "Black Market: Tier 5 Hero",
+        "Pasar Gelap: Hero Tier 5"
+      ],
+      "黑市·特殊装备": [
+        "Black Market: Special Equipment",
+        "Pasar Gelap: Special Equipment"
+      ],
+      "“别招惹猕猴！”": [
+        "\"Don't mess with the macaque!\"",
+        "\"Jangan ganggu kera!\""
+      ],
+      "免费刷新次数+2": [
+        "Free refresh Count +2",
+        "Jumlah Refresh gratis +2"
+      ],
+      "嗷呜嗷呜awww": [
+        "Awooo awww",
+        "Awooo awww"
+      ],
+      "场上英雄等级+1": [
+        "Board Hero Level +1",
+        "Level Hero di Arena +1"
+      ],
+      "将大局逆转吧，开": [
+        "Turn the tide, GO!",
+        "Balikkan keadaan, MULAI!"
+      ],
+      "我保证牛牛是天使": [
+        "I Swear the Ox Is an Angel",
+        "Aku Janji Kerbau Ini Malaikat"
+      ],
+      "扭蛋币·橙色扭蛋": [
+        "Gacha Coin: Orange Gacha",
+        "Gacha Coin: Gacha Oranye"
+      ],
+      "扭蛋币·金色扭蛋": [
+        "Gacha Coin: Gold Gacha",
+        "Gacha Coin: Gacha Emas"
+      ],
+      "无敌且无法移动。": [
+        "Invincible and cannot move.",
+        "Tak Terkalahkan dan tidak bisa bergerak."
+      ],
+      "核心等级临时增加": [
+        "Core Level Temporary Increase",
+        "Peningkatan Sementara Level Core"
+      ],
+      "神来了也要三选一": [
+        "Even Gods Must Choose 1 of 3",
+        "Dewa Pun Harus Pilih 1 dari 3"
+      ],
+      "等级与穿戴者相同": [
+        "Same Level as Wearer",
+        "Level Sama dengan Pemakai"
+      ],
+      "群星宝箱（中级）": [
+        "Starry Treasure Chest (Medium)",
+        "Starry Treasure Chest (Menengah)"
+      ],
+      "群星宝箱（初级）": [
+        "Starry Treasure Chest (Basic)",
+        "Starry Treasure Chest (Dasar)"
+      ],
+      "群星宝箱（顶级）": [
+        "Starry Treasure Chest (Supreme)",
+        "Starry Treasure Chest (Tertinggi)"
+      ],
+      "群星宝箱（高级）": [
+        "Starry Treasure Chest (Advanced)",
+        "Starry Treasure Chest (Lanjutan)"
+      ],
+      "这都是些神魔牌啊": [
+        "These Are All God-Demon Cards!",
+        "Ini Semua Kartu Dewa-Iblis!"
+      ],
+      "非常不开心的七号": [
+        "Very Unhappy No. 7",
+        "No. 7 yang Sangat Murung"
+      ],
+      "黑市·6阶效果卡": [
+        "Black Market: Tier 6 Effect Card",
+        "Pasar Gelap: Kartu Efek Tier 6"
+      ],
+      "3阶及以下英雄出战": [
+        "Tier 3 and Below Hero Deploy",
+        "Deploy Hero Tier 3 ke Bawah"
+      ],
+      "4阶或5阶英雄出战": [
+        "Tier 4 or Tier 5 Hero Deploy",
+        "Deploy Hero Tier 4 atau Tier 5"
+      ],
+      "一阵强劲的效果来袭": [
+        "A Powerful Effect Approaches",
+        "Efek Kuat Mendekat"
+      ],
+      "全体英雄等级+8。": [
+        "All Hero Level +8.",
+        "Level Semua Hero +8."
+      ],
+      "可是我觉得很神圣啊": [
+        "But I Think It's Very Sacred",
+        "Tapi Menurutku Ini Sangat Sakral"
+      ],
+      "嘲讽等级最高单位。": [
+        "Taunt Highest Level unit.",
+        "Taunt unit Level Tertinggi."
+      ],
+      "感谢封神，不负所托": [
+        "Thanks for Apotheosis, Mission Fulfilled",
+        "Makasih atas Pengangkatan Dewa, Tugas Tuntas"
+      ],
+      "永不失约·百里守约": [
+        "Never Broken Promise: Shouyue",
+        "Janji Tak Pernah Ingkar: Shouyue"
+      ],
+      "特别开心七号的玩具": [
+        "Extra Happy No. 7's Toy",
+        "Mainan No. 7 yang Sangat Senang"
+      ],
+      "离场时扣10能量。": [
+        "Deduct 10 Energy on Departure.",
+        "Kurangi 10 Energy saat Keberangkatan."
+      ],
+      "高级庇护所定时营业": [
+        "Advanced Sanctuary Timed Opening",
+        "Suaka Lanjutan Buka Terjadwal"
+      ],
+      "黑市·3阶觉醒英雄": [
+        "Black Market: Tier 3 Awaken Heroes",
+        "Pasar Gelap: Awaken Hero Tier 3"
+      ],
+      "2选1随机金色天赋。": [
+        "Choose 1 of 2 Random Gold Talent.",
+        "Pilih 1 dari 2 Talent Emas Acak."
+      ],
+      "到底谁说神总是孤独的": [
+        "Who Said Gods Are Always Lonely?",
+        "Siapa Bilang Dewa Selalu Kesepian?"
+      ],
+      "多币 is free": [
+        "Extra Coins Are Free",
+        "Koin Ekstra Gratis"
+      ],
+      "弈星：我拿到大结果了": [
+        "Yixing: I Got a Huge Result",
+        "Yixing: Aku Dapat Hasil Besar"
+      ],
+      "打开看看有什么奖励！": [
+        "Open to see what Rewards await!",
+        "Buka untuk lihat Hadiah apa yang ada!"
+      ],
+      "收拾收拾，准备升咖了": [
+        "Pack up, Ready to level up!",
+        "Bersiap, Siap naik kelas!"
+      ],
+      "牺牲？不过是中场休息": [
+        "Sacrifice? Just an Intermission",
+        "Sacrifice? Hanya Jeda Tengah Babak"
+      ],
+      "砰砰砰砰砰豆拉拉拉恰": [
+        "Bang Bang Bang Bean La-La-La Cha",
+        "Bang Bang Bang Kacang La-La-La Cha"
+      ],
+      "群体技能造成持续伤害": [
+        "AoE Skills Deal Damage Over Time",
+        "Skill Area Memberikan Damage Berkelanjutan"
+      ],
+      "获得6张随机英雄牌。": [
+        "Obtain 6 Random Hero Card.",
+        "Obtain 6 Kartu Hero Acak."
+      ],
+      "这和养死士有什么区别": [
+        "How Is This Different from Raising Zealots?",
+        "Apa Bedanya dengan Memelihara Prajurit Berani Mati?"
+      ],
+      "释放技能获得物理穿透": [
+        "Cast Skill to Obtain Physical Penetration",
+        "Keluarkan Skill untuk Obtain Physical Penetration"
+      ],
+      "击败敌方单位获得法力值": [
+        "Defeat Enemy unit to Obtain Mana",
+        "Defeat unit Musuh untuk Obtain Mana"
+      ],
+      "单位攻击10次提升等级": [
+        "Unit attacks 10 times to Level Up",
+        "Unit menyerang 10 kali untuk Level Up"
+      ],
+      "场上英雄法力值上限-1": [
+        "Board Hero Max Mana -1",
+        "Batas Mana Hero di Arena -1"
+      ],
+      "夺取随机塔基英雄7级。": [
+        "Steal 7 Levels from a Random Tower Base Hero.",
+        "Steal 7 Level dari Hero Dasar Menara Acak."
+      ],
+      "开启后特殊装备3选1。": [
+        "Turn On to Choose 1 from 3 Special Equipment.",
+        "Nyalakan untuk Pilih 1 dari 3 Special Equipment."
+      ],
+      "开启后特殊装备4选1。": [
+        "Turn On to Choose 1 from 4 Special Equipment.",
+        "Nyalakan untuk Pilih 1 dari 4 Special Equipment."
+      ],
+      "开启后金色天赋3选1。": [
+        "Turn On to Choose 1 from 3 Gold Talent.",
+        "Nyalakan untuk Pilih 1 dari 3 Talent Emas."
+      ],
+      "开启后金色天赋4选1。": [
+        "Turn On to Choose 1 from 4 Gold Talent.",
+        "Nyalakan untuk Pilih 1 dari 4 Talent Emas."
+      ],
+      "开启后银色天赋3选1。": [
+        "Turn On to Choose 1 from 3 Silver Talent.",
+        "Nyalakan untuk Pilih 1 dari 3 Talent Perak."
+      ],
+      "开启后银色天赋4选1。": [
+        "Turn On to Choose 1 from 4 Silver Talent.",
+        "Nyalakan untuk Pilih 1 dari 4 Talent Perak."
+      ],
+      "开团效果额外触发1次。": [
+        "Initiate Effect Triggers 1 Extra time.",
+        "Efek Initiate Picu 1 kali Ekstra."
+      ],
+      "战术牌越多，战术牌越多": [
+        "More Tactics Cards, Even More Tactics Cards",
+        "Makin Banyak Kartu Taktik, Makin Banyak Kartu Taktik"
+      ],
+      "指定1个英雄等级+5。": [
+        "Designate 1 Unit Hero to gain +5 Level.",
+        "Tunjuk 1 Unit Hero untuk mendapatkan +5 Level."
+      ],
+      "指定1名英雄等级+6。": [
+        "Designate 1 Hero to gain +6 Level.",
+        "Tunjuk 1 Hero untuk mendapatkan +6 Level."
+      ],
+      "指定1名英雄等级+9。": [
+        "Designate 1 Hero to +9 Level.",
+        "Tunjuk 1 Hero untuk +9 Level."
+      ],
+      "机甲拼装英雄牌3选1。": [
+        "Choose 1 of 3 Mecha Assembly Hero Card.",
+        "Pilih 1 dari 3 Kartu Hero Rakit Mecha."
+      ],
+      "来就来嘛，还带什么东西": [
+        "You Didn't Have to Bring a Gift!",
+        "Datang Ya Datang Saja, Kok Bawa Oleh-oleh"
+      ],
+      "群星宝箱（中级4选1）": [
+        "Starry Treasure Chest (Medium 1 of 4)",
+        "Starry Treasure Chest (Menengah 1 dari 4)"
+      ],
+      "群星宝箱（初级4选1）": [
+        "Starry Treasure Chest (Basic 1 of 4)",
+        "Starry Treasure Chest (Dasar 1 dari 4)"
+      ],
+      "群星宝箱（顶级4选1）": [
+        "Starry Treasure Chest (Supreme 1 of 4)",
+        "Starry Treasure Chest (Tertinggi 1 dari 4)"
+      ],
+      "群星宝箱（高级4选1）": [
+        "Starry Treasure Chest (Advanced 1 of 4)",
+        "Starry Treasure Chest (Lanjutan 1 dari 4)"
+      ],
+      "获得1件随机特殊装备。": [
+        "Obtain 1 Random Special Equipment.",
+        "Obtain 1 Special Equipment Acak."
+      ]
+    }
   }
 ]
