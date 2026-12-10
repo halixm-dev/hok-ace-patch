@@ -653,19 +653,26 @@ def cmd_layout(args) -> int:
     return 0
 
 
-def _label_faults(image: Image.Image, atlas: str) -> list[str]:
+def _label_faults(image: Image.Image, atlas: str, name: str = "") -> list[str]:
     """What keeps <image> from being a shippable label: the format its atlas's labels share."""
     faults = []
     if image.mode != "RGBA":
         faults.append(f"mode {image.mode}, not RGBA")
         image = image.convert("RGBA")
     pixels = [p for p in image.get_flattened_data() if p[3] >= 30]
-    if atlas == CAREER:
+    if atlas == CAREER and name in mg.SHADED_LABELS:
+        pass  # keeps the catalog's own shaded render
+    elif atlas == CAREER:
         tinted = sum(1 for r, g, b, _a in pixels if min(r, g, b) < 245)
         if tinted:
             faults.append(f"{tinted} tinted pixels (labels are white, shaped by alpha)")
     elif atlas in CREAM_LABELS:
         solid = [p for p in pixels if p[3] >= 240]
+        if name in mg.GREY_LABELS:  # grey in the game's own art, e.g. RANK MISMATCH
+            grey = sum(1 for r, g, b, _a in solid if max(r, g, b) - min(r, g, b) <= 40) / max(1, len(solid))
+            if grey < 0.6:
+                faults.append(f"{grey:.0%} of the solid pixels grey (this label is grey in the game's art)")
+            return faults + _ring_faults(image)
         light = sum(1 for r, g, b, _a in solid if min(r, g, b) >= 180) / max(1, len(solid))
         if light < 0.6:  # the approved MULAI GAME keeps its bevel brown: 69 %
             faults.append(f"{light:.0%} of the solid pixels light (the event labels are cream)")
@@ -675,11 +682,14 @@ def _label_faults(image: Image.Image, atlas: str) -> list[str]:
         if black < 0.6:
             faults.append(f"{black:.0%} of the solid pixels black (a title is black with an edge; the Chinese "
                           "art measures 66-95 %)")
+    return faults + _ring_faults(image)
+
+
+def _ring_faults(image: Image.Image) -> list[str]:
+    """A fault unless <image>'s outermost pixel ring is transparent, as every shipped label keeps it."""
     w, h = image.size
     edge = max(image.getpixel((x, y))[3] for x in range(w) for y in range(h) if x in (0, w - 1) or y in (0, h - 1))
-    if edge > 16:
-        faults.append(f"outermost ring not transparent (alpha {edge})")
-    return faults
+    return [f"outermost ring not transparent (alpha {edge})"] if edge > 16 else []
 
 
 def cmd_labels(args) -> int:
@@ -718,7 +728,7 @@ def cmd_labels(args) -> int:
                 continue
             for path in shipped[name]:
                 with Image.open(path) as image:
-                    faults = _label_faults(image, atlas)
+                    faults = _label_faults(image, atlas, name)
                     print(f"  {'FAIL' if faults else 'ok  '} {path.relative_to(ART).as_posix()} "
                           f"{image.size[0]}x{image.size[1]}: {wording[name]}"
                           + (f" -- {'; '.join(faults)}" if faults else ""))

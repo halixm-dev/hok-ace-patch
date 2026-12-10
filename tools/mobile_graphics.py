@@ -105,6 +105,13 @@ ATLAS_LABELS: dict[str, dict[str, str]] = {
     "13C19E4E4486B31C": {
         "Image_410780920": "MY SKINS",      # 我的皮肤, the Career switch's skin state; no catalog entry
         "Image_920603129": "TOTAL PROFIT",  # 总盈利; the catalog's text table says "Total profit"
+        # S2 (data 2.0.1.2) re-packed this atlas: the rank names left it and these headers took new names.
+        # Built from the catalog's own Career art (.scratch/s2-artwork/career_labels.py).
+        "Image_1527400645": "ACHIEVEMENT POINTS",  # 成就点数, the catalog's own render
+        "Image_819182928": "TOP CHESSPLAYERS",     # 上榜棋手; no catalog entry
+        "Image_60939393": "TOTAL COLLECTION",      # 藏品数量; no catalog entry
+        "Image_191298207": "ACHIEVEMENT POINTS",   # 成就点数, the 489x188 header, cut from the catalog's
+                                                   # TOTAL ACHIEVEMENT POINTS and scaled
     },
     # LordSkillCardAtlas: the Secret Technique cards' baked titles, in capitals: the English catalog's
     # name for the card, or the user's own name for it (2026-11-11), which terminology.CARD_NAMES also
@@ -136,7 +143,9 @@ ATLAS_LABELS: dict[str, dict[str, str]] = {
         "Image_1895375504": "DREAM ILLUSION",                 # 如梦似幻
         "Image_1416583751": "MAKE IT MY WAY",                 # 为我所用
         "Image_1003624714": "MOMENT OF SANCTIFICATION",       # 封神一瞬
-        "Image_1621483037": "INSPIRATION BURST",              # 灵感爆发
+        # S2 (data 2.0.1.2) dropped 灵感爆发 (Image_1621483037, INSPIRATION BURST) and put this title in
+        # its slot; the catalog's name for the card.
+        "Image_1554394989": "TAOTIE APOCALYPSE",              # 饕餮灭世
         "Image_1012260797": "FATE'S FAVOR",                   # 命运馈赠
         "Image_13884294": "HEART'S GRAVITY",                  # 心之引力
         "Image_2140060307": "ULTIMATE DECREE",                # 至高决策
@@ -157,10 +166,21 @@ ATLAS_LABELS: dict[str, dict[str, str]] = {
     # The ready atlas (CANCEL READY / WAITING FOR PLAYERS): 1.11.0.2 put the same 超级周末 sprite where
     # CONFIRM CHOICE was (608,106)-(980,208), so the old offset port's damage lies under it. Drawing the
     # lobby's SUPER WEEKEND over its whole box gives clean and damaged input the same result.
+    # S2 (data 2.0.1.2) re-packed this atlas and moved four room labels into it at new names and sizes
+    # (UIRoomRightBottom's textStatus). Each draws the catalog's own render of the label, scaled by height
+    # into the S2 box (.scratch/s2-artwork/make_labels.py); RANK MISMATCH stays grey like its Chinese.
     "E86DF43167CA2143": {
         "Image_1495219937": "SUPER WEEKEND",  # 超级周末, the same art as the lobby atlas's (mean diff 8)
+        "Image_1015699062": "CONTINUE GAME",  # 继续游戏, 445x120
+        "Image_1065242058": "CANCEL READY",   # 取消准备, 445x120
+        "Image_1109572705": "RANK MISMATCH",  # 段位不符, 445x120, grey
+        "Image_627570639": "MATCHING",        # 正在匹配, 372x102
     },
 }
+# Labels whose colour is not their atlas's usual one (atlas_sprites labels --check): grey on the cream
+# ready atlas, and the Career header that keeps the catalog's own blue shading instead of plain white.
+GREY_LABELS = {"Image_1109572705"}
+SHADED_LABELS = {"Image_191298207"}
 LABEL_PASSES = 4  # redraws label_atlas allows before it returns what it has
 LABEL_ATLASES: dict[int, tuple[int, int]] = {
     0x0B4DA7A85D27E87A: (1024, 1024),  # UIResources/CardComponent/LordSkillCard/Atlas/LordSkillCardAtlas
@@ -176,6 +196,37 @@ LABEL_TEXTURES: dict[int, tuple[int, int, str]] = {
     # alias. Art: the catalog's START GAME / MULAI GAME re-shaded row by row to the event label's colours,
     # approved by the user 2026-11-21 (.scratch/event-start-button/).
     0xA71C734D3EFAFBFF: (372, 102, "start_game"),
+    # S2 (data 2.0.1.2) redrew the lobby and room button labels at 445x120 (ASTC 6x6, UIResources/
+    # GameCenter, package 19) under new hashes, so the catalog's ten 372x102 edits no longer exist on the
+    # phone. Each draws the catalog's own render of the same label scaled by height into the new size
+    # (.scratch/s2-artwork/make_labels.py); only START GAME has Indonesian art of its own (MULAI GAME).
+    0x4E751D4211046310: (445, 120, "start_game"),           # 开始游戏
+    0x988BDA9FAB377FED: (445, 120, "start_game"),           # 开始游戏, the warm event skin (A71C's art)
+    0xE7F2AF428543D390: (445, 120, "start_match"),          # 开始匹配
+    0x1729A03367A72F81: (445, 120, "cancel_match"),         # 取消匹配
+    0x1B80ABF00287EAA2: (445, 120, "waiting_to_start"),     # 等待开始
+    0x20CDDE5F32C8642D: (445, 120, "super_weekend"),        # 超级周末
+    0x56547E55F6B36DE7: (445, 120, "waiting_for_players"),  # 等待玩家, re-shaded to its grey
+    0x90B9061A36D879C8: (445, 120, "start_training"),       # 开始训练
+    0xC596D1E6E63B9AF4: (445, 120, "battle_training"),      # 对战特训
+    0xD9CF45B5BB4572C7: (445, 120, "ready_up"),             # 点击准备
+    0x0256CEBD40F4574F: (445, 120, "confirm_choice"),       # 确认选择
+    # S2's lobby start button (UICommonRightBottom) draws its own 380x120 set of the same labels.
+    0x0D5816D5C8893667: (380, 120, "start_game"),           # 开始游戏
+    0x23E4FDE27B9DCFF0: (380, 120, "start_game"),           # 开始游戏, warm event skin
+    0xDD01E765D992CE97: (380, 120, "start_match"),          # 开始匹配
+    0x7D5B53714F673C03: (380, 120, "cancel_match"),         # 取消匹配
+    0x90CDCC9CD3CB160E: (380, 120, "waiting_to_start"),     # 等待开始
+    0x8415656372C8EA51: (380, 120, "super_weekend"),        # 超级周末
+    0xC2E3BF9ED1A0EC4C: (380, 120, "waiting_for_players"),  # 等待玩家, grey
+    0x774D6796B06C3444: (380, 120, "start_training"),       # 开始训练
+    0x606D7D57EE71A525: (380, 120, "battle_training"),      # 对战特训
+    0x6436802F44F8FD1D: (380, 120, "ready_up"),             # 点击准备
+    0x62F1DDD946B04CEB: (380, 120, "confirm_choice"),       # 确认选择
+    0xB489EB914A8019A3: (380, 120, "continue_game"),        # 继续游戏
+    0x2AADE146401A9E14: (380, 120, "cancel_ready"),         # 取消准备
+    0xB7078959E7635A6B: (380, 120, "rank_mismatch"),        # 段位不符, grey
+    0xD92BA85D36595AEF: (380, 120, "matching"),             # 正在匹配
 }
 # A ``label_texture`` texture whose decoded pixels are within this many levels per channel of the art's
 # own encode is already drawn (another process's encode of the same art measured at most 1).
