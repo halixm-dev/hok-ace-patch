@@ -34,6 +34,24 @@ result, the UI shows its exit code. The job log is kept beside the expected resu
 
 ## Report
 
+### S2 Lua layouts
+
+Windows stages the S2 compiled Lua edits as whole-file entries in package 10. The Rust rewriter
+uses source hashes, insertion offsets and hook bytes exported from `tools/s2_lua.py`. It keeps
+each edited method's upvalue names and leaves scripts with unknown hashes alone. Stage schema 5
+rebuilds catalogs cached before the Lua fix.
+
+On a copy of PC data 2.0.1.2, all 17 compiled scripts matched the measured hashes. Rust produced
+the same bytes as Python, and the patched methods passed the Lua 5.4 checks. The install and
+language switch wrote all 17 scripts in English and Indonesian, preserved the launcher manifest
+and package sizes, and restored the original bytes. The in-game PC screen check is pending.
+
+The career rank labels (`AD58510AB6BA18D8`) use the same digest on PC data 2.0.1.2 as on Android.
+They get the Peak Tournament and Total profit score spacing as byte splices exported from
+`tools/s2_lua.py`. Stage schema 6 rebuilds catalogs cached before this fix. On 2026-12-11, all 18
+scripts on the PC copy passed the Lua 5.4 checks, and `check_s2_lua.py --pc-native` matched the Rust
+bytes to Python. The in-game PC Career screen check is pending.
+
 ### S2 PC package staging
 
 On game data 2.1.2.1, Windows recorded `0xC0000374` during the Indonesian package 1 metadata
@@ -222,6 +240,8 @@ It starts from the language's catalog (`catalog/`, or `catalog_id/` with its pay
 - **Regioned atlases:** every atlas in `sprite_table.REGION_SPRITE_ASSETS`, ported at the PC edition's own sprite table from package 19. That covers the Career, lobby, ready and Secret Technique title atlases, with the art in `resources/sprites/`. As on the mobile edition, a missing or moved region refuses the texture (ADR 0006).
   - The result replaces the catalog entry: payload, `patch_ranges` and all three hashes describe exactly the blocks this installation needs.
 - **Indonesian re-drawn payloads:** their `payload_sha256` and `patched_sha256` are recomputed from the installed original. An entry whose source matches neither the catalog's `source_sha256` nor this patcher's last result is left for the engine to skip.
+- **S2 faction banners:** English and Indonesian share the measured BC7 lettering in `resources/sprites/card_factions/pc_edits.json` and `.blocks`. Package 15 on PC revision 869693 has 311 audited banners. The bundled catalog covers 151, and the measured edits add 158 missing textures and update two with different source bytes. Each edit accepts the captured texture or its exact translated result and changes only blocks inside the faction banner.
+  - The offline PC install read back all 160 changed textures in each language. Reinstall kept the package bytes, switching languages restored first, and the final Restore matched the starting package hashes. The launcher manifest and listed package sizes matched throughout. Python and Rust emitted identical faction banner catalog entries.
 - **Lua:** the Lua label and the Lua edits (`extra_text.SCRIPT_ASSETS`), each a whole-file entry with no `patch_ranges`, rewritten by `extra_text.rewrite_script`.
 
 Not carried:

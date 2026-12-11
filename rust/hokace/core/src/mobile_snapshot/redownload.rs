@@ -147,7 +147,7 @@ fn graphics_candidates(engine: &Path) -> Result<HashSet<u64>, PyError> {
         Ok(folder)
     };
     wanted.extend(
-        hand_card_titles::load_edits(&checked_catalog("en")?)
+        hand_card_titles::load_card_edits(&checked_catalog("en")?)
             .map_err(|error| PyError::new(error.class, error.message))?
             .into_iter()
             .map(|(hash, _)| hash),

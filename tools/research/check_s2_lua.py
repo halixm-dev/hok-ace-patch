@@ -2,6 +2,7 @@
 
 Run with Python 3.12 and pass the path to the pristine package directory.
 Use --emit-hooks to print the generated literal for tools/s2_lua.py.
+Use --pc-native to compare the built Windows Lua rewriter against Python.
 """
 from __future__ import annotations
 
@@ -36,6 +37,7 @@ _METHODS = {
     s2_lua.MAIN_MENU: ((6,),),
     s2_lua.CAREER: ((63,),),
     s2_lua.CAREER_STAT: ((5,),),
+    s2_lua.CAREER_RANK: ((8,), (26,)),
     s2_lua.PRIVILEGE: ((6,),),
     s2_lua.LORD_DETAIL: ((8,),),
 }
@@ -419,6 +421,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("package", type=Path, nargs="?")
     parser.add_argument("--emit-hooks", action="store_true")
+    parser.add_argument("--pc-native", action="store_true")
     args = parser.parse_args()
     lua = LuaRuntime(encoding=None)
     hooks = _hooks(lua)
@@ -432,13 +435,29 @@ def main() -> None:
     package = QtsPackage(args.package)
     slots = package.build_slot_map()
     run = lua.eval(b"function(chunk) return assert(load(chunk, nil, 'b')) end")
+    translations = {"通用": "General"}
+    native = None
+    if args.pc_native:
+        from codec_backend import native_module
+
+        backend = getattr(native_module(), "PcCatalogText", None)
+        if backend is None:
+            parser.error("--pc-native needs a built hok_codecs extension")
+        native = backend(translations)
     for asset, paths in _METHODS.items():
         raw = read_raw(package, slots, asset)
         assert raw is not None
-        new = extra_text.rewrite_script(asset, raw, SimpleNamespace(unique={"通用": "General"}))
+        new = extra_text.rewrite_script(asset, raw, SimpleNamespace(unique=translations))
         assert new is not None and new != raw
         assert s2_lua.rewrite(asset, new, "General") is None
         assert s2_lua.rewrite(asset, raw + b"\0", "General") is None
+        if native is not None:
+            assert native.script(asset, raw) == new, f"{asset:016X}: Windows Lua differs"
+            assert native.script(asset, new) is None
+            assert native.script(asset, raw + b"\0") is None
+            if asset == s2_lua.FILTER:
+                assert backend({"通用": "Umum"}).script(asset, raw) == s2_lua.rewrite(asset, raw, "Umum")
+                assert backend({}).script(asset, raw) is None
         converted = _Reader(new, opcode_delta=-1).read()
         run(bytes(converted.raw))  # Lua loads the whole chunk without executing game initialization.
         if asset in s2_lua.ATLAS_ITEMS:
@@ -485,6 +504,37 @@ _ATLAS_MOCK = br"""
 
 
 _MOCKS = {
+    s2_lua.CAREER_RANK: b"""
+        local peak, profit = ...
+        ResData = {COM_GAME_TYPE = {OSGT = 1, OSH_RANK = 2}}
+        GameSeasonData = {GetCurSeasonID = function() return 2 end}
+        GameCenterData = {GetGameTypeName = function() return 'Peak Tournament' end}
+        OSGTRankData = {
+            vGetRankAndLevelByScore = function() return 1, 1 end,
+            vGetRankConf = function() return {RankIcon = 'peak'} end,
+        }
+        OSHRankData = {
+            GetRankConf = function() return {SmallRankIcon = 'profit'} end,
+            FormatElo = function(_, score) return tostring(score) end,
+        }
+        RankDataManage = {GetMyRank = function()
+            return {Rank = 1, Level = 1, Elo = -2586}
+        end}
+        UIUtility = {UniformNumberByArea = function(_, score) return score end}
+        Localize = {GetString = function(key)
+            assert(key == 'OSHRankLevelTotal')
+            return 'Total profit'
+        end}
+        local item = {
+            GetOsgtScore = function() return 0 end,
+            IsMyOverView = function() return true end,
+            GetCurUid = function() return 1 end,
+        }
+        local icon, label = peak(item)
+        assert(label == 'Peak Tournament 0', label)
+        icon, label = profit(item)
+        assert(label == 'Total profit -2586', label)
+    """,
     s2_lua.CAMP_ITEM: b"""
         local setData = ...
         local configs = {

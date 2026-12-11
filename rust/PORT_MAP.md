@@ -19,12 +19,12 @@ In the order `analyze` suggests.
 | `tools/research/career_atlas/` | ready | 226 | 11 | 60 |
 | `rust/generators/` | ready | 272 | 10 | 62 |
 | `tools/research/latin_line_break_probe/` | ready | 73 | 5 | 75 |
-| `android/native/` | caution | 906 | 16 | 19 |
-| `tools/research/` | blocked | 14119 | 0 | 0 |
-| `rust/harness/` | caution | 13664 | 290 | 0 |
-| `tools/` | blocked | 9368 | 0 | 0 |
-| `android/app/src/main/python/` | blocked | 2148 | 0 | 0 |
-| `app/` | blocked | 6496 | 0 | 0 |
+| `android/native/` | caution | 914 | 16 | 19 |
+| `rust/harness/` | caution | 13665 | 290 | 0 |
+| `tools/research/` | blocked | 15106 | 0 | 0 |
+| `tools/` | blocked | 10200 | 0 | 0 |
+| `android/app/src/main/python/` | blocked | 2156 | 0 | 0 |
+| `app/` | blocked | 6633 | 0 | 0 |
 
 4 of these units have no port on purpose (4 blocked, 0 kept in the original), so 5 units are left to port:
 

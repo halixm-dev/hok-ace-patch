@@ -1,8 +1,8 @@
 """Build the per-install catalog the runtime engine reads for one PC edition game and one language.
 
 The engine (`wxq_patch.adaptive.run`) installs a catalog into the PC edition as it stands: each text
-table and catalog edit at the PC offsets the catalog records. Four things in that catalog do not fit
-an installed game as they are, so this module writes a per-install copy with them fixed:
+table and catalog edit at the PC offsets the catalog records. This module writes a per-install
+copy for art and text that needs the installed edition's assets:
 
 - **Regioned atlases** (`sprite_table.REGION_SPRITE_ASSETS`): the PC edition re-packs these atlases
   as the mobile edition does, so each is ported at the installed game's own sprite table in package
@@ -16,6 +16,8 @@ an installed game as they are, so this module writes a per-install copy with the
 - **Repo-drawn label textures** (`mobile_graphics.LABEL_TEXTURES`): standalone labels the catalog has
   no entry for. Each gets a new package-`19` entry with this repo's art in the installed format,
   RGBA32 or BC7. The S2 LobbyAtlas no longer carries the START GAME and event-button sprites.
+- **Faction banners**: measured BC7 block edits for package `15`, shared by both languages and
+  added only when the installed texture matches the captured original or the edited result.
 - **Re-drawn payloads** of a language other than English (`catalog_id/<HASH>.blocks`): the catalog
   records the English payload's hashes, and the engine verifies each texture against
   `patched_sha256`, so these are re-hashed from the installed original. An entry whose installed
@@ -61,7 +63,7 @@ from pathlib import Path
 ATLAS_PACKAGE = "19"  # the PC edition's UI atlases and their sprite tables (fork, 2026-11-18)
 LOBBY_ATLAS = 0xC9F49510F2F67402
 STAGE_RECORD = "pc_stage.json"
-STAGE_SCHEMA = 2
+STAGE_SCHEMA = 6
 BUNDLE_SKIP = {"catalog.json.gz", "previews"}  # review renders; the engine never reads them
 
 
@@ -74,8 +76,7 @@ class Stage:
     cached: bool
     # The hash each overridden asset has once the engine installs this stage (state file, ticket 02).
     patched: dict[str, str] = field(default_factory=dict)
-    # Regioned atlases refused at this installation's sprite table and label textures refused at their size,
-    # each dropped from the copy.
+    # Textures whose layout, size, or source differs from the edit's requirements.
     skipped: list[str] = field(default_factory=list)
     timings: dict[str, float] = field(default_factory=dict)
 
@@ -220,6 +221,9 @@ def build(game: Path, resources: Path, language: str, work: Path, *, version: st
         _redrawn_payloads(reader, bundle, entries, previous, patched, valid, log)
     timings["redrawn"] = time.perf_counter() - mark
     mark = time.perf_counter()
+    skipped += _faction_banners(reader, bundle, data, entries, overrides, patched, valid, log)
+    timings["factions"] = time.perf_counter() - mark
+    mark = time.perf_counter()
     _scripts(reader, bundle, data, overrides, patched, valid, log)
     _config_bins(reader, bundle, language, data, overrides, patched, valid, cycle_assets, log)
     timings["scripts"] = time.perf_counter() - mark
@@ -339,6 +343,39 @@ def _already(entry: dict, source: bytes, patched: dict[str, str], valid: dict[st
     entry["patched_sha256"] = _sha(source)
     patched[name] = entry["patched_sha256"]
     valid.setdefault(name, set()).add(entry["patched_sha256"])
+
+
+def _faction_banners(reader: _Reader | _NativeReader, bundle: Path, data: dict, entries: dict,
+                     overrides: dict[str, bytes], patched: dict[str, str],
+                     valid: dict[str, set[str]], log) -> list[str]:
+    """Stage the measured BC7 rows while keeping both original and edited hashes valid."""
+    from hand_card_titles import HEIGHT, PACKAGE, WIDTH, load_pc_faction_edits
+
+    skipped = []
+    for asset, edit in load_pc_faction_edits(bundle).items():
+        raw = reader.read(PACKAGE, asset)
+        if raw is None:
+            continue
+        name = f"{asset:016X}"
+        ranges = edit.patch_ranges()
+        if not ranges or edit.apply(raw) is None:
+            skipped.append(name)
+            log(f"{name}: PC faction banner differs from the measured texture; left alone")
+            continue
+        payload = f"{name}.pc.blocks"
+        entry = {"hash": name, "package": PACKAGE, "label": "faction banner", "format": "bc7",
+                 "width": WIDTH, "height": HEIGHT, "source_sha256": edit.source,
+                 "patched_sha256": edit.target, "payload_sha256": _sha(edit.blocks), "payload": payload,
+                 "patch_ranges": ranges}
+        if name in entries:
+            entries[name].clear()
+            entries[name].update(entry)
+        else:
+            data["graphics"].append(entry)
+        overrides[payload] = edit.blocks
+        patched[name] = edit.target
+        valid.setdefault(name, set()).update((edit.source, edit.target))
+    return skipped
 
 
 def block_runs(old: bytes, new: bytes) -> list[list[int]]:
