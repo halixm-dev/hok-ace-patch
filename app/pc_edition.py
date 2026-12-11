@@ -34,7 +34,9 @@ nothing of theirs is imported.
 **Install** in another language or from a different patcher version restores from the receipts first.
 When a launcher update replaced every translated file, Install checks the updated files and builds a
 fresh catalog without carrying over the old patch's texture hashes. A mix of updated and translated
-files requires launcher Repair before Install or Remove. A completed restore cancels the earlier
+files is set right without Repair when every file is either the update's or still exactly ours: the still-translated
+files get their originals back from the receipts (`_restore_after_update`), and Install goes on as after an
+update. Any other mix requires launcher Repair before Install or Remove. A completed restore cancels the earlier
 install receipts. The engine keeps them beside its restore receipt until its next run prunes both
 (2026-11-20). Each write job cleans up the engine's `<work>\\staged\\` folder, about 4 GB of staged
 packages. The receipts hold the originals.
@@ -404,6 +406,94 @@ def _matching(game: Path, files: dict[str, str | None],
     return same, changed
 
 
+def _receipt_folders(game: Path) -> list[tuple[Path, dict]]:
+    """Like `_install_receipts`, with each receipt's folder: the originals sit in `<folder>/originals`."""
+    folder = receipts_root_for(game)
+    receipts: list[tuple[Path, dict]] = []
+    for path in sorted(folder.glob("*/receipt.json")) if folder.is_dir() else ():
+        try:
+            receipt = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if receipt.get("state") != "complete":
+            continue
+        if receipt.get("action") == "restore":
+            receipts.clear()
+        elif receipt.get("action") == "install":
+            receipts.append((path.parent, receipt))
+    return receipts
+
+
+def _update_mix(game: Path) -> tuple[list[str], list[str], dict[str, tuple[Path, str | None]]] | None:
+    """The files a launcher update left translated and the ones it replaced, when it did only some.
+
+    An update rewrites only the packages it changes, so it can leave a mix: some files at the bytes our
+    last install wrote, the others at the update's bytes (2026-12-11: packages `1` and `21` updated,
+    the other ten still translated). Returns (still translated, replaced, each file's oldest saved
+    original as (receipt folder, `before` hash)), or None for any other state. Reads only.
+    """
+    if title_changed(game):
+        return None
+    original: dict[str, tuple[Path, str | None]] = {}
+    written: dict[str, str | None] = {}
+    for folder, receipt in _receipt_folders(game):
+        for item in receipt.get("files", []):
+            original.setdefault(item["relative"], (folder, item.get("before")))
+            written[item["relative"]] = item.get("after")
+    translated, updated = [], []
+    for relative, after in sorted(written.items()):
+        digest = _sha256(Path(game) / relative)
+        if digest == after:
+            translated.append(relative)
+        elif digest != original[relative][1]:
+            updated.append(relative)
+    if not translated or not updated:
+        return None
+    return translated, updated, original
+
+
+def _restore_after_update(game: Path, work: Path, log) -> bool:
+    """Put back the originals of the files a launcher update left translated (`_update_mix`).
+
+    Each still-translated file gets its original back from the oldest receipt that saved it, checked
+    against that receipt's `before` hash, written to a sibling file and swapped in. The game then holds
+    no file of ours, which Install treats as replaced by an update, and the engine drops the old
+    receipts on its next run. Returns whether anything was written. Refuses with
+    `pc_receipts_mismatch` when a saved original is missing or damaged, before any write.
+    """
+    mix = _update_mix(game)
+    if mix is None:
+        return False
+    translated, updated, original = mix
+    sources = {}
+    for relative in translated:
+        folder, before = original[relative]
+        source = folder / "originals" / Path(relative.replace("\\", "/"))
+        if before is None or _sha256(source) != before:
+            raise PatchError("pc_receipts_mismatch", "pc_repair_advice")
+        sources[relative] = source
+    guard()
+    log(f"PC edition: a game update replaced {len(updated)} translated file(s); putting back the originals "
+        f"of the other {len(translated)} before installing against the updated files")
+    for relative, source in sources.items():
+        target = Path(game) / relative
+        temporary = target.with_name(target.name + ".hokace-restore")
+        try:
+            shutil.copyfile(source, temporary)
+        except PermissionError as error:
+            raise PatchError("pc_file_in_use") from error
+        except OSError as error:
+            if getattr(error, "winerror", None) == 32:
+                raise PatchError("pc_file_in_use") from error
+            raise PatchError("pc_engine_failed", detail=error) from error
+        if _sha256(temporary) != original[relative][1]:
+            temporary.unlink(missing_ok=True)
+            raise PatchError("pc_receipts_mismatch", "pc_repair_advice")
+        os.replace(temporary, target)
+    state_path(work, game).unlink(missing_ok=True)
+    return True
+
+
 def title_changed(game: Path) -> bool:
     """Whether the window title file says anything but the game's own title (an earlier fork build)."""
     from codec_backend import native_module
@@ -542,13 +632,18 @@ def check(game: Path, work: Path, language: str, *, log=print, cycle_assets: fro
     observed: _ObservedFiles = {}
     current = _classify(game, state, receipts, observed)
     recoverable = False
+    # An update replaced only some of our files: Install puts back the originals of the rest
+    # (`_restore_after_update`). Those still read translated, so the scan below would call it foreign.
+    mixed = current == PARTLY and _update_mix(game) is not None
+    if mixed:
+        current = REPLACED
     if current == PARTLY and not (state or {}).get("files"):
         written = _files_written(receipts)
         recoverable = bool(written) and not _matching(game, written, observed)[1]
     answer = {"action": "status", "state": current, "language": (state or {}).get("language"),
               "version": (state or {}).get("version"), "recoverable": recoverable, "counts": {},
               "message": "", "skipped_atlases": []}
-    if current in (PARTLY, FOREIGN) or (quick_status and current == INSTALLED):
+    if mixed or current in (PARTLY, FOREIGN) or (quick_status and current == INSTALLED):
         return answer
     if quick_status:
         # Foreign install detection uses text counts. The per-install catalog adds asset edits.
@@ -575,6 +670,7 @@ def install(game: Path, work: Path, language: str, *, log=print,
             cycle_assets: frozenset[int] = frozenset()) -> dict:
     """Install a fresh patch, or restore a matching patch before changing language or version."""
     _recover_pending(game)
+    _restore_after_update(game, work, log)
     state = read_state(work, game)
     receipts = _install_receipts(game)
     written = _files_written(receipts)
@@ -619,6 +715,8 @@ def install(game: Path, work: Path, language: str, *, log=print,
 def restore(game: Path, work: Path, *, log=print) -> dict:
     """Remove translation: put back the originals this patcher's receipts hold."""
     recovered = _recover_pending(game)
+    if _restore_after_update(game, work, log):
+        return {"action": "restore", "state": NOT_INSTALLED, "language": None, "message": ""}
     written = _files_written(_install_receipts(game))
     observed: _ObservedFiles = {}
     same, changed = _matching(game, written, observed)

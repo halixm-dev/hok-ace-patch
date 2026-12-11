@@ -49,3 +49,4 @@ resources/fonts/sub.ttf
 
 # Test and run logs at the repo root (tracked stage logs live under .scratch/)
 /*.log
+.tools/
