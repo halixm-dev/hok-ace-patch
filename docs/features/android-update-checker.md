@@ -17,6 +17,10 @@ passes. The first offline attempt compiled the app but lacked the test-only JSON
 retrying with network access completed verification. The public API's current APK name, upload
 state and exact download URL were also checked without credentials.
 
+**2026-12-11 — changelog before download.** The update dialog now shows the newer release's notes
+above Download update. The parsing is covered by `AppUpdateCheckerTest`, but this machine had no JDK,
+so Gradle tests, lint and the build were not run. Run the command above before release.
+
 ## [S1] Problem
 
 Android users need to find newer patcher releases from inside the app without interrupting
@@ -32,6 +36,7 @@ would incorrectly rank revision 10 below revision 9.
 | Version | Compare four numeric components. Normalize older five-component tags first. |
 | Stable releases | Refuse draft, prerelease, unrelated tags and malformed metadata |
 | Download | Offer only a newer release with an uploaded, nonempty hok-ace-patch.apk |
+| Changelog | Before Download update, show the release's `body` under What's new as plain text: Markdown headings, bullets, emphasis, links and HTML comments reduced to words, cut at 4,000 characters on a line break. A missing or null body says the release has no published changelog. Notes stay in the language they were published in. |
 | Destination | Exact HTTPS GitHub asset URL for the returned repository/tag |
 | Installation | Browser handles download; Android handles user-approved installation |
 | Busy patcher | Ask the user to finish patching/recovery before opening the download |

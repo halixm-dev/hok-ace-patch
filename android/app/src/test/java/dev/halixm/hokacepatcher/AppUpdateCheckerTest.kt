@@ -57,6 +57,28 @@ class AppUpdateCheckerTest {
         assertNull(AppUpdateChecker.parse("bad installed version", release()).downloadUrl)
     }
 
+    @Test fun newerReleaseCarriesItsChangelogAsPlainText() {
+        val notes = "## Fixes\\r\\n\\r\\n\\r\\n- **Faster** patching\\n* See [the guide](https://example.com)<!-- hidden -->\\n  - `nested`"
+        val result = AppUpdateChecker.parse(current, release().replace("\"draft\"", "\"body\":\"$notes\",\"draft\""))
+        assertEquals("Fixes\n\n• Faster patching\n• See the guide\n  • nested", result.changelog)
+        assertEquals("", AppUpdateChecker.parse(current, release().replace("\"draft\"", "\"body\":null,\"draft\"")).changelog)
+        assertEquals("", AppUpdateChecker.parse(current, release()).changelog)
+        assertEquals("", AppUpdateChecker.parse(current, release(current).replace("\"draft\"", "\"body\":\"x\",\"draft\"")).changelog)
+    }
+
+    @Test fun longChangelogIsCutAtALineBreak() {
+        val text = AppUpdateChecker.changelog((1..1_000).joinToString("\n") { "line $it" })
+        assertTrue(text.length <= 4_002)
+        assertTrue(text.endsWith("\n…"))
+        assertTrue(text.removeSuffix("\n…").lines().all { it.matches(Regex("line [0-9]+")) })
+    }
+
+    @Test fun changelogLabelsHaveIndonesianTranslations() {
+        listOf("What's new", "This release has no published changelog.").forEach {
+            assertNotEquals(it, UiText.translate("id", it))
+        }
+    }
+
     @Test fun missingUnreadyEmptyOrForeignApkDoesNotOfferDownload() {
         assertTrue(AppUpdateChecker.parse(current, release(assets = false)).message.contains("no downloadable"))
         listOf(

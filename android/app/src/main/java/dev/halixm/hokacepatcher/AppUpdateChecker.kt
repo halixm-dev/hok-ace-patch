@@ -14,7 +14,9 @@ class AppUpdateChecker(
         URL(API_URL).openConnection() as HttpURLConnection
     }
 ) {
-    data class Result(val message: String, val version: String? = null, val downloadUrl: String? = null)
+    /** <changelog> is the release's own notes as plain text, set only with a download; empty when the release has none. */
+    data class Result(val message: String, val version: String? = null, val downloadUrl: String? = null,
+                      val changelog: String = "")
 
     fun check(installed: String): Result {
         var connection: HttpURLConnection? = null
@@ -63,6 +65,12 @@ class AppUpdateChecker(
         private const val RELEASE_ROOT = "https://github.com/halixm-dev/hok-ace-patch/releases/download/"
         private const val MAX_RESPONSE_BYTES = 1_048_576
         private const val INVALID_RELEASE = "The release information could not be read. Try again later."
+        private const val MAX_CHANGELOG_CHARS = 4_000
+        private val MARKDOWN_LINK = Regex("!?\\[([^\\]]*)]\\([^)]*\\)")
+        private val HEADING = Regex("^#{1,6}\\s+")
+        private val BULLET = Regex("^(\\s*)[-*+]\\s+")
+        private val EMPHASIS = Regex("\\*\\*|__|`")
+        private val HTML_COMMENT = Regex("<!--.*?-->", RegexOption.DOT_MATCHES_ALL)
         private val VERSION = Regex("[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+(?:\\.[0-9]+)?")
 
         /** Compare numeric components, including releases from before the four-part version rule. */
@@ -86,6 +94,19 @@ class AppUpdateChecker(
             return parts
         }
 
+        /**
+         * The release notes' Markdown as plain dialog text: headings, bullets, emphasis and links reduced to their words,
+         * blank-line runs collapsed, and long notes cut at [MAX_CHANGELOG_CHARS]. Never links out: the text is display only.
+         */
+        fun changelog(markdown: String): String {
+            val lines = markdown.replace("\r\n", "\n").replace(HTML_COMMENT, "").lines().map { line ->
+                line.trimEnd().replace(HEADING, "").replace(BULLET, "$1• ").replace(MARKDOWN_LINK, "$1").replace(EMPHASIS, "")
+            }
+            val text = lines.joinToString("\n").replace(Regex("\n{3,}"), "\n\n").trim()
+            return if (text.length <= MAX_CHANGELOG_CHARS) text
+            else text.take(MAX_CHANGELOG_CHARS).substringBeforeLast('\n').trimEnd() + "\n…"
+        }
+
         fun parse(installed: String, body: String): Result = try {
             val release = JSONObject(body)
             val tag = release.getString("tag_name")
@@ -104,7 +125,8 @@ class AppUpdateChecker(
                             asset.optString("state") == "uploaded" && asset.optLong("size") > 0 &&
                             asset.optString("browser_download_url") == expectedUrl
                     }
-                    if (available) Result("A newer patcher version is available.", version, expectedUrl)
+                    if (available) Result("A newer patcher version is available.", version, expectedUrl,
+                        if (release.isNull("body")) "" else changelog(release.optString("body")))
                     else Result("A newer release has no downloadable Android APK yet. Try again later.")
                 }
             }

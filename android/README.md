@@ -27,7 +27,7 @@ is locked while work is in progress. The engine carries `catalog/` and `catalog_
 because the Indonesian catalog reads the English catalog edits it does not re-draw.
 Below **Technical tools**, the home screen shows the installed patcher version and
 **Check for updates**. Tap it to check the latest published GitHub release. A newer Android
-release offers **Download update**, which opens that release's APK in your browser; install it
+release shows its changelog under **What's new**, then offers **Download update**, which opens that release's APK in your browser; install it
 through Android after finishing patching or recovery. There are no automatic checks or installs.
 Offline checks, GitHub errors and releases without an APK show a retry message and leave patching
 available. See the [update checker feature record](../docs/features/android-update-checker.md).
