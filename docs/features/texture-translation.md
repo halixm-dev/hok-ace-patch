@@ -217,6 +217,10 @@ patches use the existing faction wording, and both engines stage the blocks thro
 `hand_card_titles.load_card_edits`. The source and result SHA-256 checks bound these changes to the
 measured textures and make a second pass idempotent.
 
+On December 11, the English banner fix passed a Redmi card-grid spot check on Android game data
+2.0.1.3 after the game downloaded new resources. The installed shard carried all 158 changes.
+[Live install and observed cards](../evidence/2026-12-10-s2-apk.md#redmi-live-banner-install-2026-12-11).
+
 ### Regioned atlases: port by sprite (2026-10-10)
 
 Three catalog textures carry `regions` — `{label, sprite, box}` per sprite of a Unity atlas — and their
