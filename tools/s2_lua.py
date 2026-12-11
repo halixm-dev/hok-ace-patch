@@ -551,13 +551,17 @@ def _upvalue_names(raw: bytes, start: int, end: int) -> bytes:
     return raw[names:end]
 
 
-def _insert_hook(raw: bytes, site: _HookSite, hook: bytes) -> bytes:
+def _hook_instructions(site: _HookSite) -> tuple[int, ...]:
     # CLOSURE loads child 0 into the first free register; CALL discards its result.
     # The insertion points are outside jumps that would need a new relative offset.
     closure = 80 | (site.register << 7)
     arg_count = 1 if site.argument is None else 2
     call = 69 | (site.register << 7) | (arg_count << 16) | (1 << 24)
-    instructions = (closure, call) if site.argument is None else (closure, site.argument, call)
+    return (closure, call) if site.argument is None else (closure, site.argument, call)
+
+
+def _insert_hook(raw: bytes, site: _HookSite, hook: bytes) -> bytes:
+    instructions = _hook_instructions(site)
     code_at = site.code_count_at + len(_size(site.instruction_count))
     insertion = code_at + 4 * site.insert_pc
     # Only the touched method loses its line and local tables, whose instruction offsets are now

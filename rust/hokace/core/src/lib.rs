@@ -54,6 +54,7 @@ pub mod qts_relocate;
 pub mod resource_tokens;
 pub mod run;
 pub mod run_artifacts;
+mod s2_lua;
 pub mod scan;
 pub mod sprite_table;
 pub mod terminology;

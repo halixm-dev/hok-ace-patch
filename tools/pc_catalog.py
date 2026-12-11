@@ -63,7 +63,7 @@ from pathlib import Path
 ATLAS_PACKAGE = "19"  # the PC edition's UI atlases and their sprite tables (fork, 2026-11-18)
 LOBBY_ATLAS = 0xC9F49510F2F67402
 STAGE_RECORD = "pc_stage.json"
-STAGE_SCHEMA = 4
+STAGE_SCHEMA = 5
 BUNDLE_SKIP = {"catalog.json.gz", "previews"}  # review renders; the engine never reads them
 
 

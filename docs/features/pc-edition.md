@@ -34,6 +34,18 @@ result, the UI shows its exit code. The job log is kept beside the expected resu
 
 ## Report
 
+### S2 Lua layouts
+
+Windows stages the S2 compiled Lua edits as whole-file entries in package 10. The Rust rewriter
+uses source hashes, insertion offsets and hook bytes exported from `tools/s2_lua.py`. It keeps
+each edited method's upvalue names and leaves scripts with unknown hashes alone. Stage schema 5
+rebuilds catalogs cached before the Lua fix.
+
+On a copy of PC data 2.0.1.2, all 17 compiled scripts matched the measured hashes. Rust produced
+the same bytes as Python, and the patched methods passed the Lua 5.4 checks. The install and
+language switch wrote all 17 scripts in English and Indonesian, preserved the launcher manifest
+and package sizes, and restored the original bytes. The in-game PC screen check is pending.
+
 ### S2 PC package staging
 
 On game data 2.1.2.1, Windows recorded `0xC0000374` during the Indonesian package 1 metadata

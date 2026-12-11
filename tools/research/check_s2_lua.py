@@ -2,6 +2,7 @@
 
 Run with Python 3.12 and pass the path to the pristine package directory.
 Use --emit-hooks to print the generated literal for tools/s2_lua.py.
+Use --pc-native to compare the built Windows Lua rewriter against Python.
 """
 from __future__ import annotations
 
@@ -419,6 +420,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("package", type=Path, nargs="?")
     parser.add_argument("--emit-hooks", action="store_true")
+    parser.add_argument("--pc-native", action="store_true")
     args = parser.parse_args()
     lua = LuaRuntime(encoding=None)
     hooks = _hooks(lua)
@@ -432,13 +434,29 @@ def main() -> None:
     package = QtsPackage(args.package)
     slots = package.build_slot_map()
     run = lua.eval(b"function(chunk) return assert(load(chunk, nil, 'b')) end")
+    translations = {"通用": "General"}
+    native = None
+    if args.pc_native:
+        from codec_backend import native_module
+
+        backend = getattr(native_module(), "PcCatalogText", None)
+        if backend is None:
+            parser.error("--pc-native needs a built hok_codecs extension")
+        native = backend(translations)
     for asset, paths in _METHODS.items():
         raw = read_raw(package, slots, asset)
         assert raw is not None
-        new = extra_text.rewrite_script(asset, raw, SimpleNamespace(unique={"通用": "General"}))
+        new = extra_text.rewrite_script(asset, raw, SimpleNamespace(unique=translations))
         assert new is not None and new != raw
         assert s2_lua.rewrite(asset, new, "General") is None
         assert s2_lua.rewrite(asset, raw + b"\0", "General") is None
+        if native is not None:
+            assert native.script(asset, raw) == new, f"{asset:016X}: Windows Lua differs"
+            assert native.script(asset, new) is None
+            assert native.script(asset, raw + b"\0") is None
+            if asset == s2_lua.FILTER:
+                assert backend({"通用": "Umum"}).script(asset, raw) == s2_lua.rewrite(asset, raw, "Umum")
+                assert backend({}).script(asset, raw) is None
         converted = _Reader(new, opcode_delta=-1).read()
         run(bytes(converted.raw))  # Lua loads the whole chunk without executing game initialization.
         if asset in s2_lua.ATLAS_ITEMS:
