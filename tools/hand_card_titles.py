@@ -1,4 +1,4 @@
-"""Apply the measured title edits to the mobile edition's captured Secret Technique cards."""
+"""Apply measured ASTC block edits to card titles and faction banners on Android."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -26,7 +26,7 @@ class TitleEdit:
     blocks: bytes
 
     def apply(self, raw: bytes) -> bytes | None:
-        """Replace the title blocks on a known capture, or report an unmeasured revision."""
+        """Replace the label blocks on a known capture, or report an unmeasured revision."""
         digest = sha256(raw).hexdigest()
         if digest == self.target:
             return raw
@@ -48,11 +48,21 @@ class TitleEdit:
 def load_edits(catalog_dir: Path) -> dict[int, TitleEdit]:
     """Read the shared English title art that both patch languages use on these cards."""
     folder = catalog_dir.parent / "sprites" / f"{TITLE_ATLAS:016X}"
-    manifest = folder / "hand_titles.json"
+    return _load_edits(folder, "hand_titles")
+
+
+def load_card_edits(catalog_dir: Path) -> dict[int, TitleEdit]:
+    """Read the captured titles and faction banners shared by both patch languages."""
+    folder = catalog_dir.parent / "sprites" / "card_factions"
+    return load_edits(catalog_dir) | _load_edits(folder, "edits")
+
+
+def _load_edits(folder: Path, basename: str) -> dict[int, TitleEdit]:
+    manifest = folder / f"{basename}.json"
     if not manifest.is_file():
         return {}
     records = json.loads(manifest.read_text(encoding="utf-8"))
-    blocks = (folder / "hand_titles.blocks").read_bytes()
+    blocks = (folder / f"{basename}.blocks").read_bytes()
     edits = {}
     for asset, record in records.items():
         offset = record["offset"]

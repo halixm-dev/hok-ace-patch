@@ -247,7 +247,7 @@ def port_graphics(package, catalog, catalog_dir: Path, output: Path, log) -> dic
     """Apply every catalog texture edit that exists in <package>, and this repo's labels to each atlas
     the catalog has no edit for (``mobile_graphics.LABEL_ATLASES``) and to each standalone label it has
     no edit for (``mobile_graphics.LABEL_TEXTURES``, in the patch language). Package 15 also gets
-    the measured title blocks for the captured Secret Technique cards (``hand_card_titles``).
+    measured title blocks for Secret Technique cards and measured faction banner blocks.
 
     The Secret Technique titles' atlas is re-laid out first (``card_titles.relayout``): its labels are
     drawn at the new sprite rects, and the Sprite table, TimiAtlas and card prefabs that move with them
@@ -268,10 +268,11 @@ def port_graphics(package, catalog, catalog_dir: Path, output: Path, log) -> dic
     from wxq_patch.qtsvfs import QtsPackage
 
     graphics = mg.catalog_graphics(catalog.graphics)
-    hand_titles = hand_card_titles.load_edits(catalog_dir) if package.package_id == hand_card_titles.PACKAGE else {}
+    card_edits = (hand_card_titles.load_card_edits(catalog_dir)
+                  if package.package_id == hand_card_titles.PACKAGE else {})
     wanted = [file_hash for file_hash in package.entries
               if file_hash in graphics or file_hash in mg.LABEL_ATLASES or file_hash in mg.LABEL_TEXTURES
-              or file_hash in hand_titles]
+              or file_hash in card_edits]
     if not wanted:
         return {"considered": 0, "written": 0, "skipped": []}
     source_slots = package.build_slot_map()
@@ -308,8 +309,8 @@ def port_graphics(package, catalog, catalog_dir: Path, output: Path, log) -> dic
         chunks = _read_chunks(source_slots.get(file_hash, {}))
         raw = b"".join(mg.oodle_decompress(payload, slot.uncompressed_size) for slot, payload in chunks)
         graphic = graphics.get(file_hash)
-        if file_hash in hand_titles:
-            new = hand_titles[file_hash].apply(raw)
+        if file_hash in card_edits:
+            new = card_edits[file_hash].apply(raw)
         elif graphic is None and file_hash in mg.LABEL_TEXTURES:
             new = mg.label_texture(raw, f"{file_hash:016X}", catalog_dir)
         elif graphic is None:
