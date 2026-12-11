@@ -30,7 +30,11 @@ internal class AppUpdatePrompt(private val activity: MainActivity) {
                 home.checkingUpdate(false)
                 updateDialog?.dismiss()
                 val dialog = AlertDialog.Builder(this).setTitle(ui("Patcher updates"))
-                    .setMessage(ui(result.message) + (result.version?.let { "\n${ui("Available version")}: $it" } ?: ""))
+                    .setMessage(ui(result.message) + (result.version?.let { "\n${ui("Available version")}: $it" } ?: "") +
+                        // The release notes come before Download update; they stay in the language they were published in.
+                        (result.downloadUrl?.let {
+                            "\n\n${ui("What's new")}\n" + result.changelog.ifEmpty { ui("This release has no published changelog.") }
+                        } ?: ""))
                     .setNegativeButton(ui("Close"), null)
                 result.downloadUrl?.let { url ->
                     dialog.setPositiveButton(ui("Download update")) { _, _ ->
