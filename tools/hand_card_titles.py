@@ -1,4 +1,4 @@
-"""Apply measured ASTC block edits to card titles and faction banners on Android."""
+"""Apply measured block edits to card titles and faction banners."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -21,9 +21,18 @@ RAW_SIZE = ROW_BYTES * (HEIGHT // BLOCK_SIDE)
 class TitleEdit:
     source: str
     target: str
-    # Bounds in ASTC blocks, in the texture's stored (bottom-up) order.
+    # Bounds in 4x4 blocks, in the texture's stored (bottom-up) order.
     box: tuple[int, int, int, int]
     blocks: bytes
+
+    def patch_ranges(self) -> list[list[int]]:
+        """Return the offset and length of each edited block row, or [] for an invalid edit."""
+        x0, y0, x1, y1 = self.box
+        span = (x1 - x0) * BLOCK_BYTES
+        if not (0 <= x0 < x1 <= WIDTH // BLOCK_SIDE and 0 <= y0 < y1 <= HEIGHT // BLOCK_SIDE
+                and len(self.blocks) == (y1 - y0) * span):
+            return []
+        return [[row * ROW_BYTES + x0 * BLOCK_BYTES, span] for row in range(y0, y1)]
 
     def apply(self, raw: bytes) -> bytes | None:
         """Replace the label blocks on a known capture, or report an unmeasured revision."""
@@ -32,15 +41,12 @@ class TitleEdit:
             return raw
         if len(raw) != RAW_SIZE or digest != self.source:
             return None
-        x0, y0, x1, y1 = self.box
-        span = (x1 - x0) * BLOCK_BYTES
-        if not (0 <= x0 < x1 <= WIDTH // BLOCK_SIDE and 0 <= y0 < y1 <= HEIGHT // BLOCK_SIDE
-                and len(self.blocks) == (y1 - y0) * span):
+        ranges = self.patch_ranges()
+        if not ranges:
             return None
         patched = bytearray(raw)
-        for row in range(y0, y1):
-            start = row * ROW_BYTES + x0 * BLOCK_BYTES
-            offset = (row - y0) * span
+        for row, (start, span) in enumerate(ranges):
+            offset = row * span
             patched[start:start + span] = self.blocks[offset:offset + span]
         return bytes(patched) if sha256(patched).hexdigest() == self.target else None
 
@@ -55,6 +61,11 @@ def load_card_edits(catalog_dir: Path) -> dict[int, TitleEdit]:
     """Read the captured titles and faction banners shared by both patch languages."""
     folder = catalog_dir.parent / "sprites" / "card_factions"
     return load_edits(catalog_dir) | _load_edits(folder, "edits")
+
+
+def load_pc_faction_edits(catalog_dir: Path) -> dict[int, TitleEdit]:
+    """Read the BC7 faction banners shared by both PC patch languages."""
+    return _load_edits(catalog_dir.parent / "sprites" / "card_factions", "pc_edits")
 
 
 def _load_edits(folder: Path, basename: str) -> dict[int, TitleEdit]:

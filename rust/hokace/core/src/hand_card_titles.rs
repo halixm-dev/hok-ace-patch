@@ -1,5 +1,5 @@
-//! `tools/hand_card_titles.py`: apply measured ASTC edits to Android card titles and faction
-//! banners (package 15), by the SHA-256 of the capture before and after.
+//! `tools/hand_card_titles.py`: apply measured block edits to card titles and faction banners
+//! (package 15), by the SHA-256 of the capture before and after.
 
 use std::path::Path;
 
@@ -24,7 +24,7 @@ fn sha256_hex(data: &[u8]) -> String {
         .collect()
 }
 
-/// One card's label edit; `box_` is in ASTC blocks, in the texture's stored (bottom-up) order.
+/// One card's label edit; `box_` is in 4x4 blocks, in the texture's stored (bottom-up) order.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TitleEdit {
     pub source: String,
@@ -34,16 +34,8 @@ pub struct TitleEdit {
 }
 
 impl TitleEdit {
-    /// `apply`: the label blocks replaced on a known capture, the capture itself when already edited, or
-    /// None for an unmeasured revision.
-    pub fn apply(&self, raw: &[u8]) -> Option<Vec<u8>> {
-        let digest = sha256_hex(raw);
-        if digest == self.target {
-            return Some(raw.to_vec());
-        }
-        if raw.len() as i64 != RAW_SIZE || digest != self.source {
-            return None;
-        }
+    /// The offset and length of each edited block row.
+    pub fn patch_ranges(&self) -> Option<Vec<[usize; 2]>> {
         let [x0, y0, x1, y1] = self.box_;
         let span = (x1 - x0) * BLOCK_BYTES;
         if !(0 <= x0
@@ -56,11 +48,26 @@ impl TitleEdit {
         {
             return None;
         }
+        Some(
+            (y0..y1)
+                .map(|row| [(row * ROW_BYTES + x0 * BLOCK_BYTES) as usize, span as usize])
+                .collect(),
+        )
+    }
+
+    /// The label blocks replaced on a known capture, the capture itself when already edited, or
+    /// None for an unmeasured revision.
+    pub fn apply(&self, raw: &[u8]) -> Option<Vec<u8>> {
+        let digest = sha256_hex(raw);
+        if digest == self.target {
+            return Some(raw.to_vec());
+        }
+        if raw.len() as i64 != RAW_SIZE || digest != self.source {
+            return None;
+        }
         let mut patched = raw.to_vec();
-        let span = span as usize;
-        for row in y0..y1 {
-            let start = (row * ROW_BYTES + x0 * BLOCK_BYTES) as usize;
-            let offset = ((row - y0) as usize) * span;
+        for (row, [start, span]) in self.patch_ranges()?.into_iter().enumerate() {
+            let offset = row * span;
             patched[start..start + span].copy_from_slice(&self.blocks[offset..offset + span]);
         }
         (sha256_hex(&patched) == self.target).then_some(patched)
@@ -107,6 +114,16 @@ pub fn load_card_edits(catalog_dir: &Path) -> Result<Vec<(u64, TitleEdit)>, PyEr
         .join("card_factions");
     edits.extend(load(&folder, "edits")?);
     Ok(edits)
+}
+
+/// Load the BC7 faction banners shared by both PC patch languages.
+pub fn load_pc_faction_edits(catalog_dir: &Path) -> Result<Vec<(u64, TitleEdit)>, PyErr> {
+    let folder = catalog_dir
+        .parent()
+        .unwrap_or(catalog_dir)
+        .join(SPRITE_ART)
+        .join("card_factions");
+    load(&folder, "pc_edits")
 }
 
 fn load(folder: &Path, basename: &str) -> Result<Vec<(u64, TitleEdit)>, PyErr> {

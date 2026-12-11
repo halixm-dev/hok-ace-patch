@@ -9,7 +9,7 @@ use crate::{
     catalog::CatalogData,
     catalog_supplement::Supplement,
     extra_text::{self, TABLES},
-    languages, mobile_graphics as graphics, pc_edition,
+    hand_card_titles, languages, mobile_graphics as graphics, pc_edition,
     pyos::{self, Layout},
     scan::PyError,
     sprite_table::{REGION_SPRITE_ASSETS, sprite_rects},
@@ -151,6 +151,9 @@ pub fn build_with_bc7(
         edits.redrawn(&mut reader, &bundle, request.previous, log)?;
     }
     timings.push(("redrawn", mark.elapsed().as_secs_f64()));
+    let mark = Instant::now();
+    edits.faction_banners(&mut reader, &bundle, log)?;
+    timings.push(("factions", mark.elapsed().as_secs_f64()));
     let mark = Instant::now();
     let mut text = TextAssets {
         bundle: &bundle,
@@ -489,6 +492,55 @@ impl Edits {
                 Some(&block_runs(source, result)),
                 format!("{name}.pc.blocks"),
             )?;
+        }
+        Ok(())
+    }
+
+    fn faction_banners(
+        &mut self,
+        reader: &mut Reader,
+        bundle: &Path,
+        log: Log<'_>,
+    ) -> Result<(), PyError> {
+        use hand_card_titles::{HEIGHT, PACKAGE, WIDTH, load_pc_faction_edits};
+
+        let edits = load_pc_faction_edits(bundle)
+            .map_err(|error| PyError::new(error.class, error.message))?;
+        for (asset, edit) in edits {
+            let Some(source) = reader.read(PACKAGE, asset, log)? else {
+                continue;
+            };
+            let name = format!("{asset:016X}");
+            let Some(ranges) = edit
+                .patch_ranges()
+                .filter(|_| edit.apply(&source).is_some())
+            else {
+                log(format!(
+                    "{name}: PC faction banner differs from the measured texture; left alone"
+                ))?;
+                self.skipped.push(name);
+                continue;
+            };
+            let payload = format!("{name}.pc.blocks");
+            let mut entry = asset_entry(asset, PACKAGE, "faction banner");
+            entry.extend([
+                ("format".to_owned(), json!("bc7")),
+                ("width".to_owned(), json!(WIDTH)),
+                ("height".to_owned(), json!(HEIGHT)),
+                ("source_sha256".to_owned(), json!(edit.source)),
+                ("patched_sha256".to_owned(), json!(edit.target)),
+                ("payload_sha256".to_owned(), json!(digest(&edit.blocks))),
+                ("payload".to_owned(), json!(payload)),
+                ("patch_ranges".to_owned(), json!(ranges)),
+            ]);
+            if let Some(&index) = self.entries.get(&name) {
+                self.graphics[index] = Some(entry);
+            } else {
+                self.graphics.push(Some(entry));
+            }
+            self.overrides.insert(payload, edit.blocks);
+            self.record(&name, edit.target);
+            self.valid.entry(name).or_default().insert(edit.source);
         }
         Ok(())
     }

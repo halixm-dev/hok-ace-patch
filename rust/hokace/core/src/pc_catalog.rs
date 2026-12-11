@@ -15,7 +15,7 @@ pub use assembly::{BuildRequest, Stage, build, build_with_bc7, render_atlas};
 
 type Slots = HashMap<u64, BTreeMap<u32, Slot>>;
 type Log<'a> = &'a mut dyn FnMut(String) -> Result<(), PyError>;
-const STAGE_SCHEMA: u32 = 2;
+const STAGE_SCHEMA: u32 = 4;
 
 fn package_name(name: &str) -> bool {
     let mut parts = Path::new(name).components();
