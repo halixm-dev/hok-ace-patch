@@ -46,6 +46,12 @@ the same bytes as Python, and the patched methods passed the Lua 5.4 checks. The
 language switch wrote all 17 scripts in English and Indonesian, preserved the launcher manifest
 and package sizes, and restored the original bytes. The in-game PC screen check is pending.
 
+The career rank labels (`AD58510AB6BA18D8`) use the same digest on PC data 2.0.1.2 as on Android.
+They get the Peak Tournament and Total profit score spacing as byte splices exported from
+`tools/s2_lua.py`. Stage schema 6 rebuilds catalogs cached before this fix. On 2026-12-11, all 18
+scripts on the PC copy passed the Lua 5.4 checks, and `check_s2_lua.py --pc-native` matched the Rust
+bytes to Python. The in-game PC Career screen check is pending.
+
 ### S2 PC package staging
 
 On game data 2.1.2.1, Windows recorded `0xC0000374` during the Indonesian package 1 metadata

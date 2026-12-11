@@ -35,6 +35,12 @@ Career's three are the fourteenth to sixteenth, each a hook running its 1.x edit
 - Activate Privilege (`89729889DF8FCE3B`, `UIPrivilegeInvitationItem`): at the end of its refresh, the
   icon sits 12 units left of the title (`_PRIVILEGE_ICON_GAP`).
 
+Career rank labels (`AD58510AB6BA18D8`, `UICarrerRankInfoItem`) insert one space before the score in
+`GetOshRankDisplay` and `GetPeekRankDisplay`. Both the overview and Show rank picker use these
+formatters. The edit is gated by the measured S2 script digest and keeps the localized label and
+the game's score formatting. On 2026-12-11 both formatters passed in Lua 5.4, and the new script
+read back from a staged Redmi 2.0.1.3 package. The after-install Career screen is pending.
+
 The chessplayer detail panel (`3EF1BE086B77011A`, `UILordOverviewInfoItem`) is the seventeenth. A hook
 after `_RefreshLayout` in `OnSwitchOperationType` runs `_LORD_DETAIL_SPACING` on every tab switch: the
 Overview, Skill and Combat Power tabs share one size and split the panel's width, and the chessplayer

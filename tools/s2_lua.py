@@ -28,6 +28,7 @@ LORD_LIST = 0x428AF2481FE35A3A
 MAIN_MENU = 0xD752489AB26CEFC8
 CAREER = 0x314286AA90A60098
 CAREER_STAT = 0xC08C09E32934B2D1
+CAREER_RANK = 0xAD58510AB6BA18D8
 PRIVILEGE = 0x89729889DF8FCE3B
 LORD_DETAIL = 0x3EF1BE086B77011A
 
@@ -47,6 +48,7 @@ _SOURCES = {
     MAIN_MENU: "d823dd3edefc7245a2689dc142e5181e31ffeb362e7328f0adfe104c7ccaaaef",
     CAREER: "a7384e24ff475b28e399d33b61a6f00b2e8c7beabec4f7682af77b761344ede9",
     CAREER_STAT: "830aafcb9e6962818a61a46a9ce90916e598cdec536f31727764c4bfcbd20057",
+    CAREER_RANK: "aa2a567a405f8d5f98caa66b9c16c7d96a07a0f59bf55fe2fd90bd8a15282913",
     PRIVILEGE: "a3ed6230294f2c2a6736918c65d41544d087b08179cff193c4d7cdf17a9a6eee",
     LORD_DETAIL: "3f2d70b484b4c701596976f64b61635991f452c40cfb0563acc9e6455d9b9001",
 }
@@ -517,6 +519,30 @@ def _string(value: bytes) -> bytes:
     return b"\x04" + _size(len(value) + 1) + value
 
 
+def _career_rank_edits() -> list[tuple[int, int, bytes]]:
+    """Space the label and score in GetPeekRankDisplay and GetOshRankDisplay."""
+    edits = []
+    # Both methods concatenate just before return, past the last jump target. The extra
+    # register already fits in each method's stack. Keep the original _ENV debug name.
+    for code_at, count, concat_pc, constants, constants_end, constant_count, debug, names, first_reg in (
+        (3548, 43, 40, 3721, 3951, 18, 3956, 4061, 8),
+        (11204, 98, 95, 11597, 11931, 28, 11936, 12149, 7),
+    ):
+        concat_at = code_at + 1 + 4 * concat_pc
+        move_score = 1 | ((first_reg + 2) << 7) | ((first_reg + 1) << 16)
+        load_space = 4 | ((first_reg + 1) << 7) | (constant_count << 15)
+        concat = 54 | (first_reg << 7) | (3 << 16)
+        edits.extend((
+            (code_at, code_at + 1, _size(count + 2)),
+            (concat_at, concat_at + 4, pack("<III", move_score, load_space, concat)),
+            (constants, constants + 1, _size(constant_count + 1)),
+            (constants_end, constants_end, _string(b" ")),
+            # Skip the line deltas and absolute-line/local tables, keeping the upvalue-name list.
+            (debug, names, b"\x80" * 3),
+        ))
+    return edits
+
+
 def _read_size(raw: bytes, at: int) -> tuple[int, int]:
     """Decode the Lua 5.4 count at <at>: its value and the offset after it."""
     value = 0
@@ -593,5 +619,9 @@ def rewrite(file_hash: int, raw: bytes, general: str | None) -> bytes | None:
         return raw.replace(_string("通用".encode()), _string(label))
     if file_hash == RANK:
         return raw.replace(_string(b"%s%s"), _string(b"%s %s"))
+    if file_hash == CAREER_RANK:
+        for start, end, replacement in reversed(_career_rank_edits()):
+            raw = raw[:start] + replacement + raw[end:]
+        return raw
     hook = _HOOKS[ATLAS_EFFECT if file_hash in ATLAS_ITEMS else file_hash]
     return _insert_hook(raw, _SITES[file_hash], hook)

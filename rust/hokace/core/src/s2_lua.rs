@@ -13,6 +13,7 @@ pub(crate) struct Script {
 enum Edit {
     Filter,
     Rank,
+    Splices(Vec<(usize, usize, Vec<u8>)>),
     Hook(Hook),
 }
 
@@ -32,16 +33,31 @@ impl Script {
         let offset = |key: &str| {
             usize::try_from(row[key].as_u64().expect("Lua offset")).expect("offset fits usize")
         };
-        let bytes = |key: &str| {
-            let hex = row[key].as_str().expect("hex Lua bytes");
+        let decode_bytes = |value: &Value| {
+            let hex = value.as_str().expect("hex Lua bytes");
             (0..hex.len())
                 .step_by(2)
                 .map(|at| u8::from_str_radix(&hex[at..at + 2], 16).expect("hex byte"))
                 .collect()
         };
+        let bytes = |key: &str| decode_bytes(&row[key]);
         let edit = match row["kind"].as_str() {
             Some("filter") => Edit::Filter,
             Some("rank") => Edit::Rank,
+            Some("splices") => Edit::Splices(
+                row["splices"]
+                    .as_array()
+                    .expect("Lua splices")
+                    .iter()
+                    .map(|splice| {
+                        let start = usize::try_from(splice[0].as_u64().expect("Lua splice start"))
+                            .expect("offset fits usize");
+                        let end = usize::try_from(splice[1].as_u64().expect("Lua splice end"))
+                            .expect("offset fits usize");
+                        (start, end, decode_bytes(&splice[2]))
+                    })
+                    .collect(),
+            ),
             Some("hook") => Edit::Hook(Hook {
                 count_at: offset("count_at"),
                 code_at: offset("code_at"),
@@ -77,6 +93,17 @@ impl Script {
                 Some(replace_string(raw, "通用".as_bytes(), label.as_bytes()))
             }
             Edit::Rank => Some(replace_string(raw, b"%s%s", b"%s %s")),
+            Edit::Splices(splices) => {
+                let mut patched = Vec::with_capacity(raw.len());
+                let mut cursor = 0;
+                for (start, end, replacement) in splices {
+                    patched.extend_from_slice(raw.get(cursor..*start)?);
+                    patched.extend_from_slice(replacement);
+                    cursor = *end;
+                }
+                patched.extend_from_slice(raw.get(cursor..)?);
+                Some(patched)
+            }
             Edit::Hook(hook) => hook.insert(raw),
         }
     }

@@ -37,6 +37,7 @@ _METHODS = {
     s2_lua.MAIN_MENU: ((6,),),
     s2_lua.CAREER: ((63,),),
     s2_lua.CAREER_STAT: ((5,),),
+    s2_lua.CAREER_RANK: ((8,), (26,)),
     s2_lua.PRIVILEGE: ((6,),),
     s2_lua.LORD_DETAIL: ((8,),),
 }
@@ -503,6 +504,37 @@ _ATLAS_MOCK = br"""
 
 
 _MOCKS = {
+    s2_lua.CAREER_RANK: b"""
+        local peak, profit = ...
+        ResData = {COM_GAME_TYPE = {OSGT = 1, OSH_RANK = 2}}
+        GameSeasonData = {GetCurSeasonID = function() return 2 end}
+        GameCenterData = {GetGameTypeName = function() return 'Peak Tournament' end}
+        OSGTRankData = {
+            vGetRankAndLevelByScore = function() return 1, 1 end,
+            vGetRankConf = function() return {RankIcon = 'peak'} end,
+        }
+        OSHRankData = {
+            GetRankConf = function() return {SmallRankIcon = 'profit'} end,
+            FormatElo = function(_, score) return tostring(score) end,
+        }
+        RankDataManage = {GetMyRank = function()
+            return {Rank = 1, Level = 1, Elo = -2586}
+        end}
+        UIUtility = {UniformNumberByArea = function(_, score) return score end}
+        Localize = {GetString = function(key)
+            assert(key == 'OSHRankLevelTotal')
+            return 'Total profit'
+        end}
+        local item = {
+            GetOsgtScore = function() return 0 end,
+            IsMyOverView = function() return true end,
+            GetCurUid = function() return 1 end,
+        }
+        local icon, label = peak(item)
+        assert(label == 'Peak Tournament 0', label)
+        icon, label = profit(item)
+        assert(label == 'Total profit -2586', label)
+    """,
     s2_lua.CAMP_ITEM: b"""
         local setData = ...
         local configs = {

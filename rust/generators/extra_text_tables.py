@@ -42,6 +42,11 @@ def _s2_scripts() -> dict[str, dict]:
             edit["kind"] = "filter"
         elif asset == s2_lua.RANK:
             edit["kind"] = "rank"
+        elif asset == s2_lua.CAREER_RANK:
+            edit.update(kind="splices", splices=[
+                [start, end, replacement.hex()]
+                for start, end, replacement in s2_lua._career_rank_edits()
+            ])
         else:
             site = s2_lua._SITES[asset]
             instructions = s2_lua._hook_instructions(site)
