@@ -24,6 +24,8 @@ import android.widget.GridLayout
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.FrameLayout
+import android.widget.PopupMenu
 import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.ScrollView
@@ -57,16 +59,17 @@ class GuidedHome(private val activity: Activity, private val invoke: (String) ->
     private var shownStage: Pair<Stage, Boolean>? = null
     private val heading = text("Let's get started", Type.HEADING)
     private val detail = text("", Type.BODY)
-    private val primary = button("Start", "next-step", true) { invoke(next) }
+    private val primary = floatingAction("Start", "next-step") { invoke(next) }
     /** Under Open game: Downloads finished at the download wait, or Start another patch after a result. */
     private var secondaryAction = "start"
-    private val again = button("Start another patch", "start-again") { invoke(secondaryAction) }.apply { visibility = View.GONE }
+    private val again = floatingAction("Start another patch", "start-again") { invoke(secondaryAction) }
+        .apply { visibility = View.GONE }
     private val recovery = card(R.color.warning_surface, R.color.warning)
     private val recoveryToggle = button("Show recovery options", "show-recovery") {
         foldRecovery(recoveryOptions.visibility != View.VISIBLE)
     }
     private var shown = ""
-    private val stop = button("Stop safely", "stop-automatic") { invoke("stop") }
+    private val stop = floatingAction("Stop safely", "stop-automatic") { invoke("stop") }
     private val actions = column()
     /** Running: the bar takes the button's place; determinate while the worker reports a step. */
     private val bar = android.widget.ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal).apply {
@@ -102,7 +105,9 @@ class GuidedHome(private val activity: Activity, private val invoke: (String) ->
     }
     private var shownItems = emptyList<String>()
     private val languageNote = text("", Type.BODY, supporting = true).apply { tag = "language-note" }
-    private val removeButton = button("Remove translation", "remove-translation") { invoke("remove") }
+    private var hasOriginals = false
+    private var canRemove = false
+    private var working = false
     private var errorRaw = ""
     private val errorText = text("", Type.BODY).apply { tag = "error-details"; setTextIsSelectable(true) }
     private val errorBox = card(R.color.error_surface, R.color.error).apply {
@@ -130,21 +135,30 @@ class GuidedHome(private val activity: Activity, private val invoke: (String) ->
         addView(logScroll)
     }
     val advanced = card()
-    private val updateButton = ImageButton(activity).apply {
-        tag = "check-app-update"
-        setImageResource(R.drawable.ic_update)
-        imageTintList = ColorStateList(
-            arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf()),
-            intArrayOf(activity.getColor(R.color.page_bottom), activity.getColor(R.color.on_panel_muted)),
-        )
+    private var updateInProgress = false
+    private var updateAvailable = false
+    private val menuBadge = View(activity).apply {
+        tag = "update-badge"
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        background = background(activity.getColor(R.color.accent_gold))
+        visibility = View.GONE
+    }
+    private val menuButton: ImageButton = ImageButton(activity).apply {
+        tag = "overflow-menu"
+        setImageResource(R.drawable.ic_more_vert)
+        imageTintList = ColorStateList.valueOf(activity.getColor(R.color.on_panel))
         scaleType = ImageView.ScaleType.CENTER_INSIDE
         setPadding(dp(14), dp(14), dp(14), dp(14))
         val ripple = ColorStateList.valueOf(withAlpha(activity.getColor(R.color.on_panel), 0.24f))
         background = RippleDrawable(ripple, null, background(Color.WHITE, R.dimen.corner_button))
-        layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
-        setOnClickListener { invoke("check_update") }
+        layoutParams = FrameLayout.LayoutParams(dp(48), dp(48))
+        setOnClickListener { overflowMenu().show() }
     }
-    private val freeSpaceButton = footerButton("Free up space", "free-space") { invoke("free_space") }
+    private val scroll = ScrollView(activity).apply {
+        tag = "home-scroll"
+        clipToPadding = false
+        addView(root)
+    }
     private var next = "start"
     private var workerNotice = ""
     private var choosingLanguage = false
@@ -214,7 +228,6 @@ class GuidedHome(private val activity: Activity, private val invoke: (String) ->
             addView(column().apply {
                 tag = "more-recovery-tools"
                 addView(text("More recovery tools", Type.LABEL, supporting = true).apply { setPadding(0, dp(12), 0, dp(2)) })
-                addView(textButton("Free up space", "free-space-recovery") { invoke("free_space") })
                 addView(recoverSetup)
                 savedApkActions.forEach { addView(it) }
                 addView(recoveryExport)
@@ -231,9 +244,8 @@ class GuidedHome(private val activity: Activity, private val invoke: (String) ->
     }
 
     init {
-        root.setPadding(dp(16), dp(8), dp(16), dp(16))
-        root.addView(hero())
-        checkingUpdate(false)
+        root.setPadding(dp(16), 0, dp(16), dp(16))
+        updateStatus(checking = false, available = false)
 
         val status = card(sweep = true).apply { tag = "start-card" }
         status.addView(stage)
@@ -252,7 +264,6 @@ class GuidedHome(private val activity: Activity, private val invoke: (String) ->
         showLanguageNote()
         languageCard.addView(languageNote)
         languageCard.addView(languages)
-        languageCard.addView(removeButton)
         setup.addView(languageCard)
         setup.addView(View(activity).apply {
             setBackgroundColor(activity.getColor(R.color.card_edge))
@@ -279,29 +290,11 @@ class GuidedHome(private val activity: Activity, private val invoke: (String) ->
         advanced.visibility = View.GONE
         advanced.addView(text("For testing or support", Type.HEADING))
         root.addView(advanced)
-        val scroll = ScrollView(activity).apply {
-            layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
-            isFillViewport = true
-            addView(root)
-        }
         actions.apply {
             tag = "footer"
             setPadding(dp(16), dp(4), dp(16), dp(4))
             clipToPadding = false
-            primary.elevation = dp(6).toFloat()
             addView(primary); addView(again); addView(stop)
-            addView(FooterRow(activity).apply {
-                tag = "footer-actions"
-                gravity = Gravity.CENTER_HORIZONTAL
-                isBaselineAligned = false
-                addView(footerButton("Technical tools", "show-technical") {
-                    advanced.visibility = if (advanced.visibility == View.VISIBLE) View.GONE else View.VISIBLE
-                    if (advanced.visibility == View.VISIBLE) {
-                        scroll.post { scroll.smoothScrollTo(0, advanced.top) }
-                    }
-                })
-                addView(freeSpaceButton)
-            })
         }
         activity.setContentView(column().apply {
             tag = "guided-page"
@@ -316,8 +309,16 @@ class GuidedHome(private val activity: Activity, private val invoke: (String) ->
                 setLayerGravity(1, Gravity.TOP or Gravity.END)
                 setLayerInsetRelative(1, 0, dp(8), dp(2), 0)
             }
-            addView(scroll)
-            addView(actions)
+            addView(hero())
+            addView(FrameLayout(activity).apply {
+                clipChildren = false
+                addView(scroll, FrameLayout.LayoutParams(-1, -1))
+                addView(actions, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
+                actions.addOnLayoutChangeListener { _, _, top, _, bottom, _, _, _, _ ->
+                    val dockHeight = bottom - top
+                    if (scroll.paddingBottom != dockHeight) scroll.setPadding(0, 0, 0, dockHeight)
+                }
+            }, LinearLayout.LayoutParams(-1, 0, 1f))
             setOnApplyWindowInsetsListener { view, insets ->
                 val bars = systemBarInsets(insets)
                 view.setPadding(bars.left, bars.top, bars.right, 0)
@@ -340,13 +341,13 @@ class GuidedHome(private val activity: Activity, private val invoke: (String) ->
     fun show(title: String, instruction: String, label: String, action: String, recoveryNeeded: Boolean,
              stage: Stage = Stage.READY, secondaryLabel: String? = null, secondaryAction: String = "start") {
         trace("$title | $instruction | $label -> $action, recovery $recoveryNeeded")
-        heading.text = ui(title); detail.text = ui(instruction)
-        primary.text = ui(if (stage == Stage.READY && label == "Start") "Start patching" else label)
+        heading.setTextIfChanged(ui(title)); detail.setTextIfChanged(ui(instruction))
+        primary.setTextIfChanged(ui(if (stage == Stage.READY && label == "Start") "Start patching" else label))
         next = action
         styleStage(stage)
         recovery.visibility = if (recoveryNeeded) View.VISIBLE else View.GONE
         this.secondaryAction = secondaryAction
-        again.text = secondaryLabel?.let(::ui).orEmpty()
+        again.setTextIfChanged(secondaryLabel?.let(::ui).orEmpty())
         again.visibility = if (secondaryLabel == null) View.GONE else View.VISIBLE
         showItems(emptyList(), "")
         showRecoveryExport()
@@ -355,14 +356,14 @@ class GuidedHome(private val activity: Activity, private val invoke: (String) ->
     /** A result state: its heading and summary, the run's own counts as a list, the login note, then Open game or <label>. */
     fun result(result: UiText.Result, label: String) {
         // A new result starts without the notice an earlier screen left.
-        if (trace("${result.english} | $label")) { notice.text = ""; noticeMark.visibility = View.GONE }
-        heading.text = result.heading; detail.text = result.summary
+        if (trace("${result.english} | $label")) { notice.setTextIfChanged(""); noticeMark.visibility = View.GONE }
+        heading.setTextIfChanged(result.heading); detail.setTextIfChanged(result.summary)
         if (result.gameReady) {
-            primary.text = ui("Open game"); next = "game"
+            primary.setTextIfChanged(ui("Open game")); next = "game"
             secondaryAction = "start"
-            again.text = ui(label); again.visibility = View.VISIBLE
+            again.setTextIfChanged(ui(label)); again.visibility = View.VISIBLE
         } else {
-            primary.text = ui(label); next = "start"
+            primary.setTextIfChanged(ui(label)); next = "start"
             again.visibility = View.GONE
         }
         styleStage(Stage.DONE, verified = result.gameReady)
@@ -388,7 +389,7 @@ class GuidedHome(private val activity: Activity, private val invoke: (String) ->
         stage.visibility = if (state == Stage.READY || state == Stage.ACCESS) View.GONE else View.VISIBLE
         heading.setTextColor(if (state == Stage.ACCESS) activity.getColor(foreground) else ink)
         setup.visibility = if (state == Stage.WORKING) View.GONE else View.VISIBLE
-        if (state == Stage.WORKING || state == Stage.DONE) (root.parent as? ScrollView)?.let { scroll ->
+        if (state == Stage.WORKING || state == Stage.DONE) {
             scroll.post { scroll.scrollTo(0, 0) }
         }
     }
@@ -417,7 +418,7 @@ class GuidedHome(private val activity: Activity, private val invoke: (String) ->
             }
         }
         resultItems.visibility = if (items.isEmpty()) View.GONE else View.VISIBLE
-        resultNote.text = note
+        resultNote.setTextIfChanged(note)
         resultNote.visibility = if (note.isEmpty()) View.GONE else View.VISIBLE
         showNotice()
     }
@@ -438,7 +439,7 @@ class GuidedHome(private val activity: Activity, private val invoke: (String) ->
     fun showRecovery() {
         recovery.visibility = View.VISIBLE
         foldRecovery(true)
-        (root.parent as? ScrollView)?.post { (root.parent as? ScrollView)?.smoothScrollTo(0, recovery.top) }
+        scroll.post { scroll.smoothScrollTo(0, recovery.top) }
     }
 
     /** Open or fold the recovery options; the toggle names what a tap will do. */
@@ -464,13 +465,16 @@ class GuidedHome(private val activity: Activity, private val invoke: (String) ->
     /** Stop is saved and being acted on: the button says so and cannot send a second Stop. */
     fun stopping(value: Boolean) {
         stop.isEnabled = !value
-        stop.text = ui(if (value) "Stopping safely" else "Stop safely")
+        stop.setTextIfChanged(ui(if (value) "Stopping safely" else "Stop safely"))
     }
 
+    private var shownLogLines = emptyList<String>()
+
     fun logs(lines: List<String>) {
+        if (shownLogLines == lines) return
+        shownLogLines = lines
         val value = lines.joinToString("\n")
         logCard.visibility = if (value.isEmpty()) View.GONE else View.VISIBLE
-        if (liveLog.text.toString() == value) return
         val follow = logScroll.scrollY + logScroll.height >= liveLog.height - dp(24)
         liveLog.text = value
         if (follow) logScroll.post {
@@ -478,7 +482,11 @@ class GuidedHome(private val activity: Activity, private val invoke: (String) ->
         }
     }
 
-    fun working(value: Boolean) { primary.isEnabled = !value; again.isEnabled = !value; freeSpaceButton.isEnabled = !value }
+    fun working(value: Boolean) {
+        working = value
+        primary.isEnabled = !value
+        again.isEnabled = !value
+    }
 
     /**
      * A launcher shortcut's <key>, acted on like a tap. Start is refused while ③ offers a recovery action instead
@@ -491,11 +499,39 @@ class GuidedHome(private val activity: Activity, private val invoke: (String) ->
         val RECOVERY_KEYS = setOf("export", "recovery_options", "recover_attention")
     }
 
-    fun checkingUpdate(value: Boolean) {
-        updateButton.isEnabled = !value
-        val label = ui(if (value) "Checking for updates…" else "Check for updates")
-        updateButton.contentDescription = label
-        updateButton.tooltipText = label
+    fun updateStatus(checking: Boolean, available: Boolean) {
+        updateInProgress = checking
+        updateAvailable = available
+        menuBadge.visibility = if (available) View.VISIBLE else View.GONE
+        val label = ui(if (available) "More options, update available" else "More options")
+        menuButton.contentDescription = label
+        menuButton.tooltipText = label
+    }
+
+    internal fun overflowMenu(): PopupMenu = PopupMenu(activity, menuButton, Gravity.END).apply {
+        menu.add(0, 1, 0, ui("Technical tools"))
+        menu.add(0, 2, 1, ui("Free up space")).isEnabled = !working
+        val updateTitle = when {
+            updateInProgress -> "Checking for updates…"
+            updateAvailable -> "Update available"
+            else -> "Check for updates"
+        }
+        menu.add(0, 3, 2, ui(updateTitle))
+        if (hasOriginals) menu.add(0, 4, 3, ui("Remove translation")).isEnabled = canRemove
+        menu.add(0, 5, 4, ui("Help & report issues"))
+        setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                1 -> {
+                    advanced.visibility = if (advanced.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+                    if (advanced.visibility == View.VISIBLE) scroll.post { scroll.smoothScrollTo(0, advanced.top) }
+                }
+                2 -> invoke("free_space")
+                3 -> invoke("check_update")
+                4 -> invoke("remove")
+                5 -> invoke("open_support")
+            }
+            true
+        }
     }
 
     /** Show <code> as chosen without reporting it back as a new choice. */
@@ -550,12 +586,12 @@ class GuidedHome(private val activity: Activity, private val invoke: (String) ->
     /** Whether switching needs a clear: not once the patcher keeps a pristine delta for the phone. */
     private fun showLanguageNote() {
         // Remove translation needs the delta, so it is offered only while one is kept.
-        removeButton.visibility = if (PristineDelta.held(activity)) View.VISIBLE else View.GONE
-        languageNote.text = ui(if (PristineDelta.held(activity)) {
+        hasOriginals = PristineDelta.held(activity)
+        languageNote.setTextIfChanged(ui(if (hasOriginals) {
             "Original files stay backed up so you can switch anytime."
         } else {
             "If another patcher or an older version translated this game, clear its data before you switch languages."
-        })
+        }))
     }
 
     /**
@@ -563,9 +599,9 @@ class GuidedHome(private val activity: Activity, private val invoke: (String) ->
      * unresolved saved action holds it, and the note says how to change it (finish it, or Stop safely).
      */
     fun languageEnabled(value: Boolean, locked: Boolean = false) {
-        if (locked) languageNote.text = UiText.string(activity, "choices_locked")
+        if (locked) languageNote.setTextIfChanged(UiText.string(activity, "choices_locked"))
         else if (value || languageNote.text.toString() == UiText.string(activity, "choices_locked")) showLanguageNote()
-        removeButton.isEnabled = value
+        canRemove = value
         for (index in 0 until languages.childCount) languages.getChildAt(index).isEnabled = value
     }
 
@@ -655,37 +691,42 @@ class GuidedHome(private val activity: Activity, private val invoke: (String) ->
         setPadding(0, 0, 0, dp(4))
     }
 
-    private fun hero() = column().apply {
+    private fun hero() = LinearLayout(activity).apply {
         tag = "patcher-masthead"
-        setPadding(dp(4), dp(8), dp(4), 0)
-        addView(ImageView(activity).apply {
-            tag = "patcher-wordmark"
-            setImageResource(R.drawable.honor_of_kings_ace_wordmark)
-            contentDescription = "HONOR OF KINGS ACE"
-            isAccessibilityHeading = true
-            scaleType = ImageView.ScaleType.FIT_START
-            // The PNG was drawn at 4x the display size. Keep its aspect ratio as the font scales.
-            val contentWidth = (activity.resources.displayMetrics.widthPixels - dp(40)).coerceAtLeast(1)
-            val scale = minOf(
-                activity.resources.getDimension(R.dimen.type_title) / 128f,
-                contentWidth.toFloat() / drawable.intrinsicWidth,
-            )
-            layoutParams = LinearLayout.LayoutParams(
-                (drawable.intrinsicWidth * scale).roundToInt(),
-                (drawable.intrinsicHeight * scale).roundToInt(),
-            )
-        })
-        addView(LinearLayout(activity).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            isBaselineAligned = false
-            layoutParams = LinearLayout.LayoutParams(-2, -2)
+        gravity = Gravity.CENTER_VERTICAL
+        isBaselineAligned = false
+        setPadding(dp(20), dp(8), dp(12), dp(8))
+        addView(column().apply {
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            addView(ImageView(activity).apply {
+                tag = "patcher-wordmark"
+                setImageResource(R.drawable.honor_of_kings_ace_wordmark)
+                contentDescription = "HONOR OF KINGS ACE"
+                isAccessibilityHeading = true
+                scaleType = ImageView.ScaleType.FIT_START
+                // Cap the image width so the wordmark and overflow fit side by side at large font sizes.
+                val contentWidth = (activity.resources.displayMetrics.widthPixels - dp(80)).coerceAtLeast(1)
+                val scale = minOf(
+                    activity.resources.getDimension(R.dimen.type_title) / 128f,
+                    contentWidth.toFloat() / drawable.intrinsicWidth,
+                )
+                layoutParams = LinearLayout.LayoutParams(
+                    (drawable.intrinsicWidth * scale).roundToInt(),
+                    (drawable.intrinsicHeight * scale).roundToInt(),
+                )
+            })
             addView(text("${ui("Community patcher")} · v${activity.installedPatcherVersion()}", Type.LABEL).apply {
                 tag = "patcher-version"
                 setTextColor(activity.getColor(R.color.accent_gold))
-                layoutParams = LinearLayout.LayoutParams(-2, -2, 1f)
             })
-            addView(updateButton)
         })
+        addView(FrameLayout(activity).apply {
+            addView(menuButton)
+            addView(menuBadge, FrameLayout.LayoutParams(dp(8), dp(8), Gravity.TOP or Gravity.END).apply {
+                topMargin = dp(8)
+                marginEnd = dp(10)
+            })
+        }, LinearLayout.LayoutParams(dp(48), dp(48)))
     }
 
     /** A tonal card, or a solid semantic surface with its own accent edge. */
@@ -727,7 +768,7 @@ class GuidedHome(private val activity: Activity, private val invoke: (String) ->
         val enabled = when {
             primaryAction -> GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 intArrayOf(activity.getColor(R.color.panel_top), activity.getColor(R.color.panel_bottom))).apply {
-                    cornerRadius = activity.resources.getDimension(R.dimen.corner_button)
+                    cornerRadius = space(R.dimen.space_md).toFloat()
                 }
             plain -> android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)
             else -> background(activity.getColor(R.color.surface)).apply {
@@ -737,7 +778,7 @@ class GuidedHome(private val activity: Activity, private val invoke: (String) ->
         }
         val states = android.graphics.drawable.StateListDrawable().apply {
             addState(intArrayOf(-android.R.attr.state_enabled), background(activity.getColor(R.color.disabled_fill)).apply {
-                cornerRadius = activity.resources.getDimension(R.dimen.corner_button)
+                cornerRadius = activity.resources.getDimension(if (primaryAction) R.dimen.space_md else R.dimen.corner_button)
             })
             addState(intArrayOf(), enabled)
         }
@@ -747,6 +788,17 @@ class GuidedHome(private val activity: Activity, private val invoke: (String) ->
         setOnClickListener { callback() }
     }
 
+    private fun floatingAction(label: String, testTag: String, callback: () -> Unit) =
+        button(label, testTag, primaryAction = true, callback = callback).apply {
+            layoutParams = LinearLayout.LayoutParams(-2, -2).apply {
+                gravity = Gravity.END
+                bottomMargin = dp(4)
+            }
+            minWidth = dp(96)
+            setPadding(dp(20), dp(12), dp(20), dp(12))
+            elevation = dp(6).toFloat()
+        }
+
     /** A full-width text button with a 48 dp touch target and leading alignment. */
     private fun textButton(label: String, testTag: String, callback: () -> Unit) =
         button(label, testTag, plain = true, callback = callback).apply {
@@ -755,35 +807,10 @@ class GuidedHome(private val activity: Activity, private val invoke: (String) ->
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, dp(2), 0, dp(2)) }
         }
 
-    /** Footer actions share the row while their labels fit. */
-    private fun footerButton(label: String, testTag: String, callback: () -> Unit) =
-        button(label, testTag, plain = true, callback = callback).apply {
-            minWidth = dp(48)
-            minimumWidth = minWidth
-            setPadding(dp(12), dp(8), dp(12), dp(8))
-            layoutParams = LinearLayout.LayoutParams(-2, -2)
-        }
 }
 
-/**
- * Keep the utility buttons compact when both labels fit on one line and stack them when needed.
- */
-private class FooterRow(context: android.content.Context) : LinearLayout(context) {
-    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val available = MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight
-        val buttons = (0 until childCount).map { getChildAt(it) }.filterIsInstance<TextView>()
-        val required = buttons.sumOf { button ->
-            val label = kotlin.math.ceil(button.paint.measureText(button.text.toString())).toInt()
-            maxOf(button.minimumWidth, label + button.paddingLeft + button.paddingRight)
-        }
-        val fits = required <= available
-        val wanted = if (fits) HORIZONTAL else VERTICAL
-        if (orientation != wanted) {
-            orientation = wanted
-            buttons.forEach { it.layoutParams.width = if (fits) LayoutParams.WRAP_CONTENT else LayoutParams.MATCH_PARENT }
-        }
-        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
-    }
+internal fun TextView.setTextIfChanged(value: CharSequence) {
+    if (!android.text.TextUtils.equals(text, value)) text = value
 }
 
 /** Reserve log gestures even when a selectable child TextView consumes the initial touch. */

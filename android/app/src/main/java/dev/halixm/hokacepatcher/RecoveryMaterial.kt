@@ -14,11 +14,15 @@ data class RecoveryMaterial(val patch: Boolean, val setup: Boolean, val savedApk
         /** Throws when a record cannot be read; the caller then offers every recovery action. */
         fun read(context: Context): RecoveryMaterial {
             val emergency = EmergencyRestoreStore(context).snapshot()?.optString("status") == "verification_pending"
+            return fromPending(context, SessionJournal.pending(File(context.filesDir, "sessions")).isNotEmpty(),
+                FirstSetupJournal.pending(context).isNotEmpty(), emergency)
+        }
+
+        internal fun fromPending(context: Context, patch: Boolean, setup: Boolean, emergency: Boolean): RecoveryMaterial {
             val retained = File(context.filesDir, "recovery").listFiles().orEmpty().any {
                 it.isDirectory && it.name.matches(Regex("[0-9a-f]{64}"))
             }
-            return of(SessionJournal.pending(File(context.filesDir, "sessions")).isNotEmpty(),
-                FirstSetupJournal.pending(context).isNotEmpty(), emergency, retained, ShellProvider.current(context) == ShellProvider.ROOT)
+            return of(patch, setup, emergency, retained, ShellProvider.current(context) == ShellProvider.ROOT)
         }
 
         /**

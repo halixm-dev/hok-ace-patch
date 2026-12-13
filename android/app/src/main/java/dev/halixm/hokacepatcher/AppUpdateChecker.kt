@@ -14,9 +14,8 @@ class AppUpdateChecker(
         URL(API_URL).openConnection() as HttpURLConnection
     }
 ) {
-    /** <changelog> is the release's own notes as plain text, set only with a download; empty when the release has none. */
-    data class Result(val message: String, val version: String? = null, val downloadUrl: String? = null,
-                      val changelog: String = "")
+    data class Apk(val version: String, val downloadUrl: String, val bytes: Long, val sha256: String?)
+    data class Result(val message: String, val apk: Apk? = null, val changelog: String = "")
 
     fun check(installed: String): Result {
         var connection: HttpURLConnection? = null
@@ -64,6 +63,7 @@ class AppUpdateChecker(
         const val API_URL = "https://api.github.com/repos/halixm-dev/hok-ace-patch/releases/latest"
         private const val RELEASE_ROOT = "https://github.com/halixm-dev/hok-ace-patch/releases/download/"
         private const val MAX_RESPONSE_BYTES = 1_048_576
+        private const val MAX_APK_BYTES = 1024L * 1024 * 1024
         private const val INVALID_RELEASE = "The release information could not be read. Try again later."
         private const val MAX_CHANGELOG_CHARS = 4_000
         private val MARKDOWN_LINK = Regex("!?\\[([^\\]]*)]\\([^)]*\\)")
@@ -72,6 +72,7 @@ class AppUpdateChecker(
         private val EMPHASIS = Regex("\\*\\*|__|`")
         private val HTML_COMMENT = Regex("<!--.*?-->", RegexOption.DOT_MATCHES_ALL)
         private val VERSION = Regex("[0-9]+\\.[0-9]+\\.[0-9]+\\.[0-9]+(?:\\.[0-9]+)?")
+        private val DIGEST = Regex("sha256:([0-9a-f]{64})")
 
         /** Compare numeric components, including releases from before the four-part version rule. */
         fun compareVersions(left: String, right: String): Int {
@@ -119,15 +120,18 @@ class AppUpdateChecker(
                 else -> {
                     val expectedUrl = "$RELEASE_ROOT$tag/hok-ace-patch.apk"
                     val assets = release.getJSONArray("assets")
-                    val available = (0 until assets.length()).any { index ->
-                        val asset = assets.getJSONObject(index)
-                        asset.optString("name") == "hok-ace-patch.apk" &&
-                            asset.optString("state") == "uploaded" && asset.optLong("size") > 0 &&
-                            asset.optString("browser_download_url") == expectedUrl
+                    val asset = (0 until assets.length()).asSequence().map(assets::getJSONObject).firstOrNull {
+                        it.optString("name") == "hok-ace-patch.apk" && it.optString("state") == "uploaded" &&
+                            it.optLong("size") in 1..MAX_APK_BYTES && it.optString("browser_download_url") == expectedUrl
                     }
-                    if (available) Result("A newer patcher version is available.", version, expectedUrl,
-                        if (release.isNull("body")) "" else changelog(release.optString("body")))
-                    else Result("A newer release has no downloadable Android APK yet. Try again later.")
+                    if (asset == null) Result("A newer release has no downloadable Android APK yet. Try again later.")
+                    else {
+                        val digest = if (asset.isNull("digest")) null
+                        else requireNotNull(DIGEST.matchEntire(asset.getString("digest"))).groupValues[1]
+                        val notes = if (release.isNull("body")) "" else changelog(release.optString("body"))
+                        Result("A newer patcher version is available.",
+                            Apk(version, expectedUrl, asset.getLong("size"), digest), notes)
+                    }
                 }
             }
         } catch (_: Exception) {

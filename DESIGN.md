@@ -186,13 +186,14 @@ settings and Windows display scaling.
 Use 16 dp or logical px outer gutters and a 20 dp or logical px inset on cards. Separate the
 status, setup, and activity surfaces with the spacing scale.
 
-- **Android.** Keep status and setup in the scrolling body. Pin the current action above the
-  navigation bar. Place the closed-game and download instructions before Start patching, keep
+- **Android.** Keep status and setup in the scrolling body. Stack the floating actions at the
+  bottom trailing edge, above the navigation bar. Place the closed-game and download instructions before Start patching, keep
   language and connection method in one setup card, and open the connection guide on demand.
   Use two columns for language choices and result tiles at 360 dp or wider with a font scale
   of 1.15 or less. Use one column at smaller widths or larger font sizes. Running
-  work hides setup and shows progress and activity. The update icon sits beside the masthead
-  version and has a 48 dp touch target, tooltip, and spoken label.
+  work hides setup and shows progress and activity. The fixed masthead's three-dot menu has a
+  48 dp touch target, tooltip, and spoken label. A gold badge and the menu label indicate a
+  newer app version.
 - **Windows.** Put the target switch next to the masthead. From 740 logical px of workspace
   width, place status and its actions beside setup in a 3-to-2 grid. At smaller widths, stack
   status and setup. Activity sits below the workspace at both widths. Wrap full folder paths
@@ -214,11 +215,12 @@ fields. Status labels are compact and rounded. Let controls grow with wrapped te
 ### Buttons and choices
 
 - The primary action uses the indigo gradient on Android home and a solid indigo on Windows.
-  Android home pins the raised primary button above the centered Technical tools and Free up
-  space links. The page background continues behind the footer.
-  Secondary buttons use white with a fine outline. Android also uses text buttons for help and
-  other secondary actions. Home actions have at least a 48 dp touch target, or 56 dp for the
-  primary action.
+  Android home's bottom actions share a raised, 16 dp rounded floating button style. The
+  masthead menu holds Technical tools, Free up space, Check for updates, Help & report issues,
+  and Remove translation when the original files are backed up.
+  Secondary buttons elsewhere use white with a fine outline. Android also uses text buttons for
+  help and other secondary actions. Home actions have at least a 48 dp touch target, or 56 dp
+  for each floating action.
 - Android choices use radio controls. A selected row uses a periwinkle fill and a checked radio indicator.
   Put a short prerequisite below each connection method. Windows target and language choices
   use the filled button for selection. On Windows, Tab

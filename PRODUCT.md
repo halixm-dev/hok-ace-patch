@@ -71,8 +71,9 @@ affiliated with Tencent.
   *Continuing*, *Stopping safely*, *Restoring*, *Waiting for you*, *Recovery needs attention*).
   Only a verified run reads as complete. Afterwards the player logs in with *Scan to login*, because re-signing breaks direct
   WeChat/QQ login. Root installs no APK, so a game app that was never re-signed keeps direct login.
-- Releases are published on GitHub (`halixm-dev/hok-ace-patch`). The Android patcher checks for
-  updates only when the player asks.
+- Releases are published on GitHub (`halixm-dev/hok-ace-patch`). The Android patcher checks
+  for updates on launch and on request. A menu badge signals a newer version. The player can
+  download it in the app and confirm installation in Android.
 
 ## Capabilities and Constraints
 

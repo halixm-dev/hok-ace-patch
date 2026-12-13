@@ -47,9 +47,7 @@ public final class GuidedHomeProbeTest {
                 assertNull(root.findViewWithTag("hear-step"));
                 assertNull(root.findViewWithTag("show-checklist"));
                 assertNull(root.findViewWithTag("show-help"));
-                root.findViewWithTag("show-technical").performClick();
-                assertTrue(root.findViewWithTag("worker-status").getVisibility() == View.VISIBLE);
-                root.findViewWithTag("show-technical").performClick();
+                assertTrue(root.findViewWithTag("overflow-menu").isShown());
                 assertFalse(root.findViewWithTag("worker-status").isShown());
             });
             activity.recreate();

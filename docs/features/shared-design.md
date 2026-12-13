@@ -10,10 +10,27 @@ branch: master
 ## Stitch revamp
 
 The current layout is documented in [Design](../../DESIGN.md). Android groups setup under the
-status and keeps the active action at the bottom. Its masthead has the supplied white mark,
-a gradient wordmark drawn from the supplied title font, and Check for updates next to the version.
+status and stacks matching floating buttons at the bottom trailing edge. Its masthead has the
+supplied white mark, a gradient wordmark drawn from the supplied title font, and a three-dot
+menu for Technical tools, Free up space, Check for updates, and Remove translation.
+Help & report issues opens the patcher's Discord invite. A badge marks an available app update.
 The status and setup cards use a borderless gradient. Both Windows targets use a shared masthead,
 a responsive status and setup workspace, and a full-width activity panel.
+
+On 2026-12-10, all nine focused UI probes passed on Android 16 at 320 dp width, including
+English and Indonesian labels, the floating action, badge and menu routing, independent log
+scrolling, and unchanged text across identical status polls. The refresh also reuses a single
+set of recovery journal reads per poll. The emulator frame sample was too small for a
+before-and-after scroll benchmark.
+
+The connected Xiaomi on Android 12 showed the startup badge, all four menu entries and
+the floating Start action. The body moved during the swipe test while both controls stayed
+pinned. One sample of 154 frames had a 13 ms 95th percentile in `gfxinfo`. The prior
+release was not measured on this phone.
+
+The download-wait layout probe passed on a USB-connected Redmi Note 9 Pro (Android 15).
+Open game, Downloads finished and Stop safely shared the floating style and stacked at
+the trailing edge in that order. The probe rendered the wait state with inert actions.
 
 ## Original design report (2026-10-23)
 
