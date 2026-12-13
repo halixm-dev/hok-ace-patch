@@ -21,7 +21,7 @@ use crate::languages::RESOURCE_TOKENS;
 use crate::qts_relocate::read_raw;
 use crate::resource_tokens::{Terms, expand_resource_tokens, expand_tokens};
 use crate::scan::{self, Package, PyError};
-use crate::{config_bin, lineup_codes, pb_text, pystr, unity_text};
+use crate::{config_bin, lineup_codes, pb_text, pystr, s2_lua, unity_text};
 
 /// The tables `extra_text_tables.py` writes, in the Python module's own order.
 pub struct Tables {
@@ -44,6 +44,7 @@ pub struct Tables {
     /// `SCRIPT_ASSETS` in the frozenset's iteration order.
     pub script_assets: Vec<u64>,
     pub script_pc_package: String,
+    s2_scripts: HashMap<u64, s2_lua::Script>,
 }
 
 fn hex(value: &Value) -> u64 {
@@ -108,6 +109,17 @@ pub static TABLES: LazyLock<Tables> = LazyLock::new(|| {
             .collect(),
         script_assets: hashes("script_assets"),
         script_pc_package: text(&data["script_pc_package"]),
+        s2_scripts: data["s2_scripts"]
+            .as_object()
+            .expect("S2 Lua scripts")
+            .iter()
+            .map(|(asset, script)| {
+                (
+                    u64::from_str_radix(asset, 16).expect("S2 Lua asset hash"),
+                    s2_lua::Script::from_generated(script),
+                )
+            })
+            .collect(),
     }
 });
 
@@ -401,6 +413,12 @@ const LITERAL_BREAKERS: [char; 4] = ['"', '\\', '\r', '\n'];
 /// `rewrite_script(file_hash, raw, catalog)`: the SCRIPT_LABELS literals translated and the
 /// SCRIPT_EDITS applied, or None when nothing changes.
 pub fn rewrite_script(file_hash: u64, raw: &[u8], catalog: &CatalogData) -> Option<Vec<u8>> {
+    if raw.starts_with(s2_lua::SIGNATURE) {
+        return TABLES
+            .s2_scripts
+            .get(&file_hash)?
+            .rewrite(raw, || official(catalog, "通用"));
+    }
     let mut new = raw.to_vec();
     for (template, label) in TABLES.script_labels.get(&file_hash).into_iter().flatten() {
         let Some(target) = official(catalog, label).filter(|t| !t.is_empty()) else {

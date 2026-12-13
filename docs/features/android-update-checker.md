@@ -17,6 +17,16 @@ On the connected Xiaomi running Android 12, the separate `.phonecheck` build rep
 APK verification, which refused the release APK for the temporary package name. The
 phone kept its existing release-signed 2.1.2.2 installation.
 
+**2026-12-11 — changelog before download.** The update dialog now shows the newer release's notes
+above Download update. The parsing is covered by `AppUpdateCheckerTest`, but this machine had no JDK,
+so Gradle tests, lint and the build were not run. Run the command above before release.
+
+On 2026-12-13 the branch incorporated the release changelog from PR #74. Manual checks
+refresh the release metadata. Pending patch, first-setup, or emergency recovery records
+block the download and installer, including when a recovery record cannot be read.
+The debug APK built, the UI string check passed, and unit tests reported 178 passes
+and two skips. No device was connected for the signed upgrade check.
+
 ## [S1] Problem
 
 Android users need to find newer patcher releases from inside the app without interrupting
@@ -32,6 +42,7 @@ would incorrectly rank revision 10 below revision 9.
 | Version | Compare four numeric components. Normalize older five-component tags first. |
 | Stable releases | Refuse draft, prerelease, unrelated tags and malformed metadata |
 | Download | Stream the exact HTTPS release asset into private cache. Accept redirects only to GitHub release hosts. Verify the byte count and SHA-256 when GitHub supplies one. |
+| Changelog | Show the release notes as plain text under **What's new** before download. Keep the published language and cap the text at 4,000 characters. Show a fallback when the release has no notes. |
 | Installation | Verify package name, release version, a higher Android version code and compatible signing history before opening the system installer. Android prompts for approval and checks the APK again. |
 | Busy patcher | Require patching or recovery to finish before downloading or opening the installer |
 | Failures | Explain offline, timeout, rate limit, missing release/APK or invalid response; allow retry |

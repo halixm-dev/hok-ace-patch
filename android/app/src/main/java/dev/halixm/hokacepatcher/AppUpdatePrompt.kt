@@ -33,10 +33,8 @@ internal class AppUpdatePrompt(private val activity: MainActivity) {
 
     fun checkAppUpdate(manual: Boolean = true) = with(activity) {
         if (destroyed || isFinishing || installing) return
-        if (manual) {
-            available?.let { showResult(it); return }
-            showCheckResult = true
-        } else if (available != null) return
+        if (manual) showCheckResult = true
+        else if (available != null) return
         if (checking) return
         checking = true
         home.updateStatus(checking = true, available = false)
@@ -55,7 +53,14 @@ internal class AppUpdatePrompt(private val activity: MainActivity) {
 
     private fun showResult(result: AppUpdateChecker.Result) = with(activity) {
         val apk = result.apk
-        val message = ui(result.message) + (apk?.let { "\n${ui("Available version")}: ${it.version}" } ?: "")
+        val message = buildString {
+            append(ui(result.message))
+            if (apk != null) {
+                append("\n${ui("Available version")}: ${apk.version}")
+                append("\n\n${ui("What's new")}\n")
+                append(result.changelog.ifEmpty { ui("This release has no published changelog.") })
+            }
+        }
         dialog?.dismiss()
         dialog = AlertDialog.Builder(this).setTitle(ui("Patcher updates"))
             .setMessage(message).setNegativeButton(ui("Close"), null)
@@ -64,7 +69,12 @@ internal class AppUpdatePrompt(private val activity: MainActivity) {
     }
 
     private fun patchIsActive() = with(activity) {
-        busy || automatic || awaitingToken != null || PatchWorkerService.isWorking || savedRun != null
+        busy || automatic || awaitingToken != null || PatchWorkerService.isWorking || savedRun != null ||
+            runCatching {
+                SessionJournal.pending(File(filesDir, "sessions")).isNotEmpty() ||
+                    FirstSetupJournal.pending(this).isNotEmpty() ||
+                    EmergencyRestoreStore(this).snapshot()?.optString("status") == "verification_pending"
+            }.getOrDefault(true)
     }
 
     private fun download(apk: AppUpdateChecker.Apk) = with(activity) {

@@ -6,6 +6,7 @@ The translation is partial in English and Indonesian. Coverage is measured per g
 
 | Run | Recorded result |
 |---|---|
+| Mobile game data 2.0.1.3, English and Indonesian, 2026-12-11 | The package 1 census of the pristine dump found 2 missing sources in 19 rows per language. After the supplement, zero missing translations remained in the catalogued tables read. Thirteen ambiguous assets stayed refused. Screen checks were pending. [Version record](coverage/game-data-updates.md#2026-12-11-game-data-2013) |
 | Mobile game data 1.12.0.1, English and Indonesian, 2026-11-25 | Package 1 offline read-back found 94 newly translated rows across 22 tables in each language. Zero missing translations in the readable catalogued tables tested. One ambiguous asset remained refused. Lobby verification for this run was pending. [Version record](coverage/game-data-updates.md#2026-11-25-game-data-11201) |
 | Mobile English live patch, 2026-12-02 | 414 text tables and 352 textures applied, with one table skipped. The lobby opened and the START GAME label rendered in English. One line underneath remained Chinese. [Phone run](evidence/2026-12-01-to-02.md#2026-12-02--mi-10t-pro-with-the-rust-astc-encoder) |
 | PC game data 1.12.0.3, English, 2026-11-30 | Live install and Restore passed. The user checked the lobby, card, Career, and match screens. This entry reports no coverage totals. [PC run](evidence/2026-11-26-to-30.md#2026-11-30--rust-pc-live-cycle-english-passed) |

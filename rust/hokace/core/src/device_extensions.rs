@@ -622,7 +622,7 @@ fn device_sprites(
 }
 
 /// `port_graphics(package, catalog, catalog_dir, output, log)`: every catalog texture edit, repo
-/// label and hand title in <package>; returns `{"considered", "written", "skipped"}`.
+/// label, hand title, and faction banner in <package>; returns `{"considered", "written", "skipped"}`.
 pub fn port_graphics(
     package: &Package,
     catalog: &CatalogData,
@@ -633,9 +633,9 @@ pub fn port_graphics(
     use crate::{card_titles, hand_card_titles, mobile_graphics as mg};
 
     let graphics = mg::catalog_graphics(&catalog.graphics);
-    let hand_titles: HashMap<u64, hand_card_titles::TitleEdit> =
+    let card_edits: HashMap<u64, hand_card_titles::TitleEdit> =
         if package.package_id == hand_card_titles::PACKAGE {
-            hand_card_titles::load_edits(catalog_dir)
+            hand_card_titles::load_card_edits(catalog_dir)
                 .map_err(from_axml)?
                 .into_iter()
                 .collect()
@@ -650,7 +650,7 @@ pub fn port_graphics(
             graphics.contains_key(&i128::from(*h))
                 || mg::label_atlas_size(*h).is_some()
                 || mg::label_texture_size(*h).is_some()
-                || hand_titles.contains_key(h)
+                || card_edits.contains_key(h)
         })
         .collect();
     if wanted.is_empty() {
@@ -675,7 +675,7 @@ pub fn port_graphics(
             )?);
         }
         let texture_name = format!("{file_hash:016X}");
-        let new = if let Some(edit) = hand_titles.get(&file_hash) {
+        let new = if let Some(edit) = card_edits.get(&file_hash) {
             edit.apply(&raw)
         } else if let Some(graphic) = graphics.get(&i128::from(file_hash)) {
             let texture = u64::from_str_radix(graphic["hash"].as_str().unwrap_or(""), 16)

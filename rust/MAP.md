@@ -3,15 +3,36 @@
 **Goal:** the whole repo as a Rust core with one Flutter UI for Windows and Android (ADR-001, ADR-009,
 ADR-012). Python stays the reference and the fallback until the lift (ADR-019).
 
-**Rust port milestone: done (2026-11-30).** The [Flutter cutover tickets](../.scratch/flutter-cutover/spec.md)
-track standalone host work, live Android acceptance and the release lift. The unit rows retain their
-verification status at each wave. Later rows record when the native workflow takes over an earlier
-Python call. Remaining research checks have a separate follow-up ticket.
+**Core port milestone: done (2026-11-30). Release cutover: open.** The 2.1.2.2 release builds
+embed Python on Windows and Android. Wave entries record the progress and parity evidence at each
+checkpoint. Use the release inventory below for current packaging and default behavior.
 
 Start a session here, then read `HANDOFF.md` when there is one. Claim a unit before starting it
 (`claimed by <session> <date>`), mark it `done` with its gate and replay results, and never take a
 unit another session claimed. `rust-anything map --write` writes the measured state to
 `PORT_MAP.md`; check this plan against it at each checkpoint.
+The generated map covers the rust-anything bridge crates. On Windows, check the original sources
+with Git's LF line endings if the tool flags CRLF checkout files as changed. All three original
+fingerprints matched on 2026-12-10 after normalizing line endings.
+
+## Python in the 2.1.2.2 release builds
+
+Checked on 2026-12-10 against tag `android-v2.1.2.2` (`328bafb`). That tag's release workflow
+packages both `hok-ace-patch.apk` and `hok-ace-patch-windows-x64.exe`. Evidence is from the tagged
+build recipes and source entry points. The published binaries were unavailable for inspection.
+
+| Workflow | Python in the default build | Rust path and cutover work |
+|---|---|---|
+| Windows app and PC edition | [PyInstaller](../app/build_exe.py) bundles Python 3.12, the [tkinter UI](../app/hok_patcher.py) and `wxq_patch` bytecode. [`--pc-job`](../app/pc_edition.py) handles Check, Install, Switch and Restore, including Python catalog assembly and runtime hooks. | Rust handles selected package reads, scans and transactions through the hooks. The full Rust job is opt-in via `HOK_PC_WORKFLOW=native`. Flutter shell and PC wiring are tickets 03 and 04. |
+| Windows phone over USB | [`Patcher`](../app/patcher_core.py) defaults to Python for the phone workflow, including APK preparation, pulling and staging data, applying or removing the patch, and continuation. [`build_patch`](../tools/build_device_patch.py) also defaults to Python. | The Rust phone workflow is opt-in via `HOK_WINDOWS_WORKFLOW=native`. The standalone Rust host exists. Flutter wiring is ticket 05. |
+| Android | [Gradle](../android/app/build.gradle.kts) bundles Chaquopy and Python 3.12. Kotlin calls [`android_bridge.py`](../android/app/src/main/python/android_bridge.py) for preflight and diagnostics, APK preparation, snapshots, storage estimates, translation and removal staging, Re-download planning, and checkpoint and delta handling. Kotlin owns the UI, shell providers and run coordination. | `-PnativeEngineHost=true` opts into the Rust JNI host for engine calls. The [release build script](../tools/ci/build_android.ps1) leaves that flag off. The opt-in build still bundles Chaquopy. Tickets 02 and 06–09 cover the plugin, saved state, coordinator and workflows. |
+| Shared native extensions | Both app packages include `hok_codecs`, `hok_astc` and `stale_blocks_rs`. The Python host loads Rust codecs, ASTC encoding and block scanning through these extensions and retains fallback code. | The standalone Rust core supplies the native implementations directly. The release lift removes the Python host and its extension packaging from the primary builds. |
+
+[Flutter cutover](../.scratch/flutter-cutover/spec.md) tickets 11–14 cover packaging, offline parity,
+live acceptance and the release switch. Acceptance requires a Flutter APK without Chaquopy and a
+Windows build without PyInstaller, with patch and recovery workflows running without Python. The
+first Flutter release still offers both Python apps as fallback downloads under ADR-019. Python
+reference code, research checks and build-time generators can stay in the repo.
 
 ## Decisions
 
@@ -176,7 +197,7 @@ with launcher `26111.0.4.30004` and game data `1.12.0.3`. The Wave 2 checkpoint 
 | Android coordinator and stores into the core | Planned in tickets 06 (saved-state fixtures), 07 (stores) and 08 (run state machine). |
 | Kotlin plugin: Shizuku, Binder user service, package installer | Planned in ticket 02. Rust pairing is ticket 10. |
 | Theme, fonts and strings generated from `resources/ui` | Planned in ticket 03. |
-| Lift: drop Chaquopy and the PyInstaller exe; same `applicationId` and key | Release builds in ticket 11, offline parity in 12, live acceptance in 13, then the lift in 14. |
+| Lift: make Python-free builds primary; same `applicationId` and key | Release builds in ticket 11, offline parity in 12, live acceptance in 13, then the lift in 14. Both Python apps are fallback downloads for the first Flutter release. |
 
 ### Wave 9: research checks (ADR-011)
 

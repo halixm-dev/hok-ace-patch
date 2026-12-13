@@ -29,7 +29,8 @@ The top-right three-dot menu holds **Technical tools**, **Free up space**, **Che
 and **Remove translation** when the original game files are backed up. Choose **Help & report
 issues** to open the [patcher Discord invite](https://discord.gg/GczA2RfVg).
 The app checks for a newer patcher on launch. A gold dot marks **Update available**. Open it
-and tap **Download and install** after finishing patching or recovery. The patcher downloads the
+to read the release notes under **What's new**. Tap **Download and install** after finishing
+patching or recovery. The patcher downloads the
 APK and opens Android's confirmation. If Android asks for permission to install apps from this
 patcher, enable it in Settings and return. Use **Check for updates** to retry after a failed
 startup check. See the [update checker feature record](../docs/features/android-update-checker.md).

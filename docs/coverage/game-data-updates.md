@@ -90,3 +90,21 @@ All nine tables that failed to parse in the mixed package now parse and reveal n
 missing translations. The existing ambiguous asset `4B15FC0D7596513F` remains refused.
 The allowed Official recommendation lineups have no missing translations. Lobby verification
 with the new translations remains pending.
+
+## 2026-12-11. Game data 2.0.1.3
+
+The census reads the pristine 2.0.1.3 revision 0 dump from the Redmi Note 9 Pro with its APK:
+522 catalogued override tables and 110 prime-only tables in package `1`. Against the catalogs
+and supplement as of 2.1.2.2, it found **2 missing sources in 19 rows**, identical in English and
+Indonesian. The supplement now adds both: the Super Weekend rules with a new fourth perk (the
+first ranked win each day grants 20 rank points instead of 10), and the relic card that turns a
+The First Lands hero into a Shapeshifting Artifact, now noting only those heroes can equip it.
+
+| Package `1` census | English | Indonesian |
+|---|---:|---:|
+| Missing sources before | 2 (19 rows) | 2 (19 rows) |
+| Missing sources after the supplement | 0 | 0 |
+| Allowed Official recommendation lineups missing | 0 | 0 |
+
+Thirteen ambiguous override assets stay refused, including `4B15FC0D7596513F`. The census checks
+catalogued tables only. Screen checks of the two new strings are pending.

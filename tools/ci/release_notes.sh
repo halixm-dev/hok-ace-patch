@@ -16,6 +16,9 @@ if [ -z "$changes" ]; then
     changes="- No changes players will notice."
 fi
 version="${previous#android-v}"
+# Discord shows the notes too, and it cannot draw tables, so downloads are links in plain sections.
+repo="${GITHUB_REPOSITORY:-$(gh repo view --json nameWithOwner --jq .nameWithOwner)}"
+download="https://github.com/${repo}/releases/download/${tag}"
 
 cat <<EOF
 <!--
@@ -33,11 +36,15 @@ ${changes}
 
 ### Android
 
-Install \`hok-ace-patch.apk\` on an ARM64 device running Android 11 or newer, with Wireless debugging, Shizuku, or root. Install over ${version:-the previous version} to keep your translation and saved files.
+**[Download hok-ace-patch.apk](${download}/hok-ace-patch.apk)**
+
+Install on an ARM64 device running Android 11 or newer, with Wireless debugging, Shizuku, or root. Install over ${version:-the previous version} to keep your translation and saved files.
 
 ### Windows
 
-Run \`hok-ace-patch-windows-x64.exe\`. For the PC game, finish the game update, close the game and launcher, then select **PC** and your language. Select **Android USB** to patch a connected phone.
+**[Download hok-ace-patch-windows-x64.exe](${download}/hok-ace-patch-windows-x64.exe)**
 
-Check your download against \`SHA256SUMS\`.
+For the PC game, finish the game update, close the game and launcher, then select **PC** and your language. Select **Android USB** to patch a connected phone.
+
+Check your download against [SHA256SUMS](${download}/SHA256SUMS).
 EOF

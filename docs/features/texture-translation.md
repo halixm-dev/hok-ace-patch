@@ -201,6 +201,26 @@ them into the set both texture paths use, so a run applies 398. `962747E1E5B73A9
 Armed Power, whose band read `大河流域` on the phone and reads *Riverlands* after the fix (device-verified,
 Indonesian build). An alias is a measurement, not a guess: one joins only with a band match like these.
 
+### S2 card faction banners (2026-12-10)
+
+On Android game data 2.0.1.2, package `15` carries 126 more card textures whose Chinese faction banners
+match existing catalog entries. The Python and Rust device revision maps point directly to those entries
+so both language patches reuse their existing banner edits. Daji's card grid uses
+`110A54270415C915`, which reuses Hou Yi's *The First Lands* banner edit. Lady Sun's
+`2F049C150EB59BA7` reuses her original texture's *Three Kingdoms* edit. See the
+[phone observation and staging checks](../evidence/2026-12-10-s2-apk.md#card-faction-banners).
+
+The full S2 offline audit found 32 more faction banners with distinct backgrounds: 28 gold finishes
+and four standard textures. `resources/sprites/card_factions/edits.json` identifies their original and
+translated texture hashes and block rectangles. `edits.blocks` supplies their artwork. Both language
+patches use the existing faction wording, and both engines stage the blocks through
+`hand_card_titles.load_card_edits`. The source and result SHA-256 checks bound these changes to the
+measured textures and make a second pass idempotent.
+
+On December 11, the English banner fix passed a Redmi card-grid spot check on Android game data
+2.0.1.3 after the game downloaded new resources. The installed shard carried all 158 changes.
+[Live install and observed cards](../evidence/2026-12-10-s2-apk.md#redmi-live-banner-install-2026-12-11).
+
 ### Regioned atlases: port by sprite (2026-10-10)
 
 Three catalog textures carry `regions` — `{label, sprite, box}` per sprite of a Unity atlas — and their
@@ -402,6 +422,16 @@ in ACE Tournament Battle Simulation.
 On 2026-12-07 the collection and in-match titles switched to Barlow Condensed Bold at 36, with
 the same 25 px capital height. Both render **FATE'S FAVOR** for `命运馈赠`. All 32 Android hand
 edits were verified against the captured 1.12.0.1 source textures.
+
+On 2026-12-13, the mobile 2.0.1.3 package `15` snapshot contained two new asset hashes for each
+of the 32 previously translated titles. Seventeen faces matched the old source bytes. Both English
+and Indonesian now ship measured title blocks for all 64 S2 faces alongside the original records.
+The edits reuse the Barlow titles and preserve the S2 bytes outside the changed title blocks.
+All 64 S2 faces matched the staged output in both patch languages. The earlier 2.0.1.2 snapshot
+accepted all 96 records, including the original 32 faces.
+The 2.0.1.3 APK has no prime package `15`. The new TAOTIE APOCALYPSE title is in the package `19`
+atlas and was not found among the matching package `15` faces. The S2 deck and hand screen check
+is pending.
 
 ### A standalone label the catalog lacks: the event start button (2026-11-21)
 

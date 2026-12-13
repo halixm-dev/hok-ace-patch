@@ -50,6 +50,22 @@
       "en": "Close",
       "id": "Tutup"
     },
+    "whats_new": {
+      "platforms": [
+        "android"
+      ],
+      "en": "What's new",
+      "id": "Yang baru",
+      "draft": true
+    },
+    "release_has_no_changelog": {
+      "platforms": [
+        "android"
+      ],
+      "en": "This release has no published changelog.",
+      "id": "Rilis ini tidak memiliki catatan perubahan.",
+      "draft": true
+    },
     "download_update": {
       "platforms": [
         "android"

@@ -195,7 +195,7 @@ pub fn estimate(
         .filter_map(|(package, files)| files.get(&format!("{package}.db")))
         .sum();
     if let Some(keys) = device.get(hand_card_titles::PACKAGE) {
-        let edits = hand_card_titles::load_edits(catalog)
+        let edits = hand_card_titles::load_card_edits(catalog)
             .map_err(|error| PyError::new(error.class, error.message))?;
         if edits.iter().any(|(key, _)| keys.contains(key)) {
             staged.insert(hand_card_titles::PACKAGE.to_owned());
