@@ -114,8 +114,8 @@ class WirelessDebuggingTest {
 
     @Test fun everyWirelessRefusalHasIndonesian() {
         (WirelessDebugging.REFUSALS + listOf(
-            "Wireless debugging disconnected. Keep the game closed. Turn Wi-Fi and Wireless debugging back on, then tap Try again.",
-            "Pairing did not finish. Keep Pair device with pairing code open, then type the code again.",
+            "The Wireless debugging connection stopped.\n\n1. Keep the game closed.\n2. Enable Wi-Fi.\n3. Enable Wireless debugging.\n4. Tap Try again.",
+            "Pairing did not finish. Keep Pair device with pairing code open. Then, enter the code again.",
         )).forEach { assertNotEquals(it, it, UiText.translate("id", it)) }
     }
 

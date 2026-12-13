@@ -57,7 +57,7 @@ class GuidedHome(private val activity: Activity, private val invoke: (String) ->
     private val setup = card(sweep = true)
     private val stage = eyebrow(Stage.READY.eyebrow).apply { tag = "start-eyebrow" }
     private var shownStage: Pair<Stage, Boolean>? = null
-    private val heading = text("Let's get started", Type.HEADING)
+    private val heading = text("Setup", Type.HEADING)
     private val detail = text("", Type.BODY)
     private val primary = floatingAction("Start", "next-step") { invoke(next) }
     /** Under Open game: Downloads finished at the download wait, or Start another patch after a result. */
@@ -185,9 +185,9 @@ class GuidedHome(private val activity: Activity, private val invoke: (String) ->
         ShellProvider.entries.filter { it.available }.forEach { provider ->
             val label = ui(provider.label)
             val description = ui(when (provider) {
-                ShellProvider.WIRELESS -> "Pair over Wi-Fi. No extra app needed."
-                ShellProvider.SHIZUKU -> "Requires the Shizuku app to be running."
-                ShellProvider.ROOT -> "Requires root. Keeps the installed game app."
+                ShellProvider.WIRELESS -> "Pair over Wi-Fi. You do not need another app."
+                ShellProvider.SHIZUKU -> "Start Shizuku before you use this connection."
+                ShellProvider.ROOT -> "This connection requires root access. The patcher keeps the installed game app."
             })
             addView(choice(label, "provider-${provider.key}").apply {
                 text = SpannableString("$label\n$description").apply {
@@ -282,7 +282,7 @@ class GuidedHome(private val activity: Activity, private val invoke: (String) ->
         root.addView(recovery)
         root.addView(setup)
         root.addView(logCard)
-        recovery.addView(text("Game won't open?", Type.HEADING))
+        recovery.addView(text("Game does not open?", Type.HEADING))
         recovery.addView(text("Keep the game closed. Use recovery first.", Type.BODY))
         recovery.addView(recoveryToggle)
         recovery.addView(recoveryOptions)
@@ -518,7 +518,7 @@ class GuidedHome(private val activity: Activity, private val invoke: (String) ->
         }
         menu.add(0, 3, 2, ui(updateTitle))
         if (hasOriginals) menu.add(0, 4, 3, ui("Remove translation")).isEnabled = canRemove
-        menu.add(0, 5, 4, ui("Help & report issues"))
+        menu.add(0, 5, 4, ui("Help and issue reports"))
         setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 1 -> {
@@ -563,19 +563,19 @@ class GuidedHome(private val activity: Activity, private val invoke: (String) ->
     private fun guideLines(provider: ShellProvider): List<String> = when {
         !provider.available -> listOf(FailureText.wirelessNeedsAndroid11(activity))
         provider == ShellProvider.WIRELESS -> listOf(ui("1. Connect this phone to Wi-Fi."),
-            ui("2. Turn on Developer options: in About phone, tap Build number seven times."),
-            ui("3. In Developer options, turn on Wireless debugging."),
-            ui("4. Tap Pair here. In Wireless debugging, tap Pair device with pairing code, then type the six-digit code into the patcher's notification."),
-            ui("5. Come back here and tap Start. Keep Wi-Fi and Wireless debugging on until the work is done."))
+            ui("2. In About phone, tap Build number seven times to enable Developer options."),
+            ui("3. In Developer options, enable Wireless debugging."),
+            ui("4. Tap Pair. In Wireless debugging, tap Pair device with pairing code. Enter the six-digit code in the patcher notification."),
+            ui("5. Return to the patcher. Tap Start. Keep Wi-Fi enabled. Keep Wireless debugging enabled until the patcher stops."))
         provider == ShellProvider.ROOT -> listOf(ui("1. Root this phone with a root manager, such as KernelSU, Magisk or APatch."),
-            ui("2. Allow root for HOK ACE: in KernelSU, under Superuser, then close and reopen HOK ACE; Magisk and APatch ask when you tap Start."),
-            ui("3. Come back here and tap Start. The patcher writes the game files itself and never replaces the game app."),
-            ui("4. Hiding root from the game is up to you; the patcher does not touch it."))
+            ui("2. In KernelSU, allow root access for HOK ACE in Superuser. Close HOK ACE Language Patcher. Open the patcher again. Magisk and APatch ask for permission when you tap Start."),
+            ui("3. Return to the patcher. Tap Start. The patcher changes the game files. It keeps the installed game app."),
+            ui("4. The patcher does not hide root access from the game."))
 
         else -> listOf(ui("1. Install Shizuku from Google Play."),
-            ui(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) "2. Start Shizuku, following the steps it shows."
-                else "2. In Shizuku, follow Start by connecting to a computer. Repeat after each phone reboot."),
-            ui("3. Come back here and tap Start. Allow HOK ACE when Shizuku asks."))
+            ui(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) "2. Follow the instructions in Shizuku to start it."
+                else "2. In Shizuku, follow the instructions in Start by connecting to a computer. Do this again after each phone restart."),
+            ui("3. Return to the patcher. Tap Start. When Shizuku asks for permission, allow access for HOK ACE."))
     }
 
     /** A run reads the provider once at its start, so the choice is locked while work is in progress. */
@@ -588,7 +588,7 @@ class GuidedHome(private val activity: Activity, private val invoke: (String) ->
         // Remove translation needs the delta, so it is offered only while one is kept.
         hasOriginals = PristineDelta.held(activity)
         languageNote.setTextIfChanged(ui(if (hasOriginals) {
-            "Original files stay backed up so you can switch anytime."
+            "The patcher keeps the original files so that you can switch languages."
         } else {
             "If another patcher or an older version translated this game, clear its data before you switch languages."
         }))

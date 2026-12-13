@@ -17,7 +17,7 @@ class ResultStateTest {
         assertEquals("Translation added", result.heading)
         assertEquals("Patch complete. Normal game app verified.", result.summary)
         assertEquals(listOf("Text tables applied: 12345", "Images applied: 3", "Text tables skipped: 0", "Images skipped: 1"), result.items)
-        assertEquals("Log in with Scan to login. Direct WeChat or QQ login does not work with this game app.", result.note)
+        assertEquals("Use Scan to login. Direct WeChat or QQ login does not work with this game app.", result.note)
     }
 
     @Test fun translationAddedInIndonesian() {
@@ -37,14 +37,14 @@ class ResultStateTest {
         assertEquals("Translation removed", result.heading)
         assertEquals("Translation removed. Normal game app verified.", result.summary)
         assertEquals(listOf("Original game files restored: 7"), result.items)
-        assertEquals("Keep using Scan to login. For the official app, reinstall the game from the store.", result.note)
+        assertEquals("Use Scan to login. To get the official app, reinstall the game from the store.", result.note)
     }
 
     @Test fun damagedFilesDeletedSendsThePlayerToTheGameUpdateFirst() {
         val result = UiText.result("en", complete().put("action", "redownload").put("redownloaded", 3).put("packages", 1))!!
         assertEquals("Damaged files deleted", result.heading)
         assertEquals(listOf("Package files deleted: 3"), result.items)
-        assertEquals("Open the game, let it finish the update to the login screen, close it, then tap Start to patch again.", result.note)
+        assertEquals("Open the game. Wait for the update to finish and the login screen to appear. Close the game. Then, tap Start.", result.note)
         assertTrue(result.gameReady)
     }
 

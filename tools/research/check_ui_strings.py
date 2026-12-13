@@ -6,7 +6,7 @@ reads the file and the patchers' sources as text (nothing is imported or built) 
 - one object in the file holds the same key twice. ``json.loads`` keeps the last silently, while Android's
   ``org.json`` refuses the whole file, so every string on the phone is lost (2026-11-20);
 - a key lacks English or Indonesian, names an unknown platform, or its two languages carry different
-  ``{name}`` placeholders, or two Android keys share an English text but not its Indonesian;
+  ``{name}`` placeholders, or Android lookup texts share a value but resolve to different messages;
 - the Android patcher shows a literal the file has no English for. Literals are taken from the calls that
   put text on screen (``ui``, ``text``, ``button``, ``eyebrow``, ``message``, ``show``, ``technicalButton``,
   ``UiText.text`` and ``UiText.progress``). A literal with no capital letter, digit or space is a tag or an
@@ -92,13 +92,16 @@ def _shown(literal: str) -> bool:
 
 def _check_file(strings: dict) -> list[str]:
     failures = []
-    # The Android patcher finds a key by its English, so one English text has one Indonesian.
+    # Android resolves both displayed English and stable worker messages by exact text.
     seen: dict[str, str] = {}
     for key, entry in strings.items():
         if "android" in entry.get("platforms", []):
-            other = seen.setdefault(entry.get("en", ""), key)
-            if other != key and strings[other].get("id") != entry.get("id"):
-                failures.append(f"{key}: same English as {other} but different Indonesian")
+            for lookup in (entry.get("en", ""), entry.get("source")):
+                if lookup is None:
+                    continue
+                other = seen.setdefault(lookup, key)
+                if other != key and any(strings[other].get(code) != entry.get(code) for code in LANGUAGES):
+                    failures.append(f"{key}: same Android lookup as {other} but different display text")
         for language in LANGUAGES:
             if not entry.get(language):
                 failures.append(f"{key}: no {language}")
@@ -125,7 +128,8 @@ def _check_lookup(strings: dict, platform: str, where: str, key: str, filled: se
 
 
 def _check_android(strings: dict) -> list[str]:
-    english = {entry["en"]: key for key, entry in strings.items() if "android" in entry.get("platforms", [])}
+    english = {text for entry in strings.values() if "android" in entry.get("platforms", [])
+               for text in (entry["en"], entry.get("source"))}
     failures = []
     for path in sorted(ANDROID.rglob("*.kt")):
         source = path.read_text(encoding="utf-8")

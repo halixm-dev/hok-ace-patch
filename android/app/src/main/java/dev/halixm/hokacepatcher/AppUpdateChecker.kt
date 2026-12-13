@@ -51,7 +51,7 @@ class AppUpdateChecker(
         } catch (_: SocketTimeoutException) {
             Result("Update check timed out. Try again.")
         } catch (_: IOException) {
-            Result("Cannot reach GitHub. Check your internet connection and try again.")
+            Result("The patcher cannot connect to GitHub. Check your internet connection. Then, try again.")
         } catch (_: Exception) {
             Result(INVALID_RELEASE)
         } finally {

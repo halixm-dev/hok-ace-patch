@@ -485,7 +485,7 @@ class MainActivity : Activity() {
         val shizuku = provider == ShellProvider.SHIZUKU
         // Once a run is under way, Shizuku's dialog is behind us: ask for notifications now, once.
         if (PatchWorkerService.isWorking && RunNotification.askOnce(this))
-            home.message("Allow notifications to see the patch's progress and hear when it is done.")
+            home.message("Allow notifications to see progress and get a notification when the patcher stops.")
         val result = state?.let { UiText.result(PatchLanguage.current(this), it) }
         // An older record without a step still shows its line.
         val step = state?.takeIf { live }?.let { UiText.step(PatchLanguage.current(this), it) }
@@ -513,11 +513,10 @@ class MainActivity : Activity() {
                     else -> "Working on your game"
                 }, step?.line ?: UiText.progress(this, state?.optString("progress",
                 "Checking and preparing files…") ?: "Checking and preparing files…"), "Please wait", "start", false, GuidedHome.Stage.WORKING)
-            busy && automatic -> home.show("Checking game files", "Please wait. We are checking the saved game app and recovery files.", "Please wait", "start", false, GuidedHome.Stage.WORKING)
+            busy && automatic -> home.show("Checking game files", "The patcher is checking the saved game app and recovery files.", "Please wait", "start", false, GuidedHome.Stage.WORKING)
             // Recovery itself runs through wireless debugging: unpaired, Pair is the only action that can lead out.
             pending.isFailure && provider == ShellProvider.WIRELESS && !WirelessDebugging.paired(this) ->
-                home.show("Recovery needs attention", "Recovery runs through wireless debugging, so pair it first. " +
-                    "Tap Pair, then type the pairing code into the patcher's notification. Keep the game closed.",
+                home.show("Recovery needs attention", "Keep the game closed. Pair the patcher before recovery.\n\n1. Tap Pair.\n2. Enter the pairing code in the patcher notification.",
                     "Pair", "pair", true, GuidedHome.Stage.ATTENTION)
             // Unreadable records: the recovery options are the action; Save log for help stays among them, secondary.
             pending.isFailure -> home.show("Recovery needs attention", "Keep the game closed. Use recovery first.", "Open recovery options", "recovery_options", true, GuidedHome.Stage.ATTENTION)
@@ -526,14 +525,14 @@ class MainActivity : Activity() {
             provider == ShellProvider.WIRELESS && !WirelessDebugging.onWifi(this) -> home.show("Connect to Wi-Fi",
                 WirelessDebugging.NO_WIFI, "Start", "start", pending.getOrDefault(false), GuidedHome.Stage.ACCESS)
             provider == ShellProvider.WIRELESS && !WirelessDebugging.paired(this) -> home.show("Pair wireless debugging",
-                "Turn on Wireless debugging, tap Pair, then type the pairing code into the patcher's notification.",
+                "Enable Wireless debugging. Tap Pair. Enter the pairing code in the patcher notification.",
                 "Pair", "pair", pending.getOrDefault(false), GuidedHome.Stage.ACCESS)
-            provider == ShellProvider.WIRELESS && !WirelessDebugging.switchedOn(this) -> home.show("Turn on wireless debugging",
-                "Wireless debugging is off. Turn it on, then come back here and tap Start.", "Open Wireless debugging",
+            provider == ShellProvider.WIRELESS && !WirelessDebugging.switchedOn(this) -> home.show("Enable Wireless debugging",
+                "Wireless debugging is off. Enable Wireless debugging. Return to the patcher. Then, tap Start.", "Open Wireless debugging",
                 "wireless_settings",
                 pending.getOrDefault(false), GuidedHome.Stage.ACCESS)
-            shizuku && !Shizuku.pingBinder() && !ShizukuLauncher.isInstalled(this) -> home.show("Install Shizuku", "Shizuku is required. Install it from Google Play, start it, then return here.", "Get Shizuku", "start", pending.getOrDefault(false), GuidedHome.Stage.ACCESS)
-            shizuku && !Shizuku.pingBinder() -> home.show("Start Shizuku", "Shizuku must be running. Start it, then return here. We will continue automatically.", "Open Shizuku", "start", pending.getOrDefault(false), GuidedHome.Stage.ACCESS)
+            shizuku && !Shizuku.pingBinder() && !ShizukuLauncher.isInstalled(this) -> home.show("Install Shizuku", "Install Shizuku from Google Play. Start Shizuku. Then, return to the patcher.", "Get Shizuku", "start", pending.getOrDefault(false), GuidedHome.Stage.ACCESS)
+            shizuku && !Shizuku.pingBinder() -> home.show("Start Shizuku", "Start Shizuku. Then, return to the patcher. The patcher continues automatically.", "Open Shizuku", "start", pending.getOrDefault(false), GuidedHome.Stage.ACCESS)
             shizuku && shizukuAsRoot() -> home.show("Choose a shell provider", ShellProvider.SHIZUKU_AS_ROOT, "Start", "start",
                 pending.getOrDefault(false), GuidedHome.Stage.ACCESS)
             // Space freed hands back plain Start; the other results offer another patch.
@@ -573,15 +572,13 @@ class MainActivity : Activity() {
             result != null && !pending.getOrThrow() -> home.result(result,
                 if (state.optString("status") == "space_freed") "Start" else "Start another patch")
             stop == StopCard.Exit.REDOWNLOAD_STUCK ->
-                home.show("The game update is stuck", "The game could not update the files this patcher translated. " +
-                    "Re-download them: only those game files are deleted, and the game downloads them again. The rest of the game data is kept.",
+                home.show("The game update is stuck", "The game could not update the files that this patcher translated.\n\nTap Re-download damaged files. The patcher deletes only these files. The game downloads them again.",
                     "Re-download damaged files", "redownload", false, GuidedHome.Stage.ATTENTION)
             stop == StopCard.Exit.REDOWNLOAD_MIXED ->
-                home.show("Some game files are still translated", "A game update kept part of the earlier translation in some game files, so the patcher cannot restore them. " +
-                    "Re-download them: only those game files are deleted, and the game downloads them again. The rest of the game data is kept.",
+                home.show("Some game files are still translated", "The game update kept some translated files. The patcher cannot restore these files.\n\nTap Re-download damaged files. The patcher deletes only these files. The game downloads them again.",
                     "Re-download damaged files", "redownload", false, GuidedHome.Stage.ATTENTION)
             stop == StopCard.Exit.WAIT_FOR_GAME ->
-                home.show("Finish the game update", "Open the game and let it finish the update to the login screen. Close it, then tap Start to patch again.",
+                home.show("Finish the game update", "Open the game. Wait for the update to finish and the login screen to appear. Close the game. Then, tap Start to apply the translation.",
                     "Open game", "game", false, GuidedHome.Stage.ATTENTION)
             stop == StopCard.Exit.START -> home.show("Work stopped", stopLine, "Start", "start",
                 pending.getOrDefault(false), GuidedHome.Stage.ATTENTION)
@@ -635,7 +632,7 @@ class MainActivity : Activity() {
     private fun attentionDetail(): String = when {
         savedRun?.stopRequested == true -> UiText.string(this, "attention_stop_saved")
         savedRun?.mayContinue == true -> UiText.string(this, "attention_saved_action")
-        else -> ui("We will check unfinished work and recover it before patching.")
+        else -> ui("The patcher checks for unfinished work. It completes recovery before it starts a new patch.")
     }
 
     internal fun friendlyFailure(message: String,

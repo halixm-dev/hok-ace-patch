@@ -8,7 +8,7 @@ import org.json.JSONObject
  * patchers use. Action keys, engine messages and diagnostic exports stay stable and untranslated.
  */
 object UiText {
-    /** Key -> language code -> text, for this patcher's keys. A class resource, so JVM unit tests read the same file. */
+    /** Key -> language code or stable source -> text. JVM unit tests read the same class resource. */
     private val strings: Map<String, Map<String, String>> by lazy {
         val stream = UiText::class.java.classLoader!!.getResourceAsStream("ui/strings.json")
             ?: error("ui/strings.json is missing from the build")
@@ -18,12 +18,20 @@ object UiText {
             (0 until platforms.length()).any { platforms.getString(it) == "android" }
         }.associateWith { key ->
             val entry = table.getJSONObject(key)
-            listOf("en", "id").associateWith { entry.getString(it) }
+            val fields = if (entry.has("source")) listOf("en", "id", "source") else listOf("en", "id")
+            fields.associateWith { entry.getString(it) }
         }
     }
 
-    /** English text -> key, so code can keep showing the English it always showed. */
-    private val keys: Map<String, String> by lazy { strings.entries.associate { (key, entry) -> entry.getValue("en") to key } }
+    /** Look up exact UI literals and stable messages from saved worker records. */
+    private val keys: Map<String, String> by lazy {
+        buildMap {
+            strings.forEach { (key, entry) ->
+                put(entry.getValue("en"), key)
+                entry["source"]?.let { put(it, key) }
+            }
+        }
+    }
 
     fun text(context: Context, source: String): String = translate(PatchLanguage.current(context), source)
 

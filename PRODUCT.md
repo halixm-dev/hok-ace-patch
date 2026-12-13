@@ -102,6 +102,10 @@ affiliated with Tencent.
 - Honest about coverage: always says some game text stays Chinese, and reports counts as *applied*.
 - Voice: plain, calm instructions that put the game's safety first ("Keep the game closed"). Warnings
   state the consequence and the next step; they never alarm or blame.
+- Use [ASD-STE100 Simplified Technical English, Issue 9](https://www.asd-ste100.org/about_STE.html)
+  for English interface copy. Give one instruction per sentence in the command form. Use at most
+  20 words per instruction sentence. Use consistent technical terms and the same labels that users
+  see in the patcher, the game, or the operating system.
 
 ## Evidence on Hand
 

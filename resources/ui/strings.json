@@ -85,7 +85,7 @@
     },
     "help_report_issues": {
       "platforms": ["android"],
-      "en": "Help & report issues",
+      "en": "Help and issue reports",
       "id": "Bantuan & laporkan masalah",
       "draft": true
     },
@@ -112,8 +112,8 @@
     },
     "self_update_storage": {
       "platforms": ["android"],
-      "en": "Free up space on your phone, then try again.",
-      "id": "Kosongkan ruang di ponsel, lalu coba lagi."
+      "en": "Make more space available on the phone. Then, try again.",
+      "id": "Kosongkan ruang di ponsel. Coba lagi."
     },
     "self_update_incompatible": {
       "platforms": ["android"],
@@ -122,13 +122,13 @@
     },
     "self_update_download_failed": {
       "platforms": ["android"],
-      "en": "The update could not be downloaded. Try again.",
+      "en": "The patcher could not download the update. Try again.",
       "id": "Pembaruan gagal diunduh. Coba lagi."
     },
     "self_update_allow_install": {
       "platforms": ["android"],
-      "en": "Allow this patcher to install apps, then return to finish the update.",
-      "id": "Izinkan patcher ini memasang aplikasi, lalu kembali untuk menyelesaikan pembaruan."
+      "en": "Allow this patcher to install apps. Then, return to the patcher to complete the update.",
+      "id": "Izinkan patcher memasang aplikasi. Kembali ke patcher untuk menyelesaikan pembaruan."
     },
     "self_update_open_settings": {
       "platforms": ["android"],
@@ -193,8 +193,8 @@
       "platforms": [
         "android"
       ],
-      "en": "Cannot reach GitHub. Check your internet connection and try again.",
-      "id": "Tidak dapat menghubungi GitHub. Periksa koneksi internet lalu coba lagi."
+      "en": "The patcher cannot connect to GitHub. Check your internet connection. Then, try again.",
+      "id": "Patcher tidak bisa terhubung ke GitHub. Periksa koneksi internet. Coba lagi."
     },
     "the_release_information_could_not_be": {
       "platforms": [
@@ -250,15 +250,15 @@
       "platforms": [
         "android"
       ],
-      "en": "Let's get started",
+      "en": "Setup",
       "id": "Mari mulai"
     },
     "start_shizuku_then_come_back_here": {
       "platforms": [
         "android"
       ],
-      "en": "Start Shizuku, then come back here.",
-      "id": "Jalankan Shizuku, lalu kembali ke sini."
+      "en": "Start Shizuku. Then, return to the patcher.",
+      "id": "Jalankan Shizuku. Kembali ke patcher."
     },
     "start": {
       "platforms": [
@@ -288,7 +288,7 @@
       "platforms": [
         "android"
       ],
-      "en": "New messages appear here as we work. Scroll to see earlier messages.",
+      "en": "Scroll to see earlier messages.",
       "id": "Pesan baru muncul selama proses. Gulir untuk melihat pesan sebelumnya."
     },
     "restore_interrupted_patch": {
@@ -323,15 +323,15 @@
       "platforms": [
         "android"
       ],
-      "en": "Removes leftovers from earlier or interrupted runs, and saved game apps this game version no longer needs.\n\nThe original game files the patcher changed are always kept, so you can still remove the translation or switch languages without clearing game data.\n\nKeep the game closed while this runs.",
-      "id": "Menghapus sisa proses sebelumnya atau yang terhenti, dan aplikasi game tersimpan yang tidak lagi diperlukan versi game ini.\n\nFile game asli yang diubah patcher selalu disimpan, jadi Anda tetap bisa menghapus terjemahan atau mengganti bahasa tanpa menghapus data game.\n\nBiarkan game tertutup selama proses ini."
+      "en": "The patcher deletes files from earlier or interrupted runs. It also deletes saved game apps that this game version does not need.\n\nThe patcher keeps the original game files. You can remove the translation or switch languages without clearing the game data.\n\nKeep the game closed until the operation is complete.",
+      "id": "Patcher menghapus file dari proses sebelumnya atau proses yang terhenti. Patcher juga menghapus salinan aplikasi yang tidak diperlukan versi game ini.\n\nPatcher menyimpan file game asli. Anda dapat menghapus terjemahan atau mengganti bahasa tanpa menghapus data game.\n\nJangan buka game sampai proses selesai."
     },
     "remove_saved_apks": {
       "platforms": [
         "android"
       ],
-      "en": "Also remove all saved game apps, including the recovery copy (about {saved}). The next patch needs about {prepare} free to copy them again.",
-      "id": "Hapus juga semua aplikasi game tersimpan, termasuk salinan pemulihan (sekitar {saved}). Patch berikutnya memerlukan sekitar {prepare} ruang kosong untuk menyalinnya lagi."
+      "en": "Also delete all saved game apps, including the recovery copy. This makes approximately {saved} available.\n\nThe next patch needs approximately {prepare} of free space to copy the game apps again.",
+      "id": "Hapus juga semua salinan aplikasi game, termasuk salinan pemulihan. Tindakan ini mengosongkan sekitar {saved}.\n\nPemasangan berikutnya memerlukan sekitar {prepare} ruang kosong untuk menyalin aplikasi game lagi."
     },
     "finish_work_before_freeing_space": {
       "platforms": [
@@ -358,8 +358,8 @@
       "platforms": [
         "android"
       ],
-      "en": "Space freed. The record for switching languages was kept. The saved game apps were removed; the next patch prepares them again.",
-      "id": "Ruang dikosongkan. Catatan untuk mengganti bahasa tetap disimpan. Aplikasi game tersimpan dihapus; patch berikutnya menyiapkannya lagi."
+      "en": "The patcher made space available and kept the files necessary to switch languages.\n\nThe patcher deleted the saved game apps. The next patch prepares the game apps again.",
+      "id": "Patcher mengosongkan ruang dan menyimpan file yang diperlukan untuk mengganti bahasa.\n\nPatcher menghapus salinan aplikasi game. Pemasangan berikutnya akan menyiapkan salinan baru."
     },
     "freed_amounts": {
       "platforms": [
@@ -379,16 +379,16 @@
       "platforms": [
         "android"
       ],
-      "en": "Freed {size}. Keep the game closed and tap Try again to continue the saved patch.",
-      "id": "{size} dikosongkan. Jangan buka game, lalu ketuk Coba lagi untuk melanjutkan patch tersimpan.",
+      "en": "The patcher made {size} available.\n\n1. Keep the game closed.\n2. Tap Try again to continue the saved patch.",
+      "id": "Patcher mengosongkan {size}.\n\n1. Jangan buka game.\n2. Ketuk Coba lagi untuk melanjutkan pemasangan yang tersimpan.",
       "draft": true
     },
     "storage_wait_nothing_freed": {
       "platforms": [
         "android"
       ],
-      "en": "The patcher has nothing more to free. Keep the game closed, free space on the phone, then tap Try again.",
-      "id": "Tidak ada lagi yang bisa dikosongkan patcher. Jangan buka game, kosongkan ruang di ponsel, lalu ketuk Coba lagi.",
+      "en": "The patcher cannot make more space available.\n\n1. Keep the game closed.\n2. Make more space available on the phone.\n3. Tap Try again.",
+      "id": "Patcher tidak bisa mengosongkan lebih banyak ruang.\n\n1. Jangan buka game.\n2. Kosongkan ruang di ponsel.\n3. Ketuk Coba lagi.",
       "draft": true
     },
     "kept_saved_apps_action_needs_them": {
@@ -417,14 +417,15 @@
         "android"
       ],
       "en": "The game changed its files after the translation was written; closing the run without checking them again",
-      "id": "Game mengubah file-nya setelah terjemahan ditulis; proses ditutup tanpa memeriksanya lagi"
+      "id": "Game mengubah file setelah patcher menulis terjemahan. Patcher menutup proses tanpa memeriksa ulang file."
     },
     "recovered_unconfirmed": {
       "platforms": [
         "android"
       ],
-      "en": "Recovery finished. Normal game app verified. The translation was written and checked, but the game changed its files afterwards, so they were not checked again. If some text is Chinese, tap Start to patch again.",
-      "id": "Pemulihan selesai. Aplikasi game normal terverifikasi. Terjemahan sudah ditulis dan diperiksa, tetapi game mengubah file-nya setelah itu, sehingga file tidak diperiksa lagi. Jika ada teks berbahasa Tionghoa, ketuk Mulai untuk patch lagi."
+      "source": "Recovery finished. Normal game app verified. The translation was written and checked, but the game changed its files afterwards, so they were not checked again. If some text is Chinese, tap Start to patch again.",
+      "en": "Recovery is complete. The patcher verified the normal APK.\n\nThe game changed its files after the patcher checked the translation. The patcher did not check the files again.\n\nIf some game text is Chinese, tap Start to install the translation again.",
+      "id": "Pemulihan selesai. Patcher telah memeriksa APK normal.\n\nGame mengubah file setelah patcher memeriksa terjemahan. Patcher belum memeriksa ulang file itu.\n\nJika masih ada teks berbahasa Tionghoa, ketuk Mulai untuk memasang terjemahan lagi."
     },
     "finish_or_repair_first_setup": {
       "platforms": [
@@ -483,7 +484,7 @@
         "android",
         "windows"
       ],
-      "en": "Original files stay backed up so you can switch anytime.",
+      "en": "The patcher keeps the original files so that you can switch languages.",
       "id": "File original tetap disimpan sehingga bisa mengganti kapan saja."
     },
     "language_note_clear_first": {
@@ -515,8 +516,8 @@
         "android",
         "windows"
       ],
-      "en": "This writes the game's original files back, so the game reads in Chinese again. No game data is deleted and no download is needed.\n\nThe game keeps the patcher-signed app: keep using Scan to login. For the official app, reinstall the game from the store.",
-      "id": "Ini menulis kembali file game asli, sehingga game kembali berbahasa Tionghoa. Data game tidak dihapus dan tidak perlu mengunduh ulang.\n\nGame tetap memakai aplikasi bertanda tangan patcher: tetap gunakan Scan to login. Untuk aplikasi resmi, instal ulang game dari toko."
+      "en": "The patcher restores the original game files. The game shows Chinese text again. The patcher keeps the game data. No download is necessary.\n\nThe game keeps the patcher-signed app. Use Scan to login. If you want the official app, reinstall the game from the store.",
+      "id": "Patcher memulihkan file game asli. Teks game kembali berbahasa Tionghoa. Data game tetap ada. Anda tidak perlu mengunduh ulang.\n\nGame tetap memakai aplikasi dengan tanda tangan patcher. Gunakan Scan to login. Jika ingin memakai aplikasi resmi, instal ulang game dari toko aplikasi."
     },
     "remove_the_translation_question": {
       "platforms": [
@@ -576,14 +577,14 @@
         "android",
         "windows"
       ],
-      "en": "Keep using Scan to login. For the official app, reinstall the game from the store.",
+      "en": "Use Scan to login. To get the official app, reinstall the game from the store.",
       "id": "Tetap gunakan Scan to login. Untuk aplikasi resmi, instal ulang game dari toko."
     },
     "added_login_note": {
       "platforms": [
         "android"
       ],
-      "en": "Log in with Scan to login. Direct WeChat or QQ login does not work with this game app.",
+      "en": "Use Scan to login. Direct WeChat or QQ login does not work with this game app.",
       "id": "Masuk dengan Scan to login. Login langsung WeChat atau QQ tidak berfungsi dengan aplikasi game ini.",
       "draft": true
     },
@@ -646,7 +647,7 @@
       "platforms": [
         "android"
       ],
-      "en": "How the patcher reaches the game",
+      "en": "Select a shell provider",
       "id": "Cara patcher menjangkau game",
       "draft": true
     },
@@ -654,7 +655,7 @@
       "platforms": [
         "android"
       ],
-      "en": "Pick what gives the patcher access to the game's files. You can change it whenever no work is running.",
+      "en": "The shell provider gives the patcher access to the game files. Change the shell provider only when the patcher is idle.",
       "id": "Pilih yang memberi patcher akses ke file game. Pilihan ini bisa diganti kapan saja selama tidak ada proses berjalan.",
       "draft": true
     },
@@ -692,7 +693,7 @@
       "platforms": [
         "android"
       ],
-      "en": "2. Start Shizuku, following the steps it shows.",
+      "en": "2. Follow the instructions in Shizuku to start it.",
       "id": "2. Jalankan Shizuku dengan mengikuti langkah yang ditampilkannya.",
       "draft": true
     },
@@ -700,16 +701,16 @@
       "platforms": [
         "android"
       ],
-      "en": "3. Come back here and tap Start. Allow HOK ACE when Shizuku asks.",
-      "id": "3. Kembali ke sini dan ketuk Mulai. Izinkan HOK ACE saat Shizuku meminta.",
+      "en": "3. Return to the patcher. Tap Start. When Shizuku asks for permission, allow access for HOK ACE.",
+      "id": "3. Kembali ke patcher. Ketuk Mulai. Saat Shizuku meminta izin, izinkan akses untuk HOK ACE.",
       "draft": true
     },
     "shizuku_guide_start_android_10": {
       "platforms": [
         "android"
       ],
-      "en": "2. In Shizuku, follow Start by connecting to a computer. Repeat after each phone reboot.",
-      "id": "2. Di Shizuku, ikuti langkah Mulai dengan menghubungkan ke komputer. Ulangi setiap kali ponsel dinyalakan ulang.",
+      "en": "2. In Shizuku, follow the instructions in Start by connecting to a computer. Do this again after each phone restart.",
+      "id": "2. Di Shizuku, ikuti petunjuk Mulai dengan menghubungkan ke komputer. Ulangi langkah ini setiap kali ponsel dimulai ulang.",
       "draft": true
     },
     "wireless_requires_android_11": {
@@ -732,7 +733,8 @@
       "platforms": [
         "android"
       ],
-      "en": "Shizuku is running with root. Choose the Root provider instead.",
+      "source": "Shizuku is running with root. Choose the Root provider instead.",
+      "en": "Shizuku is running with root access. Select Root.",
       "id": "Shizuku berjalan dengan root. Pilih penyedia Root sebagai gantinya.",
       "draft": true
     },
@@ -740,8 +742,8 @@
       "platforms": [
         "android"
       ],
-      "en": "The patcher's helper did not start. Tap Try again. If it happens again, save a log for help. Keep the game closed.",
-      "id": "Layanan pendukung patcher tidak mulai. Ketuk Coba lagi. Jika terulang, simpan log untuk bantuan. Jangan buka game.",
+      "en": "The patcher helper did not start. Keep the game closed. Tap Try again. If the problem continues, save the log for help.",
+      "id": "Layanan pendukung patcher tidak berjalan. Jangan buka game. Ketuk Coba lagi. Jika masalah berlanjut, simpan log untuk bantuan.",
       "draft": true
     },
     "wireless_guide_wifi": {
@@ -756,15 +758,15 @@
       "platforms": [
         "android"
       ],
-      "en": "2. Turn on Developer options: in About phone, tap Build number seven times.",
-      "id": "2. Aktifkan Opsi pengembang: di Tentang ponsel, ketuk Nomor build tujuh kali.",
+      "en": "2. In About phone, tap Build number seven times to enable Developer options.",
+      "id": "2. Di Tentang ponsel, ketuk Nomor build tujuh kali untuk mengaktifkan Opsi pengembang.",
       "draft": true
     },
     "wireless_guide_switch": {
       "platforms": [
         "android"
       ],
-      "en": "3. In Developer options, turn on Wireless debugging.",
+      "en": "3. In Developer options, enable Wireless debugging.",
       "id": "3. Di Opsi pengembang, aktifkan Debugging nirkabel.",
       "draft": true
     },
@@ -772,55 +774,59 @@
       "platforms": [
         "android"
       ],
-      "en": "4. Tap Pair here. In Wireless debugging, tap Pair device with pairing code, then type the six-digit code into the patcher's notification.",
-      "id": "4. Ketuk Sambungkan di sini. Di Debugging nirkabel, ketuk Sambungkan perangkat dengan kode penyambungan, lalu ketik kode enam digit di notifikasi patcher.",
+      "en": "4. Tap Pair. In Wireless debugging, tap Pair device with pairing code. Enter the six-digit code in the patcher notification.",
+      "id": "4. Ketuk Sambungkan. Di Debugging nirkabel, ketuk Sambungkan perangkat dengan kode penyambungan. Masukkan kode enam digit di notifikasi patcher.",
       "draft": true
     },
     "wireless_guide_start": {
       "platforms": [
         "android"
       ],
-      "en": "5. Come back here and tap Start. Keep Wi-Fi and Wireless debugging on until the work is done.",
-      "id": "5. Kembali ke sini dan ketuk Mulai. Biarkan Wi-Fi dan Debugging nirkabel tetap aktif sampai proses selesai.",
+      "en": "5. Return to the patcher. Tap Start. Keep Wi-Fi enabled. Keep Wireless debugging enabled until the patcher stops.",
+      "id": "5. Kembali ke patcher. Ketuk Mulai. Biarkan Wi-Fi tetap aktif. Biarkan Debugging nirkabel tetap aktif sampai patcher selesai.",
       "draft": true
     },
     "wireless_no_wifi": {
       "platforms": [
         "android"
       ],
-      "en": "Wireless debugging needs Wi-Fi. Connect this phone to a Wi-Fi network, then tap Start again.",
-      "id": "Debugging nirkabel memerlukan Wi-Fi. Hubungkan ponsel ini ke jaringan Wi-Fi, lalu ketuk Mulai lagi.",
+      "source": "Wireless debugging needs Wi-Fi. Connect this phone to a Wi-Fi network, then tap Start again.",
+      "en": "Wireless debugging requires Wi-Fi. Connect the phone to Wi-Fi. Then, tap Start again.",
+      "id": "Debugging nirkabel memerlukan Wi-Fi. Sambungkan ponsel ke Wi-Fi. Ketuk Mulai lagi.",
       "draft": true
     },
     "wireless_not_paired": {
       "platforms": [
         "android"
       ],
-      "en": "Pair the patcher with wireless debugging first. Tap Pair, then type the pairing code into the patcher's notification.",
-      "id": "Sambungkan patcher dengan debugging nirkabel terlebih dahulu. Ketuk Sambungkan, lalu ketik kode penyambungan di notifikasi patcher.",
+      "source": "Pair the patcher with wireless debugging first. Tap Pair, then type the pairing code into the patcher's notification.",
+      "en": "Pair the patcher before you start. Tap Pair. Enter the pairing code in the patcher notification.",
+      "id": "Sambungkan patcher sebelum memulai. Ketuk Sambungkan. Masukkan kode penyambungan di notifikasi patcher.",
       "draft": true
     },
     "pair_before_recovery": {
       "platforms": [
         "android"
       ],
-      "en": "Recovery runs through wireless debugging, so pair it first. Tap Pair, then type the pairing code into the patcher's notification. Keep the game closed.",
-      "id": "Pemulihan berjalan melalui debugging nirkabel, jadi sambungkan dulu. Ketuk Sambungkan, lalu ketik kode penyambungan di notifikasi patcher. Jangan buka game.",
+      "en": "Keep the game closed. Pair the patcher before recovery.\n\n1. Tap Pair.\n2. Enter the pairing code in the patcher notification.",
+      "id": "Jangan buka game. Sambungkan patcher sebelum memulai pemulihan.\n\n1. Ketuk Sambungkan.\n2. Masukkan kode penyambungan di notifikasi patcher.",
       "draft": true
     },
     "wireless_switched_off": {
       "platforms": [
         "android"
       ],
-      "en": "Wireless debugging is off. Turn it on in Developer options, then tap Start again.",
-      "id": "Debugging nirkabel nonaktif. Aktifkan di Opsi pengembang, lalu ketuk Mulai lagi.",
+      "source": "Wireless debugging is off. Turn it on in Developer options, then tap Start again.",
+      "en": "Wireless debugging is off. Enable Wireless debugging in Developer options. Then, tap Start again.",
+      "id": "Debugging nirkabel nonaktif. Aktifkan Debugging nirkabel di Opsi pengembang. Ketuk Mulai lagi.",
       "draft": true
     },
     "wireless_refused": {
       "platforms": [
         "android"
       ],
-      "en": "Wireless debugging no longer trusts the patcher. Tap Pair to pair it again.",
+      "source": "Wireless debugging no longer trusts the patcher. Tap Pair to pair it again.",
+      "en": "Wireless debugging refused the connection. Tap Pair.",
       "id": "Debugging nirkabel tidak lagi memercayai patcher. Ketuk Sambungkan untuk menyambungkannya lagi.",
       "draft": true
     },
@@ -828,16 +834,16 @@
       "platforms": [
         "android"
       ],
-      "en": "Wireless debugging disconnected. Keep the game closed. Turn Wi-Fi and Wireless debugging back on, then check recovery options below.",
-      "id": "Debugging nirkabel terputus. Jangan buka game. Aktifkan lagi Wi-Fi dan Debugging nirkabel, lalu periksa pilihan pemulihan di bawah.",
+      "en": "The Wireless debugging connection stopped.\n\n1. Keep the game closed.\n2. Enable Wi-Fi.\n3. Enable Wireless debugging.\n4. Check the recovery options below.",
+      "id": "Koneksi Debugging nirkabel terputus.\n\n1. Jangan buka game.\n2. Aktifkan Wi-Fi.\n3. Aktifkan Debugging nirkabel.\n4. Periksa pilihan pemulihan di bawah.",
       "draft": true
     },
     "wireless_disconnected_try_again": {
       "platforms": [
         "android"
       ],
-      "en": "Wireless debugging disconnected. Keep the game closed. Turn Wi-Fi and Wireless debugging back on, then tap Try again.",
-      "id": "Debugging nirkabel terputus. Jangan buka game. Aktifkan lagi Wi-Fi dan Debugging nirkabel, lalu ketuk Coba lagi.",
+      "en": "The Wireless debugging connection stopped.\n\n1. Keep the game closed.\n2. Enable Wi-Fi.\n3. Enable Wireless debugging.\n4. Tap Try again.",
+      "id": "Koneksi Debugging nirkabel terputus.\n\n1. Jangan buka game.\n2. Aktifkan Wi-Fi.\n3. Aktifkan Debugging nirkabel.\n4. Ketuk Coba lagi.",
       "draft": true
     },
     "connect_to_wifi": {
@@ -860,7 +866,7 @@
       "platforms": [
         "android"
       ],
-      "en": "Turn on wireless debugging",
+      "en": "Enable Wireless debugging",
       "id": "Aktifkan debugging nirkabel",
       "draft": true
     },
@@ -868,8 +874,8 @@
       "platforms": [
         "android"
       ],
-      "en": "Wireless debugging is off. Turn it on, then come back here and tap Start.",
-      "id": "Debugging nirkabel nonaktif. Aktifkan, lalu kembali ke sini dan ketuk Mulai.",
+      "en": "Wireless debugging is off. Enable Wireless debugging. Return to the patcher. Then, tap Start.",
+      "id": "Debugging nirkabel nonaktif. Aktifkan Debugging nirkabel. Kembali ke patcher. Ketuk Mulai.",
       "draft": true
     },
     "open_wireless_debugging_button": {
@@ -884,24 +890,24 @@
       "platforms": [
         "android"
       ],
-      "en": "Wireless debugging disconnected. No game files changed. Turn Wi-Fi and Wireless debugging back on, then tap Start.",
-      "id": "Debugging nirkabel terputus. Tidak ada file game yang diubah. Aktifkan lagi Wi-Fi dan Debugging nirkabel, lalu ketuk Mulai.",
+      "en": "The Wireless debugging connection stopped. The game files did not change.\n\n1. Enable Wi-Fi.\n2. Enable Wireless debugging.\n3. Tap Start.",
+      "id": "Koneksi Debugging nirkabel terputus. File game tidak berubah.\n\n1. Aktifkan Wi-Fi.\n2. Aktifkan Debugging nirkabel.\n3. Ketuk Mulai.",
       "draft": true
     },
     "root_lost_in_prepare": {
       "platforms": [
         "android"
       ],
-      "en": "Root access stopped. No game files changed. Check HOK ACE in your root manager, then tap Start.",
-      "id": "Akses root berhenti. Tidak ada file game yang diubah. Periksa HOK ACE di pengelola root Anda, lalu ketuk Mulai.",
+      "en": "Root access stopped. The game files did not change. Check HOK ACE in your root manager. Then, tap Start.",
+      "id": "Akses root terputus. File game tidak berubah. Periksa HOK ACE di pengelola root. Ketuk Mulai.",
       "draft": true
     },
     "pair_wireless_instruction": {
       "platforms": [
         "android"
       ],
-      "en": "Turn on Wireless debugging, tap Pair, then type the pairing code into the patcher's notification.",
-      "id": "Aktifkan Debugging nirkabel, ketuk Sambungkan, lalu ketik kode penyambungan di notifikasi patcher.",
+      "en": "Enable Wireless debugging. Tap Pair. Enter the pairing code in the patcher notification.",
+      "id": "Aktifkan Debugging nirkabel. Ketuk Sambungkan. Masukkan kode penyambungan di notifikasi patcher.",
       "draft": true
     },
     "pair": {
@@ -916,24 +922,24 @@
       "platforms": [
         "android"
       ],
-      "en": "Allow notifications: you type the pairing code into one. Then tap Pair again.",
-      "id": "Izinkan notifikasi: kode penyambungan diketik di notifikasi. Lalu ketuk Sambungkan lagi.",
+      "en": "Allow notifications. The patcher uses a notification for the pairing code. Then, tap Pair again.",
+      "id": "Izinkan notifikasi. Patcher memakai notifikasi untuk menerima kode penyambungan. Ketuk Sambungkan lagi.",
       "draft": true
     },
     "pair_notifications_off": {
       "platforms": [
         "android"
       ],
-      "en": "Notifications are off for HOK ACE. Turn them on in Android Settings: you type the pairing code into one.",
-      "id": "Notifikasi HOK ACE nonaktif. Aktifkan di Setelan Android: kode penyambungan diketik di notifikasi.",
+      "en": "Notifications for HOK ACE are off. Enable them in Android Settings. The patcher uses a notification for the pairing code.",
+      "id": "Notifikasi HOK ACE nonaktif. Aktifkan notifikasi HOK ACE di Setelan Android. Patcher memakai notifikasi untuk menerima kode penyambungan.",
       "draft": true
     },
     "open_wireless_debugging": {
       "platforms": [
         "android"
       ],
-      "en": "Open Settings, then Developer options, then Wireless debugging.",
-      "id": "Buka Setelan, lalu Opsi pengembang, lalu Debugging nirkabel.",
+      "en": "In Settings, open Developer options. Then, open Wireless debugging.",
+      "id": "Di Setelan, buka Opsi pengembang. Buka Debugging nirkabel.",
       "draft": true
     },
     "pairing_channel": {
@@ -956,7 +962,7 @@
       "platforms": [
         "android"
       ],
-      "en": "In Wireless debugging, tap Pair device with pairing code. Then type the six-digit code here.",
+      "en": "In Wireless debugging, tap Pair device with pairing code. Then, enter the six-digit code here.",
       "id": "Di Debugging nirkabel, ketuk Sambungkan perangkat dengan kode penyambungan. Lalu ketik kode enam digit di sini.",
       "draft": true
     },
@@ -1004,7 +1010,7 @@
       "platforms": [
         "android"
       ],
-      "en": "Return to the patcher and tap Start.",
+      "en": "Return to the patcher. Then, tap Start.",
       "id": "Kembali ke patcher dan ketuk Mulai.",
       "draft": true
     },
@@ -1012,7 +1018,7 @@
       "platforms": [
         "android"
       ],
-      "en": "That was not a six-digit code. Type the code Wireless debugging shows.",
+      "en": "The code must have six digits. Enter the code from Wireless debugging.",
       "id": "Itu bukan kode enam digit. Ketik kode yang ditampilkan Debugging nirkabel.",
       "draft": true
     },
@@ -1020,24 +1026,24 @@
       "platforms": [
         "android"
       ],
-      "en": "The code did not match. Check the code Wireless debugging shows, and type it again.",
-      "id": "Kode tidak cocok. Periksa kode yang ditampilkan Debugging nirkabel, lalu ketik lagi.",
+      "en": "The code is incorrect. Check the code in Wireless debugging. Then, enter the code again.",
+      "id": "Kode tidak cocok. Periksa kode di Debugging nirkabel. Masukkan kembali kode.",
       "draft": true
     },
     "pairing_screen_not_found": {
       "platforms": [
         "android"
       ],
-      "en": "The pairing screen was not found. Keep Pair device with pairing code open, then type the code again.",
-      "id": "Layar penyambungan tidak ditemukan. Biarkan Sambungkan perangkat dengan kode penyambungan tetap terbuka, lalu ketik kode lagi.",
+      "en": "The patcher could not find the pairing screen. Keep Pair device with pairing code open. Then, enter the code again.",
+      "id": "Patcher tidak menemukan layar penyambungan. Biarkan layar Sambungkan perangkat dengan kode penyambungan tetap terbuka. Masukkan kembali kode.",
       "draft": true
     },
     "pairing_did_not_finish": {
       "platforms": [
         "android"
       ],
-      "en": "Pairing did not finish. Keep Pair device with pairing code open, then type the code again.",
-      "id": "Penyambungan tidak selesai. Biarkan Sambungkan perangkat dengan kode penyambungan tetap terbuka, lalu ketik kode lagi.",
+      "en": "Pairing did not finish. Keep Pair device with pairing code open. Then, enter the code again.",
+      "id": "Penyambungan belum selesai. Biarkan layar Sambungkan perangkat dengan kode penyambungan tetap terbuka. Masukkan kembali kode.",
       "draft": true
     },
     "02_working": {
@@ -1071,7 +1077,7 @@
       "platforms": [
         "android"
       ],
-      "en": "Game won't open?",
+      "en": "Game does not open?",
       "id": "Game tidak bisa dibuka?"
     },
     "keep_the_game_closed_use_recovery_first": {
@@ -1130,7 +1136,7 @@
       "platforms": [
         "android"
       ],
-      "en": "Keep the game closed. Any unfinished changes must be restored before you open it.",
+      "en": "Keep the game closed. Complete recovery before you open the game.",
       "id": "Jangan buka game. Semua perubahan yang belum selesai harus dipulihkan sebelum game dibuka."
     },
     "access_was_not_allowed_tap_start_to_try": {
@@ -1151,8 +1157,8 @@
       "platforms": [
         "android"
       ],
-      "en": "Cannot open Shizuku or Google Play. Install Shizuku from play.google.com, start it, then return here.",
-      "id": "Shizuku atau Google Play tidak bisa dibuka. Pasang Shizuku dari play.google.com, jalankan, lalu kembali ke sini."
+      "en": "The patcher cannot open Shizuku or Google Play. Install Shizuku from play.google.com. Start Shizuku. Then, return to the patcher.",
+      "id": "Patcher tidak bisa membuka Shizuku atau Google Play. Pasang Shizuku dari play.google.com. Jalankan Shizuku. Kembali ke patcher."
     },
     "more_than_one_unfinished_run_was_found": {
       "platforms": [
@@ -1165,15 +1171,15 @@
       "platforms": [
         "android"
       ],
-      "en": "Saved progress cannot be read. Keep the game closed and save a log for help.",
-      "id": "Progres tersimpan tidak bisa dibaca. Jangan buka game dan simpan log untuk bantuan."
+      "en": "The patcher cannot read the saved progress. Keep the game closed. Save the log for help.",
+      "id": "Patcher tidak bisa membaca progres tersimpan. Jangan buka game. Simpan log untuk bantuan."
     },
     "work_could_not_start_check_provider": {
       "platforms": [
         "android"
       ],
-      "en": "Work could not start. Check {provider}, then tap Start again.",
-      "id": "Proses tidak bisa dimulai. Periksa {provider}, lalu ketuk Mulai lagi."
+      "en": "The patcher could not start. Check {provider}. Then, tap Start again.",
+      "id": "Patcher tidak bisa memulai proses. Periksa {provider}. Ketuk Mulai lagi."
     },
     "work_was_interrupted_tap_start_to_check": {
       "platforms": [
@@ -1223,7 +1229,7 @@
       "platforms": [
         "android"
       ],
-      "en": "Please wait. We are checking the saved game app and recovery files.",
+      "en": "The patcher is checking the saved game app and recovery files.",
       "id": "Mohon tunggu. Aplikasi game tersimpan dan file pemulihan sedang diperiksa."
     },
     "recovery_needs_attention": {
@@ -1252,8 +1258,8 @@
       "platforms": [
         "android"
       ],
-      "en": "Shizuku must be running. Start it, then return here. We will continue automatically.",
-      "id": "Shizuku harus berjalan. Jalankan, lalu kembali ke sini. Proses akan dilanjutkan otomatis."
+      "en": "Start Shizuku. Then, return to the patcher. The patcher continues automatically.",
+      "id": "Jalankan Shizuku. Kembali ke patcher. Patcher akan melanjutkan proses secara otomatis."
     },
     "open_shizuku": {
       "platforms": [
@@ -1273,8 +1279,8 @@
       "platforms": [
         "android"
       ],
-      "en": "Shizuku is required. Install it from Google Play, start it, then return here.",
-      "id": "Shizuku diperlukan. Pasang dari Google Play, jalankan, lalu kembali ke sini."
+      "en": "Install Shizuku from Google Play. Start Shizuku. Then, return to the patcher.",
+      "id": "Pasang Shizuku dari Google Play. Jalankan Shizuku. Kembali ke patcher."
     },
     "get_shizuku": {
       "platforms": [
@@ -1302,7 +1308,7 @@
       "platforms": [
         "android"
       ],
-      "en": "Allow notifications to see the patch's progress and hear when it is done.",
+      "en": "Allow notifications to see progress and get a notification when the patcher stops.",
       "id": "Izinkan notifikasi untuk melihat kemajuan patch dan tahu saat patch selesai.",
       "draft": true
     },
@@ -1357,7 +1363,7 @@
       "platforms": [
         "android"
       ],
-      "en": "We will check unfinished work and recover it before patching.",
+      "en": "The patcher checks for unfinished work. It completes recovery before it starts a new patch.",
       "id": "Proses yang belum selesai akan diperiksa dan dipulihkan sebelum memasang patch."
     },
     "continue": {
@@ -1380,36 +1386,36 @@
       "platforms": [
         "android"
       ],
-      "en": "Shizuku is running, but the patcher's helper did not start. Open Shizuku, stop it and start it again, then return here and tap Try again. If it happens again, save a log for help. Keep the game closed.",
-      "id": "Shizuku berjalan, tetapi layanan pendukung patcher tidak mulai. Buka Shizuku, hentikan lalu jalankan lagi, kemudian kembali ke sini dan ketuk Coba lagi. Jika terulang, simpan log untuk bantuan. Jangan buka game."
+      "en": "Shizuku is running, but the patcher helper did not start.\n\n1. Keep the game closed.\n2. Open Shizuku.\n3. Stop Shizuku.\n4. Start Shizuku again.\n5. Return to the patcher.\n6. Tap Try again.\n\nIf the problem continues, save the log for help.",
+      "id": "Shizuku berjalan, tetapi layanan pendukung patcher tidak berjalan.\n\n1. Jangan buka game.\n2. Buka Shizuku.\n3. Hentikan Shizuku.\n4. Jalankan Shizuku lagi.\n5. Kembali ke patcher.\n6. Ketuk Coba lagi.\n\nJika masalah berlanjut, simpan log untuk bantuan."
     },
     "open_shizuku_start_it_and_allow_hok_ace": {
       "platforms": [
         "android"
       ],
-      "en": "Open Shizuku. Start it and allow HOK ACE. Return here and retry. Keep the game closed.",
-      "id": "Buka dan jalankan Shizuku, lalu izinkan HOK ACE. Kembali ke sini dan coba lagi. Jangan buka game."
+      "en": "1. Keep the game closed.\n2. Open Shizuku.\n3. Start Shizuku.\n4. Allow access for HOK ACE.\n5. Return to the patcher.\n6. Tap Try again.",
+      "id": "1. Jangan buka game.\n2. Buka Shizuku.\n3. Jalankan Shizuku.\n4. Izinkan akses untuk HOK ACE.\n5. Kembali ke patcher.\n6. Ketuk Coba lagi."
     },
     "the_game_is_also_installed_in_another": {
       "platforms": [
         "android"
       ],
-      "en": "The game is also installed in another Android profile, such as Dual App or a work profile. Remove it from that profile, then tap Try again. Keep the game closed.",
-      "id": "Game juga terpasang di profil Android lain, misalnya Aplikasi Ganda (Dual App) atau profil kerja. Hapus game dari profil tersebut, lalu ketuk Coba lagi. Jangan buka game."
+      "en": "The game is also installed in another Android profile, such as Dual App or a work profile.\n\n1. Keep the game closed.\n2. Remove the game from that profile.\n3. Tap Try again.",
+      "id": "Game juga terpasang di profil Android lain, seperti Aplikasi Ganda (Dual App) atau profil kerja.\n\n1. Jangan buka game.\n2. Hapus game dari profil tersebut.\n3. Ketuk Coba lagi."
     },
     "this_phone_has_another_android_profile": {
       "platforms": [
         "android"
       ],
-      "en": "This phone has another Android profile, such as Dual App, that could not be checked for the game. Remove the game from Dual App, then tap Try again. If it happens again, save a log for help. Keep the game closed.",
-      "id": "Ponsel ini memiliki profil Android lain, misalnya Aplikasi Ganda (Dual App), yang tidak dapat diperiksa. Hapus game dari Aplikasi Ganda, lalu ketuk Coba lagi. Jika terjadi lagi, simpan log untuk bantuan. Jangan buka game."
+      "en": "The patcher could not check another Android profile for the game.\n\n1. Keep the game closed.\n2. Remove the game from Dual App.\n3. Tap Try again.\n\nIf the problem continues, save the log for help.",
+      "id": "Patcher tidak bisa memeriksa apakah game terpasang di profil Android lain.\n\n1. Jangan buka game.\n2. Hapus game dari Aplikasi Ganda.\n3. Ketuk Coba lagi.\n\nJika masalah berlanjut, simpan log untuk bantuan."
     },
     "the_installed_game_app_is_not_the_saved": {
       "platforms": [
         "android"
       ],
-      "en": "The installed game app is not the saved app this check looks for. It is a different app, not a damaged one. If no patch was started, tap Try again. Otherwise check recovery options below, or save a log for help. Keep the game closed.",
-      "id": "Aplikasi game yang terpasang bukan aplikasi tersimpan yang diperiksa. Aplikasinya berbeda, bukan rusak. Jika patch belum dimulai, ketuk Coba lagi. Jika sudah, periksa pilihan pemulihan di bawah atau simpan log untuk bantuan. Jangan buka game."
+      "en": "The installed game app is different from the saved app. Keep the game closed.\n\n• If you did not start a patch, tap Try again.\n• If you started a patch, check the recovery options below. You can also save the log for help.",
+      "id": "Aplikasi game yang terpasang berbeda dari salinan yang tersimpan. Jangan buka game.\n\n• Jika Anda belum mulai memasang terjemahan, ketuk Coba lagi.\n• Jika Anda sudah mulai memasang terjemahan, periksa pilihan pemulihan di bawah. Anda juga dapat menyimpan log untuk bantuan."
     },
     "phone_refused_step_check_recovery": {
       "platforms": [
@@ -1436,8 +1442,8 @@
       "platforms": [
         "android"
       ],
-      "en": "The phone blocked installation. Unlock it and accept the install prompt. Open Technical tools for the full error.",
-      "id": "Ponsel memblokir pemasangan. Buka kunci dan setujui permintaan pemasangan. Buka Alat teknis untuk melihat galat lengkap."
+      "en": "The phone blocked installation. Unlock the phone. Accept the installation request. For details, open Technical tools.",
+      "id": "Ponsel memblokir pemasangan. Buka kunci ponsel. Setujui permintaan pemasangan. Untuk melihat rinciannya, buka Alat teknis."
     },
     "work_stopped_keep_the_game_closed_check": {
       "platforms": [
@@ -1450,8 +1456,8 @@
       "platforms": [
         "android"
       ],
-      "en": "The phone did not report how much more space is needed. Free space elsewhere and retry. Keep saved recovery files.",
-      "id": "Ponsel tidak melaporkan tambahan ruang yang diperlukan. Kosongkan ruang lain lalu coba lagi. Simpan file pemulihan."
+      "en": "The phone did not report how much free space is necessary. Keep the saved recovery files. Make more space available elsewhere on the phone. Then, try again.",
+      "id": "Ponsel tidak menampilkan jumlah ruang kosong yang diperlukan. Simpan file pemulihan. Kosongkan lebih banyak ruang di ponsel. Ketuk Coba lagi."
     },
     "choose_prepared_game_files": {
       "platforms": [
@@ -1528,8 +1534,8 @@
       "platforms": [
         "android"
       ],
-      "en": "Check the installed app and restore the verified normal game app if it is absent. Recovery will not repeat removal. Deleted local game data cannot be restored by this step.",
-      "id": "Periksa aplikasi terpasang dan pulihkan aplikasi game normal yang terverifikasi jika tidak ada. Pemulihan tidak akan menghapus ulang. Langkah ini tidak bisa memulihkan data lokal yang sudah dihapus."
+      "en": "1. Check the installed game app.\n2. If the normal APK is absent, restore it from the verified copy.\n\nRecovery does not delete the game again. Recovery cannot restore deleted local game data.",
+      "id": "1. Periksa aplikasi game yang terpasang.\n2. Jika APK normal tidak ada, pulihkan dari salinan yang sudah diperiksa.\n\nPemulihan tidak menghapus game lagi. Pemulihan tidak bisa mengembalikan data lokal yang sudah dihapus."
     },
     "every_fresh_game_update_finished_and_i": {
       "platforms": [
@@ -1795,36 +1801,36 @@
       "platforms": [
         "android"
       ],
-      "en": "The game is installed but hidden or switched off in this phone's main space, for example by Hide apps. Show it again, open it once, close it, then tap Try again.",
-      "id": "Game terpasang, tetapi disembunyikan atau dinonaktifkan di ruang utama ponsel ini, misalnya oleh fitur Sembunyikan aplikasi. Tampilkan lagi, buka sekali, tutup, lalu ketuk Coba lagi."
+      "en": "The game is hidden or disabled in the main profile.\n\n1. If the game is hidden, make the game visible.\n2. If the game is disabled, enable the game.\n3. Open the game.\n4. Close the game.\n5. Tap Try again.",
+      "id": "Game tersembunyi atau nonaktif di profil utama.\n\n1. Jika game tersembunyi, tampilkan game.\n2. Jika game nonaktif, aktifkan game.\n3. Buka game.\n4. Tutup game.\n5. Ketuk Coba lagi."
     },
     "the_game_is_installed_only_in_dual_app": {
       "platforms": [
         "android"
       ],
-      "en": "The game is installed only in Dual App. Install it in the phone's main space too, open it once and finish all downloads, close it, then tap Try again.",
-      "id": "Game hanya terpasang di Aplikasi Ganda. Pasang juga di ruang utama ponsel, buka sekali dan selesaikan semua unduhan, tutup game, lalu ketuk Coba lagi."
+      "en": "The game is installed only in Dual App.\n\n1. Install the game in the main profile.\n2. Open the game.\n3. Wait for all downloads to finish.\n4. Close the game.\n5. Tap Try again.",
+      "id": "Game hanya terpasang di Aplikasi Ganda.\n\n1. Pasang game di profil utama.\n2. Buka game.\n3. Tunggu sampai semua unduhan selesai.\n4. Tutup game.\n5. Ketuk Coba lagi."
     },
     "the_game_is_not_installed_in_this_phones": {
       "platforms": [
         "android"
       ],
-      "en": "The game is not installed in this phone's main space. Install it there (Dual App alone is not enough), open it once and finish all downloads, close it, then tap Try again.",
-      "id": "Game belum terpasang di ruang utama ponsel ini. Pasang game di sana (Aplikasi Ganda saja tidak cukup), buka sekali dan selesaikan semua unduhan, tutup game, lalu ketuk Coba lagi."
+      "en": "The game is missing from the main profile.\n\n1. Install the game in the main profile.\n2. Open the game.\n3. Wait for all downloads to finish.\n4. Close the game.\n5. Tap Try again.",
+      "id": "Game belum terpasang di profil utama.\n\n1. Pasang game di profil utama.\n2. Buka game.\n3. Tunggu sampai semua unduhan selesai.\n4. Tutup game.\n5. Ketuk Coba lagi."
     },
     "storage_shortage": {
       "platforms": [
         "android"
       ],
-      "en": "Need {need} GB free for this step.\nFree now: {free} GB.\nClear at least {more} GB more, then try again.\nKeep saved recovery files.",
-      "id": "Langkah ini memerlukan {need} GB ruang kosong.\nTersedia: {free} GB.\nKosongkan setidaknya {more} GB lagi, lalu coba lagi.\nSimpan file pemulihan."
+      "en": "This step needs {need} GB of free space. The phone has {free} GB free.\n\n1. Keep the saved recovery files.\n2. Make at least {more} GB more available.\n3. Tap Try again.",
+      "id": "Langkah ini memerlukan {need} GB ruang kosong. Ponsel memiliki {free} GB ruang kosong.\n\n1. Simpan file pemulihan.\n2. Kosongkan setidaknya {more} GB lagi.\n3. Ketuk Coba lagi."
     },
     "storage_enough": {
       "platforms": [
         "android"
       ],
-      "en": "Enough space now for this step.\nNeeded: {need} GB free (rounded up).\nTap Try again. Keep saved recovery files.",
-      "id": "Ruang sekarang cukup untuk langkah ini.\nDiperlukan: {need} GB (dibulatkan ke atas).\nKetuk Coba lagi. Simpan file pemulihan."
+      "en": "The phone has sufficient space for this step. The required space is {need} GB (rounded up).\n\n1. Keep the saved recovery files.\n2. Tap Try again.",
+      "id": "Ruang kosong cukup untuk langkah ini. Langkah ini memerlukan {need} GB (dibulatkan ke atas).\n\n1. Simpan file pemulihan.\n2. Ketuk Coba lagi."
     },
     "progress_fallback": {
       "platforms": [
@@ -1854,37 +1860,37 @@
         "android"
       ],
       "en": "Patch complete. Normal game app verified; result counts are unavailable.",
-      "id": "Patch selesai. Aplikasi game normal terverifikasi; jumlah hasil tidak tersedia."
+      "id": "Pemasangan selesai. Patcher memverifikasi aplikasi game normal. Jumlah hasil tidak tersedia."
     },
     "completed_no_counts_root": {
       "platforms": [
         "android"
       ],
       "en": "Patch complete. The game app was not replaced; result counts are unavailable.",
-      "id": "Patch selesai. Aplikasi game tidak diganti; jumlah hasil tidak tersedia.",
+      "id": "Pemasangan selesai. Aplikasi game yang terpasang tetap sama. Jumlah hasil tidak tersedia.",
       "draft": true
     },
     "first_setup_consent": {
       "platforms": [
         "android"
       ],
-      "en": "1. This deletes saved game data, downloads and login on this phone.\n\n2. Download all game updates again.\n\n3. Direct WeChat/QQ login stops working. Use Scan to login.\n\n4. Translation is added later, after you confirm that downloads finished.\n\nFirst setup has not passed all phone tests.",
-      "id": "1. Data game, unduhan, dan login tersimpan di ponsel ini akan dihapus.\n\n2. Unduh ulang semua pembaruan game.\n\n3. Login langsung WeChat/QQ tidak akan berfungsi. Gunakan Scan to login.\n\n4. Terjemahan ditambahkan setelah Anda mengonfirmasi unduhan selesai.\n\nPenyiapan awal belum lulus semua pengujian ponsel."
+      "en": "First setup deletes local game data, downloads, and the saved login on this phone.\n\nAfter the patcher reinstalls the game, do these steps.\n1. Download all game updates again.\n2. Confirm in the patcher that the downloads are complete.\n\nThe patcher installs the translation after you confirm.\n\nDirect WeChat or QQ login stops working. When you log in, use Scan to login.\n\nFirst setup has not passed all phone tests.",
+      "id": "Penyiapan awal menghapus data game, unduhan, dan informasi login yang tersimpan di ponsel ini.\n\nSetelah patcher memasang ulang game, lakukan langkah berikut.\n1. Unduh ulang semua pembaruan game.\n2. Konfirmasikan di patcher bahwa unduhan sudah selesai.\n\nPatcher memasang terjemahan setelah Anda mengonfirmasi bahwa unduhan sudah selesai.\n\nLogin langsung melalui WeChat atau QQ tidak akan berfungsi. Saat masuk ke game, gunakan Scan to login.\n\nPenyiapan awal belum lulus semua pengujian ponsel."
     },
     "setup_update": {
       "platforms": [
         "android"
       ],
-      "en": "Open the game, complete all downloads, then close it. Confirm here, and the patcher prepares the new files and continues the translation by itself.",
-      "id": "Buka game, selesaikan semua unduhan, lalu tutup game. Konfirmasikan di sini, dan patcher menyiapkan file baru serta melanjutkan terjemahan dengan sendirinya.",
+      "en": "1. Open the game.\n2. Wait for all downloads to finish.\n3. Close the game.\n4. Confirm in the patcher.\n\nThe patcher prepares the files and continues automatically.",
+      "id": "1. Buka game.\n2. Tunggu sampai semua unduhan selesai.\n3. Tutup game.\n4. Konfirmasikan di patcher bahwa unduhan sudah selesai.\n\nPatcher menyiapkan file dan melanjutkan pemasangan secara otomatis.",
       "draft": true
     },
     "restore_apk_only": {
       "platforms": [
         "android"
       ],
-      "en": "Restore version {version} with data retained. This restores the APK only. Unresolved package writes still require rollback before launching the game. Opening the installer does not verify a completed restoration.",
-      "id": "Pulihkan versi {version} tanpa menghapus data. Ini hanya memulihkan APK. Penulisan paket yang belum selesai masih harus dipulihkan sebelum game dibuka. Membuka pemasang tidak berarti pemulihan sudah terverifikasi."
+      "en": "The installer restores only the APK for version {version}. The installer keeps the game data.\n\nBefore you open the game, recover any unfinished changes to the package files. Opening the installer does not verify the restoration.",
+      "id": "Pemasang hanya memulihkan APK versi {version}. Data game tetap ada.\n\nSebelum membuka game, pulihkan perubahan file paket yang belum selesai. Membuka pemasang tidak memastikan pemulihan berhasil."
     },
     "progress_step": {
       "platforms": [
@@ -2036,8 +2042,8 @@
       "platforms": [
         "windows"
       ],
-      "en": "1.  Enable USB debugging on the phone, connect the USB cable and tap 'Allow'.\n2.  Open the game once until the data download finishes (login screen), then close it.\n3.  If Google Play Protect asks, tap 'More details' → 'Install anyway'.",
-      "id": "1.  Aktifkan USB debugging di ponsel, sambungkan kabel USB, lalu ketuk 'Izinkan'.\n2.  Buka game sekali sampai unduhan data selesai (layar login), lalu tutup game.\n3.  Jika Google Play Protect bertanya, ketuk 'Detail lainnya' → 'Tetap instal'.",
+      "en": "1. Enable USB debugging on the phone.\n2. Connect the USB cable.\n3. Tap Allow on the phone.\n4. Open the game.\n5. Wait for the downloads to finish and the login screen to appear.\n6. Close the game.\n\nIf Google Play Protect stops installation, do these steps.\n1. Tap More details.\n2. Tap Install anyway.",
+      "id": "1. Aktifkan Debugging USB di ponsel.\n2. Sambungkan kabel USB.\n3. Ketuk Izinkan di ponsel.\n4. Buka game.\n5. Tunggu sampai unduhan selesai dan layar login muncul.\n6. Tutup game.\n\nJika Google Play Protect memblokir pemasangan, lakukan langkah berikut.\n1. Ketuk Detail lainnya.\n2. Ketuk Tetap instal.",
       "draft": true
     },
     "working_folder_label": {
@@ -2084,8 +2090,8 @@
       "platforms": [
         "windows"
       ],
-      "en": "Finish every in-game download and close the game, connect your phone, then click Start. Keep the game closed while we work.",
-      "id": "Selesaikan semua unduhan dalam game dan tutup game, hubungkan ponsel, lalu klik Mulai. Jangan buka game selama proses.",
+      "en": "Wait for all in-game downloads to finish. Close the game. Connect the phone. Click Start. Keep the game closed until the patcher stops.",
+      "id": "Tunggu sampai semua unduhan dalam game selesai. Tutup game. Sambungkan ponsel. Klik Mulai. Jangan buka game sampai patcher selesai.",
       "draft": true
     },
     "run_again": {
@@ -2116,16 +2122,16 @@
       "platforms": [
         "windows"
       ],
-      "en": "The cause is below. Fix it, then click Try again. Save the log if you need help.",
-      "id": "Penyebabnya ada di bawah. Perbaiki, lalu klik Coba lagi. Simpan log jika perlu bantuan.",
+      "en": "Read the error below. Correct the problem. Then, click Try again. If you need help, save the log.",
+      "id": "Baca pesan kesalahan di bawah. Atasi masalahnya. Klik Coba lagi. Jika perlu bantuan, simpan log.",
       "draft": true
     },
     "result_open_game": {
       "platforms": [
         "windows"
       ],
-      "en": "Open the game on your phone.\n\nLogin: use 'Scan to login' (the direct WeChat/QQ buttons do not work). With one phone: screenshot the QR code, open WeChat in split screen and scan it from the gallery.",
-      "id": "Buka game di ponsel.\n\nLogin: gunakan 'Scan to login' (tombol WeChat/QQ langsung tidak berfungsi). Dengan satu ponsel: tangkap layar kode QR, buka WeChat dalam layar terpisah, lalu pindai dari galeri.",
+      "en": "1. Open the game on the phone.\n2. Use Scan to login. Direct WeChat or QQ login does not work.\n\nIf you have one phone, do these steps.\n1. Take a screenshot of the QR code.\n2. Open WeChat in split screen.\n3. Scan the QR code from the gallery.",
+      "id": "1. Buka game di ponsel.\n2. Gunakan Scan to login. Login langsung melalui WeChat atau QQ tidak berfungsi.\n\nJika Anda hanya memiliki satu ponsel, lakukan langkah berikut.\n1. Ambil tangkapan layar kode QR.\n2. Buka WeChat dalam mode layar terbagi.\n3. Pindai kode QR dari galeri.",
       "draft": true
     },
     "unexpected_error": {
@@ -2148,7 +2154,7 @@
       "platforms": [
         "windows"
       ],
-      "en": "Closing now can leave the game unable to start until the patcher is run again.\n\nClose anyway?",
+      "en": "If you close this window now, the game can stop working. Run the patcher again to recover the game.\n\nClose the window?",
       "id": "Menutup sekarang dapat membuat game tidak bisa dibuka sampai patcher dijalankan lagi.\n\nTetap tutup?",
       "draft": true
     },
@@ -2164,8 +2170,8 @@
       "platforms": [
         "windows"
       ],
-      "en": "The game on this phone uses the official Tencent signature, so it must be reinstalled with the patcher signature.\n\nThis DELETES the game data on the phone and the game will download its data again (~1.7 GB). Direct WeChat/QQ login will no longer work; use 'Scan to login' instead.\n\nContinue?",
-      "id": "Game di ponsel ini memakai tanda tangan resmi Tencent, jadi harus dipasang ulang dengan tanda tangan patcher.\n\nIni MENGHAPUS data game di ponsel dan game akan mengunduh datanya lagi (~1,7 GB). Login langsung WeChat/QQ tidak akan berfungsi lagi; gunakan 'Scan to login'.\n\nLanjutkan?",
+      "en": "The installed game app uses the official Tencent signature. The patcher must reinstall the game with the patcher signature.\n\nReinstallation deletes local game data. The game downloads approximately 1.7 GB again.\n\nAfter reinstallation, use Scan to login. Direct WeChat or QQ login stops working.",
+      "id": "Aplikasi game yang terpasang memakai tanda tangan resmi Tencent. Patcher harus memasang ulang game dengan tanda tangan patcher.\n\nPemasangan ulang menghapus data game lokal. Game akan mengunduh ulang sekitar 1,7 GB data.\n\nLogin langsung melalui WeChat atau QQ tidak akan berfungsi. Setelah pemasangan ulang, gunakan Scan to login.",
       "draft": true
     },
     "download_game_data_title": {
@@ -2180,8 +2186,8 @@
       "platforms": [
         "windows"
       ],
-      "en": "Open the game on the phone, accept the policies and wait until the data download finishes and the login screen appears.\n\nThen CLOSE the game and click Downloads finished. The translation continues after that.",
-      "id": "Buka game di ponsel, setujui kebijakannya, dan tunggu sampai unduhan data selesai dan layar login muncul.\n\nLalu TUTUP game dan klik Unduhan selesai. Terjemahan berlanjut setelah itu.",
+      "en": "1. Open the game on the phone.\n2. Accept the policies.\n3. Wait for the download to finish and the login screen to appear.\n4. Close the game.\n5. Click Downloads finished.",
+      "id": "1. Buka game di ponsel.\n2. Setujui kebijakan game.\n3. Tunggu sampai unduhan selesai dan layar login muncul.\n4. Tutup game.\n5. Klik Unduhan selesai.",
       "draft": true
     },
     "retry_install_title": {
@@ -2196,7 +2202,7 @@
       "platforms": [
         "windows"
       ],
-      "en": "Installing the normal game APK failed. Try again?",
+      "en": "The patcher could not install the normal APK. Try again?",
       "id": "Pemasangan APK game normal gagal. Coba lagi?",
       "draft": true
     },
@@ -2220,8 +2226,8 @@
       "platforms": [
         "android"
       ],
-      "en": "The game could not update the files this patcher translated. Re-download them: only those game files are deleted, and the game downloads them again. The rest of the game data is kept.",
-      "id": "Game tidak bisa memperbarui file yang diterjemahkan patcher ini. Unduh ulang file tersebut: hanya file game itu yang dihapus, lalu game mengunduhnya lagi. Data game lainnya tetap ada.",
+      "en": "The game could not update the files that this patcher translated.\n\nTap Re-download damaged files. The patcher deletes only these files. The game downloads them again.",
+      "id": "Game tidak bisa memperbarui file yang diterjemahkan patcher ini.\n\nKetuk Unduh ulang file rusak. Patcher hanya menghapus file tersebut. Game akan mengunduh ulang file itu.",
       "draft": true
     },
     "some_game_files_are_still_translated": {
@@ -2236,16 +2242,16 @@
       "platforms": [
         "android"
       ],
-      "en": "A game update kept part of the earlier translation in some game files, so the patcher cannot restore them. Re-download them: only those game files are deleted, and the game downloads them again. The rest of the game data is kept.",
-      "id": "Pembaruan game menyisakan sebagian terjemahan sebelumnya di beberapa file game, sehingga patcher tidak bisa memulihkannya. Unduh ulang file tersebut: hanya file game itu yang dihapus, lalu game mengunduhnya lagi. Data game lainnya tetap ada.",
+      "en": "The game update kept some translated files. The patcher cannot restore these files.\n\nTap Re-download damaged files. The patcher deletes only these files. The game downloads them again.",
+      "id": "Pembaruan game menyisakan beberapa file terjemahan. Patcher tidak bisa memulihkan file tersebut.\n\nKetuk Unduh ulang file rusak. Patcher hanya menghapus file tersebut. Game akan mengunduh ulang file itu.",
       "draft": true
     },
     "the_patcher_cannot_restore_untranslated": {
       "platforms": [
         "android"
       ],
-      "en": "The patcher cannot restore the untranslated game files. Clear the game's data in Android Settings, open the game and let it download again to the login screen, close it, then tap Start. Open Technical tools for the reason.",
-      "id": "Patcher tidak bisa memulihkan file game yang belum diterjemahkan. Hapus data game di Pengaturan Android, buka game dan biarkan mengunduh lagi sampai layar login, tutup, lalu ketuk Mulai. Buka Alat teknis untuk melihat alasannya.",
+      "en": "The patcher cannot restore the original game files. For details, open Technical tools.\n\n1. In Android Settings, clear the game data.\n2. Open the game.\n3. Wait for the downloads to finish and the login screen to appear.\n4. Close the game.\n5. Tap Start.",
+      "id": "Patcher tidak bisa memulihkan file game asli. Untuk melihat rinciannya, buka Alat teknis.\n\n1. Hapus data game di Setelan Android.\n2. Buka game.\n3. Tunggu sampai unduhan selesai dan layar login muncul.\n4. Tutup game.\n5. Ketuk Mulai.",
       "draft": true
     },
     "redownload_damaged_files": {
@@ -2268,8 +2274,8 @@
       "platforms": [
         "android"
       ],
-      "en": "Open the game and let it finish the update to the login screen. Close it, then tap Start to patch again.",
-      "id": "Buka game dan biarkan pembaruan selesai sampai layar login. Tutup game, lalu ketuk Mulai untuk menambal lagi.",
+      "en": "Open the game. Wait for the update to finish and the login screen to appear. Close the game. Then, tap Start to apply the translation.",
+      "id": "Buka game. Tunggu sampai pembaruan selesai dan layar login muncul. Tutup game. Ketuk Mulai untuk memasang terjemahan.",
       "draft": true
     },
     "i_closed_the_game": {
@@ -2324,8 +2330,8 @@
       "platforms": [
         "android"
       ],
-      "en": "Open the game, let it finish the update to the login screen, close it, then tap Start to patch again.",
-      "id": "Buka game, biarkan pembaruan selesai sampai layar login, tutup game, lalu ketuk Mulai untuk menambal lagi.",
+      "en": "Open the game. Wait for the update to finish and the login screen to appear. Close the game. Then, tap Start.",
+      "id": "Buka game. Tunggu sampai pembaruan selesai dan layar login muncul. Tutup game. Ketuk Mulai.",
       "draft": true
     },
     "redownload_review_title": {
@@ -2348,8 +2354,8 @@
       "platforms": [
         "android"
       ],
-      "en": "Delete and re-download removes these package files and resets the game's update records. Other game data stays.\n\nThen open the game and finish its downloads to the login screen. Close it, return here and tap Downloads finished to continue translating.\n\nNothing is deleted until you tap Delete and re-download. Changed files need another review.",
-      "id": "Hapus dan unduh ulang menghapus file paket ini dan mereset catatan pembaruan game. Data game lainnya tetap ada.\n\nLalu buka game dan selesaikan unduhannya sampai layar login. Tutup game, kembali ke sini, lalu ketuk Unduhan selesai untuk melanjutkan terjemahan.\n\nTidak ada yang dihapus sebelum Anda mengetuk Hapus dan unduh ulang. File yang berubah perlu ditinjau lagi.",
+      "en": "When you tap Delete and re-download, the patcher deletes the listed package files. It also resets the game update records. The patcher keeps the other game data.\n\nIf the files change before deletion, review the files again.\n\nAfter deletion, do these steps.\n1. Open the game.\n2. Wait for the downloads to finish and the login screen to appear.\n3. Close the game.\n4. Return to the patcher.\n5. Tap Downloads finished.",
+      "id": "Saat Anda mengetuk Hapus dan unduh ulang, patcher menghapus file paket dalam daftar. Patcher juga mereset catatan pembaruan. Data game lain tetap ada.\n\nJika file berubah sebelum dihapus, periksa kembali daftar file.\n\nSetelah patcher menghapus file, lakukan langkah berikut.\n1. Buka game.\n2. Tunggu sampai unduhan selesai dan layar login muncul.\n3. Tutup game.\n4. Kembali ke patcher.\n5. Ketuk Unduhan selesai.",
       "draft": true
     },
     "not_now": {
@@ -2364,8 +2370,8 @@
       "platforms": [
         "android"
       ],
-      "en": "The game downloaded these files again, but its update still stops on them. The patcher does not delete the same files twice by itself.",
-      "id": "Game sudah mengunduh ulang file ini, tetapi pembaruannya masih berhenti di file tersebut. Patcher tidak menghapus file yang sama dua kali dengan sendirinya.",
+      "en": "The game downloaded these files again. The update still stops on these files. The patcher deletes the same files again only if you approve.",
+      "id": "Game sudah mengunduh ulang file ini. Pembaruan masih terhenti pada file tersebut. Patcher hanya menghapus ulang file ini jika Anda setuju.",
       "draft": true
     },
     "redownload_download_title": {
@@ -2380,8 +2386,8 @@
       "platforms": [
         "android"
       ],
-      "en": "The damaged files are deleted. Open the game, let it download them and finish the update to the login screen, close it, then tap Downloads finished. The translation continues after that.",
-      "id": "File rusak sudah dihapus. Buka game, biarkan game mengunduhnya dan menyelesaikan pembaruan sampai layar login, tutup game, lalu ketuk Unduhan selesai. Terjemahan berlanjut setelah itu.",
+      "en": "The patcher deleted the damaged files.\n\n1. Open the game.\n2. Wait for the downloads to finish and the login screen to appear.\n3. Close the game.\n4. Tap Downloads finished.",
+      "id": "Patcher telah menghapus file rusak.\n\n1. Buka game.\n2. Tunggu sampai unduhan selesai dan layar login muncul.\n3. Tutup game.\n4. Ketuk Unduhan selesai.",
       "draft": true
     },
     "downloads_finished": {
@@ -2405,8 +2411,8 @@
       "platforms": [
         "android"
       ],
-      "en": "The files changed since you reviewed them. Nothing was deleted. Review the Re-download again.",
-      "id": "File berubah sejak Anda meninjaunya. Tidak ada yang dihapus. Tinjau unduh ulang lagi.",
+      "en": "The files changed after your review. The patcher did not delete the files. Review the files again.",
+      "id": "File berubah setelah Anda memeriksa daftar. Patcher tidak menghapus file. Periksa kembali daftar file.",
       "draft": true
     },
     "android_step_find_damaged": {
@@ -2445,7 +2451,7 @@
       "platforms": [
         "windows"
       ],
-      "en": "{free} GB free on this drive: not enough. Choose a folder on another drive.",
+      "en": "This drive has only {free} GB of free space. Choose a folder on a different drive.",
       "id": "{free} GB kosong di drive ini: tidak cukup. Pilih folder di drive lain.",
       "draft": true
     },
@@ -2461,7 +2467,7 @@
       "platforms": [
         "windows"
       ],
-      "en": "More than one phone or emulator is connected. Keep only one.",
+      "en": "More than one phone or emulator is connected. Disconnect all devices except the one you want to use.",
       "id": "Lebih dari satu ponsel atau emulator terhubung. Sisakan satu saja.",
       "draft": true
     },
@@ -2469,7 +2475,7 @@
       "platforms": [
         "windows"
       ],
-      "en": "On the phone, tap 'Allow' on the 'Allow USB debugging' prompt.",
+      "en": "When the phone shows Allow USB debugging, tap Allow.",
       "id": "Di ponsel, ketuk 'Izinkan' pada permintaan 'Izinkan debugging USB'.",
       "draft": true
     },
@@ -2477,8 +2483,8 @@
       "platforms": [
         "windows"
       ],
-      "en": "Connect the phone with a USB cable and enable USB debugging (Settings > Developer options > USB debugging).",
-      "id": "Hubungkan ponsel dengan kabel USB dan aktifkan debugging USB (Setelan > Opsi developer > Debugging USB).",
+      "en": "Connect the phone with a USB cable. In Settings, open Developer options. Enable USB debugging.",
+      "id": "Sambungkan ponsel dengan kabel USB. Di Setelan, buka Opsi pengembang. Aktifkan Debugging USB.",
       "draft": true
     },
     "log_saved": {
@@ -2500,15 +2506,15 @@
       "platforms": [
         "windows"
       ],
-      "en": "Clear the game's data on the phone (Settings > Apps > the game > Storage > Clear data), open the game and let it download again to the login screen, close it, then run the patcher again.",
-      "id": "Hapus data game di ponsel (Setelan > Aplikasi > game > Penyimpanan > Hapus data), buka game dan biarkan mengunduh lagi sampai layar login, tutup game, lalu jalankan patcher lagi.",
+      "en": "1. In Settings, go to Apps > the game > Storage.\n2. Tap Clear data.\n3. Open the game.\n4. Wait for the downloads to finish and the login screen to appear.\n5. Close the game.\n6. Run the patcher again.",
+      "id": "1. Di Setelan, buka Aplikasi > game > Penyimpanan.\n2. Ketuk Hapus data.\n3. Buka game.\n4. Tunggu sampai unduhan selesai dan layar login muncul.\n5. Tutup game.\n6. Jalankan patcher lagi.",
       "draft": true
     },
     "use_other_patcher": {
       "platforms": [
         "windows"
       ],
-      "en": "If the Android patcher patched this phone last, patch it with that patcher instead.",
+      "en": "If you last used the Android patcher on this phone, use the Android patcher again.",
       "id": "Jika patcher Android yang terakhir mem-patch ponsel ini, gunakan patcher itu untuk mem-patch-nya.",
       "draft": true
     },
@@ -2524,7 +2530,7 @@
       "platforms": [
         "windows"
       ],
-      "en": "Not enough disk space in the working folder ({path}). At least 8 GB free is needed (currently {free} GB). Choose a folder on another drive.",
+      "en": "The working folder needs at least 8 GB of free space. Only {free} GB is free at {path}. Choose a folder on a different drive.",
       "id": "Ruang disk di folder kerja tidak cukup ({path}). Diperlukan minimal 8 GB kosong (saat ini {free} GB). Pilih folder di drive lain.",
       "draft": true
     },
@@ -2548,8 +2554,8 @@
       "platforms": [
         "windows"
       ],
-      "en": "Google Play Protect blocked the install. Try again and on the phone tap 'More details' -> 'Install anyway'.",
-      "id": "Google Play Protect memblokir pemasangan. Coba lagi, lalu di ponsel ketuk 'Detail lainnya' -> 'Tetap instal'.",
+      "en": "Google Play Protect blocked installation. Try again. On the phone, tap More details. Then, tap Install anyway.",
+      "id": "Google Play Protect memblokir pemasangan. Coba lagi. Di ponsel, ketuk Detail lainnya. Ketuk Tetap instal.",
       "draft": true
     },
     "error_install_failed": {
@@ -2588,7 +2594,7 @@
       "platforms": [
         "windows"
       ],
-      "en": "Cancelled by the user.",
+      "en": "Canceled by the user.",
       "id": "Dibatalkan oleh pengguna.",
       "draft": true
     },
@@ -2596,8 +2602,8 @@
       "platforms": [
         "windows"
       ],
-      "en": "The game data has not been downloaded yet. Open the game, wait for the download to reach the login screen, close the game, then run the patcher again.",
-      "id": "Data game belum diunduh. Buka game, tunggu unduhan sampai layar login, tutup game, lalu jalankan patcher lagi.",
+      "en": "The game data is missing.\n\n1. Open the game.\n2. Wait for the download to finish and the login screen to appear.\n3. Close the game.\n4. Run the patcher again.",
+      "id": "Data game belum diunduh.\n\n1. Buka game.\n2. Tunggu sampai unduhan selesai dan layar login muncul.\n3. Tutup game.\n4. Jalankan patcher lagi.",
       "draft": true
     },
     "error_delta_damaged": {
@@ -2620,7 +2626,7 @@
       "platforms": [
         "windows"
       ],
-      "en": "The game files changed since the last patch (a game update or repair), so the patcher cannot rebuild the untranslated files.",
+      "en": "A game update or repair changed the game files. The patcher cannot rebuild the original files.",
       "id": "File game berubah sejak patch terakhir (pembaruan atau perbaikan game), sehingga patcher tidak dapat membangun ulang file yang belum diterjemahkan.",
       "draft": true
     },
@@ -2636,16 +2642,16 @@
       "platforms": [
         "windows"
       ],
-      "en": "The game update left some of this patcher's translation in the files it changed, so the patcher cannot rebuild the untranslated files.",
-      "id": "Pembaruan game menyisakan sebagian terjemahan patcher ini di file yang diubahnya, sehingga patcher tidak dapat membangun ulang file yang belum diterjemahkan.",
+      "en": "The game update kept part of the translation. The patcher cannot rebuild the original files.",
+      "id": "Pembaruan game menyisakan sebagian terjemahan. Patcher tidak bisa membangun ulang file game asli.",
       "draft": true
     },
     "error_translated_elsewhere": {
       "platforms": [
         "windows"
       ],
-      "en": "This phone is already translated (by an older patcher version or another patcher), so the patcher cannot switch or update the translation without its untranslated game files.",
-      "id": "Ponsel ini sudah diterjemahkan (oleh versi patcher lama atau patcher lain), sehingga patcher tidak dapat mengganti atau memperbarui terjemahan tanpa file game yang belum diterjemahkan.",
+      "en": "An older version or a different patcher installed the translation. This patcher needs the original files to switch languages or update the translation.",
+      "id": "Patcher lain atau versi lama memasang terjemahan. Patcher ini memerlukan file game asli untuk mengganti bahasa atau memperbarui terjemahan.",
       "draft": true
     },
     "error_no_record_to_remove": {
@@ -2668,55 +2674,59 @@
       "platforms": [
         "android"
       ],
-      "en": "2. Allow root for HOK ACE: in KernelSU, under Superuser, then close and reopen HOK ACE; Magisk and APatch ask when you tap Start.",
-      "id": "2. Izinkan root untuk HOK ACE: di KernelSU, pada Superuser, lalu tutup dan buka lagi HOK ACE; Magisk dan APatch bertanya saat Anda mengetuk Mulai.",
+      "en": "2. In KernelSU, allow root access for HOK ACE in Superuser. Close HOK ACE Language Patcher. Open the patcher again. Magisk and APatch ask for permission when you tap Start.",
+      "id": "2. Di KernelSU, izinkan akses root untuk HOK ACE di Superuser. Tutup patcher. Buka patcher lagi. Magisk dan APatch meminta izin saat Anda mengetuk Mulai.",
       "draft": true
     },
     "root_guide_start": {
       "platforms": [
         "android"
       ],
-      "en": "3. Come back here and tap Start. The patcher writes the game files itself and never replaces the game app.",
-      "id": "3. Kembali ke sini dan ketuk Mulai. Patcher menulis file game sendiri dan tidak pernah mengganti aplikasi game.",
+      "en": "3. Return to the patcher. Tap Start. The patcher changes the game files. It keeps the installed game app.",
+      "id": "3. Kembali ke patcher. Ketuk Mulai. Patcher mengubah file game. Aplikasi game yang terpasang tetap sama.",
       "draft": true
     },
     "root_guide_hiding": {
       "platforms": [
         "android"
       ],
-      "en": "4. Hiding root from the game is up to you; the patcher does not touch it.",
-      "id": "4. Menyembunyikan root dari game adalah urusan Anda; patcher tidak menyentuhnya.",
+      "en": "4. The patcher does not hide root access from the game.",
+      "id": "4. Patcher tidak menyembunyikan akses root dari game.",
       "draft": true
     },
     "root_no_access": {
       "platforms": [
         "android"
       ],
-      "en": "Root access is not available to HOK ACE. Allow HOK ACE in your root manager, such as KernelSU, Magisk or APatch, then close and reopen HOK ACE and tap Start.",
-      "id": "Akses root tidak tersedia untuk HOK ACE. Izinkan HOK ACE di pengelola root Anda, seperti KernelSU, Magisk, atau APatch, lalu tutup dan buka lagi HOK ACE dan ketuk Mulai.",
+      "source": "Root access is not available to HOK ACE. Allow HOK ACE in your root manager, such as KernelSU, Magisk or APatch, then close and reopen HOK ACE and tap Start.",
+      "en": "HOK ACE Language Patcher does not have root access. Allow root access in your root manager. Close the patcher. Open the patcher again. Then, tap Start.",
+      "id": "HOK ACE Language Patcher tidak memiliki akses root.\n\n1. Izinkan akses root di pengelola root.\n2. Tutup patcher.\n3. Buka patcher lagi.\n4. Ketuk Mulai.",
       "draft": true
     },
     "root_not_root": {
       "platforms": [
         "android"
       ],
-      "en": "Root access did not give HOK ACE root. Check HOK ACE in your root manager, then tap Start again.",
-      "id": "Akses root tidak memberi HOK ACE hak root. Periksa HOK ACE di pengelola root Anda, lalu ketuk Mulai lagi.",
+      "source": "Root access did not give HOK ACE root. Check HOK ACE in your root manager, then tap Start again.",
+      "en": "HOK ACE Language Patcher did not get root access. Check HOK ACE in your root manager. Then, tap Start again.",
+      "id": "HOK ACE Language Patcher tidak memperoleh akses root. Periksa HOK ACE di pengelola root. Ketuk Mulai lagi.",
       "draft": true
     },
     "root_access_build_installed": {
       "platforms": [
         "android"
       ],
-      "en": "The installed game app is the patcher's temporary access build. Recover the game app with the provider that patched it, then try again.",
-      "id": "Aplikasi game yang terpasang adalah versi akses sementara dari patcher. Pulihkan aplikasi game dengan penyedia yang menambalnya, lalu coba lagi.",
+      "source": "The installed game app is the patcher's temporary access build. Recover the game app with the provider that patched it, then try again.",
+      "en": "The phone has the temporary access APK. Use the previous shell provider to restore the normal APK. Then, try again.",
+      "id": "Ponsel memakai APK akses sementara. Gunakan metode koneksi sebelumnya untuk memulihkan APK normal. Coba lagi.",
       "draft": true
     },
     "recover_with_other_provider": {
       "platforms": [
         "android"
       ],
-      "en": "This interrupted run was started with another shell provider. Choose that provider to recover it.",
+      "source": "This interrupted run was started with another shell provider. Choose that provider to recover it.",
+      "en": "The previous run used a different shell provider. Select that shell provider for recovery.",
       "id": "Proses yang terhenti ini dimulai dengan penyedia shell lain. Pilih penyedia itu untuk memulihkannya.",
       "draft": true
     },
@@ -2724,16 +2734,16 @@
       "platforms": [
         "android"
       ],
-      "en": "Root access stopped. Keep the game closed. Check HOK ACE in your root manager, then check recovery options below.",
-      "id": "Akses root berhenti. Jangan buka game. Periksa HOK ACE di pengelola root Anda, lalu periksa pilihan pemulihan di bawah.",
+      "en": "Root access stopped. Keep the game closed. Check HOK ACE in your root manager. Then, check the recovery options below.",
+      "id": "Akses root terputus. Jangan buka game. Periksa HOK ACE di pengelola root. Periksa pilihan pemulihan di bawah.",
       "draft": true
     },
     "root_disconnected_try_again": {
       "platforms": [
         "android"
       ],
-      "en": "Root access stopped. Keep the game closed. Check HOK ACE in your root manager, then tap Try again.",
-      "id": "Akses root berhenti. Jangan buka game. Periksa HOK ACE di pengelola root Anda, lalu ketuk Coba lagi.",
+      "en": "Root access stopped. Keep the game closed. Check HOK ACE in your root manager. Then, tap Try again.",
+      "id": "Akses root terputus. Jangan buka game. Periksa HOK ACE di pengelola root. Ketuk Coba lagi.",
       "draft": true
     },
     "progress_root_skips_access": {
@@ -2781,7 +2791,7 @@
         "android"
       ],
       "en": "Game app verified; interrupted session recovered",
-      "id": "Aplikasi game terverifikasi; sesi yang terhenti dipulihkan",
+      "id": "Patcher memverifikasi aplikasi game dan memulihkan sesi yang terhenti.",
       "draft": true
     },
     "progress_check_originals": {
@@ -2804,37 +2814,37 @@
       "platforms": [
         "android"
       ],
-      "en": "This writes the game's original files back, so the game reads in Chinese again. No game data is deleted and no download is needed.\n\nThe game app is not changed.",
-      "id": "Ini menulis kembali file game asli, sehingga game kembali berbahasa Tionghoa. Data game tidak dihapus dan tidak perlu mengunduh ulang.\n\nAplikasi game tidak diubah.",
+      "en": "The patcher restores the original game files. The game shows Chinese text again. The patcher keeps the game data and the installed game app. No download is necessary.",
+      "id": "Patcher memulihkan file game asli. Teks game kembali berbahasa Tionghoa. Patcher tidak menghapus data game atau mengganti aplikasi game. Anda tidak perlu mengunduh ulang.",
       "draft": true
     },
     "error_run_state": {
       "platforms": [
         "windows"
       ],
-      "en": "Saved recovery information cannot be read or saved. Keep the working folder and save the log for help. {detail}",
-      "id": "Informasi pemulihan tidak dapat dibaca atau disimpan. Simpan folder kerja dan log untuk meminta bantuan. {detail}"
+      "en": "The patcher cannot read or save recovery information. Keep the working folder. Save the log for help. {detail}",
+      "id": "Patcher tidak bisa membaca atau menyimpan informasi pemulihan. Simpan folder kerja. Simpan log untuk bantuan. {detail}"
     },
     "error_run_busy": {
       "platforms": [
         "windows"
       ],
-      "en": "Another patcher owns this phone or folder. Close it safely, then try again. {detail}",
-      "id": "Patcher lain sedang memakai ponsel atau folder ini. Tutup dengan aman, lalu coba lagi. {detail}"
+      "en": "Another patcher is using the phone or working folder. Close the other patcher safely. Then, try again. {detail}",
+      "id": "Patcher lain sedang memakai ponsel atau folder kerja. Tutup patcher tersebut dengan aman. Coba lagi. {detail}"
     },
     "error_run_missing": {
       "platforms": [
         "windows"
       ],
-      "en": "Reconnect the drive containing your saved working folder, then try again. {detail}",
-      "id": "Sambungkan kembali drive yang berisi folder kerja tersimpan, lalu coba lagi. {detail}"
+      "en": "Reconnect the drive that contains the saved working folder. Then, try again. {detail}",
+      "id": "Sambungkan kembali drive yang berisi folder kerja tersimpan. Coba lagi. {detail}"
     },
     "error_run_ambiguous": {
       "platforms": [
         "windows"
       ],
-      "en": "More than one saved action needs recovery. Keep every working folder and save the log for help. {detail}",
-      "id": "Lebih dari satu tindakan tersimpan perlu dipulihkan. Simpan semua folder kerja dan log untuk meminta bantuan. {detail}"
+      "en": "More than one saved action needs recovery. Keep all working folders. Save the log for help. {detail}",
+      "id": "Lebih dari satu proses tersimpan memerlukan pemulihan. Simpan semua folder kerja. Simpan log untuk bantuan. {detail}"
     },
     "error_run_target": {
       "platforms": [
@@ -2847,29 +2857,29 @@
       "platforms": [
         "windows"
       ],
-      "en": "An unfinished action must be recovered before changing settings or starting again. Keep this working folder: {detail}",
+      "en": "Finish recovery before you change the settings or start a new patch. Keep this working folder ({detail}).",
       "id": "Tindakan yang belum selesai harus dipulihkan sebelum mengubah pengaturan atau memulai lagi. Simpan folder kerja ini: {detail}"
     },
     "error_run_retry": {
       "platforms": [
         "windows"
       ],
-      "en": "Automatic retry has stopped. Fix the cause, then choose Retry for this action. {detail}",
-      "id": "Percobaan ulang otomatis telah berhenti. Atasi penyebabnya, lalu pilih Coba lagi untuk tindakan ini. {detail}"
+      "en": "Automatic retry stopped. Correct the problem. Then, select Retry for this action. {detail}",
+      "id": "Percobaan ulang otomatis berhenti. Atasi penyebabnya. Pilih Coba lagi untuk proses ini. {detail}"
     },
     "error_apk_identity": {
       "platforms": [
         "windows"
       ],
-      "en": "The game app could not be verified. Keep the working folder and reconnect the same phone. {detail}",
+      "en": "The patcher could not verify the game app. Keep the working folder. Reconnect the same phone. {detail}",
       "id": "Aplikasi game tidak dapat diverifikasi. Simpan folder kerja dan sambungkan kembali ponsel yang sama. {detail}"
     },
     "error_normal_recovery": {
       "platforms": [
         "windows"
       ],
-      "en": "The normal game app is not verified. Translation is not finished. Keep this recovery APK and reconnect the phone: {detail}",
-      "id": "Aplikasi game normal belum terverifikasi. Penerjemahan belum selesai. Simpan APK pemulihan ini dan sambungkan kembali ponsel: {detail}"
+      "en": "The patcher could not verify the normal APK. The translation is incomplete. Keep this recovery APK. Reconnect the phone. {detail}",
+      "id": "Patcher tidak bisa memverifikasi APK normal. Terjemahan belum selesai. Simpan APK pemulihan ini. Sambungkan kembali ponsel. {detail}"
     },
     "error_setup_consent": {
       "platforms": [
@@ -2882,15 +2892,15 @@
       "platforms": [
         "windows"
       ],
-      "en": "The normal game app is installed. Open it, finish every download, then close it before continuing translation.",
-      "id": "Aplikasi game normal telah terpasang. Buka game, selesaikan semua unduhan, lalu tutup sebelum melanjutkan penerjemahan."
+      "en": "The phone has the normal APK. Open the game. Wait for all downloads to finish. Close the game before you continue.",
+      "id": "APK normal sudah terpasang. Buka game. Tunggu sampai semua unduhan selesai. Tutup game sebelum melanjutkan."
     },
     "error_setup_space": {
       "platforms": [
         "windows"
       ],
-      "en": "Free space for one saved APK plus 64 MB in this folder, then retry setup recovery: {path}",
-      "id": "Kosongkan ruang sebesar satu APK tersimpan ditambah 64 MB di folder ini, lalu coba pemulihan penyiapan lagi: {path}"
+      "en": "In this folder ({path}), make space for one saved APK plus 64 MB. Then, retry setup recovery.",
+      "id": "Di folder {path}, kosongkan ruang untuk satu APK tersimpan ditambah 64 MB. Coba ulang pemulihan penyiapan."
     },
     "stopping_safely": {
       "platforms": [
@@ -2964,7 +2974,7 @@
       "platforms": [
         "windows"
       ],
-      "en": "Reconnect the same phone and allow USB debugging.",
+      "en": "Reconnect the same phone. Allow USB debugging.",
       "id": "Hubungkan kembali ponsel yang sama dan izinkan debugging USB.",
       "draft": true
     },
@@ -2972,7 +2982,7 @@
       "platforms": [
         "windows"
       ],
-      "en": "Could not save the request. Keep this window open and save the log for help.",
+      "en": "The patcher could not save the request. Keep this window open. Save the log for help.",
       "id": "Permintaan tidak dapat disimpan. Biarkan jendela ini terbuka dan simpan log untuk bantuan.",
       "draft": true
     },
@@ -2982,7 +2992,7 @@
         "windows"
       ],
       "en": "Waiting for the current operation, then restoring the game safely.",
-      "id": "Menunggu operasi saat ini, lalu memulihkan game dengan aman.",
+      "id": "Patcher menunggu proses saat ini selesai. Patcher akan memulihkan game dengan aman.",
       "draft": true
     },
     "error_close_preserved": {
@@ -3035,8 +3045,8 @@
       "platforms": [
         "android"
       ],
-      "en": "Stop safely could not be saved. The work still stops safely now; if it continues after you reopen the patcher, tap Stop safely again. Keep the game closed.",
-      "id": "Hentikan dengan aman tidak dapat disimpan. Proses tetap berhenti dengan aman sekarang; jika berlanjut setelah patcher dibuka kembali, ketuk Hentikan dengan aman lagi. Biarkan game tertutup.",
+      "en": "The patcher could not save the stop request. The patcher will stop safely now.\n\nKeep the game closed. If the patcher continues when you open it again, tap Stop safely.",
+      "id": "Patcher tidak bisa menyimpan permintaan untuk berhenti. Patcher akan berhenti dengan aman.\n\nJangan buka game. Jika proses berlanjut saat Anda membuka kembali patcher, ketuk Hentikan dengan aman.",
       "draft": true
     },
     "retrying_saved_action": {
@@ -3096,8 +3106,8 @@
         "android",
         "windows"
       ],
-      "en": "Saved work is unfinished. Keep the game closed. The button below finishes it safely before anything new starts.",
-      "id": "Proses tersimpan belum selesai. Biarkan game tertutup. Tombol di bawah menyelesaikannya dengan aman sebelum proses baru dimulai.",
+      "en": "Saved work is incomplete. Keep the game closed. Use the button below to complete the saved work safely.",
+      "id": "Proses yang tersimpan belum selesai. Jangan buka game. Gunakan tombol di bawah untuk menyelesaikan proses dengan aman.",
       "draft": true
     },
     "attention_stop_saved": {
@@ -3105,24 +3115,24 @@
         "android",
         "windows"
       ],
-      "en": "Stop safely is saved, but the game is not restored yet. Keep the game closed. The button below finishes restoring it; the action stays stopped.",
-      "id": "Hentikan dengan aman sudah tersimpan, tetapi game belum dipulihkan. Biarkan game tertutup. Tombol di bawah menyelesaikan pemulihannya; tindakan tetap berhenti.",
+      "en": "The patcher saved the stop request. Game recovery is incomplete. Keep the game closed. Use the button below to complete recovery. The saved action stays stopped.",
+      "id": "Patcher sudah menyimpan permintaan untuk berhenti. Pemulihan game belum selesai. Jangan buka game. Gunakan tombol di bawah untuk menyelesaikan pemulihan. Proses yang dihentikan tidak akan berlanjut.",
       "draft": true
     },
     "attention_restore_normal": {
       "platforms": [
         "windows"
       ],
-      "en": "The normal game app is not verified yet. Keep the game closed, reconnect the same phone, then click Restore the game app.",
-      "id": "Aplikasi game normal belum terverifikasi. Biarkan game tertutup, sambungkan kembali ponsel yang sama, lalu klik Pulihkan aplikasi game.",
+      "en": "The patcher has not verified the normal APK. Keep the game closed. Reconnect the same phone. Then, click Restore the game app.",
+      "id": "Patcher belum memverifikasi APK normal. Jangan buka game. Sambungkan kembali ponsel yang sama. Klik Pulihkan aplikasi game.",
       "draft": true
     },
     "attention_check_saved_work": {
       "platforms": [
         "windows"
       ],
-      "en": "The patcher found unfinished work it cannot continue by itself. Keep the game closed and keep this working folder. Click Check saved work, or save the log for help.",
-      "id": "Patcher menemukan proses belum selesai yang tidak dapat dilanjutkannya sendiri. Biarkan game tertutup dan simpan folder kerja ini. Klik Periksa proses tersimpan, atau simpan log untuk bantuan.",
+      "en": "The patcher cannot continue the saved work automatically. Keep the game closed. Keep the working folder. Click Check saved work or save the log for help.",
+      "id": "Patcher tidak bisa melanjutkan proses tersimpan secara otomatis. Jangan buka game. Simpan folder kerja. Klik Periksa proses tersimpan. Jika perlu bantuan, simpan log.",
       "draft": true
     },
     "choices_locked": {
@@ -3138,8 +3148,8 @@
       "platforms": [
         "windows"
       ],
-      "en": "Finish the game's downloads on the phone, close the game, then click Downloads finished.",
-      "id": "Selesaikan unduhan game di ponsel, tutup game, lalu klik Unduhan selesai.",
+      "en": "Wait for the game downloads to finish. Close the game. Then, click Downloads finished.",
+      "id": "Tunggu sampai unduhan game selesai. Tutup game. Klik Unduhan selesai.",
       "draft": true
     },
     "waiting_setup_consent": {
@@ -3170,23 +3180,23 @@
       "platforms": [
         "android"
       ],
-      "en": "Finish every in-game download to the login screen and close the game, then tap Start. We change game files and briefly replace the game app. Keep the game closed until the work finishes. Adding the translation has not passed all phone tests.",
-      "id": "Selesaikan semua unduhan dalam game sampai layar login dan tutup game, lalu ketuk Mulai. Kami mengubah file game dan mengganti aplikasi game untuk sementara. Jangan buka game sampai proses selesai. Penerapan terjemahan belum lulus semua pengujian ponsel.",
+      "en": "1. Wait for all in-game downloads to finish and the login screen to appear.\n2. Close the game.\n3. Tap Start patching.\n\nKeep the game closed until the patcher stops.\n\nThe patcher changes the game files and temporarily replaces the game app. The installation has not passed all phone tests.",
+      "id": "1. Tunggu sampai semua unduhan dalam game selesai dan layar login muncul.\n2. Tutup game.\n3. Ketuk Mulai terjemahkan.\n\nJangan buka game sampai patcher selesai.\n\nPatcher mengubah file game dan mengganti aplikasi game untuk sementara. Pemasangan terjemahan belum lulus semua pengujian ponsel.",
       "draft": true
     },
     "ready_before_start_root": {
       "platforms": [
         "android"
       ],
-      "en": "Finish every in-game download to the login screen and close the game, then tap Start. We change game files with root; the game app is not replaced. Keep the game closed until the work finishes. Adding the translation has not passed all phone tests.",
-      "id": "Selesaikan semua unduhan dalam game sampai layar login dan tutup game, lalu ketuk Mulai. Kami mengubah file game dengan root; aplikasi game tidak diganti. Jangan buka game sampai proses selesai. Penerapan terjemahan belum lulus semua pengujian ponsel.",
+      "en": "1. Wait for all in-game downloads to finish and the login screen to appear.\n2. Close the game.\n3. Tap Start patching.\n\nKeep the game closed until the patcher stops.\n\nThe patcher uses root access to change the game files. It keeps the installed game app. The installation has not passed all phone tests.",
+      "id": "1. Tunggu sampai semua unduhan dalam game selesai dan layar login muncul.\n2. Tutup game.\n3. Ketuk Mulai terjemahkan.\n\nJangan buka game sampai patcher selesai.\n\nPatcher memakai akses root untuk mengubah file game. Aplikasi game yang terpasang tetap sama. Pemasangan terjemahan belum lulus semua pengujian ponsel.",
       "draft": true
     },
     "pc_game_folder_invalid": {
       "platforms": [
         "windows"
       ],
-      "en": "{path} is not the PC game's folder. Pick the folder that holds WXQ.exe.",
+      "en": "The folder {path} does not contain the PC edition. Select the folder that contains WXQ.exe.",
       "id": "{path} bukan folder game PC. Pilih folder yang berisi WXQ.exe.",
       "draft": true
     },
@@ -3194,16 +3204,16 @@
       "platforms": [
         "windows"
       ],
-      "en": "Close the game and its launcher first ({processes}). If the launcher is in the system tray, choose Exit from its tray icon, then try again.",
-      "id": "Tutup game dan launcher-nya dulu ({processes}). Jika launcher ada di baki sistem, pilih Keluar dari ikonnya, lalu coba lagi.",
+      "en": "Close the game and its launcher ({processes}). If the launcher is in the system tray, select Exit in its tray menu. Then, try again.",
+      "id": "Tutup game dan launcher ({processes}). Jika launcher ada di baki sistem, pilih Keluar di menu ikonnya. Coba lagi.",
       "draft": true
     },
     "pc_file_in_use": {
       "platforms": [
         "windows"
       ],
-      "en": "A game file is in use by another program. Close the game and its launcher, then try again.",
-      "id": "Sebuah file game sedang dipakai program lain. Tutup game dan launcher-nya, lalu coba lagi.",
+      "en": "Another program is using a game file. Close the game. Close the launcher. Then, try again.",
+      "id": "Program lain sedang memakai file game. Tutup game. Tutup launcher. Coba lagi.",
       "draft": true
     },
     "pc_engine_failed": {
@@ -3226,7 +3236,7 @@
       "platforms": [
         "windows"
       ],
-      "en": "There is no saved original to put back for these game files.",
+      "en": "The patcher has no saved originals for these game files.",
       "id": "Tidak ada file asli tersimpan untuk dikembalikan ke file game ini.",
       "draft": true
     },
@@ -3234,7 +3244,7 @@
       "platforms": [
         "windows"
       ],
-      "en": "The game files no longer match the originals this patcher saved, so the language cannot be switched safely.",
+      "en": "The game files do not match the saved originals. The patcher cannot switch languages safely.",
       "id": "File game tidak lagi cocok dengan file asli yang disimpan patcher ini, jadi bahasa tidak dapat diganti dengan aman.",
       "draft": true
     },
@@ -3242,7 +3252,7 @@
       "platforms": [
         "windows"
       ],
-      "en": "This game was translated by another patcher, and this patcher has no saved originals for it.",
+      "en": "Another patcher installed the translation. This patcher has no saved originals for it.",
       "id": "Game ini diterjemahkan oleh patcher lain, dan patcher ini tidak punya file asli tersimpan untuknya.",
       "draft": true
     },
@@ -3250,8 +3260,8 @@
       "platforms": [
         "windows"
       ],
-      "en": "Run Repair in the game's launcher to get the original files back, then install again.",
-      "id": "Jalankan Perbaiki di launcher game untuk mengembalikan file asli, lalu pasang lagi.",
+      "en": "Select Repair in the game launcher to restore the original files. Then, install the translation again.",
+      "id": "Pilih Perbaiki di launcher game untuk memulihkan file asli. Pasang kembali terjemahan.",
       "draft": true
     },
     "pc_catalog_missing": {
@@ -3266,8 +3276,8 @@
       "platforms": [
         "windows"
       ],
-      "en": "The drive ran out of space. Installing needs about 10 GB free on the drive of the working folder ({folder}) and on the system drive. Free some space, then try again.",
-      "id": "Ruang drive habis. Pemasangan memerlukan sekitar 10 GB ruang kosong di drive folder kerja ({folder}) dan di drive sistem. Kosongkan sebagian ruang, lalu coba lagi.",
+      "en": "A drive has insufficient free space. Installation needs approximately 10 GB free on each of these drives.\n• The system drive\n• The drive for {folder}\n\nMake more space available on the drive. Then, try again.",
+      "id": "Ruang kosong di drive tidak cukup. Pemasangan memerlukan sekitar 10 GB ruang kosong di setiap drive berikut.\n• Drive sistem\n• Drive tempat folder {folder} berada\n\nKosongkan lebih banyak ruang di drive. Coba lagi.",
       "draft": true
     },
     "target_eyebrow": {
@@ -3306,7 +3316,7 @@
       "platforms": [
         "windows"
       ],
-      "en": "Finish the current work before you switch where to install.",
+      "en": "Finish the current operation before you select a different target.",
       "id": "Selesaikan pekerjaan saat ini sebelum mengganti tempat memasang.",
       "draft": true
     },
@@ -3314,16 +3324,16 @@
       "platforms": [
         "windows"
       ],
-      "en": "Switching languages? Install puts back the original files this patcher saved, then adds the other language.",
-      "id": "Mengganti bahasa? Pasang mengembalikan file asli yang disimpan patcher ini, lalu menambahkan bahasa lain.",
+      "en": "To switch languages, click Install. The patcher restores the original files before it installs the new translation.",
+      "id": "Untuk mengganti bahasa, klik Pasang. Patcher memulihkan file asli sebelum memasang terjemahan baru.",
       "draft": true
     },
     "pc_before_you_start_tips": {
       "platforms": [
         "windows"
       ],
-      "en": "1.  Let any update in the game's launcher finish.\n2.  Close the game and its launcher, and keep them closed until the patcher finishes.\n3.  An install takes about 10 minutes and needs about 10 GB free on the working folder's drive and on the system drive.",
-      "id": "1.  Biarkan pembaruan di launcher game selesai.\n2.  Tutup game dan launcher-nya, dan biarkan tertutup sampai patcher selesai.\n3.  Pemasangan memakan waktu sekitar 10 menit dan memerlukan sekitar 10 GB ruang kosong di drive folder kerja dan di drive sistem.",
+      "en": "1. Wait for the launcher update to finish.\n2. Close the game.\n3. Close the launcher.\n4. Keep the game and the launcher closed until the patcher stops.\n\nInstallation takes approximately 10 minutes. The system drive and the working folder drive each need approximately 10 GB free.",
+      "id": "1. Tunggu sampai pembaruan di launcher selesai.\n2. Tutup game.\n3. Tutup launcher.\n4. Jangan buka game atau launcher sampai patcher selesai.\n\nPemasangan memerlukan sekitar 10 menit. Drive folder kerja dan drive sistem masing-masing memerlukan sekitar 10 GB ruang kosong.",
       "draft": true
     },
     "pc_workspace": {
@@ -3346,8 +3356,8 @@
       "platforms": [
         "windows"
       ],
-      "en": "Finish the update in the launcher before patching. Allow about 10 minutes and 10 GB free on both the working and system drives.",
-      "id": "Selesaikan pembaruan di launcher sebelum memasang. Siapkan sekitar 10 menit dan 10 GB ruang kosong di drive kerja dan drive sistem.",
+      "en": "Wait for the launcher update to finish.\n\nInstallation takes approximately 10 minutes. The working folder drive and the system drive each need approximately 10 GB free.",
+      "id": "Tunggu sampai pembaruan di launcher selesai.\n\nPemasangan memerlukan sekitar 10 menit. Drive folder kerja dan drive sistem masing-masing memerlukan sekitar 10 GB ruang kosong.",
       "draft": true
     },
     "pc_install_translation": {
@@ -3378,8 +3388,8 @@
       "platforms": [
         "windows"
       ],
-      "en": "The patcher restores the saved game files, then installs {language}.",
-      "id": "Patcher mengembalikan file game yang disimpan, lalu memasang {language}.",
+      "en": "The patcher restores the saved game files. Then, it installs {language}.",
+      "id": "Patcher memulihkan file game yang tersimpan. Patcher kemudian memasang {language}.",
       "draft": true
     },
     "pc_update_available": {
@@ -3402,8 +3412,8 @@
       "platforms": [
         "windows"
       ],
-      "en": "Close the game and launcher, then apply the translation bundled with this patcher.",
-      "id": "Tutup game dan launcher, lalu pasang terjemahan yang disertakan dalam patcher ini.",
+      "en": "Close the game. Close the launcher. Then, install the translation that comes with this patcher.",
+      "id": "Tutup game. Tutup launcher. Pasang terjemahan yang disertakan dengan patcher ini.",
       "draft": true
     },
     "pc_state_working": {
@@ -3426,8 +3436,8 @@
       "platforms": [
         "windows"
       ],
-      "en": "The previous job stopped early. Recover the original files and try the install again.",
-      "id": "Proses sebelumnya terhenti. Pulihkan file asli dan coba pasang lagi.",
+      "en": "The previous operation did not finish. Restore the original files. Then, try the installation again.",
+      "id": "Proses sebelumnya belum selesai. Pulihkan file asli. Coba pasang kembali.",
       "draft": true
     },
     "pc_game_folder_label": {
@@ -3578,7 +3588,7 @@
       "platforms": [
         "windows"
       ],
-      "en": "Click Choose folder and pick the folder that holds WXQ.exe.",
+      "en": "Click Choose folder. Select the folder that contains WXQ.exe.",
       "id": "Klik Pilih folder dan pilih folder yang berisi WXQ.exe.",
       "draft": true
     },
@@ -3586,7 +3596,7 @@
       "platforms": [
         "windows"
       ],
-      "en": "Click Check to see whether the translation is installed.",
+      "en": "Click Check to see the translation status.",
       "id": "Klik Periksa untuk melihat apakah terjemahan terpasang.",
       "draft": true
     },
@@ -3594,39 +3604,39 @@
       "platforms": [
         "windows"
       ],
-      "en": "Close the game and its launcher, then click Install.",
-      "id": "Tutup game dan launcher-nya, lalu klik Pasang.",
+      "en": "Close the game. Close the launcher. Then, click Install.",
+      "id": "Tutup game. Tutup launcher. Klik Pasang.",
       "draft": true
     },
     "pc_detail_installed": {
       "platforms": [
         "windows"
       ],
-      "en": "Start the game from its launcher. Some game text stays Chinese. After a launcher update, click Check.",
-      "id": "Jalankan game dari launcher-nya. Sebagian teks game tetap berbahasa Tionghoa. Setelah launcher memperbarui game, klik Periksa.",
+      "en": "Start the game from the launcher. Some game text stays Chinese. After a launcher update, click Check.",
+      "id": "Jalankan game dari launcher. Sebagian teks game tetap berbahasa Tionghoa. Setelah launcher selesai memperbarui game, klik Periksa.",
       "draft": true
     },
     "pc_detail_replaced": {
       "platforms": [
         "windows"
       ],
-      "en": "Close the game and launcher, then click Reapply translation.",
-      "id": "Tutup game dan launcher, lalu klik Pasang ulang.",
+      "en": "Close the game. Close the launcher. Then, click Reapply translation.",
+      "id": "Tutup game. Tutup launcher. Klik Pasang ulang.",
       "draft": true
     },
     "pc_detail_partly": {
       "platforms": [
         "windows"
       ],
-      "en": "Use Repair in the game launcher. When it finishes, close the launcher and click Check.",
-      "id": "Gunakan Perbaiki di launcher game. Setelah selesai, tutup launcher lalu klik Periksa.",
+      "en": "Select Repair in the game launcher. When the repair is complete, close the launcher. Then, click Check.",
+      "id": "Pilih Repair di launcher game. Setelah perbaikan selesai, tutup launcher. Klik Periksa.",
       "draft": true
     },
     "pc_result_added": {
       "platforms": [
         "windows"
       ],
-      "en": "Start the game from its launcher. Some game text stays Chinese.",
+      "en": "Start the game from the launcher. Some game text stays Chinese.",
       "id": "Jalankan game dari launcher-nya. Sebagian teks game tetap berbahasa Tionghoa.",
       "draft": true
     },
@@ -3658,8 +3668,8 @@
       "platforms": [
         "windows"
       ],
-      "en": "Keep the game and its launcher closed until this finishes. A PC job cannot be stopped part-way; if it is cut off, the next run puts back the files it left unfinished.",
-      "id": "Biarkan game dan launcher-nya tertutup sampai proses ini selesai. Pekerjaan PC tidak dapat dihentikan di tengah jalan; jika terputus, proses berikutnya mengembalikan file yang belum selesai.",
+      "en": "Keep the game and the launcher closed until the operation is complete.\n\nThe patcher cannot stop this operation safely. If the operation stops, run the patcher again to restore the files.",
+      "id": "Jangan buka game atau launcher sampai proses selesai.\n\nPatcher tidak bisa menghentikan proses ini dengan aman. Jika proses terhenti, jalankan patcher lagi untuk memulihkan file.",
       "draft": true
     },
     "pc_elapsed": {
@@ -3698,16 +3708,16 @@
       "platforms": [
         "windows"
       ],
-      "en": "This puts back the original game files this patcher saved, so the game reads in Chinese again. No game data is deleted and no download is needed.",
-      "id": "Ini mengembalikan file game asli yang disimpan patcher ini, sehingga game kembali berbahasa Tionghoa. Data game tidak dihapus dan tidak perlu mengunduh ulang.",
+      "en": "The patcher restores the original game files. The game shows Chinese text again. The patcher keeps the game data. No download is necessary.",
+      "id": "Patcher memulihkan file game asli. Teks game kembali berbahasa Tionghoa. Data game tetap ada. Anda tidak perlu mengunduh ulang.",
       "draft": true
     },
     "pc_failed_status": {
       "platforms": [
         "windows"
       ],
-      "en": "The cause is below. Fix it, then try again. Save the log if you need help.",
-      "id": "Penyebabnya ada di bawah. Perbaiki, lalu coba lagi. Simpan log jika perlu bantuan.",
+      "en": "Read the error below. Correct the problem. Then, try again. If you need help, save the log.",
+      "id": "Baca pesan kesalahan di bawah. Atasi masalahnya. Coba lagi. Jika perlu bantuan, simpan log.",
       "draft": true
     },
     "pc_close_wait_title": {
@@ -3722,8 +3732,8 @@
       "platforms": [
         "windows"
       ],
-      "en": "The patcher is changing the game's files. Wait until the job finishes, then close the window.",
-      "id": "Patcher sedang mengubah file game. Tunggu sampai pekerjaan selesai, lalu tutup jendela.",
+      "en": "The patcher is changing the game files. Wait for the operation to finish. Then, close the window.",
+      "id": "Patcher sedang mengubah file game. Tunggu sampai proses selesai. Tutup jendela.",
       "draft": true
     },
     "community_patcher": {
@@ -3756,17 +3766,17 @@
       ]
     },
     "connection_wireless_description": {
-      "en": "Pair over Wi-Fi. No extra app needed.",
+      "en": "Pair over Wi-Fi. You do not need another app.",
       "id": "Pasangkan lewat Wi-Fi. Tidak perlu aplikasi tambahan.",
       "platforms": ["android"]
     },
     "connection_shizuku_description": {
-      "en": "Requires the Shizuku app to be running.",
+      "en": "Start Shizuku before you use this connection.",
       "id": "Aplikasi Shizuku harus berjalan.",
       "platforms": ["android"]
     },
     "connection_root_description": {
-      "en": "Requires root. Keeps the installed game app.",
+      "en": "This connection requires root access. The patcher keeps the installed game app.",
       "id": "Perlu root. Aplikasi game tetap terpasang.",
       "platforms": ["android"]
     },
@@ -3825,12 +3835,12 @@
       "platforms": ["windows"]
     },
     "usb_driver_running": {
-      "en": "Preparing driver setup. Follow the Windows installer when it opens.",
+      "en": "The patcher is preparing the installer. When the installer opens, follow its instructions.",
       "id": "Menyiapkan pemasangan driver. Ikuti petunjuk penginstal Windows saat terbuka.",
       "platforms": ["windows"]
     },
     "usb_driver_installed": {
-      "en": "Driver installed. If your phone still isn't detected, reconnect it.",
+      "en": "Driver installed. If the patcher cannot find the phone, reconnect the phone.",
       "id": "Driver terpasang. Jika ponsel masih belum terdeteksi, sambungkan ulang.",
       "platforms": ["windows"]
     },
@@ -3845,20 +3855,20 @@
       "platforms": ["windows"]
     },
     "usb_driver_failed": {
-      "en": "Could not install the driver. Check your internet connection and try again. If it still fails, save the log for help.",
-      "id": "Driver gagal dipasang. Periksa koneksi internet dan coba lagi. Jika masih gagal, simpan log untuk meminta bantuan.",
+      "en": "The patcher could not install the driver. Check your internet connection. Then, try again. If the problem continues, save the log for help.",
+      "id": "Patcher tidak bisa memasang driver. Periksa koneksi internet. Coba lagi. Jika masalah berlanjut, simpan log untuk bantuan.",
       "platforms": ["windows"]
     },
     "usb_waiting_hint": {
-      "en": "Connect the phone over USB, turn on USB debugging, and tap Allow on the phone.",
-      "id": "Sambungkan ponsel lewat USB, aktifkan debugging USB, lalu ketuk Izinkan di ponsel.",
+      "en": "Connect the phone with a USB cable. Enable USB debugging. Then, tap Allow on the phone.",
+      "id": "Sambungkan ponsel dengan kabel USB. Aktifkan Debugging USB. Ketuk Izinkan di ponsel.",
       "platforms": [
         "windows"
       ]
     },
     "usb_ready_hint": {
-      "en": "Finish all in-game downloads and close the game before starting. Keep the USB cable connected.",
-      "id": "Selesaikan semua unduhan dalam game dan tutup game sebelum mulai. Biarkan kabel USB terpasang.",
+      "en": "Wait for all in-game downloads to finish. Close the game before you start. Keep the USB cable connected.",
+      "id": "Tunggu sampai semua unduhan dalam game selesai. Tutup game sebelum memulai. Biarkan kabel USB tetap tersambung.",
       "platforms": [
         "windows"
       ]
@@ -3881,7 +3891,7 @@
       "platforms": [
         "windows"
       ],
-      "en": "Keep your phone unlocked and the USB cable connected.",
+      "en": "Keep the phone unlocked. Keep the USB cable connected.",
       "id": "Jaga ponsel tetap terbuka dan kabel USB tetap terpasang."
     }
   }

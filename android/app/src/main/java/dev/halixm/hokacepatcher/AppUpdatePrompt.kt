@@ -100,7 +100,7 @@ internal class AppUpdatePrompt(private val activity: MainActivity) {
                     (file.name.startsWith("fetch-update-") || file.name.startsWith("update-")) &&
                         file.name.endsWith(".apk") && file.lastModified() < staleBefore
                 }?.forEach { it.delete() }
-                if (cacheDir.usableSpace < apk.bytes) throw UpdateFailure("Free up space on your phone, then try again.")
+                if (cacheDir.usableSpace < apk.bytes) throw UpdateFailure("Make more space available on the phone. Then, try again.")
                 val temporary = File.createTempFile("fetch-update-", ".apk", cacheDir)
                 try {
                     AppUpdateDownload().download(apk, temporary) { percent ->
@@ -133,7 +133,7 @@ internal class AppUpdatePrompt(private val activity: MainActivity) {
                     verifiedApk = it
                     installIfReady()
                 }.onFailure {
-                    report((it as? UpdateFailure)?.message ?: "The update could not be downloaded. Try again.")
+                    report((it as? UpdateFailure)?.message ?: "The patcher could not download the update. Try again.")
                 }
             }
         }
@@ -170,7 +170,7 @@ internal class AppUpdatePrompt(private val activity: MainActivity) {
             if (!packageManager.canRequestPackageInstalls()) {
                 if (dialog?.isShowing == true) return
                 dialog = AlertDialog.Builder(this).setTitle(ui("Patcher updates"))
-                    .setMessage(ui("Allow this patcher to install apps, then return to finish the update."))
+                    .setMessage(ui("Allow this patcher to install apps. Then, return to the patcher to complete the update."))
                     .setNegativeButton(ui("Cancel")) { _, _ -> clearInstall() }
                     .setOnCancelListener { clearInstall() }
                     .setPositiveButton(ui("Open settings")) { _, _ ->

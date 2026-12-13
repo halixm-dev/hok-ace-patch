@@ -58,7 +58,7 @@ internal fun MainActivity.wirelessRefusal(): String? = when {
 internal fun MainActivity.openWirelessDebugging() {
     DiagnosticTrace.event("ui", "Opening Wireless debugging to turn it on")
     if (!WirelessDebugging.openSettings(this))
-        home.message("Open Settings, then Developer options, then Wireless debugging.", failure = true)
+        home.message("In Settings, open Developer options. Then, open Wireless debugging.", failure = true)
 }
 
 /** Post the notification that takes the pairing code, then open Wireless debugging for its code. */
@@ -68,16 +68,16 @@ internal fun MainActivity.pairWireless() {
     if (android.os.Build.VERSION.SDK_INT >= 33 &&
         checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
         requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), PAIRING_NOTIFICATIONS)
-        home.message("Allow notifications: you type the pairing code into one. Then tap Pair again.")
+        home.message("Allow notifications. The patcher uses a notification for the pairing code. Then, tap Pair again.")
         return
     }
     if (!WirelessDebugging.askForCode(this)) {
-        home.message("Notifications are off for HOK ACE. Turn them on in Android Settings: you type the pairing code into one.", failure = true)
+        home.message("Notifications for HOK ACE are off. Enable them in Android Settings. The patcher uses a notification for the pairing code.", failure = true)
         return
     }
     DiagnosticTrace.event("ui", "Pairing notification posted; opening Wireless debugging")
     if (!WirelessDebugging.openSettings(this))
-        home.message("Open Settings, then Developer options, then Wireless debugging.", failure = true)
+        home.message("In Settings, open Developer options. Then, open Wireless debugging.", failure = true)
 }
 
 internal fun MainActivity.stopAutomatic() { automatic = false; removing = false; awaitingToken = null; awaitingAction = null; waitingForShizuku = false; waitingForDownloads = null; waitingForAccess = false; stopping = false; continuing = false; recoveryOnly = false }
@@ -85,7 +85,7 @@ internal fun MainActivity.stopAutomatic() { automatic = false; removing = false;
 internal fun MainActivity.openShizuku() {
     if (!ShizukuLauncher.open(this)) {
         stopAutomatic()
-        home.message("Cannot open Shizuku or Google Play. Install Shizuku from play.google.com, start it, then return here.", failure = true)
+        home.message("The patcher cannot open Shizuku or Google Play. Install Shizuku from play.google.com. Start Shizuku. Then, return to the patcher.", failure = true)
     }
 }
 
@@ -223,7 +223,7 @@ internal fun MainActivity.advanceAutomatic() {
     if (!automatic || busy || destroyed) return
     if (awaitingToken != null && PatchWorkerService.isWorking) return
     val result = runCatching { savedWorker() }.getOrElse {
-        stopAutomatic(); home.message("Saved progress cannot be read. Keep the game closed and save a log for help.", failure = true); return
+        stopAutomatic(); home.message("The patcher cannot read the saved progress. Keep the game closed. Save the log for help.", failure = true); return
     }
     if (awaitingToken == null) {
         // A Stop sent to a worker this flow did not start: once it ends, finish the Stop's safety recovery.
@@ -313,8 +313,8 @@ internal fun MainActivity.advanceAutomatic() {
             stopAutomatic()
             log(WorkerStatus.describe(result))
             home.message(when (provider()) {
-                ShellProvider.WIRELESS -> "Wireless debugging disconnected. No game files changed. Turn Wi-Fi and Wireless debugging back on, then tap Start."
-                ShellProvider.ROOT -> "Root access stopped. No game files changed. Check HOK ACE in your root manager, then tap Start."
+                ShellProvider.WIRELESS -> "The Wireless debugging connection stopped. The game files did not change.\n\n1. Enable Wi-Fi.\n2. Enable Wireless debugging.\n3. Tap Start."
+                ShellProvider.ROOT -> "Root access stopped. The game files did not change. Check HOK ACE in your root manager. Then, tap Start."
                 else -> friendlyFailure(result.optString("error"), recoverable = false)
             }, failure = true)
         } else { stopAutomatic(); log("ERROR: " + WorkerStatus.describe(result)) }
