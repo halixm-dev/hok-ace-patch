@@ -59,7 +59,7 @@ this file holds what is not in it.
   byte for byte. The rebuilt Python extension passed the existing 20,057-case replay with
   `--final`. See [BC7 replay evidence](research/texture-codecs.md#6-experiments).
 - **ASTC encoding is ported (ADR-026).** `hokace-astcenc` translates the wheel's Arm astcenc
-  (`.scratch/astcenc-port/plan.md`). `cargo run --release -p hokace-astcenc --example replay --
+  ([port notes](research/astcenc-port.md)). `cargo run --release -p hokace-astcenc --example replay --
   <tap-dir> --threads 12` matched every encode call of `tap-en` (1,272) and `tap-id-clean` (1,275)
   byte for byte, also at 1 and 3 threads. Speed on the English calls: 13.4 s at 12 threads and
   49 s at one (Indonesian: 13.2 s and 48 s), against the AVX2 wheel's 12.4 s and 32.8 s. The
@@ -84,7 +84,8 @@ this file holds what is not in it.
   Through `_encode_astc` both taps match (1,272/1,272 and 1,275/1,275), `check_graphics.py` passes
   with native forced, and the frozen `--smoketest` checks it loaded and matches the wheel. Speed is
   the wheel's (16.5 s against 16.1 s on the English tap). Android installs it since 2026-12-02:
-  the phone wheel's bytes differ (`-ffp-contract=fast`), so the switch's device cycle is pending.
+  the Mi 10T Pro cycle passed with the same applied bytes as the wheel. See the
+  [phone timing](../docs/features/patch-speed.md#rust-astc-encoding-2026-12-02-one-run-per-build).
 - Both offline app cases pass with `HOK_ASTC_ENCODER=native` and `HOK_BC7_ENCODER=native`: the
   English and Indonesian runs on the 2026-11-25 dump compare identical to `rust/app-cases/pipeline/`
   (143 s and 223 s, against the baselines' 178 s and 490 s on a busier machine).
@@ -92,8 +93,7 @@ this file holds what is not in it.
   `hok_astc-0.1.0-cp312-cp312-android_24_arm64_v8a.whl` (`hok_astc.abi3.so` at the top level, 16 KiB
   aligned, `PyInit_hok_astc` exported, linked only to `libpython3.12.so`, libdl, libm, libc).
   Since 2026-12-02 `build.gradle.kts` installs it, with the `astc_encoder` wheel kept as the
-  fallback; it switches the phone from that wheel, whose bytes differ, so its device cycle
-  (ADR-007) is pending. The wheel now carries astcenc's Apache-2.0 text and NOTICE.
+  fallback. The wheel carries astcenc's Apache-2.0 text and NOTICE.
 - Upstream quirk kept: `compress_block`'s `static` overshoot is set by the first block the process
   compresses and reused by every later context (`ERRORVAL_OVERSHOOT`). A replay must run its calls
   in the tap's order in one process.

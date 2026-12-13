@@ -1,6 +1,6 @@
 //! Arm astcenc (commit 631fb04e1c4b, as vendored in astc-encoder-py 0.1.12) translated to Rust: the LDR
 //! compressor at one thread, byte for byte with the scalar build the Windows wheel's bytes match
-//! (`.scratch/astcenc-port/plan.md`). Each module names the C++ file it translates.
+//! (`rust/research/astcenc-port.md`). Each module names the C++ file it translates.
 
 #![expect(
     clippy::needless_range_loop,

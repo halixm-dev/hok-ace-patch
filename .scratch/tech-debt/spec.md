@@ -12,23 +12,18 @@ The audit ranked ten items. These are done on `feat/automatic-continuation`:
 - #5, the `tools/research/` rule (`61d36a5`)
 - #6, `except Exception` sites narrowed or commented (`61d36a5`)
 
-Four remain, one ticket each:
+## Remaining work
 
-| Ticket | Audit item | Score | When |
-|---|---|---|---|
-| [01](issues/01-catalog-supplement-to-data.md) | #4 `catalog_supplement.py` is data inside code | 20 | at the next game data update |
-| [02](issues/02-split-large-android-files.md) | #7 large files that change often | 18 | whenever a ticket touches `MainActivity.kt` |
-| [03](issues/03-shared-orchestration-decisions.md) | #8 desktop and Android orchestration duplicated | 16 | after automatic-continuation ticket 19 |
-| [04](issues/04-android-toolchain-update.md) | #9 Android build tools from 2024 | 15 | in a dedicated device cycle |
+[04. Update the Android build tools](issues/04-android-toolchain-update.md) (score 15).
+Use a dedicated device cycle to check the toolchain update.
 
-## Implementation Decisions
+## Closed work
 
-- Each ticket is a behaviour-neutral change: staged bytes, summaries and deltas stay identical, checked with
-  `tools/research/compare_continuation_controls.py` (or the Android unit tests for Kotlin-only moves).
-- None of them changes a rule in `AGENTS.md`; a ticket that finds it must, stops and asks.
+| Ticket | Result |
+|---|---|
+| 01. Catalog supplement data | PR #20 moved the strings into grouped sections in `resources/catalog_supplement/texts.json`. |
+| 02. Split large patcher files | The Android and Windows splits shipped. The Wireless debugging cycle covered force-stop during build, Remove and worker loss mid-apply. [Device evidence](../../docs/evidence/2026-11-18-to-19.md) |
+| 03. Shared orchestration decisions | PRs #26 and #27 shared `pristine_delta.layer_verdict` and `pristine_delta.knowledge_identity`. [Parity evidence](../../docs/evidence/2026-11-18-to-19.md) |
 
-## Out of Scope
-
-- Audit #10 (archive `.scratch/data-*`): withdrawn. Those folders are evidence the lab notebook and feature
-  records cite, not finished work.
-- Python 3.12 and `resources/runtime/`: fixed by the runtime bytecode, not debt.
+The versioned data scratch folders still hold the evidence cited by the lab notebook and feature
+records. The runtime requires Python 3.12.

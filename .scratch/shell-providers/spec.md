@@ -1,8 +1,9 @@
 # Shell providers: wireless debugging and root beside Shizuku
 
-Status: needs-triage
+Status: ready-for-human (additional device checks)
 
-Tickets: [`issues/`](issues/) 01–04. Settled through grilling rounds 1–3 (2026-10-22) and round 4 (2026-10-23: the progress steps under root, KernelSU first, the device-test handshake). Decision record: [ADR 0007](../../docs/adr/0007-on-a-rooted-phone-write-the-override-layer-directly.md).
+The picker, Wireless debugging and Root are shipped. See the [feature record](../../docs/features/android-shell-providers.md).
+[Ticket 04](issues/04-device-cycles.md) tracks the remaining device checks. Settled through grilling rounds 1–3 (2026-10-22) and round 4 (2026-10-23: the progress steps under root, KernelSU first, the device-test handshake). Decision record: [ADR 0007](../../docs/adr/0007-on-a-rooted-phone-write-the-override-layer-directly.md).
 
 ## Problem
 

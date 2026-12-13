@@ -1,8 +1,8 @@
 # Package and verify the Windows encoder
 
-Status: ready-for-human (everything but the PC cycle on the installed game is done; see the spec's Handoff)
+Status: ready-for-human (live Indonesian switch remains)
 
-Depends on ticket 02.
+The mode 7 parity work is complete. The [English live install and Restore](../../../docs/evidence/2026-11-26-to-30.md#2026-11-30--rust-pc-live-cycle-english-passed) passed on 1.12.0.3.
 
 1. Wire the release extension into [build.bat](../../../build.bat), [the freezer](../../../app/build_exe.py) and [Windows CI](../../../.github/workflows/windows.yml). Use a pinned build toolchain and locked crate dependencies. Build for the same architecture as the bundled Python 3.12 interpreter. End users should need only the executable. Document any changed contributor build commands in the README.
 2. Extend the frozen smoke check with a deterministic block that reaches mode 7. Assert that the native function ran and that the output matches the Python reference fixture. Also exercise a source run without the extension. Run the ordinary offline checks:

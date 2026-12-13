@@ -1,7 +1,7 @@
 ---
 feature: android-shell-providers
-status: building; ticket 03 device test requested
-updated: 2026-11-18
+status: shipped; additional phone and root manager checks open
+updated: 2026-12-13
 ---
 
 # Android patcher shell providers
@@ -92,8 +92,8 @@ Open then: Shizuku and Root real cycles; Root ran on 2026-11-18 (above). Also op
 
 **Where it stands (2026-10-24).** Shizuku, Wireless debugging and Root built and device-tested. The Android patcher offers three shell
 providers: Shizuku (today's), Wireless debugging and Root, picked by the user on the home screen. The
-work in flight is [`.scratch/shell-providers/`](../../.scratch/shell-providers/spec.md), tickets 01–04;
-the root write path is decided in [ADR 0007](../adr/0007-on-a-rooted-phone-write-the-override-layer-directly.md).
+remaining [device checks](../../.scratch/shell-providers/issues/04-device-cycles.md) cover pairing
+on a second phone maker, Magisk and APatch. The root write path is decided in [ADR 0007](../adr/0007-on-a-rooted-phone-write-the-override-layer-directly.md).
 Shizuku's own history stays in [android-shizuku-patcher](android-shizuku-patcher.md). Ticket 01 passed on a phone;
 tickets 02 and 03 passed on the same phone, and passed again in an independent retest. On 2026-11-19 the user
 reported Root on KernelSU, the Shizuku/Root switch and direct WeChat/QQ login under Root (with the game's original

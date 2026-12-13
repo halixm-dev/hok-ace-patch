@@ -91,6 +91,14 @@ missing translations. The existing ambiguous asset `4B15FC0D7596513F` remains re
 The allowed Official recommendation lineups have no missing translations. Lobby verification
 with the new translations remains pending.
 
+## 2026-12-10. Game data 2.0.1.2
+
+The S2 override-table successor census drove 39 translation batches. The supplement covers all
+3,119 distinct sources across 51,122 rows in English and Indonesian. A comparison against the final
+census found every source and matched every batch's translation pair. Four translations preserve
+Chinese inside engine placeholder names. Unmatched prime-layer tables and live screen coverage
+are separate checks. [Table findings](../evidence/2026-12-10-s2-apk.md#s2-text-tables-successors-of-the-catalog-tables)
+
 ## 2026-12-11. Game data 2.0.1.3
 
 The census reads the pristine 2.0.1.3 revision 0 dump from the Redmi Note 9 Pro with its APK:

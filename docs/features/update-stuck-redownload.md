@@ -87,8 +87,9 @@ game data, or treat a raw exported log as recovery authorization.
 This is a recovery fallback, not a diagnosis of the older patcher or Tencent's update. The affected
 Redmi's bytes were unavailable; a tiny synthetic shard reproduces the exact relocation exception through
 the real checkpoint/error/planner path. The test and measurements are in the lab notebook's
-2026-11-12 recovery-log follow-up. The existing healthy real texture replay still passes. No affected
-phone or end-to-end download cycle has been tested for this fallback.
+2026-11-12 recovery-log follow-up. The healthy real texture replay passed. On 2026-11-19, the user
+reported the unreachable-slot case solved on patcher 1.11.1.1. The original package bytes remain
+unavailable for diagnosis. [Device report](../evidence/2026-11-18-to-19.md#2026-11-19--root-on-kernelsu-provider-switch-and-direct-login-under-root-on-11111--pass-users-report)
 
 ### Check mixed packages and texture slots before one review (2026-11-12, offline checked)
 

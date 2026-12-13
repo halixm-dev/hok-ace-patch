@@ -32,7 +32,7 @@ So the Rust port follows the **scalar** (`none_4`) vector layer, 4 lanes, with n
 - `astc::` helpers in `astcenc_mathlib.h` (`flt_rd`, `int_to_float`, `float_as_int`, `clamp1f`...)
   are ported one for one.
 
-## Order (each step checked before the next)
+## Port order
 
 1. Vector layer: `vecmathlib_none_4.h`, `common_4.h`, the `vecmathlib.h` helpers; `mathlib.h/.cpp`,
    softfloat.

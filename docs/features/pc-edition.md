@@ -73,7 +73,8 @@ checking the installed sprite table. The translations for those buttons come fro
 textures. Stage schema 2 rebuilds catalogs cached before the fix.
 
 Read-only staging on the installed S2 PC data rebuilt 18 of the formerly refused textures at their
-original byte lengths and staged all 35 Secret Technique layout edits. A live PC screen check is pending.
+original byte lengths and staged all 35 Secret Technique layout edits. The frozen executable
+passed its smoke check, including native PC label textures and BC7 search. A live S2 PC screen check is pending.
 
 ### What landed
 

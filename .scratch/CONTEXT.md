@@ -12,7 +12,15 @@
 
 ## Outputs
 
-- Keep feature work records with their tickets and include them in the change.
+- Keep open work with its ticket. Once it closes, record the result in the owning feature, coverage or evidence doc and remove the finished scratch.
+- The versioned `data-*` folders hold snapshots of check results cited by the coverage and evidence docs.
+
+| Closed work | Maintained record |
+|---|---|
+| Android ASTC port and timing | [Port notes](../rust/research/astcenc-port.md), [phone timing](../docs/features/patch-speed.md) |
+| Graphics recovery | [Scoped Re-download](../docs/features/update-stuck-redownload.md) |
+| S2 successor-table supplement and PC texture staging | [Coverage](../docs/coverage/game-data-updates.md), [PC edition](../docs/features/pc-edition.md) |
+| Secret Skill title sizing | [Texture translation](../docs/features/texture-translation.md), [experiment evidence](../docs/evidence/2026-11-11-to-17.md) |
 
 ## Check
 

@@ -1,13 +1,21 @@
 ---
 feature: patch-speed
 status: built; phone-checked on the Redmi Note 9 Pro
-updated: 2026-11-27
+updated: 2026-12-13
 branch: master
 ---
 
 # Android patch run speed
 
 ## Report
+
+### Rust ASTC encoding (2026-12-02, one run per build)
+
+A fresh English install on the Mi 10T Pro over Wireless debugging used the Rust encoder.
+The build stage fell from 205.1 s to 162.9 s (42.2 s, about 21%). All 804 applied file
+hashes matched the Python-wheel run. The English lobby opened and START GAME rendered cleanly.
+Overall install times varied across both runs. The Career and Secret Skill screens were outside
+the recorded visual check. [Run evidence](../evidence/2026-12-01-to-02.md#2026-12-02--mi-10t-pro-with-the-rust-astc-encoder)
 
 ### Snapshot hashing (2026-11-26, one phone run)
 

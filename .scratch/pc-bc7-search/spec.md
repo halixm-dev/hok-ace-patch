@@ -1,6 +1,6 @@
 # Port the PC BC7 modes 6, 5 and 4 to Rust
 
-Status: ready-for-human (everything but the PC cycle on the installed game is done; see Handoff)
+Status: ready-for-human (live Indonesian switch remains)
 
 ## Problem
 
@@ -18,4 +18,4 @@ After mode 7 went native ([pc-bc7-rust](../pc-bc7-rust/spec.md)), a cold English
 
 Numbers are in the [lab notebook](../../docs/lab-notebook.md), 2026-11-26 "PC BC7 modes 6, 5 and 4 in Rust". The work folder is `D:/scratch/pc-bc7-search/`: the corpora are in `corpus/` and `synthetic/corpus/` (both in `all/corpus/` for replay), the timings in `timing/`, and the game copy is still `D:/scratch/pc-bc7-rust/game`.
 
-- **Not run:** the PC cycle on the installed game (`docs/runbooks/pc-cycle.md`), the frozen `--pc-selftest` and `check_pc_install.py` on a copy. The staged catalogs are byte-identical to the previous native build's, so none of them is expected to differ.
+- **Later verification:** the [English install and Restore](../../docs/evidence/2026-11-26-to-30.md#2026-11-30--rust-pc-live-cycle-english-passed) passed on PC data 1.12.0.3. The [PC record](../../docs/features/pc-edition.md) records later frozen tests. The copy check passed in both language orders. Live Indonesian switching remains open.
