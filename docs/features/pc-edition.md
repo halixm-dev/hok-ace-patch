@@ -34,6 +34,11 @@ result, the UI shows its exit code. The job log is kept beside the expected resu
 
 ## Report
 
+The PC status card shows one large **SUCCESS** or **FAILED** label for a finished translation job,
+with **SUKSES** or **GAGAL** in Indonesian. When an automatic Check runs, it finishes before the label appears.
+A standalone Check reports the measured installation state or shows **FAILED** if Check itself fails.
+The Windows UI was checked with simulated install, remove, failure, running and idle states in both languages.
+
 ### S2 Lua layouts
 
 Windows stages the S2 compiled Lua edits as whole-file entries in package 10. The Rust rewriter

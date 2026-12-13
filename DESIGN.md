@@ -240,6 +240,8 @@ fields. Status labels are compact and rounded. Let controls grow with wrapped te
   PC setup shows game and working folders, available space, and language. PC status
   presents Install, Check, and Remove translation for the measured state. Running work locks
   target, language, and setup.
+- The PC card replaces its status chip with one large result label when a translation job finishes
+  or an operation fails. Use green for success and red for failure, with details below the label.
 - On Android, a verified result that leaves the game ready to play leads with Open game.
   Show applied and skipped totals in white count tiles. Use the amber callout for Scan to login
   where applicable.

@@ -3632,6 +3632,22 @@
       "id": "Pilih Repair di launcher game. Setelah perbaikan selesai, tutup launcher. Klik Periksa.",
       "draft": true
     },
+    "pc_outcome_success": {
+      "platforms": [
+        "windows"
+      ],
+      "en": "SUCCESS",
+      "id": "SUKSES",
+      "draft": true
+    },
+    "pc_outcome_failed": {
+      "platforms": [
+        "windows"
+      ],
+      "en": "FAILED",
+      "id": "GAGAL",
+      "draft": true
+    },
     "pc_result_added": {
       "platforms": [
         "windows"

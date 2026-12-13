@@ -424,8 +424,8 @@ class App(ctk.CTk):
 
         tkinter.Misc.bind(panel, "<Configure>", wrap, add="+")
 
-    def _status_label(self, parent: ctk.CTkFrame) -> ctk.CTkLabel:
-        label = self.label(parent, "label", corner_radius=BUTTON_RADIUS, padx=SPACE["sm"], pady=SPACE["xxs"])
+    def _status_label(self, parent: ctk.CTkFrame, kind: str = "label") -> ctk.CTkLabel:
+        label = self.label(parent, kind, corner_radius=BUTTON_RADIUS, padx=SPACE["sm"], pady=SPACE["xxs"])
         label.grid(row=0, column=0, sticky="w", padx=CARD_PAD, pady=(CARD_PAD, 0))
         return label
 
@@ -433,6 +433,8 @@ class App(ctk.CTk):
         """Keep patch status and actions beside the installation settings."""
         self.pc_card, patch, settings = self._workspace()
         self.pc_state_label = self._status_label(patch)
+        self.pc_result_label = self._status_label(patch, "title")
+        self.pc_result_label.grid_remove()
 
         self.pc_heading = self.label(patch, "heading")
         self.place(self.pc_heading, 1, top=SPACE["md"])
@@ -1105,12 +1107,20 @@ class App(ctk.CTk):
         game = str(self.pc_game) if self.pc_game is not None else ui_text("pc_no_game_found")
         self.pc_game_label.configure(text=game)
         text, color = self._pc_state_line()
+        busy = self.pc_busy
+        result = self.pc_result[0] if self.pc_result and not busy else None
+        if result == "failed":
+            self.pc_result_label.configure(text=ui_text("pc_outcome_failed"), text_color=ERROR, fg_color=ERROR_SURFACE)
+        elif result in ("added", "removed"):
+            self.pc_result_label.configure(text=ui_text("pc_outcome_success"), text_color=SUCCESS,
+                                           fg_color=SUCCESS_SURFACE)
+        self._show(self.pc_result_label, result is not None)
         attention_heading = color == WARNING and self.pc_result is None
         self.pc_heading.configure(text_color=WARNING if attention_heading else INK)
+        self._show(self.pc_heading, result != "failed")
         fill = SUCCESS_SURFACE if color == SUCCESS else WARNING_SURFACE if color == WARNING else SUBTLE
         self.pc_state_label.configure(text=text, text_color=color, fg_color=fill)
-        self._show(self.pc_state_label, not attention_heading)
-        busy = self.pc_busy
+        self._show(self.pc_state_label, result is None and not attention_heading)
         working = busy and self.pc_action != "find"
         self._show(self.pc_checklist, not busy and self.pc_state in (None, pc_edition.NOT_INSTALLED, pc_edition.REPLACED)
                    and self.pc_game is not None and self.pc_result is None)
