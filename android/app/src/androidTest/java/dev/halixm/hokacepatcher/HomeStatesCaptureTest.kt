@@ -41,10 +41,10 @@ class HomeStatesCaptureTest {
                 UiText.string(activity, "downloads_finished"), "redownload_finished")
         },
         "install-shizuku" to { home, _ ->
-            home.show("Install Shizuku", "Shizuku is required. Install it from Google Play, start it, then return here.", "Get Shizuku", "start", false, GuidedHome.Stage.ACCESS)
+            home.show("Install Shizuku", "Install Shizuku from Google Play. Start Shizuku. Then, return to the patcher.", "Get Shizuku", "start", false, GuidedHome.Stage.ACCESS)
         },
         "start-shizuku" to { home, _ ->
-            home.show("Start Shizuku", "Shizuku must be running. Start it, then return here. We will continue automatically.", "Open Shizuku", "start", false, GuidedHome.Stage.ACCESS)
+            home.show("Start Shizuku", "Start Shizuku. Then, return to the patcher. The patcher continues automatically.", "Open Shizuku", "start", false, GuidedHome.Stage.ACCESS)
         },
         "running" to { home, activity ->
             val step = UiText.step(PatchLanguage.current(activity), JSONObject().put("status", "running")
@@ -72,7 +72,7 @@ class HomeStatesCaptureTest {
         },
         "recovery" to { home, _ ->
             home.recoveryActions(null)
-            home.show("Finish your game safely", "We will check unfinished work and recover it before patching.", "Continue", "start", true, GuidedHome.Stage.ATTENTION)
+            home.show("Finish your game safely", "The patcher checks for unfinished work. It completes recovery before it starts a new patch.", "Continue", "start", true, GuidedHome.Stage.ATTENTION)
             home.showRecovery()
         },
         "storage" to { home, activity ->
@@ -81,7 +81,7 @@ class HomeStatesCaptureTest {
             home.errorDetails("ERROR: 2000000000 bytes required, 1000000000 available"); home.logs(logLines)
         },
         "interrupted" to { home, _ ->
-            home.show("Finish your game safely", "We will check unfinished work and recover it before patching.", "Continue", "start", true, GuidedHome.Stage.ATTENTION)
+            home.show("Finish your game safely", "The patcher checks for unfinished work. It completes recovery before it starts a new patch.", "Continue", "start", true, GuidedHome.Stage.ATTENTION)
             home.message("Work was interrupted. Tap Start to check and restore unfinished work.", failure = true)
         },
         "success" to { home, activity ->

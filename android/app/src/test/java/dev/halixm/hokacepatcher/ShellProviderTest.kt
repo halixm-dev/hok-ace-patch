@@ -39,9 +39,21 @@ class ShellProviderTest {
         assertThrows(IllegalStateException::class.java) { WorkerAccess.of(1000) }
     }
 
-    @Test fun rootsRefusalsAndSkippedStepsHaveIndonesian() {
-        (RootWorkerStarter.REFUSALS + listOf(WorkerStep.ROOT_SKIPS_ACCESS, WorkerStep.ROOT_SKIPS_RESTORE,
-            PatchCoordinator.ROOT_ACCESS_INSTALLED, PatchCoordinator.OTHER_PROVIDER)).forEach {
+    @Test fun savedRootRefusalsResolveToTheCurrentCopyInBothLanguages() {
+        mapOf(
+            RootWorkerStarter.NO_ROOT to "root_no_access",
+            RootWorkerStarter.NOT_ROOT to "root_not_root",
+            PatchCoordinator.ROOT_ACCESS_INSTALLED to "root_access_build_installed",
+            PatchCoordinator.OTHER_PROVIDER to "recover_with_other_provider",
+        ).forEach { (source, key) ->
+            assertNotEquals(source, UiText.translate("id", source))
+            assertEquals(UiText.english(key), UiText.translate("en", source))
+            assertNotEquals(source, UiText.translate("en", source))
+        }
+    }
+
+    @Test fun rootSkippedStepsHaveIndonesian() {
+        listOf(WorkerStep.ROOT_SKIPS_ACCESS, WorkerStep.ROOT_SKIPS_RESTORE).forEach {
             assertNotEquals(it, UiText.translate("id", it))
             assertEquals(it, UiText.translate("en", it))
         }
@@ -64,7 +76,7 @@ class ShellProviderTest {
         ShellProvider.entries.forEach { assertTrue(it.label, UiText.translate("id", it.label).isNotEmpty()) }
         assertEquals("Debugging nirkabel", UiText.translate("id", ShellProvider.WIRELESS.label))
         assertNotEquals(ShellProvider.SHIZUKU_AS_ROOT, UiText.translate("id", ShellProvider.SHIZUKU_AS_ROOT))
-        assertEquals(ShellProvider.SHIZUKU_AS_ROOT, UiText.translate("en", ShellProvider.SHIZUKU_AS_ROOT))
+        assertEquals(UiText.english("shizuku_as_root"), UiText.translate("en", ShellProvider.SHIZUKU_AS_ROOT))
     }
 
     @Test fun gameMissingNamesNoProvider() {

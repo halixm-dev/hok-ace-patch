@@ -74,7 +74,7 @@ object WirelessDebugging {
 
     /** Post the notification that takes the pairing code; false when notifications are off. */
     fun askForCode(context: Context, text: String = UiText.text(context,
-        "In Wireless debugging, tap Pair device with pairing code. Then type the six-digit code here.")): Boolean {
+        "In Wireless debugging, tap Pair device with pairing code. Then, enter the six-digit code here.")): Boolean {
         val manager = context.getSystemService(NotificationManager::class.java)
         if (!manager.areNotificationsEnabled()) return false
         manager.createNotificationChannel(NotificationChannel(CHANNEL, UiText.text(context, "Wireless debugging pairing"),
@@ -106,7 +106,7 @@ object WirelessDebugging {
         DiagnosticTrace.init(context)
         val trimmed = code.filter { it.isDigit() }
         if (trimmed.length != 6) {
-            askForCode(context, UiText.text(context, "That was not a six-digit code. Type the code Wireless debugging shows."))
+            askForCode(context, UiText.text(context, "The code must have six digits. Enter the code from Wireless debugging."))
             return
         }
         val failure = try {
@@ -120,13 +120,13 @@ object WirelessDebugging {
         } catch (error: Exception) {
             DiagnosticTrace.error("adb", "Pairing failed", error)
             when {
-                error is AdbWrongPairingCode -> "The code did not match. Check the code Wireless debugging shows, and type it again."
+                error is AdbWrongPairingCode -> "The code is incorrect. Check the code in Wireless debugging. Then, enter the code again."
                 error is ConnectException || error.message == "No pairing service" ->
-                    "The pairing screen was not found. Keep Pair device with pairing code open, then type the code again."
-                else -> "Pairing did not finish. Keep Pair device with pairing code open, then type the code again."
+                    "The patcher could not find the pairing screen. Keep Pair device with pairing code open. Then, enter the code again."
+                else -> "Pairing did not finish. Keep Pair device with pairing code open. Then, enter the code again."
             }
         }
-        if (failure == null) result(context, "Paired with wireless debugging", "Return to the patcher and tap Start.")
+        if (failure == null) result(context, "Paired with wireless debugging", "Return to the patcher. Then, tap Start.")
         else askForCode(context, UiText.text(context, failure))
     }
 

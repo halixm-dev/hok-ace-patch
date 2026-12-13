@@ -59,9 +59,11 @@ class InterfaceProbeTest {
                 scenario.onActivity { activity ->
                     assertEquals("id", PatchLanguage.current(activity))
                     assertEquals("Alat teknis", activity.home.overflowMenu().menu.getItem(0).title.toString())
-                    assertTrue(UiText.firstSetup(activity).contains("akan dihapus"))
+                    assertTrue(UiText.firstSetup(activity).startsWith("Penyiapan awal menghapus data game"))
                     // The finish-updates instruction sits on ③ before Start, in the interface language (ticket 13).
-                    assertTrue(UiText.string(activity, "ready_before_start").startsWith("Selesaikan semua unduhan"))
+                    val ready = UiText.string(activity, "ready_before_start")
+                    assertTrue(ready.startsWith("1. Tunggu sampai semua unduhan"))
+                    assertTrue(ready.contains("3. Ketuk ${UiText.string(activity, "start_patching")}."))
                     assertTrue(UiText.storage(activity, StorageBudget.explainFailure("2000000000 bytes required, 1000000000 available")!!).contains("1.0 GB lagi"))
                     // The hero names a community patcher, not the game's publisher, and has no tagline.
                     assertTrue(activity.window.decorView.findViewWithTag<TextView>("patcher-version").text.startsWith("Patcher komunitas"))
@@ -104,7 +106,7 @@ class InterfaceProbeTest {
         if (delta.isFile) assertTrue(delta.renameTo(kept))
         try {
             val clear = "If another patcher or an older version translated this game, clear its data before you switch languages."
-            val noClear = "Original files stay backed up so you can switch anytime."
+            val noClear = "The patcher keeps the original files so that you can switch languages."
             for ((code, held) in listOf("en" to false, "en" to true, "id" to false, "id" to true)) {
                 PatchLanguage.set(context, code)
                 val note = UiText.text(context, if (held) noClear else clear)
@@ -120,8 +122,9 @@ class InterfaceProbeTest {
                         assertTrue("$code: title $title, then $order", title >= 0 && order.all { it > title } && order == order.sorted())
                         assertEquals(note, view.findViewWithTag<TextView>("language-note").text.toString())
                         val menu = activity.home.overflowMenu().menu
-                        assertEquals("$code, delta $held", if (held) 4 else 3, menu.size())
-                        if (held) assertEquals(UiText.text(activity, "Remove translation"), menu.getItem(3).title)
+                        val remove = menu.findItem(4)
+                        val titleIfHeld = if (held) UiText.text(activity, "Remove translation") else null
+                        assertEquals("$code, delta $held", titleIfHeld, remove?.title)
                     }
                 }
             }
@@ -135,7 +138,7 @@ class InterfaceProbeTest {
                     assertFalse(choice.isEnabled)
                     assertEquals(1f, choice.alpha)
                     assertEquals(activity.getColor(R.color.disabled_text), choice.currentTextColor)
-                    assertFalse(home.overflowMenu().menu.getItem(3).isEnabled)
+                    assertFalse(home.overflowMenu().menu.findItem(4).isEnabled)
                     home.languageEnabled(true)
                     assertTrue(choice.isEnabled)
                     assertEquals(activity.getColor(R.color.ink), choice.currentTextColor)
@@ -325,7 +328,7 @@ class InterfaceProbeTest {
                 assertTrue(menu.performIdentifierAction(menu.getItem(1).itemId, 0))
                 assertTrue(menu.performIdentifierAction(menu.getItem(2).itemId, 0))
                 val help = menu.findItem(5)
-                assertEquals(UiText.text(activity, "Help & report issues"), help.title)
+                assertEquals(UiText.text(activity, "Help and issue reports"), help.title)
                 assertTrue(menu.performIdentifierAction(help.itemId, 0))
                 assertEquals(listOf("free_space", "check_update", "open_support"), taps)
                 home.working(true)

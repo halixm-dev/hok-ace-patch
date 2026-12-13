@@ -87,8 +87,7 @@ internal fun MainActivity.chooseSetupRecovery() {
                 val journal = pending[index]
                 if (journal.phase == FirstSetupPhase.WAITING_FOR_GAME_UPDATE) showSetupUpdateConfirmation(journal.id)
                 else AlertDialog.Builder(this).setTitle(ui("Recover game installation"))
-                    .setMessage(ui("Check the installed app and restore the verified normal game app if it is absent. " +
-                        "Recovery will not repeat removal. Deleted local game data cannot be restored by this step."))
+                    .setMessage(ui("1. Check the installed game app.\n2. If the normal APK is absent, restore it from the verified copy.\n\nRecovery does not delete the game again. Recovery cannot restore deleted local game data."))
                     .setNegativeButton(ui("Cancel"), null).setPositiveButton(ui("Recover")) { _, _ ->
                         startWorker(Intent(this, PatchWorkerService::class.java)
                             .setAction("setup_recover").putExtra("setup", journal.id))
@@ -138,7 +137,7 @@ internal fun MainActivity.showFreeSpaceConfirmation() {
         text = UiText.removeSavedApks(this@showFreeSpaceConfirmation, saved, StorageBudget.required(apk, apk, apk, apk))
     }
     AlertDialog.Builder(this).setTitle(ui("Free up space?"))
-        .setMessage(ui("Removes leftovers from earlier or interrupted runs, and saved game apps this game version no longer needs.\n\nThe original game files the patcher changed are always kept, so you can still remove the translation or switch languages without clearing game data.\n\nKeep the game closed while this runs."))
+        .setMessage(ui("The patcher deletes files from earlier or interrupted runs. It also deletes saved game apps that this game version does not need.\n\nThe patcher keeps the original game files. You can remove the translation or switch languages without clearing the game data.\n\nKeep the game closed until the operation is complete."))
         .also { if (saved > 0 && apk > 0) it.setView(remove) }
         .setNegativeButton(ui("Cancel"), null).setPositiveButton(ui("Free space")) { _, _ ->
             if (!busy && !automatic && !PatchWorkerService.isWorking)

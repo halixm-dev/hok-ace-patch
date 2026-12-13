@@ -7,6 +7,22 @@ branch: master
 
 # One design for both patchers
 
+## English interface copy
+
+The English instructions, consent dialogs, and recovery messages use ASD-STE100 Issue 9
+writing rules. See [Product](../../PRODUCT.md#brand-commitments) for the copy rules.
+On Android, entries with a `source` field accept an exact worker message from a saved run and
+show the current localized text. Keep those source messages stable when you revise display text.
+The 2026-12-13 copy pass revised 167 entries. The shared catalog, Windows controls and saved-run
+checks, and Android unit tests passed. The Android emulator layout check passed at font scale
+1.0 in both languages. The final build passed the focused menu and download-flow probes.
+
+The follow-up pass puts multi-step instructions in numbered lists and groups related information
+in short paragraphs. In dialogs, put the effect on game data before the steps that follow.
+
+The Indonesian pass revised 126 entries using the same structure. Use Indonesian command forms and the
+displayed Indonesian button labels. Keep names from the game and Android settings as shown there.
+
 ## Stitch revamp
 
 The current layout is documented in [Design](../../DESIGN.md). Android groups setup under the
