@@ -423,6 +423,16 @@ On 2026-12-07 the collection and in-match titles switched to Barlow Condensed Bo
 the same 25 px capital height. Both render **FATE'S FAVOR** for `命运馈赠`. All 32 Android hand
 edits were verified against the captured 1.12.0.1 source textures.
 
+On 2026-12-13, the mobile 2.0.1.3 package `15` snapshot contained two new asset hashes for each
+of the 32 previously translated titles. Seventeen faces matched the old source bytes. Both English
+and Indonesian now ship measured title blocks for all 64 S2 faces alongside the original records.
+The edits reuse the Barlow titles and preserve the S2 bytes outside the changed title blocks.
+All 64 S2 faces matched the staged output in both patch languages. The earlier 2.0.1.2 snapshot
+accepted all 96 records, including the original 32 faces.
+The 2.0.1.3 APK has no prime package `15`. The new TAOTIE APOCALYPSE title is in the package `19`
+atlas and was not found among the matching package `15` faces. The S2 deck and hand screen check
+is pending.
+
 ### A standalone label the catalog lacks: the event start button (2026-11-21)
 
 - **The gap.** During Super Weekend the lobby's start button wears an event skin: 开始游戏 over the

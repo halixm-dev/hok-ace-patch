@@ -821,9 +821,14 @@ pub fn hand_card_titles(report: &mut Report) -> Result<()> {
     println!("\n[15] the captured Secret Technique hand cards");
     let edits = hand::load_edits(Path::new(CATALOG)).map_err(py_error)?;
     report.test(
-        "both languages carry one edit for each Secret Technique title",
-        edits.len() == mg::atlas_labels(TITLE).len()
-            && edits == hand::load_edits(Path::new(ID_CATALOG)).map_err(py_error)?,
+        "both languages carry the same Secret Technique title edits",
+        edits == hand::load_edits(Path::new(ID_CATALOG)).map_err(py_error)?,
+    );
+    report.test(
+        "Make It My Way covers its S1 face and both S2 faces",
+        [0xFEE257279B978F15, 0x85F60A70E60BBAA2, 0xFA93033A20ED4828]
+            .iter()
+            .all(|face| edits.iter().any(|(asset, _)| asset == face)),
     );
     let mut raw = vec![0; hand::RAW_SIZE as usize];
     let mut expected = raw.clone();

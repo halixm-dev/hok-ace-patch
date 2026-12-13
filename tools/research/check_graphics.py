@@ -1054,9 +1054,10 @@ def check_bc7(catalog) -> None:
 def check_hand_card_titles() -> None:
     print("\n[15] the captured Secret Technique hand cards")
     edits = hand_card_titles.load_edits(CATALOG)
-    check("both languages carry one edit for each Secret Technique title",
-          len(edits) == len(mg.ATLAS_LABELS[f"{card_titles.TITLE_ATLAS:016X}"])
-          and edits == hand_card_titles.load_edits(CATALOG.with_name("catalog_id")))
+    check("both languages carry the same Secret Technique title edits",
+          edits == hand_card_titles.load_edits(CATALOG.with_name("catalog_id")))
+    check("Make It My Way covers its S1 face and both S2 faces",
+          {0xFEE257279B978F15, 0x85F60A70E60BBAA2, 0xFA93033A20ED4828} <= edits.keys())
     raw = bytes(hand_card_titles.RAW_SIZE)
     expected = bytearray(raw)
     stride = hand_card_titles.ROW_BYTES
