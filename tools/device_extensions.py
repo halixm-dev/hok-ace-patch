@@ -235,15 +235,14 @@ def port_graphics(package, catalog, catalog_dir: Path, output: Path, log) -> dic
     A newly copied package uses the source's chunk offsets with paths retargeted to the copy;
     an existing staged package gets a fresh slot scan because earlier passes may have relocated it.
     """
-    import card_titles
     import hand_card_titles
     import mobile_graphics as mg
     from qts_relocate import read_raw
-    from sprite_table import REGION_SPRITE_ASSETS, sprite_rects
+    from sprite_table import REGION_SPRITE_ASSETS
     from wxq_patch.qtsvfs import QtsPackage
 
     graphics = mg.catalog_graphics(catalog.graphics)
-    card_edits = (hand_card_titles.load_card_edits(catalog_dir)
+    card_edits = (mg.banner_edits(catalog_dir, codec="astc")
                   if package.package_id == hand_card_titles.PACKAGE else {})
     wanted = [file_hash for file_hash in package.entries
               if file_hash in graphics or file_hash in mg.LABEL_ATLASES or file_hash in mg.LABEL_TEXTURES
@@ -255,29 +254,10 @@ def port_graphics(package, catalog, catalog_dir: Path, output: Path, log) -> dic
     def read(asset: int) -> bytes | None:
         return read_raw(package, source_slots, asset) if asset in package.entries else None
 
+    def can_write(jobs: dict[int, bytes]) -> bool:
+        return all(package.entries[h].compression in WRITABLE_COMPRESSION for h in jobs)
+
     moved: dict[int, bytes] = {}  # assets a title relayout changes, written with its atlas
-
-    def device_sprites(texture: int, width: int, height: int) -> dict | None:
-        # A regioned atlas is placed at the device's own sprite rects, read from this package each run;
-        # without them it is refused rather than drawn at the PC offsets.
-        sprite_asset = REGION_SPRITE_ASSETS.get(texture)
-        if sprite_asset is None or sprite_asset not in package.entries:
-            return None
-        table = read(sprite_asset)
-        layout = card_titles.load_layout(catalog_dir) if texture == card_titles.TITLE_ATLAS else None
-        if layout is not None and table:
-            jobs = card_titles.relayout(read, layout)
-            if jobs is not None and any(package.entries[h].compression not in WRITABLE_COMPRESSION
-                                        for h in jobs):
-                jobs = None  # write_assets would refuse one after the atlas was drawn for it
-            if jobs is None:
-                log(f"package {package.package_id}: the Secret Technique title layout does not match this "
-                    "package; its titles stay as they are")
-            else:
-                moved.update(jobs)
-                table = jobs.get(sprite_asset, table)
-        return sprite_rects(table, width, height) if table else None
-
     pending: list[tuple[int, list, bytes]] = []
     skipped: list[str] = []
     for file_hash in wanted:
@@ -287,19 +267,29 @@ def port_graphics(package, catalog, catalog_dir: Path, output: Path, log) -> dic
         if file_hash in card_edits:
             new = card_edits[file_hash].apply(raw)
         elif graphic is None and file_hash in mg.LABEL_TEXTURES:
-            new = mg.label_texture(raw, f"{file_hash:016X}", catalog_dir)
-        elif graphic is None:
-            sprites = device_sprites(file_hash, *mg.LABEL_ATLASES[file_hash])
-            new = mg.label_atlas(raw, f"{file_hash:016X}", catalog_dir, sprites) if sprites else None
+            new = mg.translate_label_texture(raw, f"{file_hash:016X}", catalog_dir, codec="astc")
+        elif graphic is None or int(graphic["hash"], 16) in REGION_SPRITE_ASSETS:
+            atlas = file_hash if graphic is None else int(graphic["hash"], 16)
+            sprite_asset = REGION_SPRITE_ASSETS.get(atlas)
+            table = read(sprite_asset) if sprite_asset is not None and sprite_asset in package.entries else None
+            translation = mg.translate_regioned_atlas(
+                atlas,
+                raw,
+                table,
+                catalog_dir,
+                codec="astc",
+                graphic=graphic,
+                read_asset=read,
+                can_write=can_write,
+                log=lambda msg: log(f"package {package.package_id}: {msg}"),
+            )
+            new = translation.result
+            if translation.moved:
+                moved.update(translation.moved)
         else:
-            texture = int(graphic["hash"], 16)
-            sprites = (device_sprites(texture, int(graphic["width"]), int(graphic["height"]))
-                       if texture in REGION_SPRITE_ASSETS else None)
-            new = mg.english_raw(raw, graphic, catalog_dir, sprites)
+            new = mg.english_raw(raw, graphic, catalog_dir)
         if new is None or len(new) != len(raw):
             skipped.append(f"{file_hash:016X}")
-            if file_hash == card_titles.TITLE_ATLAS:
-                moved.clear()  # never move the titles' sprites without drawing their labels
         elif new != raw:  # equal means already English (patcher re-run)
             pending.append((file_hash, chunks, new))
     written = len(pending)

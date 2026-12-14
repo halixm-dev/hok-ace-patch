@@ -36,7 +36,7 @@ PIXELS_PER_UNIT = 100.0  # every sprite of this atlas; the vertices are the rect
 
 def load_layout(catalog_dir: Path) -> dict | None:
     """The shipped title layout beside the catalogs (``resources/sprites/<HASH>/layout.json``), or None."""
-    from mobile_graphics import SPRITE_ART
+    from sprite_table import SPRITE_ART
 
     path = Path(catalog_dir).parent / SPRITE_ART / f"{TITLE_ATLAS:016X}" / LAYOUT_FILE
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
@@ -110,7 +110,7 @@ def sprite_fields(obj: bytes) -> tuple[str, dict[str, int], tuple[float, ...]]:
     return name, at, rect
 
 
-def _objects(raw: bytes, class_id: int):
+def objects(raw: bytes, class_id: int):
     """``(path_id, start, size)`` of every object of <class_id> in a serialized file."""
     from unity_text import SerializedFile
 
@@ -120,7 +120,7 @@ def _objects(raw: bytes, class_id: int):
             yield path_id, parsed.data_offset + start, size
 
 
-def _rect_size_at(obj: bytes) -> int:
+def rect_size_at(obj: bytes) -> int:
     """Offset of a RectTransform's ``sizeDelta`` (2 floats) within the object."""
     at = 12 + 16 + 12 + 12  # GameObject, rotation, position, scale
     (children,) = struct.unpack_from("<i", obj, at)
@@ -131,7 +131,7 @@ def _move_sprites(table: bytes, layout: dict) -> bytes | None:
     titles, art = layout["titles"], layout["art"]
     out = bytearray(table)
     seen = set()
-    for _path_id, start, size in _objects(table, SPRITE_CLASS):
+    for _path_id, start, size in objects(table, SPRITE_CLASS):
         name, at, rect = sprite_fields(table[start:start + size])
         if name in art:
             if list(rect) != art[name]:
@@ -171,10 +171,10 @@ def _move_index(index: bytes, layout: dict) -> bytes | None:
 
 
 def _move_box(prefab: bytes, box: dict, size: tuple[float, float]) -> bytes | None:
-    for path_id, start, length in _objects(prefab, RECT_TRANSFORM_CLASS):
+    for path_id, start, length in objects(prefab, RECT_TRANSFORM_CLASS):
         if path_id != box["path_id"]:
             continue
-        at = start + _rect_size_at(prefab[start:start + length])
+        at = start + rect_size_at(prefab[start:start + length])
         if list(struct.unpack_from("<2f", prefab, at)) not in (box["was"], list(size)):
             return None
         out = bytearray(prefab)
