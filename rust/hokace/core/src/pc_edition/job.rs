@@ -14,10 +14,11 @@ use super::{
     workflow::{self, Failure, Host},
 };
 use crate::{
+    facade::Refusal,
     languages,
     package_metadata::Loader,
     pc_catalog, pyos,
-    scan::{PyError, PyErrorDetail},
+    scan::PyError,
     transaction,
     unity_package_installer::OfficialPackageBuilder,
 };
@@ -56,34 +57,39 @@ fn user(keys: &[&'static str], values: Value) -> Error {
     }
 }
 
-fn close_error(error: &PyError) -> Option<Error> {
-    error
-        .message
-        .strip_prefix("Close the game before patching: ")
-        .map(|processes| user(&["pc_close_game"], json!({"processes": processes})))
+fn engine_error(error: PyError, work: &Path) -> Error {
+    match Refusal::from_py_error(&error) {
+        Refusal::GameRunning { processes, .. } => {
+            user(&["pc_close_game"], json!({"processes": processes.join(", ")}))
+        }
+        Refusal::NoRestoreBackup { .. } => user(&["pc_no_receipt", "pc_repair_advice"], json!({})),
+        Refusal::FileInUse { .. } => user(&["pc_file_in_use"], json!({})),
+        Refusal::DiskFull { .. } => user(&["pc_disk_full"], json!({"folder": work})),
+        Refusal::Engine { message }
+        | Refusal::DamagedDelta { message }
+        | Refusal::NothingToRedownload { message }
+        | Refusal::MissingCatalog { message, .. }
+        | Refusal::CodecFailure { message, .. }
+        | Refusal::SessionState { message, .. } => {
+            user(&["pc_engine_failed"], json!({"detail": message}))
+        }
+        Refusal::InvalidInput { .. } => error.into(),
+    }
 }
 
-fn engine_error(error: PyError, work: &Path) -> Error {
-    if let Some(close) = close_error(&error) {
-        return close;
+fn recovery_error(error: PyError) -> Error {
+    match Refusal::from_py_error(&error) {
+        Refusal::GameRunning { processes, .. } => {
+            user(&["pc_close_game"], json!({"processes": processes.join(", ")}))
+        }
+        other => user(&["pc_engine_failed"], json!({"detail": other.message()})),
     }
-    if error.class == "RuntimeError" && error.message.starts_with("No matching restore backup") {
-        return user(&["pc_no_receipt", "pc_repair_advice"], json!({}));
-    }
-    let os = match error.detail.as_deref() {
-        Some(PyErrorDetail::Os { errno, winerror }) => (Some(*errno), *winerror),
-        _ => (None, None),
-    };
-    if error.class == "PermissionError" || os.1 == Some(32) {
-        return user(&["pc_file_in_use"], json!({}));
-    }
-    if os.0 == Some(28) || os.1 == Some(112) || error.message.contains("WinError 112") {
-        return user(&["pc_disk_full"], json!({"folder": work}));
-    }
-    match error.class {
-        "RuntimeError" | "OSError" | "FileNotFoundError" | "FileExistsError" | "Error"
-        | "NotADirectoryError" | "IsADirectoryError" => {
-            user(&["pc_engine_failed"], json!({"detail": error.message}))
+}
+
+fn stop_check_error(error: PyError) -> Error {
+    match Refusal::from_py_error(&error) {
+        Refusal::GameRunning { processes, .. } => {
+            user(&["pc_close_game"], json!({"processes": processes.join(", ")}))
         }
         _ => error.into(),
     }
@@ -284,11 +290,8 @@ impl<L: Loader + OfficialPackageBuilder> Host for Job<'_, L> {
                     return Ok(json!(false));
                 }
                 json!(
-                    engine::recover_pending(self.engine.receipts, &self.game).map_err(|error| {
-                        close_error(&error).unwrap_or_else(|| {
-                            user(&["pc_engine_failed"], json!({"detail": error.message}))
-                        })
-                    })?
+                    engine::recover_pending(self.engine.receipts, &self.game)
+                        .map_err(recovery_error)?
                 )
             }
             "classify" => {
@@ -398,8 +401,7 @@ pub fn run_with_engine_observer<L: Loader + OfficialPackageBuilder>(
         .ok()
         .flatten()
         .ok_or_else(|| user(&["pc_game_folder_invalid"], json!({"path": request.game})))?;
-    engine::assert_game_stopped()
-        .map_err(|error| close_error(&error).unwrap_or_else(|| error.into()))?;
+    engine::assert_game_stopped().map_err(stop_check_error)?;
     let started = Instant::now();
     let pc = request.work.join("pc");
     let receipts = pc.join("receipts");
@@ -451,4 +453,43 @@ pub fn run_with_engine_observer<L: Loader + OfficialPackageBuilder>(
         );
     }
     Ok(report)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::scan::PyErrorDetail;
+
+    #[test]
+    fn engine_error_routes_on_typed_refusal_variants() {
+        let work = Path::new("C:/work");
+        let running = PyError::new("RuntimeError", "non-matching message").with_detail(
+            PyErrorDetail::Refusal(Refusal::GameRunning {
+                processes: vec!["WXQ.exe".to_owned()],
+                message: "non-matching message".to_owned(),
+            }),
+        );
+        match engine_error(running, work) {
+            Error::User { keys, values } => {
+                assert_eq!(keys, vec!["pc_close_game"]);
+                assert_eq!(values, json!({"processes": "WXQ.exe"}));
+            }
+            Error::Core(_) => panic!("expected user error"),
+        }
+
+        let no_backup = PyError::new("RuntimeError", "localized restore message").with_detail(
+            PyErrorDetail::Refusal(Refusal::NoRestoreBackup {
+                message: "localized restore message".to_owned(),
+            }),
+        );
+        match engine_error(no_backup, work) {
+            Error::User { keys, .. } => {
+                assert_eq!(keys, vec!["pc_no_receipt", "pc_repair_advice"]);
+            }
+            Error::Core(_) => panic!("expected user error"),
+        }
+
+        let invalid = PyError::new("ValueError", "bad argument");
+        assert!(matches!(engine_error(invalid, work), Error::Core(_)));
+    }
 }

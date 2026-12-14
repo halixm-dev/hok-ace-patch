@@ -2,14 +2,14 @@
 
 use std::path::Path;
 
-use hokace_core::{apk_preparation::android, scan::PyError};
+use hokace_core::{apk_preparation::android, facade::Refusal, scan::PyError};
 use jni::{
     JNIEnv,
     objects::{JByteArray, JClass, JObject, JString, JValue},
     sys::jstring,
 };
 
-use crate::{reply, string};
+use crate::{engine_refusal, reply, string};
 
 // SAFETY: this unique JNI symbol matches the static method in NativeEngine.java.
 #[expect(unsafe_code, reason = "JNI requires a fixed exported symbol")]
@@ -22,10 +22,10 @@ extern "system" fn Java_dev_halixm_hokacepatcher_NativeEngine_manifestDebuggable
     reply(&mut env, |env| {
         let manifest = env
             .convert_byte_array(&manifest)
-            .map_err(|error| error.to_string())?;
+            .map_err(|error| engine_refusal(error.to_string()))?;
         hokace_core::axml::is_debuggable(&manifest)
             .map(|value| value.to_string())
-            .map_err(|error| error.to_string())
+            .map_err(|error| engine_refusal(error.to_string()))
     })
 }
 
@@ -116,6 +116,6 @@ extern "system" fn Java_dev_halixm_hokacepatcher_NativeEngine_prepareGameApks<'l
             &mut signer,
         )
         .map(|report| report.to_string())
-        .map_err(|error| error.message)
+        .map_err(Refusal::from)
     })
 }
