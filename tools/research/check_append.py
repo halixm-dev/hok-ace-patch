@@ -205,8 +205,8 @@ def check_game(game: Path, apk: Path, package: str | None) -> int:
     """Run the real pass on one package of <game> twice; 0 when every property holds."""
     import json
 
-    from qts_relocate import install_btree_slot_map, read_raw
-    from engine_hooks import install as install_terminology
+    from qts_relocate import read_raw
+    from engine_hooks import install as install_terminology, install_btree_slot_map
     from wxq_patch import adaptive
     from wxq_patch.qtsvfs import QtsPackage
 

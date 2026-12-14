@@ -2,30 +2,12 @@
 from __future__ import annotations
 
 import os
-import sys
-from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 
-
-def _load_native():
-    try:
-        import hok_codecs
-    except ImportError:
-        path = Path(__file__).resolve().parents[1] / "build" / "native" / "hok_codecs.pyd"
-        if sys.platform != "win32" or getattr(sys, "frozen", False) or not path.is_file():
-            return None
-        try:
-            spec = spec_from_file_location("hok_codecs", path)
-            hok_codecs = module_from_spec(spec)
-            spec.loader.exec_module(hok_codecs)
-        except ImportError:
-            return None
-        sys.modules["hok_codecs"] = hok_codecs
-    return hok_codecs
-
+from engine_hooks import load_native_extension
 
 _MODE = os.environ.get("HOK_CODECS", "")
-_NATIVE = None if _MODE == "python" else _load_native()
+_NATIVE = None if _MODE == "python" else load_native_extension("hok_codecs")
 if _MODE == "native" and _NATIVE is None:
     raise RuntimeError("the native codecs (hok_codecs) are not built")
 

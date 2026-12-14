@@ -37,7 +37,7 @@ CONTRACT = {
     "rebuilt and appended entries": ["textures", "assets", "translated_downloaded", "added_from_apk"],
     "skipped lists": ["considered_count", "dropped_count", "dropped", "reason"],
     "counters": ["count_translated", "count_untranslated_graphics", "count_untranslated_text"],
-    "pass order": ["qts_relocate.install_btree_slot_map()", "package_rebuild.rebuild_prime_packages",
+    "pass order": ["engine_hooks.install_btree_slot_map()", "package_rebuild.rebuild_prime_packages",
                    "relocate_text", "device_extensions.extend_graphics", "extra_text.extend_text",
                    "repair_card_dictionaries", "package_rebuild.add_prime_only"],
     "gating": ["REBUILD_PACKAGES", "QtsVFS.dll", "--selftest", "wxq_patch", "sys.path"],

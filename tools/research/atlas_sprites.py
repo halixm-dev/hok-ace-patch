@@ -105,9 +105,10 @@ def graphics() -> dict[str, dict]:
 
 def read_atlas(package_dir: Path, texture: str) -> tuple[Image.Image, dict[str, tuple[int, ...]]]:
     """The atlas decoded top-down, and its device sprite table."""
+    import engine_hooks
     from wxq_patch.qtsvfs import QtsPackage
 
-    qts_relocate.install_btree_slot_map()
+    engine_hooks.install_btree_slot_map()
     package = QtsPackage(package_dir)
     slots = package.build_slot_map()
     raw = qts_relocate.read_raw(package, slots, int(texture, 16))
@@ -604,9 +605,10 @@ def make_layout(package_dir: Path) -> dict:
     card prefabs' Title boxes."""
     import struct
 
+    import engine_hooks
     from wxq_patch.qtsvfs import QtsPackage
 
-    qts_relocate.install_btree_slot_map()
+    engine_hooks.install_btree_slot_map()
     package = QtsPackage(package_dir)
     slots = package.build_slot_map()
     table_hash = REGION_SPRITE_ASSETS[int(SECRET_TITLES, 16)]

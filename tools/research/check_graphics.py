@@ -519,7 +519,7 @@ def device_rows(catalog, game: pathlib.Path) -> list[dict]:
 
 def check_game(catalog, game: pathlib.Path, *, table: bool = False) -> None:
     print(f"\n[8] real device bytes from {game}")
-    from qts_relocate import install_btree_slot_map  # noqa: PLC0415
+    from engine_hooks import install_btree_slot_map  # noqa: PLC0415
 
     # Without this a re-run over an already-patched dump reads the superseded chunks the relocation
     # left behind, the same way the stock scanner does, so every texture would look unpatched.

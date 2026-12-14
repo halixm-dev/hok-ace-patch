@@ -38,13 +38,93 @@ from collections import Counter
 import ctypes
 import gzip
 import hashlib
+import importlib
 import json
 from pathlib import Path
+import sys
+from typing import NamedTuple
 
 # The runtime attributes the hooks replace; `check` and `--smoketest` fail when one is missing.
 HOOKED_ATTRIBUTES = ("load_catalog", "scan", "receipt_root", "run")
 
 _state: dict[str, object] = {"receipts": None, "log": print}
+_installed: dict[str, object] = {}
+
+
+def is_installed(name: str) -> bool:
+    """Whether runtime hook <name> is currently installed on the active `wxq_patch` module."""
+    hooked = _installed.get(name)
+    if hooked is None:
+        return False
+    if name in ("load_catalog", "translate_table", "scan", "native_scan", "receipt_root", "pc_run"):
+        from wxq_patch import adaptive
+
+        attr = "scan" if name == "native_scan" else ("run" if name == "pc_run" else name)
+        return getattr(adaptive, attr, None) is hooked
+    if name == "qts_readers":
+        from wxq_patch import qtsvfs
+
+        return getattr(qtsvfs, "parse_index", None) is hooked
+    if name == "qts_extract":
+        from wxq_patch import qtsvfs
+
+        return getattr(qtsvfs.QtsPackage, "extract", None) is hooked
+    if name == "btree_slot_map":
+        from wxq_patch import qtsvfs
+
+        return getattr(qtsvfs.QtsPackage, "build_slot_map", None) is hooked
+    if name == "pc_builder_layout":
+        from wxq_patch import unity_package_installer
+
+        return getattr(unity_package_installer, "_load_qtsvfs", None) is hooked
+    return True
+
+
+def is_btree_slot_map_installed() -> bool:
+    """Whether `QtsPackage.build_slot_map` currently has the B-tree-aware wrapper installed."""
+    return is_installed("btree_slot_map")
+
+
+def install_btree_slot_map() -> None:
+    """Make `QtsPackage.build_slot_map` follow the shard B-tree, like the game does."""
+    from qts_relocate import resolve_btree_slot_map
+    from wxq_patch import qtsvfs
+
+    if is_btree_slot_map_installed():
+        return
+    original = qtsvfs.QtsPackage.build_slot_map
+
+    def build_slot_map(self):
+        slot_map = original(self)
+        live_replacements = getattr(_runtime_extension(), "qts_live_replacements", None)
+        return resolve_btree_slot_map(self, slot_map, live_slot_replacements=live_replacements)
+
+    _installed["btree_slot_map"] = build_slot_map
+    qtsvfs.QtsPackage.build_slot_map = build_slot_map
+
+
+def scan_text(game: Path, catalog: Path, work: Path) -> tuple:
+    """Run `adaptive.scan` while tracking uncatalogued tables that produce no replacement."""
+    from wxq_patch import adaptive
+
+    translate = adaptive.translate_table
+    uncatalogued: Counter[str] = Counter()
+
+    def track(raw: bytes, asset: int, active_catalog, *, build_output: bool = True) -> tuple:
+        result, counts = translate(raw, asset, active_catalog, build_output=build_output)
+        if asset not in active_catalog.known and not counts.get("translated"):
+            uncatalogued.update(counts)
+            uncatalogued["tables"] += 1
+        return result, counts
+
+    adaptive.translate_table = track
+    try:
+        plans, fingerprints, counts, skipped = adaptive.scan(game, catalog, work, materialize=True)
+    finally:
+        adaptive.translate_table = translate
+    for key, count in uncatalogued.items():
+        counts[key] -= count
+    return plans, fingerprints, counts, skipped
 
 
 def check() -> list[str]:
@@ -82,10 +162,14 @@ def install(*, receipts: Path | None = None, log=print) -> None:
 
     native = _runtime_extension()
     native_catalog = getattr(native, "RuntimeCatalog", None)
-    if not getattr(adaptive.load_catalog, "_engine_hooks", False):
-        adaptive.load_catalog = _load_catalog_hook(adaptive.Catalog, native_catalog)
-    if native_catalog is not None and not getattr(adaptive.translate_table, "_engine_hooks", False):
-        adaptive.translate_table = _translate_table_hook(adaptive.translate_table, adaptive.ProtobufError)
+    if not is_installed("load_catalog"):
+        hook = _load_catalog_hook(adaptive.Catalog, native_catalog)
+        _installed["load_catalog"] = hook
+        adaptive.load_catalog = hook
+    if native_catalog is not None and not is_installed("translate_table"):
+        hook = _translate_table_hook(adaptive.translate_table, adaptive.ProtobufError)
+        _installed["translate_table"] = hook
+        adaptive.translate_table = hook
     _install_codecs()
     if getattr(native, "qts_index", None) is not None:
         _install_qts_readers(native)
@@ -97,15 +181,23 @@ def install(*, receipts: Path | None = None, log=print) -> None:
 
     _state["receipts"] = Path(receipts)
     _state["log"] = log
-    if not getattr(adaptive.scan, "_engine_hooks", False):
-        adaptive.scan = _scan_hook(adaptive.scan, getattr(native, "pc_scan", None))
-    if not getattr(adaptive.receipt_root, "_engine_hooks", False):
+    if not is_installed("scan"):
+        native_scan = getattr(native, "pc_scan", None)
+        hook = _scan_hook(adaptive.scan, native_scan)
+        _installed["scan"] = hook
+        if native_scan is not None:
+            _installed["native_scan"] = hook
+        adaptive.scan = hook
+    if not is_installed("receipt_root"):
+        _installed["receipt_root"] = _receipt_root
         adaptive.receipt_root = _receipt_root
     _install_pc_builder_layout()
     if native is not None:
         _install_pc_package_hooks(native)
-        if getattr(native, "pc_run", None) is not None:
-            adaptive.run = native.pc_run
+        pc_run = getattr(native, "pc_run", None)
+        if pc_run is not None:
+            _installed["pc_run"] = pc_run
+            adaptive.run = pc_run
 
 
 def _install_pc_builder_layout() -> None:
@@ -114,7 +206,7 @@ def _install_pc_builder_layout() -> None:
     from qts_builder import MAX_STORAGE_SIZE
 
     load_qtsvfs = unity_package_installer._load_qtsvfs
-    if getattr(load_qtsvfs, "_engine_hooks", False):
+    if is_installed("pc_builder_layout"):
         return
 
     def load(game: Path):
@@ -136,7 +228,7 @@ def _install_pc_builder_layout() -> None:
         dll.VFS_BuildPackage = build
         return dll, cookie, bin_dir
 
-    load._engine_hooks = True
+    _installed["pc_builder_layout"] = load
     unity_package_installer._load_qtsvfs = load
 
 
@@ -159,11 +251,11 @@ def pc_receipts() -> Path:
 
 def run_native_pc(run, action: str, game: Path, assets: Path, work: Path):
     """Pass the PC job's paths and log to the callback-free transaction engine."""
-    from catalog_supplement import _data_dir
+    from catalog_supplement import data_dir
     from wxq_patch import qtsvfs
 
-    return run(action, game, assets, work, pc_receipts(), _data_dir(), _state["log"],
-               follow_btree=getattr(qtsvfs.QtsPackage.build_slot_map, "_btree_aware", False))
+    return run(action, game, assets, work, pc_receipts(), data_dir(), _state["log"],
+               follow_btree=is_btree_slot_map_installed())
 
 
 def _install_codecs() -> None:
@@ -189,22 +281,45 @@ def _install_codecs() -> None:
             module.lz4 = bridge
 
 
+def load_native_extension(name: str, *, required_attr: str | None = None):
+    """Load native extension <name> from sys.path or `build/native/<name>.pyd` on Windows source runs."""
+    try:
+        module = importlib.import_module(name)
+        return module if (required_attr is None or hasattr(module, required_attr)) else None
+    except ImportError:
+        pass
+    if sys.platform != "win32" or getattr(sys, "frozen", False):
+        return None
+    built = Path(__file__).resolve().parents[1] / "build" / "native" / f"{name}.pyd"
+    if not built.is_file():
+        return None
+    from importlib.machinery import ExtensionFileLoader
+    from importlib.util import module_from_spec, spec_from_loader
+
+    loader = ExtensionFileLoader(name, str(built))
+    module = module_from_spec(spec_from_loader(name, loader))
+    try:
+        loader.exec_module(module)
+    except ImportError:
+        return None
+    if required_attr is not None and not hasattr(module, required_attr):
+        return None
+    sys.modules[name] = module
+    return module
+
+
 def _runtime_extension():
     import codec_backend
 
-    if codec_backend.backend_name() == "native":
-        import hok_codecs
-
-        return hok_codecs
-    return None
+    return codec_backend.native_module()
 
 
 def _install_qts_readers(native) -> None:
     from wxq_patch import qtsvfs
 
-    original_index = qtsvfs.parse_index
-    if getattr(original_index, "_engine_hooks", False):
+    if is_installed("qts_readers"):
         return
+    original_index = qtsvfs.parse_index
     original_slots = qtsvfs.iter_chunk_slots
     original_extract = qtsvfs.QtsPackage.extract
 
@@ -243,16 +358,12 @@ def _install_qts_readers(native) -> None:
         except (AttributeError, OSError, ValueError, OverflowError, TypeError):
             return original_extract(self, file_hash, slots)
 
-    parse_index._engine_hooks = True
+    _installed["qts_readers"] = parse_index
     qtsvfs.parse_index = parse_index
     qtsvfs.iter_chunk_slots = iter_slots
     if getattr(native, "qts_extract", None) is not None:
-        extract._engine_hooks = True
+        _installed["qts_extract"] = extract
         qtsvfs.QtsPackage.extract = extract
-    if getattr(native, "qts_live_replacements", None) is not None:
-        import qts_relocate
-
-        qts_relocate.live_slot_replacements = native.qts_live_replacements
 
 
 def _translate_table_hook(translate_table, protobuf_error):
@@ -269,8 +380,30 @@ def _translate_table_hook(translate_table, protobuf_error):
                 raise protobuf_error(str(error)) from None
         return translate_table(raw, asset, catalog, build_output=build_output)
 
-    translate._engine_hooks = True
     return translate
+
+
+class CatalogData(NamedTuple):
+    data: dict
+    supplemented: int
+    terminology: dict[str, int]
+
+
+def load_catalog_data(folder: Path) -> CatalogData:
+    """Load `catalog.json.gz` from <folder> with supplement, mode tables, terminology, and updates."""
+    import catalog_supplement
+    import catalog_updates
+    import terminology
+    from languages import for_catalog
+
+    with gzip.open(Path(folder) / "catalog.json.gz", "rt", encoding="utf-8") as handle:
+        data = json.load(handle)
+    language = for_catalog(folder)
+    added = catalog_supplement.apply(data, language.code)
+    catalog_updates.admit_tables(data)
+    changed = terminology.apply(data, language.terms)
+    catalog_updates.apply(data, language.code)
+    return CatalogData(data, added, changed)
 
 
 def _load_catalog_hook(catalog_class, native_catalog):
@@ -284,18 +417,7 @@ def _load_catalog_hook(catalog_class, native_catalog):
     """
 
     def load_catalog(folder: Path):
-        import catalog_supplement
-        import catalog_updates
-        import terminology
-        from languages import for_catalog
-
-        with gzip.open(Path(folder) / "catalog.json.gz", "rt", encoding="utf-8") as handle:
-            data = json.load(handle)
-        language = for_catalog(folder)
-        added = catalog_supplement.apply(data, language.code)
-        catalog_updates.admit_tables(data)
-        changed = terminology.apply(data, language.terms)
-        catalog_updates.apply(data, language.code)
+        data, added, changed = load_catalog_data(folder)
         catalog = catalog_class(data)
         if native_catalog is not None:
             catalog._runtime_catalog = native_catalog(
@@ -307,7 +429,6 @@ def _load_catalog_hook(catalog_class, native_catalog):
         catalog.supplemented = added
         return catalog
 
-    load_catalog._engine_hooks = True
     return load_catalog
 
 
@@ -333,7 +454,7 @@ def _native_pc_scan(scan, game: Path, assets: Path, work: Path, materialize: boo
     text = getattr(catalog, "_runtime_catalog", None)
     if text is None:
         return None
-    follow_btree = getattr(qtsvfs.QtsPackage.build_slot_map, "_btree_aware", False)
+    follow_btree = is_btree_slot_map_installed()
     try:
         result = scan(game, assets, work, text, (catalog.known, json.dumps(list(catalog.graphics.items()))),
                       (materialize, follow_btree))
@@ -372,14 +493,8 @@ def _scan_hook(scan, native_scan):
             expand_staged(result[0], _state["log"], for_catalog(assets).resource_terms)
         return result
 
-    hooked._engine_hooks = True
-    hooked._native_scan = native_scan
-    hooked.__wrapped__ = scan
     return hooked
 
 
 def _receipt_root(game: Path) -> Path:
     return Path(_state["receipts"]) / game_id(game)
-
-
-_receipt_root._engine_hooks = True
