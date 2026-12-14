@@ -646,16 +646,16 @@ def build_patch(game: pathlib.Path, catalog: pathlib.Path, work: pathlib.Path, o
       images that stay in Chinese, `assets - textures` as tables — so the app can say what stays Chinese
       and of which kind, rather than one total that means nothing.
     - After text relocation it calls
-      `device_extensions.extend_graphics(game, catalog, output, log, skip=rebuilt)`, which discovers
-      the game packages afresh (a texture-heavy package usually stages no text), ports every catalog
-      edit present in them onto the device ASTC textures (`port_atlas`'s default `codec="astc"`; the
-      PC edition's `pc_catalog` passes `"bc7"`), draws this repo's labels into each atlas the
-      catalog has no edit for (`mobile_graphics.LABEL_ATLASES`, counted as a texture like an edit, and
-      skipped the same way), replaces each standalone label the catalog has no edit for with this
-      repo's art in the catalog's language (`mobile_graphics.LABEL_TEXTURES`, counted and skipped the
-      same way; a package without the texture draws nothing), applies measured ASTC blocks to
-      Secret Technique titles and faction banners in package `15` (`hand_card_titles`, also counted
-      as textures), and runs the extra-text pass. Drawing the Secret Technique title atlas
+      `device_extensions.extend_graphics(game, loaded_catalog, catalog, output, log, skip=rebuilt)`,
+      which discovers the game packages afresh (a texture-heavy package usually stages no text),
+      ports every catalog edit present in them onto the device ASTC textures (`port_atlas`'s default
+      `codec="astc"`; the PC edition's `pc_catalog` passes `"bc7"`), draws this repo's labels into
+      each atlas the catalog has no edit for (`mobile_graphics.LABEL_ATLASES`, counted as a texture
+      like an edit, and skipped the same way), replaces each standalone label the catalog has no
+      edit for with this repo's art in the catalog's language (`mobile_graphics.LABEL_TEXTURES`,
+      counted and skipped the same way; a package without the texture draws nothing), and applies
+      measured ASTC blocks to Secret Technique titles and faction banners in package `15`
+      (`hand_card_titles`, also counted as textures). Drawing the Secret Technique title atlas
       also re-lays its title sprites (`card_titles.relayout`, ADR 0009): package `19`'s Sprite table,
       its TimiAtlas and 33 card prefabs are rewritten in place beside the atlas. They are not counted as
       textures and add no field; a layout that does not match refuses the atlas, which is then skipped
@@ -666,7 +666,10 @@ def build_patch(game: pathlib.Path, catalog: pathlib.Path, work: pathlib.Path, o
       A texture package copied for the first time reuses its source chunk offsets, retargeted to
       that identical copy; an existing output package is scanned afresh before relocation.
       It returns `(reports, skipped)`: the reports become `packages`, the skips become
-      `graphics_skipped`. It then calls `repair_card_dictionaries` to repair an older patch's
+      `graphics_skipped`. Next it calls `extra_text.extend_text` with the same `loaded_catalog`,
+      `skip_packages=rebuilt`, `candidates=cycle_assets`, and `terms=language.resource_terms` to run
+      the Lua edits, config bin allowlist, and extra-text passes directly, appending its `extra-text`
+      entries to `packages`. It then calls `repair_card_dictionaries` to repair an older patch's
       already-English card dictionaries; successful repairs use `relocated-text` entries and
       unmeasured layouts are reported in `text_skipped`. Extra-text planners check asset eligibility
       in the package index before scanning chunks; card repair scans chunks only if an indexed
@@ -690,6 +693,7 @@ def build_patch(game: pathlib.Path, catalog: pathlib.Path, work: pathlib.Path, o
     from wxq_patch.unity_package_installer import capacity_report, stage_unity_package
     from qts_relocate import BTREE_FALLBACKS, install_btree_slot_map
     from device_extensions import exclude_extra_chunks, extend_graphics, relocate_text, repair_card_dictionaries
+    from extra_text import extend_text
     from languages import for_catalog
     from engine_hooks import install as install_engine_hooks
     from resource_tokens import expand_staged
@@ -912,10 +916,11 @@ def build_patch(game: pathlib.Path, catalog: pathlib.Path, work: pathlib.Path, o
     if staging_metrics is not None:
         staging_metrics["totals"] = _retry_totals(staging_metrics)
 
-    graphics, graphics_skipped_extra = extend_graphics(game, catalog, output, log, skip=rebuilt,
-                                                       candidates=cycle_assets)
+    graphics, graphics_skipped_extra = extend_graphics(game, loaded_catalog, catalog, output, log, skip=rebuilt)
     packages += graphics
     graphics_skipped += graphics_skipped_extra
+    packages += extend_text(game, loaded_catalog, output, log, rebuilt, candidates=cycle_assets,
+                            terms=language.resource_terms)
 
     # Already-English tables produce no replacement plan. Repair the old oversized card-dictionary
     # chunks separately so running the new patcher over its predecessor also fixes the card labels.
