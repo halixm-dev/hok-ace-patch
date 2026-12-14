@@ -22,9 +22,9 @@ import customtkinter as ctk
 from PIL import Image
 
 from app_paths import BUNDLE, SETTINGS, VERSION_FILE
-from patcher_controllers import (PC_NO_FOLLOW_UP, PC_TICK, PcJobController, UsbJobController,
-                                 elapsed_text as _elapsed, project_pc_view, project_usb_view,
-                                 recovery_action as _project_recovery_action)
+from patcher_controllers import (PC_NO_FOLLOW_UP, PC_TICK, PcJobController, PcWorkspaceState,
+                                 UsbJobController, elapsed_text as _elapsed, project_pc_view,
+                                 project_usb_view, recovery_action as _project_recovery_action)
 from patcher_core import (MIN_FREE_BYTES, STEPS, Adb, PatchError, Patcher, build_patch,
                           count_translated, count_untranslated_graphics, count_untranslated_text, free_space,
                           holds_delta, languages, load_language, load_work_dir, save_language, save_work_dir,
@@ -944,15 +944,17 @@ class App(ctk.CTk):
         """Rewrite the PC card in place: running, a job's result, or Check's state with its next step."""
         busy = self.pc_busy
         view = project_pc_view(
-            pc_busy=busy,
-            pc_action=self.pc_action,
-            pc_result=self.pc_result,
-            pc_game=self.pc_game,
-            pc_state=self.pc_state,
-            pc_language=self.pc_language,
-            pc_version=self.pc_version,
-            pc_recoverable=self.pc_recoverable,
-            pc_error=self.pc_error,
+            PcWorkspaceState(
+                busy=busy,
+                action=self.pc_action,
+                result=self.pc_result,
+                game=self.pc_game,
+                state=self.pc_state,
+                language=self.pc_language,
+                version=self.pc_version,
+                recoverable=self.pc_recoverable,
+                error=self.pc_error,
+            ),
             language=self.language,
             blocker=self.blocker,
             app_version=APP_VERSION,

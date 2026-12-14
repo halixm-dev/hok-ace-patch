@@ -29,6 +29,21 @@ def elapsed_text(seconds: float) -> str:
 
 
 @dataclass(frozen=True)
+class PcWorkspaceState:
+    """Snapshot of the PC workspace inputs projected into ``PcViewState``."""
+
+    busy: bool = False
+    action: str = ""
+    result: tuple[str, float] | None = None
+    game: Path | None = None
+    state: str | None = None
+    language: str | None = None
+    version: str | None = None
+    recoverable: bool = False
+    error: PatchError | None = None
+
+
+@dataclass(frozen=True)
 class PcViewState:
     heading: str
     detail: str
@@ -54,132 +69,81 @@ class PcViewState:
     show_save_log: bool
 
 
-def _pc_heading_and_detail(
-    *,
-    pc_busy: bool,
-    pc_action: str,
-    pc_result: tuple[str, float] | None,
-    pc_game: Path | None,
-    pc_state: str | None,
-    pc_language: str | None,
-    pc_version: str | None,
-    pc_recoverable: bool,
-    language: str,
-    blocker: str,
-    app_version: str,
-) -> tuple[str, str]:
-    if pc_busy and pc_action != "find":
-        heading = {"install": "pc_installing", "restore": "pc_removing"}.get(pc_action, "pc_checking")
-        return ui_text(heading), ui_text("pc_busy_note")
-    kind, seconds = pc_result or ("", 0.0)
-    finished = ui_text("pc_finished_in", elapsed=elapsed_text(seconds))
-    if kind == "added":
-        return ui_text("translation_added"), f"{ui_text('pc_result_added')} {finished}"
-    if kind == "removed":
-        return ui_text("translation_removed"), f"{ui_text('reads_chinese_again')} {finished}"
-    if kind == "failed":
-        return ui_text("work_stopped"), ui_text("pc_failed_status")
-    if pc_game is None:
-        return ui_text("pc_heading_no_game"), ui_text("pc_detail_no_game")
-    if pc_state == PC_INSTALLED:
-        if pc_language != language:
-            name = languages.get(language).name
-            return ui_text("pc_switch"), ui_text("pc_switch_detail", language=name)
-        if pc_version != app_version:
-            return ui_text("pc_update_available"), ui_text("pc_update_detail")
-        return ui_text("pc_heading_installed"), ui_text("pc_detail_installed")
-    if pc_state == PC_REPLACED:
-        return ui_text("pc_heading_replaced"), ui_text("pc_detail_replaced")
-    if pc_state == PC_PARTLY:
-        if pc_recoverable:
-            return ui_text("pc_heading_partly"), ui_text("pc_resume_detail")
-        return ui_text("pc_heading_partly"), ui_text("pc_detail_partly")
-    if pc_state == PC_FOREIGN:
-        return ui_text("pc_heading_foreign"), f"{ui_text('pc_foreign_install')} {ui_text('pc_repair_advice')}"
-    if pc_state == PC_NOT_INSTALLED:
-        return ui_text("pc_install_translation"), blocker or ui_text("pc_detail_not_installed")
-    return ui_text("pc_install_translation"), blocker or ui_text("pc_detail_unknown")
+def _pc_installed_copy(
+    pc: PcWorkspaceState, language: str, app_version: str,
+) -> tuple[str, str, str]:
+    """Heading, detail, and action button text when the PC installation already has a translation."""
+    if pc.language != language:
+        name = languages.get(language).name
+        return ui_text("pc_switch"), ui_text("pc_switch_detail", language=name), ui_text("pc_switch")
+    if pc.version != app_version:
+        return ui_text("pc_update_available"), ui_text("pc_update_detail"), ui_text("pc_update_translation")
+    return ui_text("pc_heading_installed"), ui_text("pc_detail_installed"), ui_text("pc_reapply")
 
 
-def _pc_state_line(
-    *,
-    pc_busy: bool,
-    pc_action: str,
-    pc_state: str | None,
-    pc_language: str | None,
-) -> tuple[str, str]:
-    if pc_busy and pc_action != "find":
-        return ui_text("pc_state_checking") if pc_action == "status" else ui_text("pc_state_working"), "muted"
-    if pc_state == PC_INSTALLED:
-        name = languages.get(pc_language).name if pc_language in languages.LANGUAGES else ""
-        return ui_text("pc_state_installed", language=name).rstrip(": "), "success"
-    lines = {
-        PC_NOT_INSTALLED: (ui_text("pc_state_not_installed"), "disabled"),
-        PC_REPLACED: (ui_text("pc_state_replaced_by_update"), "warning"),
-        PC_PARTLY: (ui_text("pc_state_partly_installed"), "warning"),
-        PC_FOREIGN: (ui_text("pc_state_foreign"), "warning"),
-    }
-    return lines.get(pc_state, (ui_text("pc_state_unknown"), "disabled"))
+def _pc_state_copy(
+    pc: PcWorkspaceState, language: str, blocker: str, app_version: str,
+) -> tuple[str, str, str, tuple[str, str]]:
+    """Heading, detail, install button text, and ``(state_text, state_tone)`` for ``pc.state``."""
+    if pc.state == PC_INSTALLED:
+        heading, detail, button = _pc_installed_copy(pc, language, app_version)
+        name = languages.get(pc.language).name if pc.language in languages.LANGUAGES else ""
+        return heading, detail, button, (ui_text("pc_state_installed", language=name).rstrip(": "), "success")
+    if pc.state == PC_REPLACED:
+        return (ui_text("pc_heading_replaced"), ui_text("pc_detail_replaced"), ui_text("pc_reapply"),
+                (ui_text("pc_state_replaced_by_update"), "warning"))
+    if pc.state == PC_PARTLY:
+        detail = ui_text("pc_resume_detail") if pc.recoverable else ui_text("pc_detail_partly")
+        button = ui_text("pc_resume") if pc.recoverable else ui_text("pc_install")
+        return ui_text("pc_heading_partly"), detail, button, (ui_text("pc_state_partly_installed"), "warning")
+    if pc.state == PC_FOREIGN:
+        return (ui_text("pc_heading_foreign"),
+                f"{ui_text('pc_foreign_install')} {ui_text('pc_repair_advice')}",
+                ui_text("pc_install"),
+                (ui_text("pc_state_foreign"), "warning"))
+    if pc.state == PC_NOT_INSTALLED:
+        return (ui_text("pc_install_translation"), blocker or ui_text("pc_detail_not_installed"),
+                ui_text("pc_install"), (ui_text("pc_state_not_installed"), "disabled"))
+    return (ui_text("pc_install_translation"), blocker or ui_text("pc_detail_unknown"),
+            ui_text("pc_install"), (ui_text("pc_state_unknown"), "disabled"))
 
 
 def project_pc_view(
+    pc: PcWorkspaceState,
     *,
-    pc_busy: bool,
-    pc_action: str,
-    pc_result: tuple[str, float] | None,
-    pc_game: Path | None,
-    pc_state: str | None,
-    pc_language: str | None,
-    pc_version: str | None,
-    pc_recoverable: bool,
-    pc_error: PatchError | None,
     language: str,
     blocker: str,
     app_version: str,
     elapsed_seconds: float = 0.0,
 ) -> PcViewState:
     """Project the PC workspace card state without Tk widgets."""
-    heading, detail = _pc_heading_and_detail(
-        pc_busy=pc_busy,
-        pc_action=pc_action,
-        pc_result=pc_result,
-        pc_game=pc_game,
-        pc_state=pc_state,
-        pc_language=pc_language,
-        pc_version=pc_version,
-        pc_recoverable=pc_recoverable,
-        language=language,
-        blocker=blocker,
-        app_version=app_version,
-    )
-    game_label = str(pc_game) if pc_game is not None else ui_text("pc_no_game_found")
-    state_text, state_tone = _pc_state_line(
-        pc_busy=pc_busy,
-        pc_action=pc_action,
-        pc_state=pc_state,
-        pc_language=pc_language,
-    )
-    result_kind = pc_result[0] if pc_result and not pc_busy else None
+    working = pc.busy and pc.action != "find"
+    heading, detail, install_text, (state_text, state_tone) = _pc_state_copy(pc, language, blocker, app_version)
+    if working:
+        busy_heading = {"install": "pc_installing", "restore": "pc_removing"}.get(pc.action, "pc_checking")
+        heading, detail = ui_text(busy_heading), ui_text("pc_busy_note")
+        state_text = ui_text("pc_state_checking") if pc.action == "status" else ui_text("pc_state_working")
+        state_tone = "muted"
+    else:
+        kind, seconds = pc.result or ("", 0.0)
+        finished = ui_text("pc_finished_in", elapsed=elapsed_text(seconds))
+        if kind == "added":
+            heading, detail = ui_text("translation_added"), f"{ui_text('pc_result_added')} {finished}"
+        elif kind == "removed":
+            heading, detail = ui_text("translation_removed"), f"{ui_text('reads_chinese_again')} {finished}"
+        elif kind == "failed":
+            heading, detail = ui_text("work_stopped"), ui_text("pc_failed_status")
+        elif pc.game is None:
+            heading, detail = ui_text("pc_heading_no_game"), ui_text("pc_detail_no_game")
+    game_label = str(pc.game) if pc.game is not None else ui_text("pc_no_game_found")
+    result_kind = pc.result[0] if pc.result and not pc.busy else None
     result_text = ""
     if result_kind == "failed":
         result_text = ui_text("pc_outcome_failed")
     elif result_kind in ("added", "removed"):
         result_text = ui_text("pc_outcome_success")
-    attention_heading = state_tone == "warning" and pc_result is None
-    working = pc_busy and pc_action != "find"
-    ready = not pc_busy and pc_game is not None
-    install_text = ui_text("pc_install")
-    if pc_state == PC_REPLACED:
-        install_text = ui_text("pc_reapply")
-    elif pc_state == PC_PARTLY and pc_recoverable:
-        install_text = ui_text("pc_resume")
-    elif pc_state == PC_INSTALLED:
-        if pc_language != language:
-            install_text = ui_text("pc_switch")
-        elif pc_version != app_version:
-            install_text = ui_text("pc_update_translation")
-        else:
-            install_text = ui_text("pc_reapply")
+    attention_heading = state_tone == "warning" and pc.result is None
+    ready = not pc.busy and pc.game is not None
     return PcViewState(
         heading=heading,
         detail=detail,
@@ -191,20 +155,20 @@ def project_pc_view(
         attention_heading=attention_heading,
         show_heading=result_kind != "failed",
         show_state_label=result_kind is None and not attention_heading,
-        show_checklist=(not pc_busy and pc_state in (None, PC_NOT_INSTALLED, PC_REPLACED)
-                        and pc_game is not None and pc_result is None),
+        show_checklist=(not pc.busy and pc.state in (None, PC_NOT_INSTALLED, PC_REPLACED)
+                        and pc.game is not None and pc.result is None),
         show_actions=not working,
         show_progress=working,
         install_text=install_text,
-        install_enabled=(ready and not blocker and pc_state != PC_FOREIGN
-                         and (pc_state != PC_PARTLY or pc_recoverable)),
+        install_enabled=(ready and not blocker and pc.state != PC_FOREIGN
+                         and (pc.state != PC_PARTLY or pc.recoverable)),
         check_enabled=ready,
-        remove_enabled=ready and pc_state == PC_INSTALLED,
-        game_enabled=not pc_busy,
-        folder_enabled=not pc_busy,
+        remove_enabled=ready and pc.state == PC_INSTALLED,
+        game_enabled=not pc.busy,
+        folder_enabled=not pc.busy,
         elapsed_line=ui_text("pc_elapsed", elapsed=elapsed_text(elapsed_seconds)) if working else "",
-        error_text=pc_error.shown() if pc_error is not None and not pc_busy else None,
-        show_save_log=pc_busy or pc_error is None,
+        error_text=pc.error.shown() if pc.error is not None and not pc.busy else None,
+        show_save_log=pc.busy or pc.error is None,
     )
 
 

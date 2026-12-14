@@ -336,18 +336,16 @@ class HeadlessControllerTests(unittest.TestCase):
 
     def test_pc_view_projection_without_tk_stubs(self) -> None:
         import app_paths  # noqa: F401
-        from patcher_controllers import project_pc_view
+        from patcher_controllers import PcWorkspaceState, project_pc_view
+        from ui_strings import ui_text
 
         view = project_pc_view(
-            pc_busy=False,
-            pc_action="status",
-            pc_result=None,
-            pc_game=Path("C:/Games/WXQ"),
-            pc_state="installed",
-            pc_language="id",
-            pc_version="1.0",
-            pc_recoverable=False,
-            pc_error=None,
+            PcWorkspaceState(
+                game=Path("C:/Games/WXQ"),
+                state="installed",
+                language="id",
+                version="1.0",
+            ),
             language="en",
             blocker="",
             app_version="1.0",
@@ -357,6 +355,26 @@ class HeadlessControllerTests(unittest.TestCase):
         self.assertTrue(view.remove_enabled)
         self.assertTrue(view.check_enabled)
         self.assertIn("English", view.detail)
+        self.assertEqual(view.install_text, ui_text("pc_switch"))
+
+        partly = project_pc_view(
+            PcWorkspaceState(game=Path("C:/Games/WXQ"), state="partly", recoverable=True),
+            language="en",
+            blocker="",
+            app_version="1.0",
+        )
+        self.assertEqual(partly.state_tone, "warning")
+        self.assertTrue(partly.install_enabled)
+        self.assertEqual(partly.install_text, ui_text("pc_resume"))
+
+        foreign = project_pc_view(
+            PcWorkspaceState(game=Path("C:/Games/WXQ"), state="foreign"),
+            language="en",
+            blocker="",
+            app_version="1.0",
+        )
+        self.assertEqual(foreign.state_tone, "warning")
+        self.assertFalse(foreign.install_enabled)
 
     def test_usb_controller_and_view_projection_without_tk_stubs(self) -> None:
         from types import SimpleNamespace
