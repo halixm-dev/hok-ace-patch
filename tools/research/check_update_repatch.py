@@ -240,6 +240,7 @@ class Checks:
 
     def run_patcher(self, update: Path, apk: Path | None) -> None:
         """The Windows patcher's own steps over the faked update, then a second run over its result."""
+        from _windows_fake_device import FakeFileTransport
         from check_windows_repatch import FakeAdb, Ui
 
         work = self.work / "patcher"
@@ -259,8 +260,9 @@ class Checks:
 
         for run in (1, 2):
             ui = Ui()
-            patcher = Patcher(ui, work, "en")
-            patcher.adb = FakeAdb(phone)
+            adb = FakeAdb(phone)
+            patcher = Patcher(ui, work, "en", transport=FakeFileTransport(adb))
+            patcher.adb = adb
             patcher.normal_apk = apk
             patcher.ui.set_step = lambda *args: None
             from unittest import mock

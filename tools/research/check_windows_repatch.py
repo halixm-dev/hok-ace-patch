@@ -31,8 +31,8 @@ import patcher_core  # noqa: E402
 import game_data_pull  # noqa: E402
 from patcher_core import LAYER, PENDING_DELTA, PULL_RECORD, PatchError, Patcher  # noqa: E402
 import pristine_delta  # noqa: E402
-from _windows_fake_device import FakeAdb  # noqa: E402
-from device_transaction import ShellTransport, _publish  # noqa: E402
+from _windows_fake_device import FakeAdb, FakeFileTransport  # noqa: E402
+from run_artifacts import publish_json  # noqa: E402
 from patch_session import RunStore  # noqa: E402
 from windows_checkpoints import owned_attempt  # noqa: E402
 
@@ -85,8 +85,8 @@ class Repatch(unittest.TestCase):
         shutil.copytree(self.phone, session / LAYER)
         shutil.copytree(self.phone, session / "recovery" / "packages")
         adb = FakeAdb(self.phone)
-        live = ShellTransport(adb).inventory(session.name)
-        _publish(session / "recovery-manifest.json", {
+        live = FakeFileTransport(adb).inventory(session.name)
+        publish_json(session / "recovery-manifest.json", {
             **live, "target": {"serial": adb.serial, "android_user": 0, "package": patcher_core.PACKAGE}})
         with tarfile.open(session / "device-backup.tar", "w") as tar:
             for name in pristine_delta.package_files(self.phone):
@@ -125,9 +125,10 @@ class Repatch(unittest.TestCase):
     def patcher(self, fail_after=None, *, remove=False) -> Patcher:
         if self.active is not None:
             self.finish_fixture_owner(self.active)
-        patcher = Patcher(Ui(), self.work, "en", remove=remove)
-        patcher.adb = FakeAdb(self.phone, fail_after)
-        patcher.adb.installed = b"fixture-normal"
+        adb = FakeAdb(self.phone, fail_after)
+        adb.installed = b"fixture-normal"
+        patcher = Patcher(Ui(), self.work, "en", remove=remove, transport=FakeFileTransport(adb))
+        patcher.adb = adb
         owner = self.store.claim(self.work, {"serial": patcher.adb.serial, "android_user": 0, "package": patcher_core.PACKAGE})
         owner.authorize("remove" if remove else "translate", "en")
         owner.update(lifecycle="preparing", children={"data_session": str(uuid.uuid4())})

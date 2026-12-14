@@ -22,8 +22,8 @@ from typing import Protocol
 from datetime import datetime, timezone
 from pathlib import Path
 
-from run_artifacts import (ArtifactError, canonical_bytes, identity_key, read_record, sync_file,
-                           replace_file, sync_directory)
+from run_artifacts import (ArtifactError, canonical_bytes, identity_key, publish_json, read_record,
+                           sync_directory, sync_file)
 
 SCHEMA = 1
 PACKAGE = "com.tencent.tmgp.osgame"
@@ -226,10 +226,7 @@ def _write(path: Path, value: dict) -> None:
         data = canonical_bytes(value)
         if len(data) > MAX_RECORD:
             raise ValueError("record too large")
-        temp = path.with_name(path.name + "." + str(uuid.uuid4()) + ".tmp")
-        with temp.open("xb") as stream:
-            stream.write(data); stream.flush(); os.fsync(stream.fileno())
-        replace_file(temp, path)
+        publish_json(path, value, ensure_safe=False, verify=False)
         if _read(path) != value:
             raise ValueError("journal read-back mismatch")
     except (OSError, ValueError) as error:

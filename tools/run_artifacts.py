@@ -18,6 +18,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import stat
 import sys
 import time
@@ -528,6 +529,75 @@ def replace_file(source: Path, target: Path) -> None:
     else:
         os.replace(source, target)
     sync_directory(target.parent)
+
+
+def write_atomic(path: Path, data: bytes, *, ensure_safe: bool = False) -> None:
+    """Replace <path> with <data> only once the new bytes are durable."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if ensure_safe:
+        safe_file(path.parent, directory=True)
+        if path.exists():
+            safe_file(path)
+    temporary = path.with_name(path.name + "." + str(uuid.uuid4()) + ".tmp")
+    try:
+        with temporary.open("xb") as stream:
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+        replace_file(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def publish_json(path: Path, value: object, *, canonical: bool = True, ensure_safe: bool = True,
+                 verify: bool = True, indent: int | None = None) -> None:
+    """Atomically publish JSON to <path> with fsync, Windows replace retries, and optional read-back."""
+    data = (canonical_bytes(value) if canonical
+            else json.dumps(value, indent=indent, ensure_ascii=False).encode("utf-8"))
+    write_atomic(path, data, ensure_safe=ensure_safe)
+    if verify:
+        if read_record(path) != value:
+            raise ArtifactError("Published JSON read-back mismatch")
+
+
+def durable_copy(source: Path, target: Path, *, ensure_safe: bool = True,
+                 expected_sha256: str | None = None) -> None:
+    """Durably copy <source> to <target>, verifying its bytes before atomic replacement."""
+    expected = file_identity(source) if ensure_safe else content_identity(source)
+    if expected_sha256 is not None and expected["sha256"] != expected_sha256:
+        raise ArtifactError("Retained copy differs")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if ensure_safe:
+        safe_file(target.parent, directory=True)
+        if target.exists():
+            safe_file(target)
+    temporary = target.with_name(target.name + "." + str(uuid.uuid4()) + ".tmp")
+    try:
+        with source.open("rb") as incoming, temporary.open("xb") as outgoing:
+            shutil.copyfileobj(incoming, outgoing, 1024 * 1024)
+            outgoing.flush()
+            os.fsync(outgoing.fileno())
+        actual = file_identity(temporary) if ensure_safe else content_identity(temporary)
+        if actual != expected:
+            raise ArtifactError("Retained copy differs")
+        replace_file(temporary, target)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def read_settings(path: Path) -> dict:
+    """Read a JSON settings object, returning {} when absent or malformed."""
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def update_settings(path: Path, **changes: object) -> None:
+    """Merge <changes> into the JSON settings file and publish it atomically."""
+    merged = {**read_settings(path), **changes}
+    publish_json(Path(path), merged, canonical=False, ensure_safe=False, verify=False)
 
 
 def create_attempt(parent: Path, *, run_id: str, stage: str) -> Path:

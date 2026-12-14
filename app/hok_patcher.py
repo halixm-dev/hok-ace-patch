@@ -97,22 +97,15 @@ PC_NO_FOLLOW_UP = ("pc_close_game", "pc_game_folder_invalid", "pc_catalog_missin
 
 def load_target() -> str:
     """The target the window last showed; the phone when none was saved."""
-    try:
-        value = json.loads(SETTINGS.read_text(encoding="utf-8")).get(TARGET_KEY)
-    except (OSError, ValueError, AttributeError):
-        return PHONE
+    from run_artifacts import read_settings
+    value = read_settings(SETTINGS).get(TARGET_KEY)
     return value if value in (PHONE, PC) else PHONE
 
 
 def save_target(target: str) -> None:
+    from run_artifacts import update_settings
     try:
-        data = json.loads(SETTINGS.read_text(encoding="utf-8"))
-        data = data if isinstance(data, dict) else {}
-    except (OSError, ValueError):
-        data = {}
-    try:
-        SETTINGS.parent.mkdir(parents=True, exist_ok=True)
-        SETTINGS.write_text(json.dumps({**data, TARGET_KEY: target}), encoding="utf-8")
+        update_settings(SETTINGS, **{TARGET_KEY: target})
     except OSError:
         pass  # the choice still applies for this session
 

@@ -20,10 +20,10 @@ sys.path.insert(0, str(ROOT / "app"))
 import patcher_core
 import pristine_delta
 import device_transaction
-from device_transaction import DeviceTransaction, ShellTransport, _publish
+from device_transaction import DeviceTransaction
 from patch_session import RunStore, SessionError
-from run_artifacts import tree_manifest, file_identity
-from _windows_fake_device import FakeAdb, Faults
+from run_artifacts import file_identity, publish_json, tree_manifest
+from _windows_fake_device import FakeAdb, FakeFileTransport, Faults
 
 
 def _write(root: Path, values: dict[str, bytes]) -> None:
@@ -55,11 +55,11 @@ class FileTransactions(unittest.TestCase):
         self.owner.update(lifecycle="preparing", children={"data_session": str(uuid.uuid4())})
         self.session = self.work / "sessions" / self.owner.record["children"]["data_session"]
         self.session.mkdir(parents=True)
-        self.transport = ShellTransport(self.adb, reserve_bytes=1)
+        self.transport = FakeFileTransport(self.adb)
         self.before = self.transport.inventory(self.session.name)
         shutil.copytree(self.phone, self.session / "recovery/packages")
         shutil.copytree(self.adb.watchdog, self.session / "recovery/Watchdog")
-        _publish(self.session / "recovery-manifest.json", {**self.before, "target": self.target})
+        publish_json(self.session / "recovery-manifest.json", {**self.before, "target": self.target})
         self.staged = self.session / "staged"
         _write(self.staged, {"1/1.db": b"new-language", "1/1_0.db": b"unchanged", "2/2.db": b"new-second-language"})
         delta = pristine_delta.make(self.phone, self.staged)
@@ -140,10 +140,7 @@ class FileTransactions(unittest.TestCase):
         self.adb.faults = Faults({"before_temp_copy": 3})
         with self.assertRaises(patcher_core.PatchError):
             self.tx.rollback()
-        last_write = [json.loads(command.split("\n", 1)[0].removeprefix("# hok-file-transaction "))
-                      for command in self.adb.commands if command.startswith("# hok-file-transaction ")
-                      and '"operation":"write"' in command][ -1 ]
-        self.assertEqual(last_write["name"], "Watchdog/empty-marker")
+        self.assertEqual(self.transport.writes[-1], "Watchdog/empty-marker")
         self.adb.faults = Faults()
         DeviceTransaction(self.owner, self.transport).rollback()
         self.assertEqual(self.transport.inventory(self.session.name), self.before)
@@ -171,12 +168,12 @@ class FileTransactions(unittest.TestCase):
     def test_lost_journal_ack_and_finalization_repeat(self) -> None:
         self.tx.apply()
         normal_calls = []
-        original = device_transaction._publish
-        def cut_final(path: Path, value: dict) -> None:
-            if value.get("phase") == "finalized":
+        original = device_transaction.publish_json
+        def cut_final(path: Path, value: dict, **kwargs: object) -> None:
+            if isinstance(value, dict) and value.get("phase") == "finalized":
                 raise OSError("power cut before final receipt")
-            original(path, value)
-        with patch.object(device_transaction, "_publish", side_effect=cut_final):
+            original(path, value, **kwargs)
+        with patch.object(device_transaction, "publish_json", side_effect=cut_final):
             with self.assertRaises(OSError):
                 self.tx.finalize(self.work / "pristine", lambda: normal_calls.append("audit"))
         reopened = DeviceTransaction(self.owner, self.transport)
@@ -225,12 +222,12 @@ class FileTransactions(unittest.TestCase):
         try:
             case.tx.apply()
             old = case.tx.record["metadata"]["old-delta.bin"]
-            copy = device_transaction._durable_copy
-            def cut_hashes(source: Path, target: Path) -> None:
+            copy = device_transaction.durable_copy
+            def cut_hashes(source: Path, target: Path, **kwargs: object) -> None:
                 if target.name == "staged-hashes.json":
                     raise OSError("cut after delta retirement")
-                copy(source, target)
-            with patch.object(device_transaction, "_durable_copy", side_effect=cut_hashes):
+                copy(source, target, **kwargs)
+            with patch.object(device_transaction, "durable_copy", side_effect=cut_hashes):
                 with self.assertRaises(OSError):
                     case.tx.finalize(case.work / "pristine", lambda: None)
             self.assertFalse((case.work / "pristine/delta.bin").exists())
@@ -251,7 +248,7 @@ class FileTransactions(unittest.TestCase):
         shutil.copytree(self.phone, session / patcher_core.LAYER)
         class Ui:
             def log(self, message: str) -> None: pass
-        patcher = patcher_core.Patcher(Ui(), self.work)
+        patcher = patcher_core.Patcher(Ui(), self.work, transport=self.transport)
         patcher.run_owner, patcher.adb = self.owner, self.adb
         with patch.object(shutil, "disk_usage", return_value=type("Usage", (), {"free": 20 * 1024**3})()):
             patcher.preserve_recovery_snapshot(session)
