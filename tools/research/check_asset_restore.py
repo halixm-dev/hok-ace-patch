@@ -57,7 +57,8 @@ def merge_chinese_asset(package_dir: Path, recorded: dict) -> str:
     The raw length changes, so the index differs from both sides of the delta too.
     """
     from device_extensions import write_assets
-    from qts_relocate import install_btree_slot_map, read_raw
+    from engine_hooks import install_btree_slot_map
+    from qts_relocate import read_raw
     from wxq_patch.qtsvfs import QtsPackage
 
     install_btree_slot_map()

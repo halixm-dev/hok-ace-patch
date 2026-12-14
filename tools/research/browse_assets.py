@@ -509,7 +509,7 @@ def main() -> int:
             parser.error(f"--footprint wants WxH, got {args.footprint!r}")
         if footprint not in mg.ASTC_FOOTPRINTS:
             parser.error(f"footprint must be one of {mg.ASTC_FOOTPRINTS}")
-    from qts_relocate import install_btree_slot_map  # noqa: PLC0415
+    from engine_hooks import install_btree_slot_map  # noqa: PLC0415
 
     install_btree_slot_map()
     rows = load_index(args.game, args.index, args.rebuild)

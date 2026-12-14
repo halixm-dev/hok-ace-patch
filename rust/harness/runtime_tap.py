@@ -319,7 +319,7 @@ def capture_validation(rec: Recorder, rng: random.Random) -> None:
 
 def capture_qts(rec: Recorder, root: pathlib.Path) -> None:
     from wxq_patch import qtsvfs
-    from qts_relocate import install_btree_slot_map
+    from engine_hooks import install_btree_slot_map
 
     def record_selection(path: pathlib.Path, stock: dict, selected: dict) -> None:
         inputs = bytearray()
@@ -834,13 +834,12 @@ def capture_scan(rec: Recorder, work_root: pathlib.Path, targets: list[tuple[pat
     catalog the apps build. Each target is a game and a catalog folder; synthetic fixtures follow."""
     import shutil
 
-    import qts_relocate
+    import engine_hooks
 
     adaptive = rec.adaptive
     if not stock_slots:
-        qts_relocate.install_btree_slot_map()
+        engine_hooks.install_btree_slot_map()
     if pc_hooks:
-        import engine_hooks
 
         engine_hooks.install(receipts=work_root / "receipts", log=lambda _: None)
         original_native_scan = engine_hooks._native_pc_scan

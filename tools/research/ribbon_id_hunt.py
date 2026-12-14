@@ -279,7 +279,7 @@ def main() -> int:
     if not args.game:
         parser.error("pass --game (or --floor-only for the catalog-only sections)")
 
-    from qts_relocate import install_btree_slot_map  # noqa: PLC0415
+    from engine_hooks import install_btree_slot_map  # noqa: PLC0415
 
     install_btree_slot_map()
     sizes = candidate_sizes(*TARGET)

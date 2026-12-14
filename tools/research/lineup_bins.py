@@ -159,7 +159,8 @@ def _package_dir(root: pathlib.Path, package: str) -> pathlib.Path:
 
 
 def _assets(package_dir: pathlib.Path, wanted: set[int] | None = None) -> Iterator[tuple[str, bytes]]:
-    from qts_relocate import install_btree_slot_map, read_raw
+    from engine_hooks import install_btree_slot_map
+    from qts_relocate import read_raw
     from wxq_patch.qtsvfs import QtsPackage
 
     install_btree_slot_map()

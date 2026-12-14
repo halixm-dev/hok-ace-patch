@@ -1,3 +1,4 @@
+"""Stage an adaptive mobile translation patch for one package from a catalog."""
 from __future__ import annotations
 
 import argparse

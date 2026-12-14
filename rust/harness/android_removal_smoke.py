@@ -198,7 +198,7 @@ def main(extension: Path, real_pristine: Path | None) -> None:
         ]
         if real_pristine is not None:
             from delta_tap import build_synthetic
-            from qts_relocate import install_btree_slot_map
+            from engine_hooks import install_btree_slot_map
 
             install_btree_slot_map()
             layers = build_synthetic(directory / "real", real_pristine)

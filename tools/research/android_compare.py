@@ -63,7 +63,8 @@ def main() -> None:
             raise RuntimeError(f"Android output changed: {name}")
 
     import mobile_graphics as mg
-    from qts_relocate import install_btree_slot_map, read_raw
+    from engine_hooks import install_btree_slot_map
+    from qts_relocate import read_raw
     from wxq_patch import adaptive
     from wxq_patch.qtsvfs import QtsPackage
 

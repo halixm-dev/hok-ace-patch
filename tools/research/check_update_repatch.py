@@ -66,7 +66,8 @@ def fresh(base: Path, layer: Path, package: str) -> Path:
 def merge_chinese_asset(package_dir: Path, recorded: dict) -> str:
     """Write one asset this patcher never changed with one byte flipped, as an update's merge would."""
     from device_extensions import write_assets
-    from qts_relocate import install_btree_slot_map, read_raw
+    from engine_hooks import install_btree_slot_map
+    from qts_relocate import read_raw
     from wxq_patch.qtsvfs import QtsPackage
 
     install_btree_slot_map()
@@ -88,7 +89,8 @@ def merge_chinese_asset(package_dir: Path, recorded: dict) -> str:
 def restore_assets(package_dir: Path, pristine_dir: Path, names: list[str]) -> list[str]:
     """Write the pristine bytes of <names> back, as the updater's repair would; returns those written."""
     from device_extensions import write_assets
-    from qts_relocate import install_btree_slot_map, read_raw
+    from engine_hooks import install_btree_slot_map
+    from qts_relocate import read_raw
     from wxq_patch.qtsvfs import QtsPackage
 
     install_btree_slot_map()

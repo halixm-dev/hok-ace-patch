@@ -14,6 +14,7 @@ sys.path.insert(0, str(ROOT / "tools" / "research"))
 sys.path.append(str(ROOT / "resources" / "runtime"))
 
 import atlas_sprites as A  # noqa: E402
+import engine_hooks  # noqa: E402
 import mobile_graphics as mg  # noqa: E402
 import qts_relocate  # noqa: E402
 from PIL import Image  # noqa: E402
@@ -55,7 +56,7 @@ def main() -> None:
     for path in sorted((A.ART / A.CAREER / "labels").glob("*.png")):
         save(Image.open(path).convert("RGBA"), "current", path.stem)
     # The whole ported atlas, for context.
-    qts_relocate.install_btree_slot_map()
+    engine_hooks.install_btree_slot_map()
     package = QtsPackage(TODAY)
     slots = package.build_slot_map()
     raw = qts_relocate.read_raw(package, slots, int(A.CAREER, 16))
