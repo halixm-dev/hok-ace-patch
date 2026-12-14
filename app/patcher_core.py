@@ -19,37 +19,27 @@ from typing import Protocol
 REMOTE_TMP = "/data/local/tmp/hokace"
 MIN_FREE_BYTES = 8 * 1024**3
 
-PROJECT = Path(__file__).resolve().parents[1]
-BUNDLE = Path(getattr(sys, "_MEIPASS", PROJECT / "resources"))
-if not getattr(sys, "frozen", False):
-    sys.path.insert(0, str(PROJECT / "tools"))  # the exe gets these via PyInstaller --paths
-# Only the chosen working folder and language are remembered here (a few bytes); the ~8 GB of game
-# data goes to whatever folder the user picks.
-SETTINGS = Path(os.environ.get("APPDATA", Path.home())) / "HOKAceEnglishPatcher" / "settings.json"
-
-# Translation runtime (compiled wxq_patch modules) ships as data; append so our stdlib wins.
-sys.path.append(str(BUNDLE / "runtime"))
-
-import apk_tools  # noqa: E402
+from app_paths import BUNDLE, LAYER, PACKAGE, PROJECT, SETTINGS
+import apk_tools
 # Moved out, re-exported: callers and checks keep using patcher_core's names.
-from ui_strings import UI_STRINGS, PatchError, set_interface_language, ui_text  # noqa: E402,F401
-from adb_device import NO_WINDOW, PACKAGE, Adb  # noqa: E402,F401
-from pristine_layer import LAYER, PENDING_DELTA, PristineLayer  # noqa: E402,F401
-from apk_preparation import APP_NAME, ApkPreparation, apk_manifest  # noqa: E402,F401
-from game_data_pull import (LAYER_NAME, PULL_BATCH_CHARS, PULL_RECORD, GameDataPull,  # noqa: E402,F401
+from ui_strings import UI_STRINGS, PatchError, set_interface_language, ui_text  # noqa: F401
+from adb_device import NO_WINDOW, Adb  # noqa: F401
+from pristine_layer import PENDING_DELTA, PristineLayer  # noqa: F401
+from apk_preparation import APP_NAME, ApkPreparation, apk_manifest  # noqa: F401
+from game_data_pull import (LAYER_NAME, PULL_BATCH_CHARS, PULL_RECORD, GameDataPull,  # noqa: F401
                             parse_device_hashes)
-from translation_payload import TranslationPayload, build_patch  # noqa: E402,F401
-import languages  # noqa: E402
-import pristine_delta  # noqa: E402
-from axml_set_debuggable import patch as make_debuggable_manifest  # noqa: E402
-from patch_summary import count_translated, count_untranslated_graphics, count_untranslated_text  # noqa: E402,F401
-from patch_session import (RunStore, SessionError, OwnedRun, ApkJournal, Operation, RESOLVED,  # noqa: E402
+from translation_payload import TranslationPayload, build_patch  # noqa: F401
+import languages
+import pristine_delta
+from axml_set_debuggable import patch as make_debuggable_manifest
+from patch_summary import count_translated, count_untranslated_graphics, count_untranslated_text  # noqa: F401
+from patch_session import (RunStore, SessionError, OwnedRun, ApkJournal, Operation, RESOLVED,
                            FALL_THROUGH, Resume, resume_point)
 from run_artifacts import (ArtifactError, durable_copy, file_identity, identity_key, publish_json,
                            read_record, read_settings, tree_manifest, update_settings,
-                           verify_manifest, windows_producer_identity)  # noqa: E402
+                           verify_manifest, windows_producer_identity)
 from device_transaction import DeviceTransaction, FileTransport, RESERVE_BYTES, ShellTransport
-from windows_checkpoints import Checkpoints, PreparedApks, owned_attempt, active_delta_identity, reuse_completed  # noqa: E402
+from windows_checkpoints import Checkpoints, PreparedApks, owned_attempt, active_delta_identity, reuse_completed
 
 # In the working folder: the pristine delta and the staged-hash record; never pruned.
 KEEP_DIR = "pristine"
@@ -251,7 +241,7 @@ class _SavedRunReader:
         return patcher.file_transaction.record["phase"]
 
 
-class Patcher(PristineLayer, ApkPreparation, GameDataPull, TranslationPayload):
+class Patcher:
     def __init__(self, ui: Ui, work: Path, language: str = languages.DEFAULT_LANGUAGE, *, remove: bool = False, retry: bool = False,
                  recovery_only: bool = False, transport: FileTransport | None = None):
         """<remove> writes the pristine bytes back instead of a translation (Remove translation).
@@ -277,21 +267,173 @@ class Patcher(PristineLayer, ApkPreparation, GameDataPull, TranslationPayload):
         self.current: str | None = None
         self.data_version = ""
         self.keep = work / KEEP_DIR
-        # Files a game update replaced that `restore_pristine` took as the new pristine.
-        self.replaced: list[str] = []
         self.run_store = run_store()
         self.pending_candidates: list[dict] = []
         self.run_owner: OwnedRun | None = None
         self._native_control = None
         self.apk_journal: ApkJournal | None = None
-        self._prepared_access: Path | None = None
+        self._preparation_candidate: ApkJournal | None = None
         self.file_transaction: DeviceTransaction | None = None
         self._injected_transport = transport
         self.outcome: dict = {"state": "working", "next_action": "prepare"}
         self._producer: dict | None = None
         self._producer_checked = False
-        self._active_build: Path | None = None
         self._restored: list[str] | None = None
+        self.pristine = PristineLayer(
+            self.work,
+            self.keep,
+            self.language,
+            log=lambda line: self.log(line),
+            preserve_recovery_snapshot=lambda session: self.preserve_recovery_snapshot(session),
+            get_data_version=lambda: self.data_version,
+        )
+        self.apks = ApkPreparation(
+            self.ui,
+            get_remove=lambda: self.remove,
+            log=lambda line: self.log(line),
+            step=lambda key, detail="": self.step(key, detail),
+            done=lambda key, detail="": self.done(key, detail),
+            event=lambda *args, **kwargs: self.event(*args, **kwargs),
+            control_boundary=lambda: self.control_boundary(),
+            producer_identity=lambda: self.producer_identity(),
+            access_plan=lambda: self._access_plan(),
+            recover_first_setup=lambda: self.recover_first_setup(),
+            finish_setup_update=lambda: self.finish_setup_update(),
+            get_adb=lambda: self.adb,
+            get_run_owner=lambda: self.run_owner,
+            get_apk_journal=lambda: self.apk_journal,
+            set_apk_journal=lambda journal: setattr(self, "apk_journal", journal),
+            set_normal_apk=lambda path: setattr(self, "normal_apk", path),
+            get_preparation_candidate=lambda: self._preparation_candidate,
+            set_preparation_candidate=lambda candidate: setattr(self, "_preparation_candidate", candidate),
+        )
+        self.pull = GameDataPull(
+            self.work,
+            self.ui,
+            log=lambda line: self.log(line),
+            step=lambda key, detail="": self.step(key, detail),
+            done=lambda key, detail="": self.done(key, detail),
+            event=lambda *args, **kwargs: self.event(*args, **kwargs),
+            producer_identity=lambda: self.producer_identity(),
+            preserve_recovery_snapshot=lambda session: self.preserve_recovery_snapshot(session),
+            get_adb=lambda: self.adb,
+            get_run_owner=lambda: self.run_owner,
+            get_apk_journal=lambda: self.apk_journal,
+            set_data_version=lambda version: setattr(self, "data_version", version),
+        )
+        self.payload = TranslationPayload(
+            self.work,
+            self.keep,
+            self.language,
+            get_remove=lambda: self.remove,
+            log=lambda line: self.log(line),
+            step=lambda key, detail="": self.step(key, detail),
+            done=lambda key, detail="": self.done(key, detail),
+            event=lambda *args, **kwargs: self.event(*args, **kwargs),
+            control_boundary=lambda: self.control_boundary(),
+            get_run_owner=lambda: self.run_owner,
+            get_normal_apk=lambda: self.normal_apk,
+            get_transaction=lambda: self._transaction(),
+            set_file_transaction=lambda tx: setattr(self, "file_transaction", tx),
+            read_delta=lambda name: self._read_delta(name),
+            delta_info=lambda: self._delta_info(),
+        )
+
+    @property
+    def replaced(self) -> list[str]:
+        return self.pristine.replaced
+
+    @replaced.setter
+    def replaced(self, value: list[str]) -> None:
+        self.pristine.replaced = value
+
+    @property
+    def _prepared_access(self) -> Path | None:
+        return self.apks.prepared_access
+
+    @_prepared_access.setter
+    def _prepared_access(self, value: Path | None) -> None:
+        self.apks.prepared_access = value
+
+    @property
+    def _active_build(self) -> Path | None:
+        return self.payload.active_build
+
+    @_active_build.setter
+    def _active_build(self, value: Path | None) -> None:
+        self.payload.active_build = value
+
+    # Explicit collaborator forwarding (keeps the Patcher surface intact for callers and checks).
+    def _read_delta(self, name: str) -> pristine_delta.Delta | None:
+        return self.pristine._read_delta(name)
+
+    def restore_pristine(self, session: Path) -> list[str] | None:
+        return self.pristine.restore_pristine(session)
+
+    def check_first_delta(self, summary: dict) -> None:
+        self.pristine.check_first_delta(summary)
+
+    def bootstrap_delta(self, session: Path) -> pristine_delta.Delta | None:
+        return self.pristine.bootstrap_delta(session)
+
+    def _delta_info(self) -> dict:
+        return self.pristine._delta_info()
+
+    def find_installed_apk(self) -> str:
+        return self.apks.find_installed_apk()
+
+    def manifest_to_install(self, manifest: bytes) -> bytes:
+        return self.apks.manifest_to_install(manifest)
+
+    def prepare_normal_apk(self, remote_path: str) -> None:
+        self.apks.prepare_normal_apk(remote_path)
+
+    def _convert_installed_source(self, source_identity: dict, identity: dict) -> None:
+        self.apks._convert_installed_source(source_identity, identity)
+
+    @staticmethod
+    def local_apk_identity(path: Path) -> dict:
+        return ApkPreparation.local_apk_identity(path)
+
+    def verify_prepared(self, role: str) -> Path:
+        return self.apks.verify_prepared(role)
+
+    def install_prepared(self, role: str, operation: str, *, safety_recovery: bool = False) -> None:
+        self.apks.install_prepared(role, operation, safety_recovery=safety_recovery)
+
+    def build_signed(self, source: Path, target: Path, replacements: dict[str, bytes]) -> None:
+        self.apks.build_signed(source, target, replacements)
+
+    def prepare_debuggable_apk(self) -> Path:
+        return self.apks.prepare_debuggable_apk()
+
+    def pull_game_data(self) -> Path:
+        return self.pull.pull_game_data()
+
+    def _pull_progress(self, received: int, rate: float) -> None:
+        self.pull._pull_progress(received, rate)
+
+    def pull_everything(self, session: Path) -> dict:
+        return self.pull.pull_everything(session)
+
+    def previous_session(self, session: Path) -> Path | None:
+        return self.pull.previous_session(session)
+
+    def pull_changed(self, session: Path, previous: Path) -> dict | None:
+        return self.pull.pull_changed(session, previous)
+
+    def build_translation(self, session: Path) -> tuple[dict, Path | None]:
+        return self.payload.build_translation(session)
+
+    def _build_progress(self, line: object) -> None:
+        self.payload._build_progress(line)
+
+    def _publish_payload(self, session: Path, summary: dict, staged: Path | None,
+                         restored: list[str], identity: dict | None) -> Path:
+        return self.payload._publish_payload(session, summary, staged, restored, identity)
+
+    def _apply_checkpoint(self, session: Path, root: Path) -> None:
+        self.payload._apply_checkpoint(session, root)
 
     def queue_control(self, *, stop: bool = False, close: bool = False) -> None:
         # Monotonic flags: this UI-thread seam performs no disk IO or owner locking.

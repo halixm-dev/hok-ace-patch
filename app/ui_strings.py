@@ -6,13 +6,9 @@ puts `tools/` on the path, for `languages`.
 from __future__ import annotations
 
 import json
-import sys
-from pathlib import Path
 
+from app_paths import BUNDLE
 import languages
-
-# As `patcher_core.BUNDLE`: the PyInstaller bundle, or the repository's resources/ from source.
-BUNDLE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1] / "resources"))
 
 
 UI_STRINGS = json.loads((BUNDLE / "ui" / "strings.json").read_text(encoding="utf-8"))["strings"]

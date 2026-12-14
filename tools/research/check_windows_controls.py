@@ -17,6 +17,7 @@ from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "app"), str(ROOT / "tools"), str(ROOT / "tools/research")]
+import hok_gui
 import hok_patcher
 import patcher_core
 from patch_session import RunStore, SessionError
@@ -208,9 +209,9 @@ class WindowsControls(unittest.TestCase):
             replacement.queue_control.assert_called_once_with(stop=True)
             self.assertTrue(ui.stopping)
             return Mock()
-        with patch.object(hok_patcher, "Patcher", return_value=replacement), \
-                patch.object(hok_patcher, "_style_button"), \
-                patch.object(hok_patcher.threading, "Thread", side_effect=launch):
+        with patch.object(hok_gui, "Patcher", return_value=replacement), \
+                patch.object(hok_gui, "_style_button"), \
+                patch.object(hok_gui.threading, "Thread", side_effect=launch):
             hok_patcher.App.start(ui)
         self.assertTrue(ui.pending_stop)
         self.assertFalse(ui.stop_saved)
@@ -219,7 +220,7 @@ class WindowsControls(unittest.TestCase):
     def test_startup_idle_without_saved_authorization_never_dispatches(self) -> None:
         ui = SimpleNamespace(busy=False, driver_busy=False, target=hok_patcher.PHONE, closing=False, work_dir=self.work,
                              pending_work=False, start=Mock(), finish=Mock())
-        with patch.object(hok_patcher, "discover_pending_runs", return_value=[]):
+        with patch.object(hok_gui, "discover_pending_runs", return_value=[]):
             hok_patcher.App.discover_saved_work(ui)
         ui.start.assert_not_called()
         ui.finish.assert_not_called()
@@ -227,7 +228,7 @@ class WindowsControls(unittest.TestCase):
     def test_repeat_close_queues_one_control_and_never_kills_shared_adb(self) -> None:
         ui = SimpleNamespace(closing=False, pc_busy=False, busy=True, stop_button=Mock(),
                              _request_control=Mock(), _cancel_dialogs=Mock(), show_start=Mock())
-        with patch.object(hok_patcher, "_style_button"), patch.object(patcher_core.Adb, "kill_server") as kill:
+        with patch.object(hok_gui, "_style_button"), patch.object(patcher_core.Adb, "kill_server") as kill:
             hok_patcher.App.close(ui)
             hok_patcher.App.close(ui)
         ui._request_control.assert_called_once_with(close=True)
@@ -437,7 +438,7 @@ class WindowsRecoveryOnly(unittest.TestCase):
     def test_recover_button_dispatches_recovery_only(self) -> None:
         ui = SimpleNamespace(busy=False, closing=False, work_dir=self.work, start=Mock())
         saved = [{"kind": "authorized", "root": str(self.work), "record": {"action": "remove"}}]
-        with patch.object(hok_patcher, "discover_pending_runs", return_value=saved):
+        with patch.object(hok_gui, "discover_pending_runs", return_value=saved):
             hok_patcher.App.recover(ui)
         ui.start.assert_called_once_with(remove=True, recovery_only=True)
 

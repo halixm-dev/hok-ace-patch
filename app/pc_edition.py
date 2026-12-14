@@ -64,18 +64,12 @@ import traceback
 from ctypes import wintypes
 from pathlib import Path
 
-PROJECT = Path(__file__).resolve().parents[1]
-BUNDLE = Path(getattr(sys, "_MEIPASS", PROJECT / "resources"))
-if not getattr(sys, "frozen", False):
-    sys.path.insert(0, str(PROJECT / "tools"))  # the exe gets these via PyInstaller --paths
-if str(BUNDLE / "runtime") not in sys.path:
-    sys.path.append(str(BUNDLE / "runtime"))  # appended, as in patcher_core: the project stdlib wins
-
-import engine_hooks  # noqa: E402
-import languages  # noqa: E402
-import pc_catalog  # noqa: E402
-from run_artifacts import ArtifactError, durable_copy, publish_json, read_settings, update_settings  # noqa: E402
-from ui_strings import PatchError  # noqa: E402
+from app_paths import BUNDLE, PROJECT, SETTINGS
+import engine_hooks
+import languages
+import pc_catalog
+from run_artifacts import ArtifactError, durable_copy, publish_json, read_settings, update_settings
+from ui_strings import PatchError
 
 ACTIONS = ("install", "status", "restore")
 # Check's four answers, plus the one Install refuses.

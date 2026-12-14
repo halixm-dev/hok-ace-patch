@@ -15,13 +15,13 @@ import uuid
 from pathlib import Path
 from typing import Callable, Protocol
 
+from app_paths import PACKAGE
 from mobile_snapshot import validate_path as validate_snapshot_path
 from patch_session import OwnedRun, SessionError
 from run_artifacts import (canonical_bytes, durable_copy, file_identity, publish_json, read_record,
                            relative_path, replace_file, safe_file, sync_directory, tree_manifest,
                            validate_manifest, verify_manifest)
 
-PACKAGE = "com.tencent.tmgp.osgame"
 ROOT = "files/QtsVFSCache"
 MAX_FILES = 8192
 RESERVE_BYTES = 512 * 1024 * 1024

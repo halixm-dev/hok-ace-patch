@@ -1,8 +1,7 @@
 """The Windows patcher's pristine layer: read the kept delta, rebuild or refuse, bootstrap a first one.
 
-`PristineLayer` is mixed into `patcher_core.Patcher`, its methods moved there verbatim. They use the
-patcher's `keep`, `work`, `language`, `data_version` and `replaced`, and its `log` and
-`preserve_recovery_snapshot`. `patcher_core` re-exports `LAYER` and `PENDING_DELTA`.
+`PristineLayer` is an explicit collaborator owned by `patcher_core.Patcher` with declared
+dependencies. `patcher_core` re-exports `LAYER` and `PENDING_DELTA`.
 """
 from __future__ import annotations
 
@@ -11,18 +10,38 @@ import shutil
 import tarfile
 from datetime import datetime
 from pathlib import Path
+from typing import TYPE_CHECKING, Callable
 
+from app_paths import LAYER
 import pristine_delta
 from ui_strings import PatchError
 
+if TYPE_CHECKING:
+    import languages
 
-# The session's copy of the override layer, where build_patch reads it.
-LAYER = Path("game") / "WXQ_Data" / "Package" / "builtin"
 # The delta of an install being written; it becomes the delta once the last write succeeds.
 PENDING_DELTA = "delta.pending.bin"
 
 
 class PristineLayer:
+    def __init__(
+        self,
+        work: Path,
+        keep: Path,
+        language: languages.Language,
+        *,
+        log: Callable[[str], None],
+        preserve_recovery_snapshot: Callable[[Path], None],
+        get_data_version: Callable[[], str],
+    ) -> None:
+        self.work = work
+        self.keep = keep
+        self.language = language
+        self.log = log
+        self._preserve_recovery_snapshot = preserve_recovery_snapshot
+        self._get_data_version = get_data_version
+        # Files a game update replaced that `restore_pristine` took as the new pristine.
+        self.replaced: list[str] = []
     def _read_delta(self, name: str) -> pristine_delta.Delta | None:
         path = self.keep / name
         if not path.is_file():
@@ -39,7 +58,7 @@ class PristineLayer:
         the phone and the layer may be the pristine one (`check_first_delta` decides after the build).
         Raises PatchError, with nothing written to the game data, when the layer can be neither.
         """
-        self.preserve_recovery_snapshot(session)
+        self._preserve_recovery_snapshot(session)
         layer = session / LAYER
         delta = self._read_delta(pristine_delta.DELTA_NAME)
         pending = self._read_delta(PENDING_DELTA)
@@ -143,5 +162,5 @@ class PristineLayer:
         return None
 
     def _delta_info(self) -> dict:
-        return {"patcher": "windows", "language": self.language.code, "data_version": self.data_version,
+        return {"patcher": "windows", "language": self.language.code, "data_version": self._get_data_version(),
                 "made": datetime.now().isoformat(timespec="seconds")}
