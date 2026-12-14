@@ -1,0 +1,86 @@
+---
+feature: architecture-deepening
+status: built; offline checks green; no device or full game-dump run yet
+updated: 2026-12-14
+branch: feat/architecture-deepening
+commits: bd78d76..HEAD
+---
+
+# Architecture deepening: deeper modules behind smaller seams across pipeline, Windows, Android and Rust
+
+Vocabulary: **Staging**, **Catalog**, **Package**, **Append**, **Relocation**, **Regioned atlas**,
+**Receipt** in [`GLOSSARY.md`](../../GLOSSARY.md). Decisions respected: ADR 0003, 0004, 0005, 0006,
+0008, 0009, 0010, 0011 and Rust ADR-009, 015, 016, 019 in [decisions](../adr/).
+
+## Report
+
+### What landed
+
+| Area | Change |
+|---|---|
+| Staging | `build_patch` calls `device_extensions.extend_graphics` then `extra_text.extend_text` with one loaded Catalog; the import cycle between them is gone. `check_staging_passes.py` fails on any import cycle in `tools/*.py`. |
+| Lua edits | Lua layout patches live in `tools/lua_edits.py` with public `s2_hook_sources()`; `extra_text.py` keeps only the Config bin Allowlist. Dead prefab text wiring removed; `unity_text.SerializedFile` kept for title relayout. |
+| Atlas translation | `mobile_graphics` owns codec-parameterized Regioned atlas placement, atomic Secret Technique title relayout, label and banner placement and moved-atlas detection for both Mobile Staging (`astc`) and `pc_catalog` (`bc7`). Pixel diff and dimensions are public. |
+| Package mutation | `tools/package_mutation.py` owns index-record offsets, the shard B-tree (`Shard`), active-leaf scans, chunk encode with the LZ4 equal-size guard, Oodle stored framing, and `PackageMutator` with read-back verification and rollback of index and shard. Relocation, Append, Asset restore, Pristine delta and the builder all use it. `qts_relocate.py` is a compatibility facade. |
+| Runtime adapter | `engine_hooks` owns every runtime hook (B-tree slot map, text-scan tracking) without attribute flags; `codec_backend.load_native_extension` is the one native loader; `engine_hooks.load_catalog_data` is pure; `catalog_supplement.data_dir` is public. |
+| PC edition | `app/pc_edition.py` routes through one coarse seam (`pc_job_native` or the Python reference); the callback shim and inline native probes are gone. Rust gained partial launcher-update detection and recovery; Receipt scanning has one implementation. |
+| Windows patcher | Step 6 reports progress; dead push and write-back paths deleted; CI runs checkpoint, control, file-transaction, recovery and signing checks. Persistence lives in `run_artifacts` (`write_atomic`, `publish_json`, `durable_copy`, settings). `Patcher` takes an injected `FileTransport`. The four mixins became collaborators; `patcher_cli` dispatches headless modes before Tk, PIL or ADB load; `patcher_controllers` holds PC and USB controllers and view-state projection; `app_paths` owns path bootstrap. |
+| Android | `EngineHost` (JNI and Chaquopy adapters) sits behind every engine call with matching argument order, including `removalBytes`; `DurableFiles.writeAtomic` replaces the copied atomic writes; schema-1 stubs removed. |
+| Rust core | `hokace-core` `facade.rs` defines `Refusal`, `ProgressStep`, `WaitReason`; PC job errors and the Android bridge route on variants (`NativeEngine.Refusal`) rather than message prefixes. |
+| Protobuf | `pb_text.walk_strings` is the one schema-less string walker; `resource_tokens` delegates to it. |
+
+### Verification
+
+All with `.venv\Scripts\python.exe` from the root unless noted:
+
+- `-m unittest discover -s tools/tests`: 34 tests OK.
+- `check_staging_contract.py`, `check_references.py`, `check_ui_strings.py` (514 strings): pass.
+- `check_staging_passes.py` 3, `check_package_mutation.py` 15, `check_append.py` 8, `check_btree_split.py` 3, `check_pristine_delta.py` 18, `check_unreachable_redownload.py` 15, `check_pc_catalog.py` 9, `check_lua_edits.py` 5, `check_pb_text.py` 11: OK.
+- `check_windows_checkpoints.py` 30, `check_windows_controls.py` 23, `check_windows_file_transaction.py` 16, `check_windows_repatch.py` 15, `check_windows_recovery.py` 113, `check_windows_signing.py` 18: OK.
+- `check_graphics.py`: all checks passed (run on tickets 01 and 06; `--skip-slow` on ticket 03).
+- `check_bc7_native.py --blocks 20`: PASS; frozen executable `--smoketest`: 27 of 27.
+- `cargo test --workspace` and `cargo clippy --workspace --all-targets` in `rust/hokace`: pass.
+- Android `testDebugUnitTest compileDebugAndroidTestSources`: 185 tests, 0 failures, 2 skipped.
+
+### Journey
+
+Thirteen tickets ran in parallel worktrees and merged into one branch. Three merges needed
+integration fixes: ticket 06 left a `codec_backend`/`engine_hooks` cycle (the native loader moved
+into `codec_backend`); tickets 05 and 06 left a `package_mutation`/`qts_relocate` cycle (the shard
+code moved into `package_mutation`, `qts_relocate` became a facade); tickets 07 and 12 collided on
+`close_error` in `job.rs` (now `stop_check_error`). Code review then moved the remaining callers of
+`qts_relocate.install_btree_slot_map` in `tools/research` and `rust/harness` to `engine_hooks`.
+
+### Still owed
+
+- Offline Staging baselines against a real game dump, `check_asset_restore.py --pristine/--staged`,
+  and a device or PC cycle were not run; no dump was on disk.
+- `check_run_artifacts.py` fails in the agent sandbox on `os.link` (Access denied); rerun outside it.
+- `mobile_graphics` still delegates title relayout to `card_titles.relayout` rather than owning it.
+- Judgement calls from review: `patcher_controllers` passes eight `pc_*` fields together and switches
+  on PC state in three places; a state dataclass would fold both.
+
+## [S1] Problem
+
+Passes hid inside each other (extra text inside Texture translation), modules imported each other in
+cycles, and the same mechanics were copied: index offsets and B-tree scans in five Package writers,
+pixel diffs in check scripts, protobuf walkers twice, atomic writes four times on Windows and eleven
+on Android. Runtime hooks set attribute flags across modules. PC edition probed the native module
+inline in 20+ places behind a 19-callback shim. Windows `Patcher` grew through four implicit-state
+mixins and Tk loaded for headless jobs. Rust and Android routed control flow on English message
+prefixes.
+
+## [S2] Design
+
+Each concern gets one deep module with a small interface, introduced beside callers and then
+migrated onto: Staging names its passes in order; `package_mutation` owns every Package write and
+verifies by read-back; `mobile_graphics` owns Atlas translation for both codecs; `engine_hooks` owns
+the runtime; `pb_text` owns wire walking; `run_artifacts` owns Windows persistence; `EngineHost` and
+`DurableFiles` own the Android equivalents; `facade.rs` owns typed refusals. Seams take injected
+adapters (`FileTransport`, `EngineHost`, the PC backend) so tests use fakes rather than marker
+comments or widget stubs.
+
+## [S3] Out of Scope
+
+UI redesign (Rust ADR-009 keeps Tk churn minimal), the Flutter cutover itself, changes to staged
+bytes or to the ADR invariants, and removing the Python fallback (Rust ADR-019).
