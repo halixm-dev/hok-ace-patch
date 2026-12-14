@@ -47,7 +47,10 @@ All with `.venv\Scripts\python.exe` from the root unless noted:
   - `check_pristine_delta.py --game --apk`: 18 synthetic tests + `en`/`id`/`en-then-id`/`id-then-en`/`en-then-en` byte-identical round trips and refusals passed.
   - `check_append.py --game --apk`: 8 tests OK, 279 assets appended, 517/517 read back unchanged.
   - `check_btree_split.py --game`: 3 tests OK.
-- Read-only PC `status` (`hok_patcher.py --pc-job status`) on `D:\WXQ`: `ok: true`, `state: installed`, `language: en`, `version: 2.1.2.2` (35.5 s).
+  - `check_windows_remove.py --pristine --staged --work`: PASS (`7` packages, `14` files, `10` changed/removed, `114s` install, `98s` remove).
+- PC edition checks (`D:\WXQ`):
+  - Read-only `status` (`hok_patcher.py --pc-job status`): `ok: true`, `state: installed`, `language: en`, `version: 2.1.2.2` (35.5 s).
+  - `check_pc_install.py` on a restored scratch copy of `D:\WXQ`: `OK` across both `en:id` and `id:en` cycles (install, check, repeat install, switch via receipts, restore byte-identical, ADR 0011 `LocalFileList.json` and listed file sizes intact, `207` assets patched; 24m47s).
 
 ### Journey
 
@@ -60,8 +63,7 @@ code moved into `package_mutation`, `qts_relocate` became a facade); tickets 07 
 
 ### Still owed
 
-- `check_windows_remove.py` on real data (hit `ENOSPC` on `C:` with ~12.5 GB free).
-- Mutating `check_pc_install.py` (needs a ~15 GB copy of `D:\WXQ`), plus a live device or PC cycle.
+- Live visual verification: a device cycle and a live PC cycle on screen.
 
 ## [S1] Problem
 
