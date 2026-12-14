@@ -11,6 +11,7 @@ from typing import Callable
 
 CJK = re.compile(r"[\u3400-\u9fff\uf900-\ufaff]")
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
+_MAX_DEPTH = 16
 
 
 class NotMessage(Exception):
@@ -50,9 +51,17 @@ def _as_text(value: bytes) -> str | None:
     return None if _CONTROL.search(text) else text
 
 
-def rewrite(data: bytes, translate: Callable[[str], str | None], depth: int = 0) -> tuple[bytes, int]:
-    """Return (message with translated strings, number of strings replaced).
+def walk_strings(
+    data: bytes,
+    match: Callable[[str], object],
+    transform: Callable[[str], str | None],
+    depth: int = 0,
+) -> tuple[bytes, int]:
+    """Return (message with matching strings transformed, number of strings replaced).
 
+    Length-delimited fields that decode as valid UTF-8 without control characters and satisfy
+    <match(text)> are passed to <transform(text)>. Non-text wire-2 fields are recursed into up to
+    <_MAX_DEPTH> levels when they parse as a well-formed message, and opaque bytes are kept as-is.
     Raises NotMessage when <data> is not a well-formed protobuf message.
     """
     out = bytearray()
@@ -78,14 +87,14 @@ def rewrite(data: bytes, translate: Callable[[str], str | None], depth: int = 0)
                 raise NotMessage
             value = data[start:end]
             text = _as_text(value)
-            if text is not None and CJK.search(text):
-                replacement = translate(text)
+            if text is not None and match(text):
+                replacement = transform(text)
                 if replacement is not None and replacement != text:
                     value = replacement.encode("utf-8")
                     changed += 1
-            elif text is None and depth < 16 and value:
+            elif text is None and depth < _MAX_DEPTH and value:
                 try:
-                    value, nested = rewrite(value, translate, depth + 1)
+                    value, nested = walk_strings(value, match, transform, depth + 1)
                     changed += nested
                 except NotMessage:
                     pass
@@ -97,6 +106,14 @@ def rewrite(data: bytes, translate: Callable[[str], str | None], depth: int = 0)
             raise NotMessage
         pos = end
     return bytes(out), changed
+
+
+def rewrite(data: bytes, translate: Callable[[str], str | None], depth: int = 0) -> tuple[bytes, int]:
+    """Return (message with translated strings, number of strings replaced).
+
+    Raises NotMessage when <data> is not a well-formed protobuf message.
+    """
+    return walk_strings(data, CJK.search, translate, depth)
 
 
 def collect(data: bytes, depth: int = 0) -> list[str]:
