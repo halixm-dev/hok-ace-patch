@@ -224,7 +224,7 @@ def port_graphics(package, catalog, catalog_dir: Path, output: Path, log) -> dic
     no edit for (``mobile_graphics.LABEL_TEXTURES``, in the patch language). Package 15 also gets
     measured title blocks for Secret Technique cards and measured faction banner blocks.
 
-    The Secret Technique titles' atlas is re-laid out first (``card_titles.relayout``): its labels are
+    The Secret Technique titles' atlas is re-laid out first (``mobile_graphics.relayout_titles``): its labels are
     drawn at the new sprite rects, and the Sprite table, TimiAtlas and card prefabs that move with them
     are written only when the atlas itself is drawn. A refused relayout leaves the old rects, which no
     longer match the labels' sizes, so the atlas is skipped whole.

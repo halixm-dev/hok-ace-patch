@@ -12,7 +12,7 @@ copy for art and text that needs the installed edition's assets:
   table or a moved or resized region refuses the atlas (ADR 0006), and a refused atlas is **dropped**
   from the copy, never left for the engine to apply at the catalog's PC offsets. The Secret Technique
   title atlas has no catalog entry; its labels are drawn (`label_atlas`) after its title sprites are
-  re-laid (`card_titles.relayout`), and the assets the relayout moves go in as whole-file entries.
+  re-laid (`mobile_graphics.relayout_titles`), and the assets the relayout moves go in as whole-file entries.
 - **Repo-drawn label textures** (`mobile_graphics.LABEL_TEXTURES`): standalone labels the catalog has
   no entry for. Each gets a new package-`19` entry with this repo's art in the installed format,
   RGBA32 or BC7. The S2 LobbyAtlas no longer carries the START GAME and event-button sprites.
@@ -416,7 +416,6 @@ def _native_atlas_renderer():
 def _regioned_atlases(reader: _Reader, bundle: Path, data: dict, entries: dict, overrides: dict,
                       patched: dict, valid: dict, log) -> list[str]:
     """Port every regioned atlas at the installed sprite table; returns the atlases refused."""
-    import card_titles
     import mobile_graphics as mg
     from sprite_table import REGION_SPRITE_ASSETS
 
@@ -446,7 +445,7 @@ def _regioned_atlases(reader: _Reader, bundle: Path, data: dict, entries: dict, 
             bundle,
             codec="bc7",
             graphic=entry,
-            read_asset=read_asset if entry is None and atlas == card_titles.TITLE_ATLAS else None,
+            read_asset=read_asset if entry is None and atlas == mg.TITLE_ATLAS else None,
             render_atlas=render_atlas,
             log=lambda msg: log(f"package {ATLAS_PACKAGE}: {msg}"),
         )

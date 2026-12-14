@@ -8,7 +8,7 @@ objects are touched, because GameObject names can be lookup keys.
 Not used for prefab text rewriting on this game: every package whose prefabs carry UI labels either
 hangs the lobby's loading or crashes the game at start (`stack corruption detected`) when its labels
 are rewritten, so prefab text rewriting is not wired into the pipeline. The module is kept because it
-is the SerializedFile reader used by `card_titles` for Secret Technique title relayout (ADR 0009),
+is the SerializedFile reader used by `mobile_graphics` for Secret Technique title relayout (ADR 0009),
 and any future prefab-text attempt starts from it.
 """
 from __future__ import annotations

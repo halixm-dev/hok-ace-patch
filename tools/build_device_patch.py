@@ -632,7 +632,7 @@ def build_patch(game: pathlib.Path, catalog: pathlib.Path, work: pathlib.Path, o
       counted and skipped the same way; a package without the texture draws nothing), and applies
       measured ASTC blocks to Secret Technique titles and faction banners in package `15`
       (`hand_card_titles`, also counted as textures). Drawing the Secret Technique title atlas
-      also re-lays its title sprites (`card_titles.relayout`, ADR 0009): package `19`'s Sprite table,
+      also re-lays its title sprites (`mobile_graphics.relayout_titles`, ADR 0009): package `19`'s Sprite table,
       its TimiAtlas and 33 card prefabs are rewritten in place beside the atlas. They are not counted as
       textures and add no field; a layout that does not match refuses the atlas, which is then skipped
       like any texture, and none of them is written. `skip` keeps

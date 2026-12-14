@@ -6,7 +6,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 
-from card_titles import TITLE_ATLAS
+from sprite_table import TITLE_ATLAS
 
 PACKAGE = "15"
 WIDTH = 404

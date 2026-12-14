@@ -31,8 +31,10 @@ counts the texture as skipped. A silently skipped texture is far better than a f
 """
 from __future__ import annotations
 
+import json
 import math
 import os
+import struct
 import sys
 from dataclasses import dataclass, field
 from functools import lru_cache
@@ -44,7 +46,7 @@ import codec_backend
 
 from block_scan import premultiplied_diff, stale_blocks
 from languages import ENGLISH, for_catalog, payload_path
-from sprite_table import REGION_SPRITE_ASSETS, SPRITE_ART, sprite_rects
+from sprite_table import REGION_SPRITE_ASSETS, SPRITE_ART, TITLE_ATLAS, sprite_rects
 
 ASTC_FOOTPRINTS = [(4, 4), (5, 5), (6, 6), (8, 8), (10, 10), (12, 12)]
 PC_FORMATS = ("bc7", "rgba32")
@@ -328,7 +330,7 @@ GREY_LABELS = {"Image_1109572705"}
 SHADED_LABELS = {"Image_191298207"}
 LABEL_PASSES = 4  # redraws label_atlas allows before it returns what it has
 LABEL_ATLASES: dict[int, tuple[int, int]] = {
-    0x0B4DA7A85D27E87A: (1024, 1024),  # UIResources/CardComponent/LordSkillCard/Atlas/LordSkillCardAtlas
+    TITLE_ATLAS: (1024, 1024),  # UIResources/CardComponent/LordSkillCard/Atlas/LordSkillCardAtlas
 }
 # A standalone label texture the catalog has no edit for: the whole image is this repo's art
 # (``label_texture``). Unlike the atlas labels it is drawn per language: the art is
@@ -1084,6 +1086,196 @@ def lobby_buttons_moved(source: bytes, table: bytes | None, entry: dict) -> bool
     return bool(sprites) and old_buttons.isdisjoint(sprites)
 
 
+TITLE_LAYOUT_FILE = "layout.json"
+SPRITE_CLASS = 213
+RECT_TRANSFORM_CLASS = 224
+PIXELS_PER_UNIT = 100.0  # every sprite of LordSkillCardAtlas; vertices are the rect in units about the pivot
+
+
+def load_title_layout(catalog_dir: Path) -> dict | None:
+    """The shipped title layout beside the catalogs (``resources/sprites/<HASH>/layout.json``), or None."""
+    path = Path(catalog_dir).parent / SPRITE_ART / f"{TITLE_ATLAS:016X}" / TITLE_LAYOUT_FILE
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+
+
+class _SerializedReader:
+    """Little-endian reads over one serialized Unity object."""
+
+    def __init__(self, data: bytes) -> None:
+        self.data, self.at = data, 0
+
+    def take(self, fmt: str) -> tuple:
+        values = struct.unpack_from("<" + fmt, self.data, self.at)
+        self.at += struct.calcsize("<" + fmt)
+        return values
+
+    def align(self) -> None:
+        self.at = (self.at + 3) & ~3
+
+    def string(self) -> str:
+        (length,) = self.take("i")
+        text = self.data[self.at:self.at + length].decode("utf-8", "replace")
+        self.at += length
+        self.align()
+        return text
+
+    def skip_bytes(self) -> int:
+        """Skip a length-prefixed byte array; return where its bytes start."""
+        (length,) = self.take("i")
+        start = self.at
+        self.at += length
+        self.align()
+        return start
+
+
+def sprite_fields(obj: bytes) -> tuple[str, dict[str, int], tuple[float, ...]]:
+    """A Unity 2022 Sprite's name, the offsets of the fields a move rewrites, and its ``m_Rect``.
+
+    Offsets are within the object: ``rect`` (4 floats), ``vertices`` (4 xyz positions), ``texture_rect``
+    (4 floats) and ``uv_transform`` (4 floats, ``textureRect`` + 36 bytes).
+    """
+    r = _SerializedReader(obj)
+    name = r.string()
+    at = {"rect": r.at}
+    rect = r.take("4f")
+    r.take("2f4ff2fI")  # offset, border, pixelsToUnits, pivot, extrude
+    r.at += 1           # isPolygon
+    r.align()
+    r.at += 24          # render data key
+    for _ in range(r.take("i")[0]):
+        r.string()      # atlas tags
+    r.take("iq")        # sprite atlas
+    r.take("iqiq")      # texture, alpha texture
+    for _ in range(r.take("i")[0]):
+        r.take("iq")
+        r.string()      # secondary textures
+    (submeshes,) = r.take("i")
+    r.at += submeshes * 48
+    r.skip_bytes()      # index buffer
+    (vertices,) = r.take("I")
+    (channels,) = r.take("i")
+    r.at += channels * 4
+    data_at = r.skip_bytes()
+    if vertices != 4 or r.at - data_at < 4 * 12:
+        raise ValueError(f"{name}: {vertices} vertices, not the quad a move rewrites")
+    at["vertices"] = data_at
+    (bind_poses,) = r.take("i")
+    r.at += 64 * bind_poses
+    at["texture_rect"] = r.at
+    at["uv_transform"] = r.at + 36
+    return name, at, rect
+
+
+def serialized_objects(raw: bytes, class_id: int):
+    """``(path_id, start, size)`` of every object of <class_id> in a serialized file."""
+    from unity_text import SerializedFile
+
+    parsed = SerializedFile(raw)
+    for _pos, path_id, start, size, type_index in parsed.objects:
+        if parsed.class_ids[type_index] == class_id:
+            yield path_id, parsed.data_offset + start, size
+
+
+def rect_size_at(obj: bytes) -> int:
+    """Offset of a RectTransform's ``sizeDelta`` (2 floats) within the object."""
+    at = 12 + 16 + 12 + 12  # GameObject, rotation, position, scale
+    (children,) = struct.unpack_from("<i", obj, at)
+    return at + 4 + 12 * children + 12 + 24  # father, then anchorMin, anchorMax, anchoredPosition
+
+
+def _move_title_sprites(table: bytes, layout: dict) -> bytes | None:
+    titles, art = layout["titles"], layout["art"]
+    out = bytearray(table)
+    seen = set()
+    for _path_id, start, size in serialized_objects(table, SPRITE_CLASS):
+        name, at, rect = sprite_fields(table[start:start + size])
+        if name in art:
+            if list(rect) != art[name]:
+                return None
+            seen.add(name)
+            continue
+        if name not in titles or list(rect) not in (titles[name]["was"], titles[name]["now"]):
+            return None
+        x, y, w, h = titles[name]["now"]
+        half_w, half_h = w / 2 / PIXELS_PER_UNIT, h / 2 / PIXELS_PER_UNIT
+        struct.pack_into("<4f", out, start + at["rect"], x, y, w, h)
+        struct.pack_into("<12f", out, start + at["vertices"], -half_w, half_h, 0, half_w, half_h, 0,
+                         -half_w, -half_h, 0, half_w, -half_h, 0)
+        struct.pack_into("<4f", out, start + at["texture_rect"], x, y, w, h)
+        struct.pack_into("<4f", out, start + at["uv_transform"],
+                         PIXELS_PER_UNIT, x + w / 2, PIXELS_PER_UNIT, y + h / 2)
+        seen.add(name)
+    return bytes(out) if seen == set(titles) | set(art) else None
+
+
+def _move_title_index(index: bytes, layout: dict) -> bytes | None:
+    """The TimiAtlas: each name, 4-aligned, then rect (x, y, w, h), border (4), pivot in pixels (2)."""
+    out = bytearray(index)
+    for name, title in layout["titles"].items():
+        key = struct.pack("<i", len(name)) + name.encode()
+        if index.count(key) != 1:
+            return None
+        at = (index.index(key) + len(key) + 3) & ~3
+        rect = list(struct.unpack_from("<4f", index, at))
+        pivot = struct.unpack_from("<2f", index, at + 32)
+        if rect not in (title["was"], title["now"]) or pivot != (rect[2] / 2, rect[3] / 2):
+            return None
+        x, y, w, h = title["now"]
+        struct.pack_into("<4f", out, at, x, y, w, h)
+        struct.pack_into("<2f", out, at + 32, w / 2, h / 2)
+    return bytes(out)
+
+
+def _move_title_box(prefab: bytes, box: dict, size: tuple[float, float]) -> bytes | None:
+    for path_id, start, length in serialized_objects(prefab, RECT_TRANSFORM_CLASS):
+        if path_id != box["path_id"]:
+            continue
+        at = start + rect_size_at(prefab[start:start + length])
+        if list(struct.unpack_from("<2f", prefab, at)) not in (box["was"], list(size)):
+            return None
+        out = bytearray(prefab)
+        struct.pack_into("<2f", out, at, *size)
+        return bytes(out)
+    return None
+
+
+def _guarded_relayout(move, *args) -> bytes | None:
+    """<move>'s result, or None when the asset does not parse as the layout expects."""
+    from unity_text import UnsupportedFile
+
+    try:
+        return move(*args)
+    except (UnsupportedFile, ValueError, struct.error):
+        return None
+
+
+def relayout_titles(read: Callable[[int], bytes | None], layout: dict) -> dict[int, bytes] | None:
+    """New raw bytes for every asset the Secret Technique title layout changes (ADR 0009), or None.
+
+    <read> returns an asset's raw bytes from the package being patched, or None if it lacks it.
+    Returns an empty dict when all assets already match the target layout.
+    """
+    jobs: dict[int, bytes] = {}
+    sources = {int(layout["sprite_table"], 16): _move_title_sprites,
+               int(layout["timi_atlas"], 16): _move_title_index}
+    for asset, move in sources.items():
+        raw = read(asset)
+        new = _guarded_relayout(move, raw, layout) if raw else None
+        if new is None:
+            return None
+        if new != raw:
+            jobs[asset] = new
+    for asset, box in layout["boxes"].items():
+        raw = read(int(asset, 16))
+        _x, _y, w, h = layout["titles"][box["sprite"]]["now"]
+        new = _guarded_relayout(_move_title_box, raw, box, (w, h)) if raw else None
+        if new is None:
+            return None
+        if new != raw:
+            jobs[int(asset, 16)] = new
+    return jobs
+
+
 def translate_regioned_atlas(
     atlas: int,
     source: bytes,
@@ -1120,13 +1312,11 @@ def translate_regioned_atlas(
     if atlas in LABEL_ATLASES:
         if not table:
             return AtlasTranslation(None)
-        import card_titles
-
         moved: dict[int, bytes] = {}
-        if atlas == card_titles.TITLE_ATLAS and read_asset is not None:
-            layout = card_titles.load_layout(catalog)
+        if atlas == TITLE_ATLAS and read_asset is not None:
+            layout = load_title_layout(catalog)
             if layout is not None:
-                jobs = card_titles.relayout(read_asset, layout)
+                jobs = relayout_titles(read_asset, layout)
                 if jobs is not None and can_write is not None and not can_write(jobs):
                     jobs = None
                 if jobs is None:

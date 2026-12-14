@@ -73,15 +73,14 @@ class AtlasTranslationTest(unittest.TestCase):
 
     def test_translate_regioned_atlas_title_relayout_atomic_rollback_adr0009(self) -> None:
         from unittest.mock import patch
-        import card_titles
         import mobile_graphics as mg
 
-        atlas = card_titles.TITLE_ATLAS
+        atlas = mg.TITLE_ATLAS
         fake_jobs = {0x1111: b"moved-bytes"}
         # Relayout succeeds, but label_atlas fails (wrong source size) -> moved must be rolled back.
-        with patch("card_titles.load_layout", return_value={"sprite_table": "1111", "timi_atlas": "2222",
-                                                            "titles": {}, "art": {}, "boxes": {}}), \
-             patch("card_titles.relayout", return_value=fake_jobs), \
+        with patch("mobile_graphics.load_title_layout", return_value={"sprite_table": "1111", "timi_atlas": "2222",
+                                                                      "titles": {}, "art": {}, "boxes": {}}), \
+             patch("mobile_graphics.relayout_titles", return_value=fake_jobs), \
              patch("sprite_table.sprite_rects", return_value={"TitleA": (0, 0, 8, 8)}):
             res = mg.translate_regioned_atlas(atlas, b"bad-size", b"table", CATALOG, codec="bc7",
                                               read_asset=lambda _h: b"asset")
@@ -91,9 +90,9 @@ class AtlasTranslationTest(unittest.TestCase):
 
         # can_write=False refuses relayout too.
         width, height = mg.LABEL_ATLASES[atlas]
-        with patch("card_titles.load_layout", return_value={"sprite_table": "1111", "timi_atlas": "2222",
-                                                            "titles": {}, "art": {}, "boxes": {}}), \
-             patch("card_titles.relayout", return_value=fake_jobs):
+        with patch("mobile_graphics.load_title_layout", return_value={"sprite_table": "1111", "timi_atlas": "2222",
+                                                                      "titles": {}, "art": {}, "boxes": {}}), \
+             patch("mobile_graphics.relayout_titles", return_value=fake_jobs):
             res = mg.translate_regioned_atlas(atlas, bytes(width * height), b"table", CATALOG, codec="astc",
                                               read_asset=lambda _h: b"asset", can_write=lambda _jobs: False)
         self.assertIsNone(res.result)
@@ -233,13 +232,13 @@ class PcCatalogSyntheticTest(unittest.TestCase):
             self.assertNotIn(f"{atlas:016X}", hashes)
 
     def test_pc_catalog_title_relayout_rollback_adr0009(self) -> None:
-        import card_titles
+        import mobile_graphics as mg
         import pc_catalog
         from sprite_table import REGION_SPRITE_ASSETS
 
         with tempfile.TemporaryDirectory() as td:
             tmp = Path(td)
-            atlas = card_titles.TITLE_ATLAS
+            atlas = mg.TITLE_ATLAS
             table_asset = REGION_SPRITE_ASSETS[atlas]
             moved_prefab = 0x123456789ABCDEF0
             packages = {"19": {atlas: b"wrong-size", table_asset: b"table", moved_prefab: b"prefab"}}
@@ -248,7 +247,7 @@ class PcCatalogSyntheticTest(unittest.TestCase):
             with patch("wxq_patch.qtsvfs.QtsPackage", fake_pkg), \
                  patch("codec_backend.native_module", return_value=None), \
                  patch("hand_card_titles.load_pc_faction_edits", return_value={}), \
-                 patch("card_titles.relayout", return_value={table_asset: b"new-table", moved_prefab: b"new-prefab"}), \
+                 patch("mobile_graphics.relayout_titles", return_value={table_asset: b"new-table", moved_prefab: b"new-prefab"}), \
                  patch("mobile_graphics.sprite_rects", return_value={"TitleA": (0, 0, 8, 8)}):
                 stage = pc_catalog.build(game, res, "en", work, version="1.0.0", log=lambda _m: None)
 
