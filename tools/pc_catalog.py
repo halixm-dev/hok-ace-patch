@@ -23,9 +23,9 @@ copy for art and text that needs the installed edition's assets:
   `patched_sha256`, so these are re-hashed from the installed original. An entry whose installed
   source matches neither the catalog's `source_sha256` nor this patcher's last result (<previous>)
   is left for the engine to skip.
-- **Lua** (`extra_text.SCRIPT_ASSETS`): the Lua label and the Lua edits, each a whole-file entry
-  with no `patch_ranges`, rewritten by `extra_text.rewrite_script`. The PC edition keeps them in
-  package `extra_text.SCRIPT_PC_PACKAGE`; a script it lacks is found by a logged scan of every index.
+- **Lua** (`lua_edits.SCRIPT_ASSETS`): the Lua label and the Lua edits, each a whole-file entry
+  with no `patch_ranges`, rewritten by `lua_edits.rewrite_script`. The PC edition keeps them in
+  package `lua_edits.SCRIPT_PC_PACKAGE`; a script it lacks is found by a logged scan of every index.
 - **Config bins** on the PC edition's own allowlist (`extra_text.PC_SAFE_ASSETS`, empty today) and a PC
   cycle's one candidate (<cycle_assets>), each a whole-file entry rewritten by `extra_text.rewrite_config`,
   which reseals a sealed bin. A device cycle's verdict never carries over: the allowlist is per edition.
@@ -594,16 +594,16 @@ def _redrawn_payloads(reader: _Reader, bundle: Path, entries: dict, previous: di
 
 def _scripts(reader: _Reader, bundle: Path, data: dict, overrides: dict, patched: dict, valid: dict,
              log) -> None:
-    """Add each Lua script `extra_text.rewrite_script` changes as a whole-file entry."""
-    import extra_text
+    """Add each Lua script `lua_edits.rewrite_script` changes as a whole-file entry."""
+    import lua_edits
     from codec_backend import native_module
     from wxq_patch import adaptive
 
     catalog = None
     native = getattr(native_module(), "PcCatalogText", None)
     native_text = None
-    for asset in sorted(extra_text.SCRIPT_ASSETS):
-        package_id = reader.holder(asset, extra_text.SCRIPT_PC_PACKAGE)
+    for asset in sorted(lua_edits.SCRIPT_ASSETS):
+        package_id = reader.holder(asset, lua_edits.SCRIPT_PC_PACKAGE)
         if package_id is None:
             log(f"{asset:016X}: Lua script not in this installation")
             continue
@@ -613,7 +613,7 @@ def _scripts(reader: _Reader, bundle: Path, data: dict, overrides: dict, patched
             if native is not None:
                 native_text = native(catalog.unique)
         new = (native_text.script(asset, source) if native_text is not None
-               else extra_text.rewrite_script(asset, source, catalog))
+               else lua_edits.rewrite_script(asset, source, catalog))
         if new is None or new == source:
             continue  # already carries this patcher's edit, or the literal is not there
         entry = {"hash": f"{asset:016X}", "package": package_id, "label": "Lua script"}

@@ -16,7 +16,7 @@ from lupa.lua54 import LuaRuntime
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "resources" / "runtime")]
 
-import extra_text
+import lua_edits
 import s2_lua
 from qts_relocate import install_btree_slot_map, read_raw
 from wxq_patch.qtsvfs import QtsPackage
@@ -148,86 +148,6 @@ function(item)
 end
 """
 
-def _lord_list() -> str:
-    """The 1.x Chessplayer header fit (extra_text._lord_list_header_fit), its instance-id caches kept in
-    _G so a reloaded script never takes a moved layout as the prefab's, run after every SetInterfaceType."""
-    edits = extra_text._lord_list_header_fit()
-    helper = edits[0][1].removesuffix(edits[0][0])
-    old = "local _lordTabSize = {}\nlocal _lordTabBase = {}\nlocal _lordCheckBase = {}\n"
-    assert helper.startswith(old)
-    cache = """local state = rawget(_G, "HOKACE_LordHeader")
-if state == nil then
-    state = {size = {}, base = {}, check = {}}
-    rawset(_G, "HOKACE_LordHeader", state)
-end
-local _lordTabSize, _lordTabBase, _lordCheckBase = state.size, state.base, state.check
-"""
-    lazy = ("    local list = page.uiLordCombatpowerListChild\n"
-            "    local back = page.uiFullScreenViewTemplate_BackChild\n")
-    assert helper.count(lazy) == 1
-    # The hook reads only child views the page already holds, so a header pass never asks the
-    # page's bindings for one the game has not shown yet.
-    helper = helper.replace(lazy, "    local list = rawget(page, \"uiLordCombatpowerListChild\")\n"
-                                  "    local back = rawget(page, \"uiFullScreenViewTemplate_BackChild\")\n")
-    return "function(page)\n" + cache + helper[len(old):] + "_fitLordHeaderNowAndNext(page)\nend"
-
-
-def _main_menu() -> str:
-    """The 1.x Menu panel name fit (extra_text._main_menu_names_fit), its caches kept in _G, run after
-    CMLTSetData sets an entry's name. Empty fillers return before the name is set, so only named entries
-    are recorded."""
-    edits = extra_text._main_menu_names_fit()
-    helper = edits[0][1].removesuffix(edits[0][0])
-    old = ("local _mainMenuNameSize = {}\n"
-           "local _mainMenuNames = setmetatable({}, { __mode = \"k\" })\n")
-    assert helper.startswith(old)
-    cache = """local state = rawget(_G, "HOKACE_MainMenuFit")
-if state == nil then
-    state = {sizes = {}, names = setmetatable({}, {__mode = "k"})}
-    rawset(_G, "HOKACE_MainMenuFit", state)
-end
-local _mainMenuNameSize, _mainMenuNames = state.sizes, state.names
-"""
-    return ("function(item)\n" + cache + helper[len(old):]
-            + "if item.cfg and not string.isNullOrEmpty(item.cfg.Name) then\n"
-              "    _mainMenuNames[item] = item.cfg.Name\n"
-              "    pcall(_fitMainMenuNames)\n"
-              "end\nend")
-
-
-def _between(text: str, prefix: str, suffix: str) -> str:
-    """The body a 1.x edit added between its stock prefix and suffix."""
-    assert text.startswith(prefix) and text.endswith(suffix)
-    return text[len(prefix):len(text) - len(suffix)]
-
-
-def _career_tabs() -> str:
-    """The 1.x Career tab fit (extra_text._CAREER_TAB_SPACING), run after the player's own tabs are set."""
-    body = _between(extra_text._CAREER_TAB_SPACING, "    self.tabList01:SetOptions(optionList)\n",
-                    "    self:UnRegisterCareerBusinessCardRedDot()\n")
-    return "function(self)\n" + body + "end"
-
-
-def _career_stat() -> str:
-    """The 1.x Career stat fit (extra_text._CAREER_STAT_SPACING), run at the end of a named cell's SetData."""
-    body = _between(extra_text._CAREER_STAT_SPACING, "    self:SetLine(true)\n    self:SetType(index - 1)\n", "end\n")
-    return "function(self)\n    local data = self.data\n" + body + "end"
-
-
-def _privilege() -> str:
-    """The 1.x Activate Privilege icon gap (extra_text._PRIVILEGE_ICON_GAP), run at the end of the refresh."""
-    body = _between(extra_text._PRIVILEGE_ICON_GAP, "        self:SetPlatformType(false)\n    end\n",
-                    "end\n\nfunction UIPrivilegeInvitationItemClass:OnUIPrivilegeInvitationItemClickAction()\n")
-    return "function(self)\n" + body + "end"
-
-
-
-def _lord_detail() -> str:
-    """The 1.x chessplayer detail fit (extra_text._LORD_DETAIL_SPACING), run after every tab switch."""
-    body = _between(extra_text._LORD_DETAIL_SPACING, "    self:_RefreshLayout()\n",
-                    "end\n\nfunction UILordOverviewInfoItemClass:_RefreshLayout()")
-    return "function(self)\n" + body + "end"
-
 _ATLAS_WORD_WRAP = """
 function(item)
     local label = item.name
@@ -353,17 +273,9 @@ class _Reader:
 
 
 def _hooks(lua: LuaRuntime) -> dict[int, bytes]:
-    item, _ = extra_text._camp_tab_names_fit()
-    helper = item[0][1].removesuffix(item[0][0])
-    old_cache = "local _campTabNameSize = {}"
-    assert helper.startswith(old_cache)
-    cache = """local _campTabNameSize = rawget(_G, "HOKACE_CampTabNameSize")
-if _campTabNameSize == nil then
-    _campTabNameSize = {}
-    rawset(_G, "HOKACE_CampTabNameSize", _campTabNameSize)
-end"""
+    derived = lua_edits.s2_hook_sources()
     sources = {
-        s2_lua.CAMP_ITEM: "function(item)\n" + cache + helper[len(old_cache):] + "_fitCampTabName(item)\nend",
+        s2_lua.CAMP_ITEM: derived[s2_lua.CAMP_ITEM],
         s2_lua.CAMP_BAR: """function(item)
             pcall(function() rawset(_G, "HOKACE_CampTabSpace", item.layout.space.x) end)
         end""",
@@ -371,12 +283,12 @@ end"""
         s2_lua.PREFAB: "function()\n" + _LINE_RESET + "end",
         s2_lua.ATLAS_EFFECT: _ATLAS_WORD_WRAP,
         s2_lua.LOBBY_BTN: _LOBBY_BTN,
-        s2_lua.LORD_LIST: _lord_list(),
-        s2_lua.MAIN_MENU: _main_menu(),
-        s2_lua.CAREER: _career_tabs(),
-        s2_lua.CAREER_STAT: _career_stat(),
-        s2_lua.PRIVILEGE: _privilege(),
-        s2_lua.LORD_DETAIL: _lord_detail(),
+        s2_lua.LORD_LIST: derived[s2_lua.LORD_LIST],
+        s2_lua.MAIN_MENU: derived[s2_lua.MAIN_MENU],
+        s2_lua.CAREER: derived[s2_lua.CAREER],
+        s2_lua.CAREER_STAT: derived[s2_lua.CAREER_STAT],
+        s2_lua.PRIVILEGE: derived[s2_lua.PRIVILEGE],
+        s2_lua.LORD_DETAIL: derived[s2_lua.LORD_DETAIL],
     }
     dump = lua.eval(b"function(source) return string.dump(assert(load(source)), true) end")
     hooks = {}
@@ -447,7 +359,7 @@ def main() -> None:
     for asset, paths in _METHODS.items():
         raw = read_raw(package, slots, asset)
         assert raw is not None
-        new = extra_text.rewrite_script(asset, raw, SimpleNamespace(unique=translations))
+        new = lua_edits.rewrite_script(asset, raw, SimpleNamespace(unique=translations))
         assert new is not None and new != raw
         assert s2_lua.rewrite(asset, new, "General") is None
         assert s2_lua.rewrite(asset, raw + b"\0", "General") is None

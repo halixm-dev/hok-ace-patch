@@ -1,6 +1,6 @@
 """Build the throwaway Latin line-break probe: the normal device patch plus a probe script edit.
 
-Never ship this output. It runs `build_device_patch.main` with one extra `extra_text.SCRIPT_EDITS` entry
+Never ship this output. It runs `build_device_patch.main` with one extra `lua_edits.SCRIPT_EDITS` entry
 added in memory, so `tools/` stays untouched. Arguments are `build_device_patch.py`'s own:
 
     .venv\\Scripts\\python.exe tools\\research\\latin_line_break_probe\\build_probe.py [--v2 | --v3 | --v4] --runtime resources\\runtime ^
@@ -34,7 +34,7 @@ V2_ANCHOR = ("function UIPrefabClass:Create(mediator, parentPrefabClass, parentT
              "localScale, lifeType)\n    local resourcePath = self:vGetPath()\n")
 
 
-# After the shipped reset (`extra_text.SCRIPT_EDITS[UI_PREFAB_CLASS]`), which v3 is applied on top of.
+# After the shipped reset (`lua_edits.SCRIPT_EDITS[UI_PREFAB_CLASS]`), which v3 is applied on top of.
 V3_DEFS_ANCHOR = "local _setLineBreakFlag = nil\n"
 V3_CALL_ANCHOR = "        end\n    end)\n    local resourcePath = self:vGetPath()\n"
 
@@ -58,21 +58,21 @@ def probe_edit(v2: bool) -> tuple[int, str, str]:
 
 
 def install(version: int) -> int:
-    import extra_text
+    import lua_edits
 
     file_hash, edits = probe_edits(version)
-    extra_text.SCRIPT_EDITS[file_hash] = extra_text.SCRIPT_EDITS.get(file_hash, ()) + edits
+    lua_edits.SCRIPT_EDITS[file_hash] = lua_edits.SCRIPT_EDITS.get(file_hash, ()) + edits
     # SCRIPT_ASSETS is computed at import; the append pass and the rebuild transform read it from here.
-    extra_text.SCRIPT_ASSETS = extra_text.SCRIPT_ASSETS | {file_hash}
+    lua_edits.SCRIPT_ASSETS = lua_edits.SCRIPT_ASSETS | {file_hash}
     return file_hash
 
 
 def check(path: pathlib.Path, version: int) -> None:
-    import extra_text
+    import lua_edits
 
     file_hash = install(version)
     raw = path.read_bytes()
-    new = extra_text.rewrite_script(file_hash, raw, catalog=type("C", (), {"unique": {}})())
+    new = lua_edits.rewrite_script(file_hash, raw, catalog=type("C", (), {"unique": {}})())
     if new is None or b"pcall(__LatinLineBreakProbe" not in new:
         sys.exit(f"probe edit does not apply to {path}")
     out = path.with_name(path.name + ".probe.lua")
