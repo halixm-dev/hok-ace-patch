@@ -47,9 +47,12 @@ pub(super) fn assert_game_stopped() -> Result<(), PyError> {
             .map_err(|error| pyos::os_error(&error, pyos::Call::Win, &[]))?;
         let running = super::blocking_processes(names);
         if !running.is_empty() {
-            return Err(PyError::new(
-                "RuntimeError",
-                format!("Close the game before patching: {}", running.join(", ")),
+            let message = format!("Close the game before patching: {}", running.join(", "));
+            return Err(PyError::new("RuntimeError", message.clone()).with_detail(
+                crate::scan::PyErrorDetail::Refusal(crate::facade::Refusal::GameRunning {
+                    processes: running,
+                    message,
+                }),
             ));
         }
     }

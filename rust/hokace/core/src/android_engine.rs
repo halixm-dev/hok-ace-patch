@@ -5,7 +5,14 @@ use std::path::Path;
 use hokace_codecs::{astc_encode, bc7, lz4, texture, zstd};
 use serde_json::{Map, Value, json};
 
-use crate::{catalog, languages, package_rebuild::REBUILD_PACKAGES, pyos, scan::PyError};
+use crate::{
+    catalog,
+    facade::Refusal,
+    languages,
+    package_rebuild::REBUILD_PACKAGES,
+    pyos,
+    scan::{PyError, PyErrorDetail},
+};
 
 const ZSTD_SAMPLE: &[u8] =
     b"\x28\xb5\x2f\xfd\x60\xb0\x03\x55\x00\x00\x18abc\x01\x00\xaa\xf8\xbb\x21";
@@ -14,16 +21,32 @@ fn refusal(message: impl Into<String>) -> PyError {
     PyError::new("PatchError", message)
 }
 
+fn codec_refusal(codec: &str, message: String) -> PyError {
+    refusal(message.clone()).with_detail(PyErrorDetail::Refusal(Refusal::CodecFailure {
+        codec: codec.to_owned(),
+        message,
+    }))
+}
+
 fn check_codec<T: PartialEq>(
     name: &str,
     output: Result<T, impl std::fmt::Display>,
     expected: T,
 ) -> Result<(), PyError> {
-    let actual = output.map_err(|error| refusal(format!("{name} probe failed: {error}")))?;
+    let actual =
+        output.map_err(|error| codec_refusal(name, format!("{name} probe failed: {error}")))?;
     if actual != expected {
-        return Err(refusal(format!("{name} probe returned unexpected bytes")));
+        return Err(codec_refusal(
+            name,
+            format!("{name} probe returned unexpected bytes"),
+        ));
     }
     Ok(())
+}
+
+/// Typed front-end facade for [`preflight`].
+pub fn preflight_typed(engine: &Path) -> Result<Value, Refusal> {
+    preflight(engine).map_err(|error| Refusal::from_py_error(&error))
 }
 
 /// Check the codecs used by the mobile pipeline and load both catalogs read-only.
@@ -64,15 +87,24 @@ pub fn preflight(engine: &Path) -> Result<Value, PyError> {
     for language in languages::LANGUAGES {
         let folder = engine.join(language.catalog);
         if !pyos::is_file(&folder.join("catalog.json.gz"))? {
-            return Err(refusal(format!(
-                "The {} catalog is missing from the engine",
-                language.name
+            let message = format!("The {} catalog is missing from the engine", language.name);
+            return Err(refusal(message.clone()).with_detail(PyErrorDetail::Refusal(
+                Refusal::MissingCatalog {
+                    language: language.code.to_owned(),
+                    message,
+                },
             )));
         }
         let catalog = catalog::load_catalog(&folder).map_err(|error| {
-            refusal(format!(
+            let message = format!(
                 "The {} catalog could not be loaded: {}",
                 language.name, error.message
+            );
+            refusal(message.clone()).with_detail(PyErrorDetail::Refusal(
+                Refusal::MissingCatalog {
+                    language: language.code.to_owned(),
+                    message,
+                },
             ))
         })?;
         counts.insert(language.code.into(), json!(catalog.known.len()));

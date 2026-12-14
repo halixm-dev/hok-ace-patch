@@ -5,8 +5,9 @@ use std::{
     path::Path,
 };
 
-use hokace_core::mobile_snapshot::{
-    build_checkpoint, checkpoint_snapshot, extract_snapshot_stream,
+use hokace_core::{
+    facade::Refusal,
+    mobile_snapshot::{build_checkpoint, checkpoint_snapshot, extract_snapshot_stream},
 };
 use jni::{
     JNIEnv,
@@ -15,7 +16,7 @@ use jni::{
 };
 use serde_json::{Value, json};
 
-use crate::{reply, string};
+use crate::{engine_refusal, reply, string};
 
 const BUFFER_SIZE: i32 = 64 * 1024;
 
@@ -78,10 +79,10 @@ extern "system" fn Java_dev_halixm_hokacepatcher_NativeEngine_unpackSnapshotStre
         let budget = u64::try_from(budget).unwrap_or(0);
         let buffer = env
             .new_byte_array(BUFFER_SIZE)
-            .map_err(|error| error.to_string())?;
+            .map_err(|error| engine_refusal(error.to_string()))?;
         let stream = Stream { env, input, buffer };
         let result = extract_snapshot_stream(stream, Path::new(&destination), budget)
-            .map_err(|error| error.message)?;
+            .map_err(Refusal::from)?;
         Ok(json!({
             "bytes": result["bytes"],
             "sha256": result["sha256"],
@@ -104,7 +105,7 @@ extern "system" fn Java_dev_halixm_hokacepatcher_NativeEngine_beginSnapshotAttem
         let run_id = string(env, &run_id)?;
         build_checkpoint::begin_snapshot_attempt(Path::new(&session), &run_id)
             .map(|result| result.to_string())
-            .map_err(|error| error.message)
+            .map_err(Refusal::from)
     })
 }
 
@@ -121,8 +122,10 @@ extern "system" fn Java_dev_halixm_hokacepatcher_NativeEngine_snapshotCheckpoint
     reply(&mut env, |env| {
         let session = string(env, &session)?;
         let run_id = string(env, &run_id)?;
-        let identity: Value =
-            serde_json::from_str(&string(env, &identity)?).map_err(|error| error.to_string())?;
+        let identity: Value = serde_json::from_str(&string(env, &identity)?)
+            .map_err(|error| Refusal::InvalidInput {
+                message: error.to_string(),
+            })?;
         checkpoint_snapshot(
             &Path::new(&session).join("snapshot"),
             &identity,
@@ -130,7 +133,7 @@ extern "system" fn Java_dev_halixm_hokacepatcher_NativeEngine_snapshotCheckpoint
             publish != 0,
         )
         .map(|(receipt, _)| receipt.to_string())
-        .map_err(|error| error.message)
+        .map_err(Refusal::from)
     })
 }
 
@@ -151,6 +154,6 @@ extern "system" fn Java_dev_halixm_hokacepatcher_NativeEngine_resetCheckpointAtt
         let stage = string(env, &stage)?;
         build_checkpoint::reset_attempt(Path::new(&session), &run_id, &attempt, &stage)
             .map(|()| "{}".to_owned())
-            .map_err(|error| error.message)
+            .map_err(Refusal::from)
     })
 }

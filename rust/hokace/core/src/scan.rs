@@ -62,6 +62,7 @@ pub enum PyErrorDetail {
         key: u32,
         slot_offset: u64,
     },
+    Refusal(crate::facade::Refusal),
 }
 
 impl PyError {
@@ -73,7 +74,7 @@ impl PyError {
         }
     }
 
-    pub(crate) fn with_detail(mut self, detail: PyErrorDetail) -> Self {
+    pub fn with_detail(mut self, detail: PyErrorDetail) -> Self {
         self.detail = Some(Box::new(detail));
         self
     }

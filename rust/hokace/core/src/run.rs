@@ -285,8 +285,12 @@ fn run_restore(
                 ("cleanup", Value::Object(cleanup)),
             ]));
         }
-        return Err(runtime(
-            "No matching restore backup. Updated game files will not be overwritten.",
+        let message =
+            "No matching restore backup. Updated game files will not be overwritten.".to_owned();
+        return Err(runtime(message.clone()).with_detail(
+            crate::scan::PyErrorDetail::Refusal(crate::facade::Refusal::NoRestoreBackup {
+                message,
+            }),
         ));
     }
     let mut changes = Vec::new();

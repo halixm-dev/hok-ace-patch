@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use hokace_core::mobile_snapshot::redownload;
+use hokace_core::{facade::Refusal, mobile_snapshot::redownload};
 use jni::{
     JNIEnv,
     objects::{JClass, JObject, JString},
@@ -46,7 +46,7 @@ extern "system" fn Java_dev_halixm_hokacepatcher_NativeEngine_redownloadPlan(
         publish_mixed(env, &metrics, measured)?;
         result
             .map(|record| record.to_string())
-            .map_err(|error| error.message)
+            .map_err(Refusal::from)
     })
 }
 
@@ -61,7 +61,7 @@ extern "system" fn Java_dev_halixm_hokacepatcher_NativeEngine_redownloadEvidence
         let keep = string(env, &keep)?;
         redownload::evidence(Path::new(&keep), damaged_delta)
             .map(|record| record.to_string())
-            .map_err(|error| error.message)
+            .map_err(Refusal::from)
     })
 }
 
@@ -84,6 +84,6 @@ extern "system" fn Java_dev_halixm_hokacepatcher_NativeEngine_keepRedownload(
             Some(Path::new(&folder)),
         )
         .map(|record| record.to_string())
-        .map_err(|error| error.message)
+        .map_err(Refusal::from)
     })
 }

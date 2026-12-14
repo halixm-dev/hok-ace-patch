@@ -318,7 +318,12 @@ class PatchCoordinator @JvmOverloads constructor(
         val (id, plan) = pinned ?: kotlin.run {
             report("Finding the package files the game update could not change")
             val measured = try { plans.planRedownload(journal, apks, enginePath, run, manifest) } catch (error: Exception) {
-                if (!error.message.orEmpty().contains(NOTHING_TO_REDOWNLOAD)) throw error
+                val nothingToRedownload = if (error is NativeEngine.Refusal) {
+                    error.code == NativeEngine.REFUSAL_NOTHING_TO_REDOWNLOAD
+                } else {
+                    error.message.orEmpty().contains(NOTHING_TO_REDOWNLOAD)
+                }
+                if (!nothingToRedownload) throw error
                 // The game replaced those files itself: the approval is unused and the action goes on.
                 journal.record(JSONObject().put("waiting_reason", "").put("redownload_plan", "")
                     .put("redownload_plan_sha256", ""))

@@ -6,9 +6,10 @@ use std::{
 };
 
 use hokace_core::{
+    facade::Refusal,
     mobile_snapshot::{build_checkpoint, mixed::cache::Cache},
     patch_summary, pyos,
-    scan::PyError,
+    scan::{PyError, PyErrorDetail},
 };
 use jni::{
     JNIEnv,
@@ -17,7 +18,7 @@ use jni::{
 };
 use serde_json::{Value, json};
 
-use crate::{reply, string};
+use crate::{engine_refusal, reply, string};
 
 pub(crate) static MIXED_CACHE: LazyLock<Cache> = LazyLock::new(Cache::default);
 
@@ -29,7 +30,7 @@ struct CheckpointPaths {
 }
 
 impl CheckpointPaths {
-    fn read(env: &mut JNIEnv<'_>, paths: &JObjectArray<'_>) -> Result<Self, String> {
+    fn read(env: &mut JNIEnv<'_>, paths: &JObjectArray<'_>) -> Result<Self, Refusal> {
         let [engine, session, apk, keep] = read_strings(
             env,
             paths,
@@ -59,39 +60,46 @@ fn read_strings<const COUNT: usize>(
     env: &mut JNIEnv<'_>,
     array: &JObjectArray<'_>,
     invalid: &str,
-) -> Result<[String; COUNT], String> {
+) -> Result<[String; COUNT], Refusal> {
     if env
         .get_array_length(array)
-        .map_err(|error| error.to_string())? as usize
+        .map_err(|error| engine_refusal(error.to_string()))? as usize
         != COUNT
     {
-        return Err(invalid.to_owned());
+        return Err(Refusal::InvalidInput {
+            message: invalid.to_owned(),
+        });
     }
     let mut values: [String; COUNT] = std::array::from_fn(|_| String::new());
     for (index, value) in values.iter_mut().enumerate() {
         let entry = env
             .get_object_array_element(array, index as i32)
-            .map_err(|error| error.to_string())?;
+            .map_err(|error| engine_refusal(error.to_string()))?;
         *value = string(env, &JString::from(entry))?;
     }
     Ok(values)
 }
 
-fn parse(env: &mut JNIEnv<'_>, value: &JString<'_>) -> Result<Value, String> {
-    serde_json::from_str(&string(env, value)?).map_err(|error| error.to_string())
+fn parse(env: &mut JNIEnv<'_>, value: &JString<'_>) -> Result<Value, Refusal> {
+    serde_json::from_str(&string(env, value)?).map_err(|error| Refusal::InvalidInput {
+        message: error.to_string(),
+    })
 }
 
 pub(crate) fn damaged_delta(error: PyError, _cause: PyError) -> PyError {
-    error
+    let message = error.message.clone();
+    error.with_detail(PyErrorDetail::Refusal(Refusal::DamagedDelta { message }))
 }
 
 pub(crate) fn publish_mixed(
     env: &mut JNIEnv<'_>,
     metrics: &JObject<'_>,
     measured: Option<build_checkpoint::MixedMeasurement>,
-) -> Result<(), String> {
+) -> Result<(), Refusal> {
     if let Some((stats, restores, copied_bytes)) = measured
-        && !env.exception_check().map_err(|error| error.to_string())?
+        && !env
+            .exception_check()
+            .map_err(|error| engine_refusal(error.to_string()))?
     {
         let report = env
             .new_string(
@@ -100,14 +108,14 @@ pub(crate) fn publish_mixed(
                 })
                 .to_string(),
             )
-            .map_err(|error| error.to_string())?;
+            .map_err(|error| engine_refusal(error.to_string()))?;
         env.call_method(
             metrics,
             "accept",
             "(Ljava/lang/Object;)V",
             &[(&report).into()],
         )
-        .map_err(|error| error.to_string())?;
+        .map_err(|error| engine_refusal(error.to_string()))?;
     }
     Ok(())
 }
@@ -130,7 +138,9 @@ extern "system" fn Java_dev_halixm_hokacepatcher_NativeEngine_buildCheckpoint(
             &fields,
             "Expected run ID, APK digest, language and identity",
         )?;
-        let identity = serde_json::from_str(&identity).map_err(|error| error.to_string())?;
+        let identity = serde_json::from_str(&identity).map_err(|error| Refusal::InvalidInput {
+            message: error.to_string(),
+        })?;
         let request = build_checkpoint::Request {
             inputs: paths.inputs(&run_id, &identity),
             apk_sha256: &apk_sha256,
@@ -157,7 +167,7 @@ extern "system" fn Java_dev_halixm_hokacepatcher_NativeEngine_buildCheckpoint(
                     ));
                 }
                 string(env, &JString::from(value))
-                    .map_err(|message| PyError::new("RuntimeError", message))
+                    .map_err(|refusal| PyError::new("RuntimeError", refusal.message()))
             },
             damaged_delta,
             &mut measured,
@@ -165,7 +175,7 @@ extern "system" fn Java_dev_halixm_hokacepatcher_NativeEngine_buildCheckpoint(
         publish_mixed(env, &metrics, measured)?;
         result
             .map(|checkpoint| checkpoint.to_string())
-            .map_err(|error| error.message)
+            .map_err(Refusal::from)
     })
 }
 
@@ -182,7 +192,7 @@ extern "system" fn Java_dev_halixm_hokacepatcher_NativeEngine_keepDelta(
         let keep = string(env, &keep)?;
         build_checkpoint::keep_delta(Path::new(&result), Path::new(&keep))
             .map(|record| record.to_string())
-            .map_err(|error| error.message)
+            .map_err(Refusal::from)
     })
 }
 
@@ -221,7 +231,7 @@ extern "system" fn Java_dev_halixm_hokacepatcher_NativeEngine_checkpointIdentity
             damaged_delta,
         )
         .map(|result| result.to_string())
-        .map_err(|error| error.message)
+        .map_err(Refusal::from)
     })
 }
 
@@ -244,7 +254,7 @@ extern "system" fn Java_dev_halixm_hokacepatcher_NativeEngine_estimateSnapshotBu
             paths.keep.as_deref(),
         )
         .map(|result| result.to_string())
-        .map_err(|error| error.message)
+        .map_err(Refusal::from)
     })
 }
 
@@ -261,7 +271,7 @@ extern "system" fn Java_dev_halixm_hokacepatcher_NativeEngine_removalBytes(
         let keep = string(env, &keep)?;
         build_checkpoint::removal_bytes(Path::new(&session), Some(Path::new(&keep)))
             .map(|bytes| bytes.to_string())
-            .map_err(|error| error.message)
+            .map_err(Refusal::from)
     })
 }
 
@@ -282,7 +292,7 @@ extern "system" fn Java_dev_halixm_hokacepatcher_NativeEngine_inspectBuildCheckp
         let attempt = string(env, &attempt)?;
         build_checkpoint::inspect(&paths.inputs(&run_id, &identity), &attempt, damaged_delta)
             .map(|result| result.to_string())
-            .map_err(|error| error.message)
+            .map_err(Refusal::from)
     })
 }
 
@@ -310,7 +320,7 @@ extern "system" fn Java_dev_halixm_hokacepatcher_NativeEngine_copyCompletedCheck
             damaged_delta,
         )
         .map(|result| result.to_string())
-        .map_err(|error| error.message)
+        .map_err(Refusal::from)
     })
 }
 
@@ -326,7 +336,7 @@ extern "system" fn Java_dev_halixm_hokacepatcher_NativeEngine_finalizationPlan(
         let result = string(env, &result)?;
         build_checkpoint::finalization_plan(Path::new(&result), remove != 0)
             .map(|plan| pyos::dumps(&plan, pyos::Layout::InlineSorted))
-            .map_err(|error| error.message)
+            .map_err(Refusal::from)
     })
 }
 
@@ -340,6 +350,6 @@ extern "system" fn Java_dev_halixm_hokacepatcher_NativeEngine_resultCounts(
     reply(&mut env, |env| {
         patch_summary::result_counts(&parse(env, &summary)?)
             .map(|counts| counts.to_string())
-            .map_err(|error| error.message)
+            .map_err(Refusal::from)
     })
 }

@@ -347,7 +347,12 @@ pub fn plan<E: From<PyError>>(
         }
     }
     if packages.is_empty() {
-        return Err(refusal("No game files hold a translation the patcher cannot rebuild, so there is nothing to re-download. Open the game, let it finish its update, close it, then patch again.").into());
+        let message = "No game files hold a translation the patcher cannot rebuild, so there is nothing to re-download. Open the game, let it finish its update, close it, then patch again.".to_owned();
+        return Err(refusal(message.clone())
+            .with_detail(crate::scan::PyErrorDetail::Refusal(
+                crate::facade::Refusal::NothingToRedownload { message },
+            ))
+            .into());
     }
     let mut hashes = Map::new();
     for (path, entry) in files {

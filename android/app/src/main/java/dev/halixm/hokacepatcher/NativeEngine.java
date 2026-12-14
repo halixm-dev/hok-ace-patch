@@ -14,6 +14,24 @@ public final class NativeEngine {
 
     private NativeEngine() {}
 
+    public static final String REFUSAL_NOTHING_TO_REDOWNLOAD = "nothing_to_redownload";
+    public static final String REFUSAL_DAMAGED_DELTA = "damaged_delta";
+    public static final String REFUSAL_MISSING_CATALOG = "missing_catalog";
+    public static final String REFUSAL_CODEC_FAILURE = "codec_failure";
+    public static final String REFUSAL_SESSION_STATE = "session_state";
+    public static final String REFUSAL_INVALID_INPUT = "invalid_input";
+    public static final String REFUSAL_ENGINE = "engine";
+
+    /** Typed refusal thrown by the Rust engine across JNI; extends IllegalStateException for fallback compatibility. */
+    public static final class Refusal extends IllegalStateException {
+        public final String code;
+
+        public Refusal(String code, String message) {
+            super(message);
+            this.code = code;
+        }
+    }
+
     public static native String preflight(String root);
     public static native String manifestDebuggable(byte[] manifest);
     public static native String prepareGameApks(String engine, String source, String destination,
