@@ -220,15 +220,7 @@ object PristineDelta {
         .put("redownload", identity(File(directory(context), "redownload.json")))
 
     private fun atomic(file: File, bytes: ByteArray) {
-        check(checkNotNull(file.parentFile).isDirectory && !java.nio.file.Files.isSymbolicLink(file.parentFile!!.toPath()))
-        for (name in listOf(file.name, file.name + ".bak", file.name + ".new")) {
-            val candidate = File(file.parentFile, name)
-            check(!java.nio.file.Files.isSymbolicLink(candidate.toPath()))
-        }
-        val storage = android.util.AtomicFile(file)
-        val stream = storage.startWrite()
-        try { stream.write(bytes); stream.fd.sync(); storage.finishWrite(stream); DurableFiles.syncDirectory(checkNotNull(file.parentFile)) }
-        catch (error: Throwable) { storage.failWrite(stream); throw error }
+        DurableFiles.writeAtomic(file, bytes)
         check(DurableFiles.readCommitted(file).contentEquals(bytes))
     }
 

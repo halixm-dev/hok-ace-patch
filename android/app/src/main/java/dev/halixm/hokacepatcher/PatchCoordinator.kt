@@ -3,9 +3,6 @@ package dev.halixm.hokacepatcher
 import android.content.Context
 import android.os.DeadObjectException
 import android.os.ParcelFileDescriptor
-import android.util.AtomicFile
-import com.chaquo.python.Python
-import com.chaquo.python.android.AndroidPlatform
 import java.io.File
 import java.nio.file.Files
 import java.time.LocalDateTime
@@ -34,6 +31,7 @@ class PatchCoordinator @JvmOverloads constructor(
     private val device: IPrivilegedDeviceService,
     private val report: (String) -> Unit,
     private val installedVerifier: InstalledApkVerifier? = null,
+    private val engineHost: EngineHost = EngineHosts.create(context),
 ) {
     /** Injectable only in-process; the application always uses the independent installed verifier. */
     fun interface InstalledApkVerifier { fun verify(expected: ApkIdentity) }
@@ -48,7 +46,7 @@ class PatchCoordinator @JvmOverloads constructor(
     /** A completion source is still needed while its owned output copy is being adopted. */
     private val adoptingSessions = mutableSetOf<String>()
     private val cleanup = SessionCleanup(context, sessions, adoptingSessions, report)
-    private val plans = RedownloadPlans(context, pristine, report) { name, arguments -> bridge(name, *arguments) }
+    private val plans = RedownloadPlans(context, pristine, report, engineHost)
 
     fun cancel() { cancelled.set(true) }
 
@@ -140,19 +138,8 @@ class PatchCoordinator @JvmOverloads constructor(
         check(device.asBinder().isBinderAlive) { "Worker service disconnected" }
     }
 
-    private fun bridge(name: String, vararg arguments: Any): String {
-        if (!Python.isStarted()) Python.start(AndroidPlatform(context))
-        return DiagnosticTrace.timed("engine", name) {
-            Python.getInstance().getModule("android_bridge").callAttr(name, *arguments).toString()
-        }
-    }
-
     private fun enginePreflight(engine: File) {
-        if (BuildConfig.NATIVE_ENGINE_HOST) {
-            DiagnosticTrace.timed("engine", "engine_preflight") { NativeEngine.preflight(engine.path) }
-        } else {
-            bridge("engine_preflight", engine.path)
-        }
+        engineHost.preflight(engine)
     }
 
     private fun requireSpace(phase: String, vararg allocations: Long) =
@@ -193,13 +180,7 @@ class PatchCoordinator @JvmOverloads constructor(
         val legacy = completed.filter { it.runId == null }
         if (newest.runId == null && File(newest.directory, PristineDelta.SESSION_DELTA).isFile) {
             val kept = runCatching {
-                val result = JSONObject(if (BuildConfig.NATIVE_ENGINE_HOST) {
-                    DiagnosticTrace.timed("engine", "keep_delta") {
-                        NativeEngine.keepDelta(newest.directory.canonicalPath, pristine.canonicalPath)
-                    }
-                } else {
-                    bridge("keep_delta", enginePath(), newest.directory.path, pristine.path)
-                })
+                val result = JSONObject(engineHost.keepDelta(newest.directory, pristine))
                 val files = result.getInt("files")
                 report(if (files > 0) "Kept a pristine delta of $files files for the next language switch"
                        else "The game files are untranslated; no pristine delta is kept")
@@ -242,16 +223,7 @@ class PatchCoordinator @JvmOverloads constructor(
             // Our copy of the write end closes when the call returns, which ends the extraction's stream.
             val sent = sender.submit<String> { pipe[1].use { device.snapshotGame(it, budget) } }
             val received = try {
-                val report = if (BuildConfig.NATIVE_ENGINE_HOST) {
-                    ParcelFileDescriptor.AutoCloseInputStream(pipe[0]).use { input ->
-                        DiagnosticTrace.timed("engine", "unpack_snapshot_stream") {
-                            NativeEngine.unpackSnapshotStream(input, destination.path, budget)
-                        }
-                    }
-                } else {
-                    bridge("unpack_snapshot_stream", enginePath, pipe[0].detachFd(), destination.path, budget)
-                }
-                JSONObject(report)
+                JSONObject(engineHost.unpackSnapshotStream(pipe[0], destination, budget))
             } catch (error: Throwable) {
                 runCatching { sent.get(60, TimeUnit.SECONDS) }.exceptionOrNull()?.let { error.addSuppressed(it) }
                 throw error
@@ -351,13 +323,7 @@ class PatchCoordinator @JvmOverloads constructor(
         validateLayer(manifest)
         // Kept before the first deletion: until the game downloads the packages again, a patch would read
         // a layer without them. A rollback puts them back, and the next run then drops the record.
-        val kept = JSONObject(if (BuildConfig.NATIVE_ENGINE_HOST) {
-            DiagnosticTrace.timed("engine", "keep_redownload") {
-                NativeEngine.keepRedownload(journal.directory.canonicalPath, pristine.canonicalPath, root.canonicalPath)
-            }
-        } else {
-            bridge("keep_redownload", enginePath, journal.directory.path, pristine.path, root.path)
-        })
+        val kept = JSONObject(engineHost.keepRedownload(journal.directory, pristine, root))
         journal.record(JSONObject().put("redownload_kept", JSONObject().put("plan_sha256", digest)
             .put("record", kept.getJSONObject("record"))))
         journal.outcome(PatchPhase.STAGED)
@@ -894,15 +860,7 @@ class PatchCoordinator @JvmOverloads constructor(
                 val receipt = File(snapshot, ArtifactReceipts.NAME)
                 val published = runCatching {
                     val publish = !receipt.exists()
-                    if (BuildConfig.NATIVE_ENGINE_HOST) {
-                        DiagnosticTrace.timed("engine", "snapshot_checkpoint") {
-                            NativeEngine.snapshotCheckpoint(journal.directory.canonicalPath, run.id,
-                                identity.toString(), publish)
-                        }
-                    } else {
-                        bridge("snapshot_checkpoint", enginePath, journal.directory.path, run.id,
-                            identity.toString(), publish)
-                    }
+                    engineHost.snapshotCheckpoint(journal.directory, run.id, identity.toString(), publish)
                 }
                 if (published.isFailure) {
                     if (retired) throw checkNotNull(published.exceptionOrNull())
@@ -935,13 +893,7 @@ class PatchCoordinator @JvmOverloads constructor(
         requireSpace("measured snapshot, extraction, build and normal restore", budget,
             previousBuildEstimate(), apks.restoreBytes)
         operation(journal, "snapshot")
-        val attemptJson = if (BuildConfig.NATIVE_ENGINE_HOST) {
-            DiagnosticTrace.timed("engine", "begin_snapshot_attempt") {
-                NativeEngine.beginSnapshotAttempt(journal.directory.canonicalPath, run.id)
-            }
-        } else {
-            bridge("begin_snapshot_attempt", enginePath, journal.directory.path, run.id)
-        }
+        val attemptJson = engineHost.beginSnapshotAttempt(journal.directory, run.id)
         val attempt = JSONObject(attemptJson)
         val id = attempt.getString("attempt"); GameFilePolicy.session(id)
         val destination = File(journal.directory, "snapshot-attempts/$id/snapshot")
@@ -960,13 +912,7 @@ class PatchCoordinator @JvmOverloads constructor(
     private fun resetCheckpointAttempt(
         enginePath: String, journal: SessionJournal, runId: String, attempt: String, stage: String,
     ) {
-        if (BuildConfig.NATIVE_ENGINE_HOST) {
-            DiagnosticTrace.timed("engine", "reset_checkpoint_attempt") {
-                NativeEngine.resetCheckpointAttempt(journal.directory.canonicalPath, runId, attempt, stage)
-            }
-        } else {
-            bridge("reset_checkpoint_attempt", enginePath, journal.directory.path, runId, attempt, stage)
-        }
+        engineHost.resetCheckpointAttempt(journal.directory, runId, attempt, stage)
     }
 
     /** The canonical snapshot belongs to this run only through its saved attempt and rename intent. */
@@ -1022,13 +968,7 @@ class PatchCoordinator @JvmOverloads constructor(
         val producer = EngineAssets.producerIdentity(context)
         val evidence = arrayOf(target.toString(), request.toString(), current.toString(), readiness.toString(),
             checkNotNull(run.preparation).toString(), producer?.toString() ?: "null")
-        val measured = JSONObject(if (BuildConfig.NATIVE_ENGINE_HOST) {
-            DiagnosticTrace.timed("engine", "checkpoint_identity") {
-                NativeEngine.checkpointIdentity(checkpointPaths(enginePath, journal, apks), evidence)
-            }
-        } else {
-            bridge("checkpoint_identity", enginePath, journal.directory.path, apks.buildApk.path, pristine.path, *evidence)
-        })
+        val measured = JSONObject(engineHost.checkpointIdentity(File(enginePath), journal.directory, apks.buildApk, pristine, evidence))
         val identity = measured.optJSONObject("identity") ?: return null
         val saved = RunStore(context).load(run.id).inputIdentity
         if (saved != null && ArtifactReceipts.identityKey(saved) != ArtifactReceipts.identityKey(identity)) {
@@ -1039,10 +979,6 @@ class PatchCoordinator @JvmOverloads constructor(
         RunStore(context).bindInputs(run.id, identity)
         return identity
     }
-
-    private fun checkpointPaths(enginePath: String, journal: SessionJournal, apks: RunApks): Array<String> =
-        arrayOf(File(enginePath).canonicalPath, journal.directory.canonicalPath,
-            apks.buildApk.canonicalPath, pristine.canonicalPath)
 
     /**
      * STAGED: a published build of exactly these inputs is reused with zero stage calls; anything else builds
@@ -1056,15 +992,9 @@ class PatchCoordinator @JvmOverloads constructor(
         if (savedAttempt.isNotEmpty() && identity != null) {
             GameFilePolicy.session(savedAttempt)
             built = runCatching {
-                val inspected = if (BuildConfig.NATIVE_ENGINE_HOST) {
-                    DiagnosticTrace.timed("engine", "inspect_build_checkpoint") {
-                        NativeEngine.inspectBuildCheckpoint(
-                            checkpointPaths(enginePath, journal, apks), run.id, savedAttempt, identity.toString())
-                    }
-                } else {
-                    bridge("inspect_build_checkpoint", enginePath, journal.directory.path, run.id, savedAttempt,
-                        apks.buildApk.path, pristine.path, identity.toString())
-                }
+                val inspected = engineHost.inspectBuildCheckpoint(
+                    File(enginePath), journal.directory, apks.buildApk, pristine, run.id, savedAttempt, identity.toString(),
+                )
                 JSONObject(inspected)
             }.onFailure { report("The saved build no longer matches its inputs; building again") }.getOrNull()
             if (built != null) report("Reusing the verified build from the interrupted run")
@@ -1074,27 +1004,16 @@ class PatchCoordinator @JvmOverloads constructor(
             resetIncompleteBuilds(journal, enginePath, run)
             val updates = JSONObject().put("language", run.language)
             if (remove) {
-                val copyBytes = if (BuildConfig.NATIVE_ENGINE_HOST) {
-                    DiagnosticTrace.timed("engine", "removal_bytes") {
-                        NativeEngine.removalBytes(journal.directory.canonicalPath, pristine.canonicalPath)
-                    }
-                } else {
-                    bridge("removal_bytes", enginePath, pristine.path, journal.directory.path)
-                }.toLong()
+                val copyBytes = engineHost.removalBytes(journal.directory, pristine)
                 updates.put("build_storage_check", requireSpace("original game files and normal restore", copyBytes,
                     apks.restoreBytes))
                 report("Rebuilding the original game files from the pristine delta")
             } else {
                 // With a kept pristine delta the estimate includes the build input's copy of the files it
                 // names, so the check below reserves it before the build makes it.
-                val estimate = JSONObject(if (BuildConfig.NATIVE_ENGINE_HOST) {
-                    DiagnosticTrace.timed("engine", "estimate_snapshot_build") {
-                        NativeEngine.estimateSnapshotBuild(checkpointPaths(enginePath, journal, apks), run.language)
-                    }
-                } else {
-                    bridge("estimate_snapshot_build", enginePath, journal.directory.path,
-                        apks.buildApk.path, run.language, pristine.path)
-                })
+                val estimate = JSONObject(engineHost.estimateSnapshotBuild(
+                    File(enginePath), journal.directory, apks.buildApk, pristine, run.language,
+                ))
                 check(estimate.getInt("schema") == 2 && estimate.getBoolean("estimate_only"))
                 val bytes = estimate.getLong("additional_bytes")
                 check(bytes > 0) { "Invalid offline build storage estimate" }
@@ -1107,19 +1026,12 @@ class PatchCoordinator @JvmOverloads constructor(
             built = try {
                 // Refuses, before any game file is written, a layer it can neither rebuild nor read as pristine.
                 val evidence = identity?.toString() ?: "null"
-                JSONObject(if (BuildConfig.NATIVE_ENGINE_HOST) {
-                    DiagnosticTrace.timed("engine", "build_checkpoint") {
-                        NativeEngine.buildCheckpoint(
-                            checkpointPaths(enginePath, journal, apks),
-                            arrayOf(run.id, apks.recoveryId, run.language, evidence), remove,
-                            { LocalDateTime.now().format(DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss", Locale.ROOT)) },
-                            { DiagnosticTrace.event("engine", "build_checkpoint storage: $it") },
-                        )
-                    }
-                } else {
-                    bridge("build_checkpoint", enginePath, journal.directory.path, run.id, apks.buildApk.path,
-                        apks.recoveryId, run.language, pristine.path, evidence, remove)
-                })
+                JSONObject(engineHost.buildCheckpoint(
+                    File(enginePath), journal.directory, apks.buildApk, pristine,
+                    run.id, apks.recoveryId, run.language, evidence, remove,
+                    { LocalDateTime.now().format(DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss", Locale.ROOT)) },
+                    { DiagnosticTrace.event("engine", "build_checkpoint storage: $it") },
+                ))
             } catch (refusal: Exception) {
                 awaitUser(journal, apks, enginePath, run, refusal)
                 throw refusal
@@ -1133,18 +1045,10 @@ class PatchCoordinator @JvmOverloads constructor(
         val root = journal.resultRoot
         check(File(result.getString("result_root")).canonicalPath == root.canonicalPath) { "Unexpected build result" }
         val summary = result.getJSONObject("summary")
-        val plan = if (BuildConfig.NATIVE_ENGINE_HOST) {
-            DiagnosticTrace.timed("engine", "finalization_plan") { NativeEngine.finalizationPlan(root.canonicalPath, remove) }
-        } else {
-            bridge("finalization_plan", enginePath, root.path, remove)
-        }
+        val plan = engineHost.finalizationPlan(root, remove)
         PristineDelta.seal(context, journal, JSONObject(plan))
         if (journal.phase == PatchPhase.BUILDING) {
-            val counts = if (BuildConfig.NATIVE_ENGINE_HOST) {
-                DiagnosticTrace.timed("engine", "result_counts") { NativeEngine.resultCounts(summary.toString()) }
-            } else {
-                bridge("result_counts", enginePath, summary.toString())
-            }
+            val counts = engineHost.resultCounts(summary.toString())
             val updates = JSONObject().put("counts", JSONObject(counts))
             summary.optJSONArray("removed")?.let { updates.put("removed_count", it.length()) }
             journal.outcome(PatchPhase.STAGED, updates)
@@ -1218,13 +1122,8 @@ class PatchCoordinator @JvmOverloads constructor(
 
     private fun writeCompletion(journal: SessionJournal, record: JSONObject) {
         val path = File(journal.directory, "completion-receipt.json")
-        for (name in listOf(path.name, path.name + ".bak", path.name + ".new"))
-            check(!Files.isSymbolicLink(File(journal.directory, name).toPath()))
-        val storage = AtomicFile(path)
         val bytes = ArtifactReceipts.canonical(record).toByteArray(Charsets.UTF_8)
-        val stream = storage.startWrite()
-        try { stream.write(bytes); stream.fd.sync(); storage.finishWrite(stream); DurableFiles.syncDirectory(journal.directory) }
-        catch (error: Throwable) { storage.failWrite(stream); throw error }
+        DurableFiles.writeAtomic(path, bytes)
         check(DurableFiles.readCommitted(path).contentEquals(bytes))
     }
 
@@ -1287,15 +1186,10 @@ class PatchCoordinator @JvmOverloads constructor(
             }.getOrNull() ?: continue
             checkpoint()
             val completionDigest = ApkIdentity.digest(marker)
-            val copied = JSONObject(if (BuildConfig.NATIVE_ENGINE_HOST) {
-                DiagnosticTrace.timed("engine", "copy_completed_checkpoint") {
-                    NativeEngine.copyCompletedCheckpoint(checkpointPaths(enginePath, journal, apks), run.id,
-                        identity.toString(), candidate.resultRoot.canonicalPath, completionDigest)
-                }
-            } else {
-                bridge("copy_completed_checkpoint", enginePath, journal.directory.path, run.id,
-                    apks.buildApk.path, pristine.path, identity.toString(), candidate.resultRoot.path, completionDigest)
-            })
+            val copied = JSONObject(engineHost.copyCompletedCheckpoint(
+                File(enginePath), journal.directory, apks.buildApk, pristine,
+                run.id, identity.toString(), candidate.resultRoot, completionDigest,
+            ))
             journal.record(JSONObject().put("completion_reuse", JSONObject().put("source_run", candidate.runId)
                 .put("validation_and_copy_ms", android.os.SystemClock.elapsedRealtime() - started)
                 .put("skipped", JSONArray(listOf("pristine_reconstruction", "translation_build")))))

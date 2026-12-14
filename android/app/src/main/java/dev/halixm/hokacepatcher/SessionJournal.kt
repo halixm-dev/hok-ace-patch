@@ -156,21 +156,10 @@ class SessionJournal private constructor(val directory: File, private val value:
 
     private fun persist() {
         check(!Files.isSymbolicLink(directory.toPath()) && !Files.isSymbolicLink(checkNotNull(directory.parentFile).toPath())) { "Linked journal root" }
-        for (name in listOf("journal.json", "journal.json.bak", "journal.json.new"))
-            check(!Files.isSymbolicLink(File(directory, name).toPath())) { "Linked journal file" }
         DurableFiles.createDirectories(directory)
         value.put("updated_ms", System.currentTimeMillis())
         val bytes = value.toString().toByteArray(Charsets.UTF_8)
-        val stream = storage.startWrite()
-        try {
-            stream.write(bytes)
-            stream.fd.sync()
-            storage.finishWrite(stream)
-            DurableFiles.syncDirectory(directory)
-        } catch (error: Throwable) {
-            storage.failWrite(stream)
-            throw error
-        }
+        DurableFiles.writeAtomic(storage.baseFile, bytes)
         check(DurableFiles.readCommitted(storage.baseFile).contentEquals(bytes)) { "Session journal read-back differs" }
     }
 

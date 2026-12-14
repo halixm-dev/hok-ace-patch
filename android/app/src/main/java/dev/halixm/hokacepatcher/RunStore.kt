@@ -292,11 +292,8 @@ class RunStore(private val context: Context) {
         listOf(path, File(path.path + ".bak"), File(path.path + ".new")).filter {
             it.exists() || Files.isSymbolicLink(it.toPath())
         }.forEach { safe(base, it); check(it.length() <= MAX_BYTES) }
-        val atomic = AtomicFile(path); val stream = atomic.startWrite()
-        try {
-            val bytes = ArtifactReceipts.canonical(value).toByteArray(Charsets.UTF_8); check(bytes.size <= MAX_BYTES)
-            stream.write(bytes); stream.fd.sync(); atomic.finishWrite(stream); DurableFiles.syncDirectory(root)
-        } catch (error: Throwable) { atomic.failWrite(stream); throw error }
+        val bytes = ArtifactReceipts.canonical(value).toByteArray(Charsets.UTF_8); check(bytes.size <= MAX_BYTES)
+        DurableFiles.writeAtomic(path, bytes)
         check(ArtifactReceipts.canonical(read(id)) == ArtifactReceipts.canonical(value)) { "Run read-back differs" }
     }
     private fun model(value: JSONObject): Run {
