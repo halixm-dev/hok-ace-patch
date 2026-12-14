@@ -99,16 +99,4 @@ class PatchRequestStore(private val context: Context) {
         }
         return prepared
     }
-
-    /** Schema-1 requests have no durable target/action. They cannot authorize a fresh mutation. */
-    @Deprecated("Use RunStore.start then authorize")
-    fun confirm(prepared: ApkPreparation.Prepared, updateFinishedAndGameClosed: Boolean): String =
-        error("Explicit durable Start authorization required")
-    @Deprecated("Use RunStore.start then authorizeRoot")
-    fun confirmRoot(prepared: ApkPreparation.RootPrepared, updateFinishedAndGameClosed: Boolean): String =
-        error("Explicit durable Start authorization required")
-    @Deprecated("Use coordinator-owned claimRun and load")
-    fun claim(id: String): ApkPreparation.Prepared = error("Explicit durable Start authorization required")
-    @Deprecated("Use coordinator-owned claimRun and loadRoot")
-    fun claimRoot(id: String): ApkPreparation.RootPrepared = error("Explicit durable Start authorization required")
 }

@@ -8,7 +8,6 @@ import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.IBinder
-import android.util.AtomicFile
 import org.json.JSONObject
 import org.json.JSONArray
 import java.io.File
@@ -99,14 +98,7 @@ class PatchWorkerService : Service() {
         value.put("messages", JSONArray(recentMessages.toList()))
         value.put("updated_ms", System.currentTimeMillis())
         activeFlow?.let { value.put("flow", it) }
-        val file = AtomicFile(File(filesDir, "worker-state.json"))
-        val output = file.startWrite()
-        try {
-            output.write(value.toString().toByteArray(Charsets.UTF_8))
-            output.fd.sync()
-            file.finishWrite(output)
-            DurableFiles.syncDirectory(filesDir)
-        } catch (error: Throwable) { file.failWrite(output); throw error }
+        DurableFiles.writeAtomic(File(filesDir, "worker-state.json"), value.toString().toByteArray(Charsets.UTF_8))
     }
 
     /** The last saved worker record, or null when there is none or it does not read. */
@@ -283,13 +275,7 @@ class PatchWorkerService : Service() {
                         // The build found damaged files, and the run deleted them instead of patching.
                         if (summary.has("status")) state(summary)
                         else if (summary.has("redownload")) state(redownloadResult(summary)) else {
-                            val counts = if (BuildConfig.NATIVE_ENGINE_HOST) {
-                                NativeEngine.resultCounts(summary.toString())
-                            } else {
-                                val root = EngineAssets.prepare(this)
-                                com.chaquo.python.Python.getInstance().getModule("android_bridge").callAttr(
-                                    "result_counts", root.path, summary.toString()).toString()
-                            }
+                            val counts = EngineHosts.create(this).resultCounts(summary.toString())
                             val result = JSONObject().put("status", "complete").put("counts", JSONObject(counts))
                                 .put("root", rootRun)
                             summary.optJSONArray("removed")?.let { result.put("removed", it.length()) }

@@ -1,7 +1,6 @@
 package dev.halixm.hokacepatcher
 
 import android.content.Context
-import android.util.AtomicFile
 import dev.halixm.hokacepatcher.PatchCoordinator.Companion.REDOWNLOAD_CONSENT
 import dev.halixm.hokacepatcher.PatchCoordinator.Companion.REDOWNLOAD_CONSEQUENCES
 import dev.halixm.hokacepatcher.PatchCoordinator.RunApks
@@ -21,15 +20,13 @@ internal class RedownloadPlans(
     /** The coordinator's pristine folder (the kept delta and its records). */
     private val pristine: File,
     private val report: (String) -> Unit,
-    private val engine: (String, Array<out Any>) -> String,
+    private val engineHost: EngineHost = EngineHosts.create(context),
 ) {
     private companion object {
         /** `android_bridge.REDOWNLOAD_NAME` and `RESTORE_REFUSED_NAME`: the kept records a plan binds. */
         private const val REDOWNLOAD_RECORD = "redownload.json"
         private const val RESTORE_REFUSED_RECORD = "restore-refused.json"
     }
-
-    private fun bridge(name: String, vararg arguments: Any): String = engine(name, arguments)
 
     /**
      * Measure the exact Re-download scope from this session's verified snapshot into a fresh plan folder and
@@ -46,14 +43,8 @@ internal class RedownloadPlans(
         RunStore.safe(context.filesDir.canonicalFile, parent, true)
         val id = UUID.randomUUID().toString()
         val folder = File(parent, id)
-        val measured = JSONObject(if (BuildConfig.NATIVE_ENGINE_HOST) {
-            DiagnosticTrace.timed("engine", "redownload_plan") {
-                NativeEngine.redownloadPlan(enginePath, journal.directory.path, pristine.path, folder.path) {
-                    DiagnosticTrace.event("engine", "redownload_plan storage: $it")
-                }
-            }
-        } else {
-            bridge("redownload_plan", enginePath, journal.directory.path, pristine.path, folder.path)
+        val measured = JSONObject(engineHost.redownloadPlan(File(enginePath), journal.directory, pristine, folder) {
+            DiagnosticTrace.event("engine", "redownload_plan storage: $it")
         })
         val plan = JSONObject().put("schema", 1).put("kind", "redownload")
             .put("run_id", run.id).put("session_id", journal.id).put("authorization_key", run.authorizationKey)
@@ -114,14 +105,7 @@ internal class RedownloadPlans(
 
     /** Atomic, fsynced, read back: a plan an approval names is never half-written. */
     private fun writeRecord(file: File, bytes: ByteArray) {
-        val storage = AtomicFile(file)
-        val stream = storage.startWrite()
-        try {
-            stream.write(bytes)
-            stream.fd.sync()
-            storage.finishWrite(stream)
-        } catch (error: Throwable) { storage.failWrite(stream); throw error }
-        DurableFiles.syncDirectory(checkNotNull(file.parentFile))
+        DurableFiles.writeAtomic(file, bytes)
         check(DurableFiles.readCommitted(file).contentEquals(bytes)) { "Re-download plan read-back differs" }
     }
 
@@ -205,13 +189,7 @@ internal class RedownloadPlans(
                 ArtifactReceipts.canonical(JSONArray(REDOWNLOAD_CONSEQUENCES))
         if (!bound) return@runCatching false
         requirePlanScope(checkNotNull(journal.redownloadPlanRoot), plan, manifest)
-        val evidence = JSONObject(if (BuildConfig.NATIVE_ENGINE_HOST) {
-            DiagnosticTrace.timed("engine", "redownload_evidence") {
-                NativeEngine.redownloadEvidence(pristine.canonicalPath)
-            }
-        } else {
-            bridge("redownload_evidence", enginePath, pristine.path)
-        })
+        val evidence = JSONObject(engineHost.redownloadEvidence(pristine))
         if (ArtifactReceipts.canonical(evidence.opt("delta")) != ArtifactReceipts.canonical(plan.opt("delta"))) {
             return@runCatching false
         }

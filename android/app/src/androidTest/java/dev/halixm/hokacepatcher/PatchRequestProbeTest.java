@@ -29,8 +29,6 @@ public final class PatchRequestProbeTest {
         File path = new File(context.getFilesDir(), "patch-requests/" + id + ".json"); assertTrue(path.getParentFile().mkdirs());
         Files.write(path.toPath(), new JSONObject().put("schema", 1).put("id", id).put("consumed", false)
             .put("update_finished_and_game_closed", true).toString().getBytes(StandardCharsets.UTF_8));
-        try { new PatchRequestStore(context).claim(id); fail("Legacy checkbox became permission"); }
-        catch (IllegalStateException expected) { assertTrue(expected.getMessage().contains("durable Start")); }
         try { new RunStore(context).load(id); fail("Legacy request supplied run authority"); }
         catch (Exception expected) { }
     }

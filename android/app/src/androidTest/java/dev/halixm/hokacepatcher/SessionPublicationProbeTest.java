@@ -103,7 +103,6 @@ public final class SessionPublicationProbeTest {
             identity, identity, identity);
         reject(() -> new FirstSetupCoordinator(context, noSetupDevice(), message -> kotlin.Unit.INSTANCE)
             .run(prepared, HASH, true, "unused-consent"));
-        reject(() -> new PatchRequestStore(context).confirm(prepared, true));
         reject(() -> new FirstSetupRequestStore(context).confirm(prepared, true, true));
     }
 

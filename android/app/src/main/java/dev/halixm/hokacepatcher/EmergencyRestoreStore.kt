@@ -80,13 +80,7 @@ class EmergencyRestoreStore(context: Context) {
     }
 
     private fun persist(value: JSONObject) {
-        val stream = storage.startWrite()
-        try {
-            stream.write(value.toString().toByteArray(Charsets.UTF_8))
-            stream.fd.sync()
-            storage.finishWrite(stream)
-            DurableFiles.syncDirectory(directory)
-        } catch (error: Throwable) { storage.failWrite(stream); throw error }
+        DurableFiles.writeAtomic(storage.baseFile, value.toString().toByteArray(Charsets.UTF_8))
     }
 
     companion object { private val lock = Any() }

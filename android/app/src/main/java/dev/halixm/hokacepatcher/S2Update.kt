@@ -96,13 +96,7 @@ internal class S2Update(private val context: Context, private val device: IPrivi
             checkpoint()
             // Commit the intended bytes before Android can replace the package. A restart verifies those bytes
             // and shows the download checkpoint, even when it missed the install acknowledgment.
-            val stream = intentFile.startWrite()
-            try {
-                stream.write(identity.json().toString().toByteArray(Charsets.UTF_8))
-                stream.fd.sync()
-                intentFile.finishWrite(stream)
-                DurableFiles.syncDirectory(context.filesDir)
-            } catch (error: Throwable) { intentFile.failWrite(stream); throw error }
+            DurableFiles.writeAtomic(intentFile.baseFile, identity.json().toString().toByteArray(Charsets.UTF_8))
             checkpoint()
             report("Installing the S2 update while keeping your game data")
             ParcelFileDescriptor.open(normal, ParcelFileDescriptor.MODE_READ_ONLY).use {
