@@ -25,6 +25,9 @@ import shutil
 import struct
 from pathlib import Path
 
+from package_mutation import active_leaf_pages
+from qts_relocate import KEYS_PER_PAGE, PAGE
+
 # "hash|0|size|asset path|source path|" + one "offset,packed compression flag,block size;" per block.
 DESC_LINE = "{hash}|0|{size}|BatchAssets/{hash:016X}.assets|{source}|0,{flag},{chunk_size};\n"
 BUILDER_VERSION = "1.0.6.65"
@@ -34,9 +37,6 @@ MAX_STORAGE_SIZE = 1 << 30
 # Compression level the game's packages record; the packed flag is level << 16 | type.
 DEFAULT_LEVEL = 5
 
-PAGE = 0x1000
-KEYS_PER_PAGE = 510
-LEAF_TYPE = 3
 ENTRY_SIZE = 92
 PACKAGE_NODE_NAME = b"QTSF_PACKAGE"
 GLOBAL_INDEX_MAGIC = b"INGQ"
@@ -121,23 +121,10 @@ def _u32(data, offset: int) -> int:
     return struct.unpack_from("<I", data, offset)[0]
 
 
-def _active_leaves(data) -> list[int]:
-    table = _u32(data, 0x30)
-    pages = []
-    for i in range(_u32(data, table + 4)):
-        logical, active = struct.unpack_from("<II", data, table + 24 + i * 24)
-        tail = _u32(data, active + PAGE - 4)
-        if tail >> 16 == LEAF_TYPE and _u32(data, active + PAGE - 16) == logical:
-            pages.append(active)
-    if not pages:
-        raise RuntimeError("no active B-tree leaf pages")
-    return pages
-
-
 def index_records(data) -> list[int]:
     """Offsets of every record the index B-tree points at."""
     offsets = []
-    for page in _active_leaves(data):
+    for page in active_leaf_pages(data, "index"):
         count = _u32(data, page + PAGE - 4) & 0xFFFF
         offsets += struct.unpack_from(f"<{count}I", data, page + KEYS_PER_PAGE * 4)
     return offsets
@@ -146,7 +133,7 @@ def index_records(data) -> list[int]:
 def remove_records(data: bytearray, offsets: set[int]) -> int:
     """Drop the B-tree keys pointing at <offsets>; the records themselves become dead space."""
     removed = 0
-    for page in _active_leaves(data):
+    for page in active_leaf_pages(data, "index"):
         tail = _u32(data, page + PAGE - 4)
         count = tail & 0xFFFF
         keys = struct.unpack_from(f"<{count}I", data, page)
