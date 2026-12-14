@@ -10,6 +10,7 @@ const REPLACED: &str = "replaced_by_update";
 const PARTIAL: &str = "partly_installed";
 const FOREIGN: &str = "foreign";
 
+#[derive(Debug)]
 pub enum Failure<E> {
     Host(E),
     Repair(&'static str),
@@ -44,6 +45,8 @@ pub fn check<H: Host>(host: &mut H, quick: bool) -> Result<Value, Failure<H::Err
         return Ok(json!({"action": "status", "state": PARTIAL, "recoverable": true}));
     }
     let current = host.call("classify", json!([state, receipts]))?;
+    let mixed = current == PARTIAL && truthy(&host.call("update_mix", Value::Null)?);
+    let current = if mixed { json!(REPLACED) } else { current };
     let recoverable = if current == PARTIAL && !truthy(&state["files"]) {
         let written = host.call("files_written", receipts)?;
         truthy(&written) && !truthy(&host.call("matching", written)?[1])
@@ -53,7 +56,7 @@ pub fn check<H: Host>(host: &mut H, quick: bool) -> Result<Value, Failure<H::Err
     let mut answer = json!({"action": "status", "state": current, "language": state["language"],
         "version": state["version"], "recoverable": recoverable, "counts": {}, "message": "",
         "skipped_atlases": []});
-    if current == PARTIAL || current == FOREIGN || (quick && current == INSTALLED) {
+    if mixed || current == PARTIAL || current == FOREIGN || (quick && current == INSTALLED) {
         return Ok(answer);
     }
     let stage = if quick {
@@ -84,6 +87,7 @@ pub fn check<H: Host>(host: &mut H, quick: bool) -> Result<Value, Failure<H::Err
 
 pub fn install<H: Host>(host: &mut H, language: &str) -> Result<Value, Failure<H::Error>> {
     host.call("recover", Value::Null)?;
+    host.call("restore_after_update", Value::Null)?;
     let mut state = host.call("read_state", Value::Null)?;
     let receipts = host.call("receipts", Value::Null)?;
     let written = host.call("files_written", receipts.clone())?;
@@ -141,6 +145,11 @@ pub fn install<H: Host>(host: &mut H, language: &str) -> Result<Value, Failure<H
 
 pub fn restore<H: Host>(host: &mut H) -> Result<Value, Failure<H::Error>> {
     let recovered = truthy(&host.call("recover", Value::Null)?);
+    if truthy(&host.call("restore_after_update", Value::Null)?) {
+        return Ok(
+            json!({"action": "restore", "state": PRISTINE, "language": null, "message": ""}),
+        );
+    }
     let receipts = host.call("receipts", Value::Null)?;
     let written = host.call("files_written", receipts)?;
     let matching = host.call("matching", written)?;
@@ -169,4 +178,100 @@ pub fn restore<H: Host>(host: &mut H) -> Result<Value, Failure<H::Error>> {
     Ok(
         json!({"action": "restore", "state": PRISTINE, "language": null, "message": message(&result)}),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct FakeHost {
+        state: Value,
+        receipts: Value,
+        current: &'static str,
+        update_mix: bool,
+        restored_after_update: bool,
+        calls: Vec<String>,
+    }
+
+    impl Host for FakeHost {
+        type Error = &'static str;
+
+        fn call(&mut self, operation: &str, _argument: Value) -> Result<Value, Self::Error> {
+            self.calls.push(operation.to_owned());
+            Ok(match operation {
+                "empty_replacements" | "clear_state" | "save_state" | "log" => Value::Null,
+                "read_state" => self.state.clone(),
+                "receipts" => self.receipts.clone(),
+                "pending" | "recover" => json!(false),
+                "classify" => json!(self.current),
+                "update_mix" => json!(self.update_mix),
+                "restore_after_update" => {
+                    if self.update_mix {
+                        self.restored_after_update = true;
+                        self.current = REPLACED;
+                        self.state = Value::Null;
+                        json!(true)
+                    } else {
+                        json!(false)
+                    }
+                }
+                "files_written" => json!({"1/1.db": "digest"}),
+                "matching" => json!([["1/1.db"], []]),
+                "stage" => json!({"catalog": "staged", "patched": {}, "skipped": []}),
+                "bundled_catalog" | "restore_catalog" => json!("catalog"),
+                "engine" => json!({"counts": {"already_english": 0, "translated": 1}, "message": "ok"}),
+                "looks_translated" => json!(false),
+                "version" => json!("1.0"),
+                "verify_written" => json!({"1/1.db": "digest"}),
+                _ => panic!("unexpected operation {operation}"),
+            })
+        }
+    }
+
+    #[test]
+    fn check_reports_partial_update_as_replaced_without_scanning() {
+        let mut host = FakeHost {
+            state: json!({"language": "en", "version": "1.0", "files": {"1/1.db": "digest"}}),
+            receipts: json!([{"files": [{"relative": "1/1.db", "after": "digest"}]}]),
+            current: PARTIAL,
+            update_mix: true,
+            restored_after_update: false,
+            calls: Vec::new(),
+        };
+        let answer = check(&mut host, false).unwrap();
+        assert_eq!(answer["state"], REPLACED);
+        assert!(!host.calls.iter().any(|call| call == "engine"));
+    }
+
+    #[test]
+    fn install_restores_partial_update_before_reinstalling() {
+        let mut host = FakeHost {
+            state: json!({"language": "en", "version": "1.0", "files": {"1/1.db": "digest"}}),
+            receipts: json!([{"files": [{"relative": "1/1.db", "after": "digest"}]}]),
+            current: PARTIAL,
+            update_mix: true,
+            restored_after_update: false,
+            calls: Vec::new(),
+        };
+        let answer = install(&mut host, "en").unwrap();
+        assert!(host.restored_after_update);
+        assert_eq!(answer["state"], INSTALLED);
+        assert!(host.calls.iter().any(|call| call == "restore_after_update"));
+    }
+
+    #[test]
+    fn restore_recovers_partial_update_and_returns_not_installed() {
+        let mut host = FakeHost {
+            state: json!({"language": "en", "version": "1.0", "files": {"1/1.db": "digest"}}),
+            receipts: json!([{"files": [{"relative": "1/1.db", "after": "digest"}]}]),
+            current: PARTIAL,
+            update_mix: true,
+            restored_after_update: false,
+            calls: Vec::new(),
+        };
+        let answer = restore(&mut host).unwrap();
+        assert!(host.restored_after_update);
+        assert_eq!(answer["state"], PRISTINE);
+        assert!(!host.calls.iter().any(|call| call == "engine"));
+    }
 }
