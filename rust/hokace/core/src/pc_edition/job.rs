@@ -148,6 +148,12 @@ struct Observation {
     digest: Value,
 }
 
+struct UpdateMix {
+    translated: Vec<String>,
+    updated: Vec<String>,
+    original: BTreeMap<String, (PathBuf, Value)>,
+}
+
 type EngineObserver<'a> = dyn FnMut(&str, &Path) -> Result<(), PyError> + 'a;
 
 struct Job<'a, L> {
@@ -261,6 +267,96 @@ impl<L: Loader + OfficialPackageBuilder> Job<'_, L> {
         )?;
         Ok(json!({"catalog": stage.catalog, "patched": stage.patched, "skipped": stage.skipped}))
     }
+
+    fn update_mix(&self) -> Result<Option<UpdateMix>, PyError> {
+        if super::title_changed(
+            &self
+                .game
+                .join("WXQ_Data/StreamingAssets/Config/AppTitleName.txt"),
+        )? {
+            return Ok(None);
+        }
+        let receipts = super::read_install_receipt_folders(&self.receipt_root)?;
+        let mut original: BTreeMap<String, (PathBuf, Value)> = BTreeMap::new();
+        let mut written: BTreeMap<String, Value> = BTreeMap::new();
+        for (folder, receipt) in receipts {
+            if let Some(items) = pyos::get(&receipt, "files")? {
+                for item in pyos::iterate(items)? {
+                    let relative = text(pyos::subscript(&item, "relative")?)?.to_owned();
+                    original
+                        .entry(relative.clone())
+                        .or_insert((folder.clone(), pyos::get_or_null(&item, "before")?));
+                    written.insert(relative, pyos::get_or_null(&item, "after")?);
+                }
+            }
+        }
+        let (mut translated, mut updated) = (Vec::new(), Vec::new());
+        for (relative, after) in written {
+            let path = transaction::safe_path(&self.game, &json!(relative))?;
+            let digest = json!(super::file_digest(&path)?);
+            if digest == after {
+                translated.push(relative);
+            } else if digest != original[&relative].1 {
+                updated.push(relative);
+            }
+        }
+        if translated.is_empty() || updated.is_empty() {
+            return Ok(None);
+        }
+        Ok(Some(UpdateMix {
+            translated,
+            updated,
+            original,
+        }))
+    }
+
+    fn restore_after_update(&mut self) -> Result<bool, Error> {
+        let Some(mix) = self.update_mix()? else {
+            return Ok(false);
+        };
+        let mut sources = Vec::with_capacity(mix.translated.len());
+        for relative in &mix.translated {
+            let (folder, before) = &mix.original[relative];
+            let Some(before_str) = before.as_str() else {
+                return Err(user(&["pc_receipts_mismatch", "pc_repair_advice"], json!({})));
+            };
+            let source = folder.join("originals").join(relative.replace('\\', "/"));
+            if super::file_digest(&source)?.as_deref() != Some(before_str) {
+                return Err(user(&["pc_receipts_mismatch", "pc_repair_advice"], json!({})));
+            }
+            sources.push((relative.as_str(), source, before_str));
+        }
+        engine::assert_game_stopped()
+            .map_err(|error| close_error(&error).unwrap_or_else(|| error.into()))?;
+        (self.engine.log)(&format!(
+            "PC edition: a game update replaced {} translated file(s); putting back the originals of the other {} before installing against the updated files",
+            mix.updated.len(),
+            mix.translated.len()
+        ))?;
+        for (relative, source, before_str) in sources {
+            let target = transaction::safe_path(&self.game, &json!(relative))?;
+            let Some(name) = target.file_name().and_then(|n| n.to_str()) else {
+                return Err(PyError::value("invalid restore target").into());
+            };
+            let temporary = target.with_file_name(format!("{name}.hokace-restore"));
+            if let Err(error) = fs::copy(&source, &temporary) {
+                let _ = fs::remove_file(&temporary);
+                let py_err = pyos::os_error(&error, pyos::Call::Win, &[&source, &temporary]);
+                return Err(engine_error(py_err, self.request.work));
+            }
+            if super::file_digest(&temporary)?.as_deref() != Some(before_str) {
+                let _ = fs::remove_file(&temporary);
+                return Err(user(&["pc_receipts_mismatch", "pc_repair_advice"], json!({})));
+            }
+            pyos::replace(&temporary, &target)
+                .map_err(|error| engine_error(error, self.request.work))?;
+        }
+        match pyos::unlink(&self.state) {
+            Err(error) if error.class == "FileNotFoundError" => (),
+            other => other?,
+        }
+        Ok(true)
+    }
 }
 
 impl<L: Loader + OfficialPackageBuilder> Host for Job<'_, L> {
@@ -281,9 +377,13 @@ impl<L: Loader + OfficialPackageBuilder> Host for Job<'_, L> {
                 .and_then(|text| serde_json::from_str(&text).ok())
                 .unwrap_or(Value::Null),
             "receipts" => json!(
-                super::read_install_receipts(&self.receipt_root, |_, value| value, false)?
-                    .unwrap_or_default()
+                super::read_install_receipt_folders(&self.receipt_root)?
+                    .into_iter()
+                    .map(|(_, value)| value)
+                    .collect::<Vec<_>>()
             ),
+            "update_mix" => json!(self.update_mix()?.is_some()),
+            "restore_after_update" => json!(self.restore_after_update()?),
             "pending" => json!(transaction::pending_recovery(&self.receipt_root)?),
             "recover" => {
                 if !transaction::pending_recovery(&self.receipt_root)? {
