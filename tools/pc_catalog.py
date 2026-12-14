@@ -61,7 +61,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 ATLAS_PACKAGE = "19"  # the PC edition's UI atlases and their sprite tables (fork, 2026-11-18)
-LOBBY_ATLAS = 0xC9F49510F2F67402
 STAGE_RECORD = "pc_stage.json"
 STAGE_SCHEMA = 6
 BUNDLE_SKIP = {"catalog.json.gz", "previews"}  # review renders; the engine never reads them
@@ -349,10 +348,11 @@ def _faction_banners(reader: _Reader | _NativeReader, bundle: Path, data: dict, 
                      overrides: dict[str, bytes], patched: dict[str, str],
                      valid: dict[str, set[str]], log) -> list[str]:
     """Stage the measured BC7 rows while keeping both original and edited hashes valid."""
-    from hand_card_titles import HEIGHT, PACKAGE, WIDTH, load_pc_faction_edits
+    import mobile_graphics as mg
+    from hand_card_titles import HEIGHT, PACKAGE, WIDTH
 
     skipped = []
-    for asset, edit in load_pc_faction_edits(bundle).items():
+    for asset, edit in mg.banner_edits(bundle, codec="bc7").items():
         raw = reader.read(PACKAGE, asset)
         if raw is None:
             continue
@@ -395,118 +395,88 @@ def block_runs(old: bytes, new: bytes) -> list[list[int]]:
     return runs
 
 
-def _render_atlas(source: bytes, table: bytes | None, bundle: Path, entry: dict, *, title: bool = False) -> bytes | None:
-    import mobile_graphics as mg
+def _native_atlas_renderer():
+    """Return the native PC atlas renderer when enabled, else None."""
     from bc7_mode6 import python_requested
     from codec_backend import native_module
-    from sprite_table import sprite_rects
 
-    width, height = int(entry["width"]), int(entry["height"])
-    if not table:
+    if python_requested():
         return None
-    render = None if python_requested() else getattr(native_module(), "pc_catalog_render_atlas", None)
-    if render is not None:
+    render = getattr(native_module(), "pc_catalog_render_atlas", None)
+    if render is None:
+        return None
+
+    def _render(source: bytes, table: bytes, bundle: Path, entry: dict, title: bool) -> bytes | None:
+        width, height = int(entry["width"]), int(entry["height"])
         return render(source, table, bundle, json.dumps(entry), (width, height), title)
-    sprites = sprite_rects(table, width, height)
-    if not sprites:
-        return None
-    if title:
-        return mg.label_atlas(source, entry["hash"], bundle, sprites, codec="bc7")
-    return mg.port_atlas(source, entry, bundle, sprites, codec="bc7")
+
+    return _render
 
 
 def _regioned_atlases(reader: _Reader, bundle: Path, data: dict, entries: dict, overrides: dict,
                       patched: dict, valid: dict, log) -> list[str]:
     """Port every regioned atlas at the installed sprite table; returns the atlases refused."""
-    import mobile_graphics as mg
-    from sprite_table import REGION_SPRITE_ASSETS
-
-    refused: list[str] = []
-    for atlas, table_asset in REGION_SPRITE_ASSETS.items():
-        name = f"{atlas:016X}"
-        entry = entries.get(name)
-        source = reader.read(ATLAS_PACKAGE, atlas)
-        if source is None:
-            continue  # not in this installation: nothing to port, and the engine finds nothing either
-        table = reader.read(ATLAS_PACKAGE, table_asset)
-        if entry is not None:
-            if atlas == LOBBY_ATLAS and _lobby_buttons_moved(source, table, entry):
-                data["graphics"].remove(entry)
-                log(f"{name}: lobby button sprites moved to standalone textures")
-                continue
-            result = _render_atlas(source, table, bundle, entry)
-        elif atlas in mg.LABEL_ATLASES:
-            result, entry = _title_atlas(reader, bundle, data, source, table, overrides, patched, valid, log)
-        else:
-            continue
-        if result is None or len(result) != len(source):
-            refused.append(name)
-            if entry is not None and entry in data["graphics"]:
-                data["graphics"].remove(entry)  # never left to land at the catalog's PC offsets
-            log(f"{name}: refused at this installation's sprite table; dropped from the PC catalog")
-        elif result == source:
-            _already(entry, source, patched, valid)
-        else:
-            _set_entry(entry, source, result, block_runs(source, result), f"{name}.pc.blocks",
-                       overrides, patched, valid)
-    return refused
-
-
-def _lobby_buttons_moved(source: bytes, table: bytes | None, entry: dict) -> bool:
-    """Recognize the S2 lobby atlas after its old button sprites were removed."""
-    from mobile_graphics import ATLAS_LABELS
-    from sprite_table import sprite_rects
-
-    if len(source) != 1024 * 512 or not table:
-        return False
-    # Read every registered name at its legacy bounds so a surviving old sprite still triggers a refusal.
-    sprites = sprite_rects(table, 1024, 1024)
-    old_buttons = {region["sprite"] for region in entry["regions"]} | ATLAS_LABELS[entry["hash"]].keys()
-    return bool(sprites) and old_buttons.isdisjoint(sprites)
-
-
-def _title_atlas(reader: _Reader, bundle: Path, data: dict, source: bytes, table: bytes | None,
-                 overrides: dict, patched: dict, valid: dict, log) -> tuple[bytes | None, dict]:
-    """The Secret Technique title atlas: its relayout as whole-file entries, then its labels drawn.
-
-    Returns the drawn atlas (None when refused) and its new catalog entry. The relayout's entries are
-    added only when the atlas itself is drawn, as on the mobile edition.
-    """
     import card_titles
     import mobile_graphics as mg
     from sprite_table import REGION_SPRITE_ASSETS
 
-    atlas = card_titles.TITLE_ATLAS
-    width, height = mg.LABEL_ATLASES[atlas]
-    entry = {"hash": f"{atlas:016X}", "package": ATLAS_PACKAGE, "format": "bc7", "width": width,
-             "height": height, "label": "Secret Technique titles"}
-    layout = card_titles.load_layout(bundle)
-    moved: dict[int, bytes] = {}
-    sources: dict[int, bytes] = {}
-    if layout is not None and table:
-        def read(asset: int) -> bytes | None:
+    refused: list[str] = []
+    render_atlas = _native_atlas_renderer()
+    for atlas, table_asset in REGION_SPRITE_ASSETS.items():
+        name = f"{atlas:016X}"
+        entry = entries.get(name)
+        if entry is None and atlas not in mg.LABEL_ATLASES:
+            continue
+        source = reader.read(ATLAS_PACKAGE, atlas)
+        if source is None:
+            continue  # not in this installation: nothing to port, and the engine finds nothing either
+        table = reader.read(ATLAS_PACKAGE, table_asset)
+        sources: dict[int, bytes] = {}
+
+        def read_asset(asset: int) -> bytes | None:
             raw = reader.read(ATLAS_PACKAGE, asset)
             if raw is not None:
                 sources[asset] = raw
             return raw
 
-        jobs = card_titles.relayout(read, layout)
-        if jobs is None:
-            log(f"package {ATLAS_PACKAGE}: the Secret Technique title layout does not match this "
-                "installation; its titles stay as they are")
-            return None, entry
-        moved = jobs
-        table = jobs.get(REGION_SPRITE_ASSETS[atlas], table)
-    result = _render_atlas(source, table, bundle, entry, title=True)
-    if result is None or len(result) != len(source):
-        return None, entry
-    for asset, new in sorted(moved.items()):
-        moved_entry = {"hash": f"{asset:016X}", "package": ATLAS_PACKAGE,
-                       "label": "Secret Technique title layout"}
-        _set_entry(moved_entry, sources[asset], new, None, f"{asset:016X}.pc.asset", overrides, patched, valid)
-        data["graphics"].append(moved_entry)
-    data["graphics"].append(entry)
-    return result, entry
+        translation = mg.translate_regioned_atlas(
+            atlas,
+            source,
+            table,
+            bundle,
+            codec="bc7",
+            graphic=entry,
+            read_asset=read_asset if entry is None and atlas == card_titles.TITLE_ATLAS else None,
+            render_atlas=render_atlas,
+            log=lambda msg: log(f"package {ATLAS_PACKAGE}: {msg}"),
+        )
+        if translation.dropped:
+            if entry is not None and entry in data["graphics"]:
+                data["graphics"].remove(entry)
+            log(f"{name}: lobby button sprites moved to standalone textures")
+            continue
+        if translation.result is None:
+            refused.append(name)
+            if entry is not None and entry in data["graphics"]:
+                data["graphics"].remove(entry)  # never left to land at the catalog's PC offsets
+            log(f"{name}: refused at this installation's sprite table; dropped from the PC catalog")
+            continue
+        for asset, new in sorted(translation.moved.items()):
+            moved_entry = {"hash": f"{asset:016X}", "package": ATLAS_PACKAGE,
+                           "label": "Secret Technique title layout"}
+            _set_entry(moved_entry, sources[asset], new, None, f"{asset:016X}.pc.asset", overrides, patched, valid)
+            data["graphics"].append(moved_entry)
+        if entry is None:
+            width, height = mg.LABEL_ATLASES[atlas]
+            entry = {"hash": name, "package": ATLAS_PACKAGE, "format": "bc7", "width": width,
+                     "height": height, "label": "Secret Technique titles"}
+            data["graphics"].append(entry)
+        if translation.result == source:
+            _already(entry, source, patched, valid)
+        else:
+            _set_entry(entry, source, translation.result, block_runs(source, translation.result),
+                       f"{name}.pc.blocks", overrides, patched, valid)
+    return refused
 
 
 def _label_textures(reader: _Reader, bundle: Path, data: dict, overrides: dict, patched: dict,
@@ -526,9 +496,8 @@ def _label_textures(reader: _Reader, bundle: Path, data: dict, overrides: dict, 
         source = reader.read(ATLAS_PACKAGE, texture)
         if source is None:
             continue
-        codec = "bc7" if (width, height) == (380, 120) and len(source) == width * height else "rgba32"
-        result = (render(source, name, bundle, codec) if render is not None
-                  else mg.label_texture(source, name, bundle, codec=codec))
+        codec = mg.pc_label_codec(texture, source)
+        result = mg.translate_label_texture(source, name, bundle, codec=codec, render_label=render)
         if result is None:
             refused.append(name)
             log(f"{name}: could not draw the {width}x{height} {codec.upper()} label "

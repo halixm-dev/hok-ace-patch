@@ -98,7 +98,7 @@ def catalog_dimensions() -> Counter:
     catalog = adaptive.load_catalog(CATALOG)
     counts: Counter = Counter()
     for graphic in catalog.graphics.values():
-        width, height, _fmt = mg._dimensions(graphic)
+        width, height, _fmt = mg.dimensions(graphic)
         if width and height:
             counts[(width, height)] += 1
     return counts
@@ -412,7 +412,7 @@ def report_diagnose(rows: list[dict]) -> None:
     footprints: Counter = Counter()
     ambiguous, absent = [], 0
     for graphic in catalog.graphics.values():
-        width, height, _fmt = mg._dimensions(graphic)
+        width, height, _fmt = mg.dimensions(graphic)
         if not width or not height:
             continue
         size = device_size.get(int(graphic["hash"], 16))

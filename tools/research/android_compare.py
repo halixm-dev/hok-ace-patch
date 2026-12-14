@@ -95,7 +95,7 @@ def main() -> None:
                 report["failures"].append(identity + ": unexpected raw difference")
                 continue
             graphic = catalog.graphics[asset]
-            width, height, _ = mg._dimensions(graphic)
+            width, height, _ = mg.dimensions(graphic)
             layout = mg.astc_layout(len(left), width, height)
             if layout is None:
                 candidates = mg.offset_layouts(len(left), width, height)

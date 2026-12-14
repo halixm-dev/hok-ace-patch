@@ -15,6 +15,7 @@ from __future__ import annotations
 import re
 import struct
 
+SPRITE_ART = "sprites"  # shipped sprite art directory beside the catalogs
 NAME = re.compile(rb"([\x0c-\x14])\x00\x00\x00(Image_\d{5,10})")
 
 # Regioned catalog atlas -> the QTS asset holding its Sprite objects, both in package 19. Measured by

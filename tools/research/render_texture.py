@@ -59,7 +59,7 @@ def render_catalog(catalog, hexhash: str, out: pathlib.Path) -> None:
     if graphic is None:
         print(f"  {hexhash} is not in the catalog")
         return
-    width, height, fmt = mg._dimensions(graphic)
+    width, height, fmt = mg.dimensions(graphic)
     if not width or not height or fmt not in mg.PC_FORMATS:
         print(f"  {hexhash} declares no usable geometry")
         return
@@ -106,7 +106,7 @@ def render_device(game: pathlib.Path, out: pathlib.Path, *, size: int | None,
         if geometry is not None:
             width, height, bx, by = geometry
         elif graphic is not None:
-            width, height, _fmt = mg._dimensions(graphic)
+            width, height, _fmt = mg.dimensions(graphic)
             layout = mg.astc_layout(total, width, height)
             if layout is None:
                 print(f"  {file_hash:016X} @ {total} B: the catalog geometry {width}x{height} does not "

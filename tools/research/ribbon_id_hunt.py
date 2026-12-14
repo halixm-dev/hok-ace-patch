@@ -19,7 +19,7 @@ differ in. Four steps, cheapest first:
       know is genuine (the device's Sunset texture against its catalog entry).
 
 Scoring uses PIL's C-level ``ImageChops``/``ImageStat`` over the *whole* image rather than
-``mobile_graphics._row_diff``'s sampled rows, so a sweep over every catalog entry is affordable. It
+``mobile_graphics.row_diff``'s sampled rows, so a sweep over every catalog entry is affordable. It
 is a mean absolute difference per pixel per channel, which is the same quantity as the code's metric,
 so the scores are comparable but not identical; anything that looks like a match is re-checked with
 the shipped functions before it is believed. Run by hand from the project root:
@@ -53,11 +53,11 @@ OFFSETS = range(-mg.ALIGNMENT_SEARCH, mg.ALIGNMENT_SEARCH + 1)
 
 def target_entries(catalog) -> dict[int, dict]:
     """The catalog's wide-ribbon family, keyed by the integer asset hash."""
-    return {h: g for h, g in catalog.graphics.items() if mg._dimensions(g)[:2] == TARGET}
+    return {h: g for h, g in catalog.graphics.items() if mg.dimensions(g)[:2] == TARGET}
 
 
 def payload_rgba(graphic: dict) -> bytes:
-    width, height, fmt = mg._dimensions(graphic)
+    width, height, fmt = mg.dimensions(graphic)
     return mg.decode_pc((CATALOG / graphic["payload"]).read_bytes(), width, height, fmt)
 
 

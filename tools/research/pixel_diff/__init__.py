@@ -22,17 +22,9 @@ def outside_ranges(raw: bytes, new: bytes, ranges: list[tuple[int, int]]) -> int
 
 def sprite_diff(image: bytes, width: int, height: int, box, pixels: bytes) -> float:
     """Mean premultiplied difference between a decoded texture's top-down <box> and <pixels>."""
-    x0, y0, x1, y1 = box
-    total = count = 0
-    for y in range(y0, y1):
-        for x in range(x0, x1):
-            at, src = ((height - 1 - y) * width + x) * 4, ((y - y0) * (x1 - x0) + x - x0) * 4
-            total += max(
-                [abs(image[at + 3] - pixels[src + 3])]
-                + [abs(image[at + c] * image[at + 3] - pixels[src + c] * pixels[src + 3]) // 255
-                   for c in range(3)])
-            count += 1
-    return total / count
+    from mobile_graphics import sprite_diff as _sprite_diff
+
+    return _sprite_diff(image, width, height, box, pixels)
 # >>> rust-anything: mean-abs-diff-rs is on. `rust-anything disable ../../../rust/mean-abs-diff-rs` removes this block.
 def _rust_anything_mean_abs_diff_rs():
     import importlib, os, sys
