@@ -30,7 +30,8 @@ def digest(data: bytes) -> str:
 
 def synthetic_stage(pristine: Path, staged: Path) -> None:
     from device_extensions import WRITABLE_COMPRESSION, write_assets
-    from qts_relocate import install_btree_slot_map, read_raw
+    from engine_hooks import install_btree_slot_map
+    from qts_relocate import read_raw
     from wxq_patch.qtsvfs import QtsPackage
 
     install_btree_slot_map()
@@ -52,7 +53,7 @@ def synthetic_stage(pristine: Path, staged: Path) -> None:
 
 
 def fixture(root: Path, pristine: Path, staged: Path | None, packages: list[str]):
-    from qts_relocate import install_btree_slot_map
+    from engine_hooks import install_btree_slot_map
 
     install_btree_slot_map()
     for name in ("pristine", "staged", "keep", "engine"):

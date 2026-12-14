@@ -42,7 +42,8 @@ os.environ.setdefault("HOK_ASTC_ENCODER", "python")
 import card_titles  # noqa: E402
 import codec_backend  # noqa: E402
 import mobile_graphics as mg  # noqa: E402
-from qts_relocate import install_btree_slot_map, read_raw  # noqa: E402
+from engine_hooks import install_btree_slot_map  # noqa: E402
+from qts_relocate import read_raw  # noqa: E402
 from relocate_tap import Recorder, _run  # noqa: E402
 from sprite_table import REGION_SPRITE_ASSETS, sprite_rects  # noqa: E402
 from wxq_patch import adaptive, qtsvfs  # noqa: E402

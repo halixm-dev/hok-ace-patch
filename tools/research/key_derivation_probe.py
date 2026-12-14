@@ -61,7 +61,8 @@ sys.path[:0] = [str(ROOT / "resources" / "runtime"), str(ROOT / "tools")]
 
 from wxq_patch.qtsvfs import QtsPackage  # noqa: E402
 
-from qts_relocate import Shard, install_btree_slot_map, read_raw  # noqa: E402
+from engine_hooks import install_btree_slot_map  # noqa: E402
+from qts_relocate import Shard, read_raw  # noqa: E402
 
 RECORD_SIZE = 92
 PAGE = 0x1000

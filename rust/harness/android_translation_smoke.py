@@ -198,7 +198,7 @@ def update_guards(root: Path, pristine: Path, backend: str) -> list:
 
 def asset_restore(root: Path, real_pristine: Path) -> None:
     from delta_tap import build_synthetic
-    from qts_relocate import install_btree_slot_map
+    from engine_hooks import install_btree_slot_map
 
     install_btree_slot_map()
     layers = build_synthetic(root / "asset-layers", real_pristine)

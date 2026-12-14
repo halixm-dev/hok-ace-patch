@@ -30,8 +30,8 @@ os.environ.setdefault("HOK_CODECS", "python")
 os.environ.setdefault("HOK_ASTC_ENCODER", "python")
 
 import device_extensions as de  # noqa: E402
+import engine_hooks  # noqa: E402
 import extra_text  # noqa: E402
-import qts_relocate  # noqa: E402
 from extensions_tap import tree  # noqa: E402
 from relocate_tap import Recorder, _run  # noqa: E402
 
@@ -44,7 +44,7 @@ def main() -> None:
     parser.add_argument("--catalog", type=Path, action="append", default=[])
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    qts_relocate.install_btree_slot_map()
+    engine_hooks.install_btree_slot_map()
     rec = Recorder(args.out)
     output = args.work / "extend-graphics-out"
     candidates = sorted(extra_text.CANDIDATE_ASSETS)

@@ -326,8 +326,7 @@ impl<L: Loader + OfficialPackageBuilder> Job<'_, L> {
             }
             sources.push((relative.as_str(), source, before_str));
         }
-        engine::assert_game_stopped()
-            .map_err(|error| close_error(&error).unwrap_or_else(|| error.into()))?;
+        engine::assert_game_stopped().map_err(stop_check_error)?;
         (self.engine.log)(&format!(
             "PC edition: a game update replaced {} translated file(s); putting back the originals of the other {} before installing against the updated files",
             mix.updated.len(),

@@ -97,7 +97,7 @@ def render_device(game: pathlib.Path, out: pathlib.Path, *, size: int | None,
                   hexhash: str | None, geometry: tuple[int, int, int, int] | None,
                   catalog) -> None:
     from device_extensions import _read_chunks  # noqa: PLC0415
-    from qts_relocate import install_btree_slot_map  # noqa: PLC0415
+    from engine_hooks import install_btree_slot_map  # noqa: PLC0415
     from wxq_patch.qtsvfs import QtsPackage  # noqa: PLC0415
 
     install_btree_slot_map()
