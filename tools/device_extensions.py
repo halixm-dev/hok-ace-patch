@@ -361,19 +361,16 @@ def port_graphics(package, catalog, catalog_dir: Path, output: Path, log) -> dic
     return {"considered": len(wanted), "written": written, "skipped": skipped}
 
 
-def extend_graphics(game: Path, catalog_dir: Path, output: Path, log,
-                    skip: set[str] = frozenset(),
-                    candidates: frozenset[int] = frozenset()) -> tuple[list[dict], list[dict]]:
-    """Run the texture pass and the extra-text pass over every discovered package.
+def extend_graphics(game: Path, catalog, catalog_dir: Path, output: Path, log,
+                    skip: set[str] = frozenset()) -> tuple[list[dict], list[dict]]:
+    """Run the texture pass over every discovered package using the caller's loaded <catalog>.
 
     Packages are discovered afresh rather than taken from the text scan's plans: a texture-heavy
     package usually stages no text at all, so the scan never lists it.
 
+    <catalog_dir> supplies the shipped label art and layout files read by ``port_graphics``.
     <skip> holds the packages a rebuild already replaced whole; this pass builds on the device's own
     container, so touching one of those would apply edits to a package that no longer matches it.
-
-    <candidates> is the device cycle's enablement for the extra-text pass, which is the only thing
-    here that has one.
 
     Returns two lists: the summary entries for packages that wrote something, and the entries for
     packages whose every texture was skipped. The second list is kept out of ``packages`` on purpose --
@@ -382,7 +379,6 @@ def extend_graphics(game: Path, catalog_dir: Path, output: Path, log,
     """
     from wxq_patch import adaptive
 
-    catalog = adaptive.load_catalog(catalog_dir)
     packages, _skipped = adaptive.discover(game, catalog)
     reports = []
     skipped = []
@@ -404,9 +400,4 @@ def extend_graphics(game: Path, catalog_dir: Path, output: Path, log,
                 "considered_count": report["considered"],
                 "skipped": report["skipped"],
             })
-    from extra_text import extend_text
-    from languages import for_catalog
-
-    reports += extend_text(game, catalog, output, log, skip, candidates=candidates,
-                           terms=for_catalog(catalog_dir).resource_terms)
     return reports, skipped
