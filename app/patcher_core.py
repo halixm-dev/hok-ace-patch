@@ -906,6 +906,7 @@ class Patcher(PristineLayer, ApkPreparation, GameDataPull, TranslationPayload):
                 if self.remove:
                     if restored is None:
                         raise PatchError("error_no_record_to_remove", "use_other_patcher")
+                    self.skip("translate", "removing the translation")
                     result, staged = {"packages": [], "removed": restored}, None
                     self._active_build = owned_attempt(self.run_owner, session, "build")
                 else:
@@ -1247,83 +1248,11 @@ class Patcher(PristineLayer, ApkPreparation, GameDataPull, TranslationPayload):
                 raise _session_error(error) from error
             raise PatchError("error_run_state", detail=error) from error
 
-    def push_translation(self, session: Path, staged: Path | None, restored: list[str]) -> None:
-        """Write the staged files, and the rebuilt pristine copy of any file this build no longer stages.
-
-        The transaction keeps recovery originals and old/pending delta material before
-        the first write. Finalization follows the normal APK audit, never copy replies.
-        """
-        self.step("install")
-        files = {name: staged / name for name in pristine_delta.package_files(staged)} if staged else {}
-        untranslated = [name for name in restored if name not in files]
-        for name in untranslated:
-            # A delta-created shard is absent from reconstructed pristine input.
-            # Its recorded pre-action bytes remain in recovery for rollback.
-            path = session / LAYER / name
-            if not path.exists():
-                candidates = [self._read_delta(pristine_delta.DELTA_NAME), self._read_delta(PENDING_DELTA)]
-                original = file_identity(session / "recovery" / "packages" / name)
-                if not any((entry := saved.entry(name)) is not None and entry.created
-                           and original == {"size": entry.staged_size, "sha256": entry.staged_sha256}
-                           for saved in candidates if saved is not None):
-                    self.log(f"  {name}: no pristine source, and no saved delta created it")
-                    raise PatchError("error_files_changed")
-            files[name] = path if path.exists() else None
-        if untranslated:
-            self.log(f"  {len(untranslated)} file(s) go back to their "
-                     f"original bytes: {', '.join(untranslated)}")
-        delta = (pristine_delta.make(session / LAYER, staged, info=self._delta_info(), fingerprint=True)
-                 if staged else pristine_delta.Delta((), self._delta_info()))
-        if self.run_owner is None:
-            raise PatchError("error_run_state", detail="File mutation requires durable authorization")
-        normal = self.verify_prepared("normal")
-        tx = DeviceTransaction(self.run_owner, ShellTransport(self.adb, reserve_bytes=normal.stat().st_size + 512 * 1024**2))
-        if tx.directory != session:
-            raise PatchError("error_run_state", detail="Wrong transaction session")
-        material = session / "delta-material"
-        material.mkdir(exist_ok=True)
-        pristine_delta.write(delta, material / PENDING_DELTA)
-        staged_record = material / pristine_delta.STAGED_HASHES_NAME
-        old_record = self.keep / pristine_delta.STAGED_HASHES_NAME
-        if old_record.exists():
-            _durable_copy(old_record, staged_record)
-        pristine_delta.record_staged_hashes(staged_record, delta.staged_hashes)
-        metadata = {"pending-delta.bin": material / PENDING_DELTA, "new-hashes.json": staged_record}
-        if (self.keep / pristine_delta.DELTA_NAME).exists():
-            metadata["old-delta.bin"] = self.keep / pristine_delta.DELTA_NAME
-        if (self.keep / PENDING_DELTA).exists():
-            metadata["old-pending.bin"] = self.keep / PENDING_DELTA
-        if old_record.exists():
-            metadata["old-hashes.json"] = old_record
-        try:
-            tx.prepare(files, metadata, remove_delta=not bool(delta.files))
-            self.file_transaction = tx
-            tx.apply()
-        except SessionError as error:
-            raise _session_error(error) from error
-        # A file the phone already holds at these bytes (the pull recorded every file's SHA-256) is not
-        # written again, as on a re-run of the same language and catalog.
-        phone = self._pulled_hashes(session)
-        unchanged = sorted(name for name, path in files.items()
-                           if path is not None and name in phone and phone[name] == pristine_delta.sha256_file(path))
-        if unchanged:
-            self.log(f"  {len(unchanged)} file(s) already on the phone at these bytes: {', '.join(unchanged)}")
-        self.done("install")
-
     def verify_normal_installed(self) -> None:
         """Finalization boundary; a prior install reply is insufficient."""
         self.verify_prepared("normal")
         if self.adb.installed_identity() != self.apk_journal.record["apks"]["normal"]:
             raise PatchError("error_normal_recovery", detail=self.normal_apk)
-
-    @staticmethod
-    def _pulled_hashes(session: Path) -> dict[str, str]:
-        """The SHA-256 of every file the phone held when <session> was pulled; empty when not recorded."""
-        try:
-            hashes = json.loads((session / PULL_RECORD).read_text(encoding="utf-8")).get("sha256")
-        except (OSError, ValueError):
-            return {}
-        return hashes if isinstance(hashes, dict) else {}
 
     def restore_normal_apk(self, *, operation: str = "final_normal") -> None:
         self.step("restore", "check the phone for a Play Protect pop-up")

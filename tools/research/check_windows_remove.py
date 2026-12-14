@@ -6,7 +6,8 @@
 <builtin-dir> is a pristine `WXQ_Data/Package/builtin`; each <build-output> is a `build_device_patch.py`
 `--output` made from that layer. The stand-in phone holds the pristine copy of every package the build
 touches (not the untouched ones). Each output then goes through the real Windows install
-(`check_first_delta`, `push_translation`) and the real Remove (`restore_pristine`, `write_back_pristine`)
+(`check_first_delta`, `_publish_payload`, `_apply_checkpoint`) and the real Remove
+(`restore_pristine`, `_publish_payload`, `_apply_checkpoint`)
 with the stand-in for adb from `check_windows_repatch.py`. Remove passes when every file on the phone is
 byte-identical to pristine again, the removed list is exactly the files the install changed, and no delta
 is left. Needs about 5x the touched packages' size free under <work>. Never touches a phone.
@@ -51,14 +52,16 @@ def _one(pristine: Path, staged: Path, work: Path) -> dict:
         patcher = case.patcher()
         session = case.session()
         assert patcher.restore_pristine(session) is None, "the stand-in phone did not read as pristine"
-        payload = session / "staged"
+        attempt = repatch.owned_attempt(patcher.run_owner, session, "build")
+        patcher._active_build = attempt
+        payload = attempt / "payload"
         for name in pristine_delta.package_files(staged):
             (payload / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(staged / name, payload / name)
         summary = json.loads((staged / SUMMARY).read_text(encoding="utf-8"))
-        shutil.copyfile(staged / SUMMARY, payload / SUMMARY)
         patcher.check_first_delta(summary)
-        patcher.push_translation(session, payload, [])
+        root = patcher._publish_payload(session, summary, payload, [], None)
+        patcher._apply_checkpoint(session, root)
         patcher.file_transaction.finalize(patcher.keep, lambda: None)
         installed = _hashes(case.phone)
         changed = sorted(name for name in installed if installed[name] != before.get(name))
@@ -69,8 +72,7 @@ def _one(pristine: Path, staged: Path, work: Path) -> dict:
 
         remover = case.patcher(remove=True)
         session = case.session()
-        result = remover.write_back_pristine(session, remover.restore_pristine(session))
-        remover.file_transaction.finalize(remover.keep, lambda: None)
+        result = case.remove(remover, session)
         after = _hashes(case.phone)
         differing = sorted(name for name in set(before) | set(after) if before.get(name) != after.get(name))
         assert not differing, f"not pristine after Remove: {differing}"

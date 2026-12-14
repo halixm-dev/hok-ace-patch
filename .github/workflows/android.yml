@@ -49,6 +49,11 @@ jobs:
             @('tools/research/check_btree_split.py'),
             @('tools/research/check_append.py'),
             @('tools/research/check_windows_repatch.py'),
+            @('tools/research/check_windows_checkpoints.py'),
+            @('tools/research/check_windows_controls.py'),
+            @('tools/research/check_windows_file_transaction.py'),
+            @('tools/research/check_windows_recovery.py'),
+            @('tools/research/check_windows_signing.py'),
             @('tools/research/check_run_artifacts.py'),
             @('tools/research/check_continuation_controls.py'),
             @('tools/research/check_graphics.py')
