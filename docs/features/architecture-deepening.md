@@ -1,6 +1,6 @@
 ---
 feature: architecture-deepening
-status: built; offline checks green; no device or full game-dump run yet
+status: built; offline synthetic and real-dump checks green; no live device or PC cycle yet
 updated: 2026-12-14
 branch: feat/architecture-deepening
 commits: bd78d76..HEAD
@@ -41,6 +41,13 @@ All with `.venv\Scripts\python.exe` from the root unless noted:
 - `check_bc7_native.py --blocks 20`: PASS; frozen executable `--smoketest`: 27 of 27.
 - `cargo test --workspace` and `cargo clippy --workspace --all-targets` in `rust/hokace`: pass.
 - Android `testDebugUnitTest compileDebugAndroidTestSources`: 185 tests, 0 failures, 2 skipped.
+- Real-data offline checks (`clean-game` + `normal.apk`):
+  - `master` vs `feat/architecture-deepening` English staging: all 14 staged package files, `device_patch_summary.json`, and `package1_stage_manifest.json` byte-for-byte identical.
+  - `check_asset_restore.py`: all checks passed.
+  - `check_pristine_delta.py --game --apk`: 18 synthetic tests + `en`/`id`/`en-then-id`/`id-then-en`/`en-then-en` byte-identical round trips and refusals passed.
+  - `check_append.py --game --apk`: 8 tests OK, 279 assets appended, 517/517 read back unchanged.
+  - `check_btree_split.py --game`: 3 tests OK.
+- Read-only PC `status` (`hok_patcher.py --pc-job status`) on `D:\WXQ`: `ok: true`, `state: installed`, `language: en`, `version: 2.1.2.2` (35.5 s).
 
 ### Journey
 
@@ -53,8 +60,8 @@ code moved into `package_mutation`, `qts_relocate` became a facade); tickets 07 
 
 ### Still owed
 
-- Offline Staging baselines against a real game dump, `check_asset_restore.py --pristine/--staged`,
-  and a device or PC cycle were not run; no dump was on disk.
+- `check_windows_remove.py` on real data (hit `ENOSPC` on `C:` with ~12.5 GB free).
+- Mutating `check_pc_install.py` (needs a ~15 GB copy of `D:\WXQ`), plus a live device or PC cycle.
 
 ## [S1] Problem
 

@@ -171,7 +171,7 @@ class Synthetic(unittest.TestCase):
         self.assertIn("2 of the 387", pristine_delta.text_not_pristine(summary(387, [("relocated-text", 2)])))
 
     def test_scan_excludes_only_uncatalogued_noop_tables(self):
-        from build_device_patch import _scan_text
+        from engine_hooks import scan_text
         from wxq_patch import adaptive
 
         catalog = SimpleNamespace(known={1, 2})
@@ -188,7 +188,7 @@ class Synthetic(unittest.TestCase):
                             "unknown": 6, "already_english": 2}, []
 
         with patch.object(adaptive, "translate_table", translate), patch.object(adaptive, "scan", scan):
-            _, _, counts, _ = _scan_text(self.root, self.root, self.root)
+            _, _, counts, _ = scan_text(self.root, self.root, self.root)
             self.assertIs(adaptive.translate_table, translate)
 
         self.assertEqual(counts, {"tables": 2, "records": 3, "translated": 1,
