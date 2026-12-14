@@ -7,6 +7,7 @@ Relocation) with atomic rollback of both index and shard files on failure.
 """
 from __future__ import annotations
 
+import hashlib
 import struct
 from pathlib import Path
 
@@ -23,7 +24,9 @@ from qts_relocate import (
 
 # Index-record field offsets relative to an entry's start (`entry_offset`).
 INDEX_KEY_OFFSET = 12
-INDEX_RAW_LENGTH_OFFSET = 28 + 16  # 44: u32 uncompressed length in the 32-byte descriptor
+INDEX_DESCRIPTOR_OFFSET = 28
+INDEX_DESCRIPTOR_SIZE = 32
+INDEX_RAW_LENGTH_OFFSET = INDEX_DESCRIPTOR_OFFSET + 16  # 44: u32 uncompressed length in the 32-byte descriptor
 INDEX_CHECK_TOKEN_SLICE = slice(52, 68)
 INDEX_CHUNK_SIZE_AFTER_HEAD = 24  # u32 chunk size just before the file hash
 
@@ -242,6 +245,34 @@ class PackageMutator:
         self._dirty = True
         return True
 
+    def restore_asset(
+        self,
+        file_hash: int,
+        stored_chunks: tuple[tuple[int, bytes], ...] | list[tuple[int, bytes]],
+        pristine_record: bytes,
+        head_size: int,
+    ) -> None:
+        """Relocate <file_hash>'s pristine stored chunks and record fields back into place."""
+        name = f"{file_hash:016X}"
+        entry = self.package.entries[file_hash]
+        start = entry.entry_offset
+        if (entry.entry_size, entry.head_size) != (len(pristine_record), head_size):
+            raise ValueError(f"{name}: its index record changed shape")
+        if (
+            self.index.data[start + INDEX_CHECK_TOKEN_SLICE.start:start + INDEX_CHECK_TOKEN_SLICE.stop]
+            != pristine_record[INDEX_CHECK_TOKEN_SLICE]
+        ):
+            raise ValueError(f"{name}: the update changed its check token")
+        chunks = self.slots.get(file_hash, {})
+        if len(chunks) != len(stored_chunks):
+            raise ValueError(f"{name}: {len(chunks)} chunks, {len(stored_chunks)} originally")
+        for (_, slot), (raw_size, payload) in zip(sorted(chunks.items()), stored_chunks):
+            self.shard.relocate(slot, payload, raw_size)
+        raw_length = struct.unpack_from("<I", pristine_record, INDEX_RAW_LENGTH_OFFSET)[0]
+        chunk_size = struct.unpack_from("<I", pristine_record, head_size + INDEX_CHUNK_SIZE_AFTER_HEAD)[0]
+        patch_index_record(self.index.data, start, entry.head_size, raw_length, chunk_size)
+        self._dirty = True
+
     def commit(self, *, extra_expected: dict[int, bytes] | None = None) -> list[int]:
         """Persist mutations, verify full Package read-back, and roll back both files on failure."""
         from wxq_patch.qtsvfs import QtsPackage
@@ -273,3 +304,49 @@ class PackageMutator:
             raise
         self._dirty = False
         return list(expected)
+
+
+def synthetic_metadata_builder(source_package, game_dir, assets, build_root):
+    """Return QtsVFS lookup keys for an offline Android package rebuild.
+
+    Existing chunk keys are structural lookup keys and must stay unchanged.
+    Newly allocated chunks only need unique keys in the package position index;
+    derive them deterministically from the asset identity and chunk number.
+    """
+    slot_map = source_package.build_slot_map()
+    used = {slot.hash1 for chunks in slot_map.values() for slot in chunks.values()}
+    reports = {}
+    for asset in assets:
+        file_hash = int(asset["file_hash"])
+        fit = asset["fit"]
+        entry = source_package.entries[file_hash]
+        with source_package.index_path.open("rb") as stream:
+            stream.seek(entry.entry_offset + INDEX_DESCRIPTOR_OFFSET)
+            descriptor = bytearray(stream.read(INDEX_DESCRIPTOR_SIZE))
+        if len(descriptor) != INDEX_DESCRIPTOR_SIZE:
+            raise RuntimeError(f"truncated descriptor for {file_hash:016X}")
+        # Preserve the opaque integrity token produced by QtsVFS and update the
+        # explicit raw-length field required for extraction.
+        struct.pack_into("<I", descriptor, INDEX_RAW_LENGTH_OFFSET - INDEX_DESCRIPTOR_OFFSET, len(asset["raw"]))
+        original = slot_map[file_hash]
+        chunks = []
+        for chunk_id in range(len(fit["chunks"])):
+            if chunk_id in original:
+                hash1 = original[chunk_id].hash1
+                flags = original[chunk_id].header_flags
+            else:
+                nonce = 0
+                while True:
+                    material = f"hok-ace-mobile:{file_hash:016X}:{chunk_id}:{nonce}".encode()
+                    hash1 = int.from_bytes(hashlib.sha256(material).digest()[:8], "little")
+                    if hash1 and hash1 not in used:
+                        break
+                    nonce += 1
+                used.add(hash1)
+                flags = 16
+            chunks.append({"id": chunk_id, "hash1": f"{hash1:016X}", "header_flags": flags})
+        reports[file_hash] = {
+            "descriptor": bytes(descriptor),
+            "official_chunks": chunks,
+        }
+    return reports

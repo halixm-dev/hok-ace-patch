@@ -157,17 +157,9 @@ class Shard:
         return struct.unpack_from("<I", self.data, offset)[0]
 
     def _active_leaf_pages(self) -> list[int]:
-        table = self._u32(0x30)
-        count = self._u32(table + 4)
-        pages = []
-        for i in range(count):
-            logical, active = struct.unpack_from("<II", self.data, table + 24 + i * 24)
-            tail_type = self._u32(active + PAGE - 4) >> 16
-            if tail_type == LEAF_TYPE and self._u32(active + PAGE - 16) == logical:
-                pages.append(active)
-        if not pages:
-            raise RuntimeError(f"{self.path.name}: no active B-tree leaf pages found")
-        return pages
+        from package_mutation import active_leaf_pages
+
+        return active_leaf_pages(self.data, self.path.name)
 
     def _repoint(self, key: int, old_offset: int, new_offset: int) -> None:
         hits = 0
@@ -481,34 +473,11 @@ def btree_offsets(shard: Shard) -> dict[int, set[int]]:
 def _read_btree_offsets(path: Path) -> dict[int, set[int]]:
     """Read live slot offsets without loading or copying the shard's payloads.
 
-    Read the current page table on every call: relocation and append can change
-    both the active pages and their values between successive slot-map builds.
-    Use the same active-leaf/self-id checks as Shard and btree_offsets.
+    Delegates to ``package_mutation.read_active_leaf_offsets`` so active-leaf scanning has one owner.
     """
-    offsets: dict[int, set[int]] = {}
-    leaves = 0
-    with path.open("rb") as handle:
-        handle.seek(0x30)
-        table = struct.unpack("<I", handle.read(4))[0]
-        handle.seek(table + 4)
-        rows = struct.unpack("<I", handle.read(4))[0]
-        for i in range(rows):
-            handle.seek(table + 24 + i * 24)
-            logical, active = struct.unpack("<II", handle.read(8))
-            handle.seek(active)
-            page = handle.read(PAGE)
-            self_id, _, _, tail = struct.unpack_from("<4I", page, PAGE - 16)
-            if tail >> 16 != LEAF_TYPE or self_id != logical:
-                continue
-            leaves += 1
-            count = tail & 0xFFFF
-            keys = struct.unpack_from(f"<{count}I", page)
-            values = struct.unpack_from(f"<{count}I", page, KEYS_PER_PAGE * 4)
-            for key, value in zip(keys, values):
-                offsets.setdefault(key, set()).add(value)
-    if not leaves:
-        raise RuntimeError(f"{path.name}: no active B-tree leaf pages found")
-    return offsets
+    from package_mutation import read_active_leaf_offsets
+
+    return read_active_leaf_offsets(path)
 
 
 def unreachable_slots(package, wanted: set[int]) -> list[UnreachableSlot]:
@@ -537,38 +506,11 @@ def unreachable_slots(package, wanted: set[int]) -> list[UnreachableSlot]:
 def read_raw(package, slots, file_hash: int) -> bytes | None:
     """The asset's uncompressed bytes, or None when there are none to read.
 
-    None covers both an asset with no chunks at all and a chunk framing we cannot follow. A chunk whose
-    compressed and uncompressed sizes match is stored as it is; a payload opening with the Zstandard
-    magic is a zstd frame; otherwise the entry's compression id says which codec wrote it, 1 and 9
-    being LZ4 and 4 Oodle. A payload that will not decompress returns None rather than raising — the
-    caller then leaves the asset alone, which is what the game already shows for it.
+    Delegates to ``package_mutation.read_asset_bytes``.
     """
-    import codec_backend
+    from package_mutation import read_asset_bytes
 
-    entry = package.entries[file_hash]
-    chunks = slots.get(file_hash)
-    if not chunks:
-        return None
-    raw = bytearray()
-    for chunk_id in sorted(chunks):
-        slot = chunks[chunk_id]
-        with open(slot.shard_path, "rb") as handle:
-            handle.seek(slot.payload_offset)
-            payload = handle.read(slot.compressed_size)
-        try:
-            if slot.compressed_size == slot.uncompressed_size:
-                raw += payload  # chunk stored uncompressed
-            elif payload[:4] == ZSTD_MAGIC:
-                raw += codec_backend.zstd_decompress(payload, slot.uncompressed_size)
-            elif entry.compression in LZ4_CODECS:
-                raw += codec_backend.lz4_decompress(payload, slot.uncompressed_size)
-            elif entry.compression == 4:
-                raw += codec_backend.oodle_decompress(payload, slot.uncompressed_size)
-            else:
-                return None
-        except Exception:  # noqa: BLE001 - unknown framing: leave the asset alone
-            return None
-    return bytes(raw)
+    return read_asset_bytes(package, slots, file_hash)
 
 
 # Shards whose B-tree would not read, by path, with the reason: their slot map came from the stock

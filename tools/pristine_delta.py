@@ -56,12 +56,6 @@ SUB_BLOCK_SIZE = 64
 COALESCE_GAP = 256
 # Read size while comparing; a whole multiple of BLOCK_SIZE so block boundaries stay aligned.
 READ_SIZE = 256 * BLOCK_SIZE
-# An asset's index record (`asset_fingerprints.asset_bodies`): the u32 raw length, and the 16-byte check
-# token the game's updater compares (ADR 0008's spec, Design 1); the u32 chunk size sits at the record's
-# head size plus CHUNK_SIZE_AFTER_HEAD (as `device_extensions.write_assets` writes it).
-RAW_LENGTH_AT = 44
-TOKEN_START, TOKEN_END = 52, 68
-CHUNK_SIZE_AFTER_HEAD = 24
 # Where each patcher keeps its delta and the staged hashes of every install it made.
 DELTA_NAME = "delta.bin"
 STAGED_HASHES_NAME = "staged-hashes.json"
@@ -553,8 +547,7 @@ def restore_assets(package_dir: Path, recorded: dict, bodies: dict) -> list[str]
     the copy, and the package falls back to Re-download.
     """
     from asset_fingerprints import UnreadablePackage, asset_bodies, package_assets
-    from qts_relocate import Shard
-    from wxq_patch.qtsvfs import QtsPackage
+    from package_mutation import PackageMutator
 
     try:
         current = package_assets(package_dir, set(recorded))
@@ -564,40 +557,19 @@ def restore_assets(package_dir: Path, recorded: dict, bodies: dict) -> list[str]
     if not surviving:
         return []
     try:
-        package = QtsPackage(package_dir)  # asset_fingerprints installed the B-tree slot map
-        slots = package.build_slot_map()
-        if len(package.shard_paths) != 1:
-            raise DeltaError(f"{len(package.shard_paths)} shards; restore handles one")
-        shard = Shard(package.shard_paths[0])
-        index = bytearray(package.index_path.read_bytes())
-    except DeltaError:
-        raise
+        mutator = PackageMutator(package_dir)
     except Exception as error:  # noqa: BLE001 - any parse failure means the copy will not restore
         raise DeltaError(f"it does not read ({error})") from error
     for name in surviving:
         body = bodies.get(name)
         if recorded[name][0] is None or body is None:
             raise DeltaError(f"{name}: no original bytes kept")
-        entry = package.entries[int(name, 16)]
-        start = entry.entry_offset
-        record = index[start:start + entry.entry_size]
-        if (entry.entry_size, entry.head_size) != (len(body.record), body.head_size):
-            raise DeltaError(f"{name}: its index record changed shape")
-        if record[TOKEN_START:TOKEN_END] != body.record[TOKEN_START:TOKEN_END]:
-            raise DeltaError(f"{name}: the update changed its check token")
-        chunks = slots.get(int(name, 16), {})
-        if len(chunks) != len(body.chunks):
-            raise DeltaError(f"{name}: {len(chunks)} chunks, {len(body.chunks)} originally")
         try:
-            for (_, slot), (raw_size, payload) in zip(sorted(chunks.items()), body.chunks):
-                shard.relocate(slot, payload, raw_size)
-        except (RuntimeError, ValueError, IndexError) as error:  # a chunk the B-tree does not reach
-            raise DeltaError(f"{name}: {error}") from error
-        for field_at in (RAW_LENGTH_AT, entry.head_size + CHUNK_SIZE_AFTER_HEAD):
-            index[start + field_at:start + field_at + 4] = body.record[field_at:field_at + 4]
+            mutator.restore_asset(int(name, 16), body.chunks, body.record, body.head_size)
+        except (RuntimeError, ValueError, IndexError, KeyError) as error:
+            raise DeltaError(str(error) if str(error).startswith(f"{name}:") else f"{name}: {error}") from error
     try:
-        shard.save()
-        package.index_path.write_bytes(bytes(index))
+        mutator.commit()
         after = package_assets(package_dir, set(surviving))
         stored = asset_bodies(package_dir, set(surviving))
     except (OSError, RuntimeError, UnreadablePackage) as error:

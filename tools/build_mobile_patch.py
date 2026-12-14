@@ -1,58 +1,12 @@
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import pathlib
 import shutil
-import struct
 import sys
 
-
-def synthetic_metadata_builder(source_package, game_dir, assets, build_root):
-    """Return QtsVFS lookup keys for an offline Android package rebuild.
-
-    Existing chunk keys are structural lookup keys and must stay unchanged.
-    Newly allocated chunks only need unique keys in the package position index;
-    derive them deterministically from the asset identity and chunk number.
-    """
-    slot_map = source_package.build_slot_map()
-    used = {slot.hash1 for chunks in slot_map.values() for slot in chunks.values()}
-    reports = {}
-    for asset in assets:
-        file_hash = int(asset["file_hash"])
-        fit = asset["fit"]
-        entry = source_package.entries[file_hash]
-        with source_package.index_path.open("rb") as stream:
-            stream.seek(entry.entry_offset + 28)
-            descriptor = bytearray(stream.read(32))
-        if len(descriptor) != 32:
-            raise RuntimeError(f"truncated descriptor for {file_hash:016X}")
-        # Preserve the opaque integrity token produced by QtsVFS and update the
-        # explicit raw-length field required for extraction.
-        struct.pack_into("<I", descriptor, 16, len(asset["raw"]))
-        original = slot_map[file_hash]
-        chunks = []
-        for chunk_id in range(len(fit["chunks"])):
-            if chunk_id in original:
-                hash1 = original[chunk_id].hash1
-                flags = original[chunk_id].header_flags
-            else:
-                nonce = 0
-                while True:
-                    material = f"hok-ace-mobile:{file_hash:016X}:{chunk_id}:{nonce}".encode()
-                    hash1 = int.from_bytes(hashlib.sha256(material).digest()[:8], "little")
-                    if hash1 and hash1 not in used:
-                        break
-                    nonce += 1
-                used.add(hash1)
-                flags = 16
-            chunks.append({"id": chunk_id, "hash1": f"{hash1:016X}", "header_flags": flags})
-        reports[file_hash] = {
-            "descriptor": bytes(descriptor),
-            "official_chunks": chunks,
-        }
-    return reports
+from package_mutation import synthetic_metadata_builder
 
 
 def main() -> None:

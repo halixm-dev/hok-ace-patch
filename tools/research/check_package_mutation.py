@@ -245,6 +245,158 @@ class PackageMutatorTests(unittest.TestCase):
         self.assertEqual((pkg_dir / "1.db").read_bytes(), index_before)
         self.assertEqual((pkg_dir / "1_0.db").read_bytes(), shard_before)
 
+    def test_restore_asset_reverts_stored_chunks_and_record_fields_and_rejects_bad_token(self) -> None:
+        import hashlib
+        import pristine_delta as pd
+        from asset_fingerprints import asset_bodies, package_assets
+
+        pkg_dir = self.folder / "restore" / "1"
+        file_hash = 0xAABBCCDDEEFF0033
+        name = f"{file_hash:016X}"
+        pristine_raw = b"pristine payload bytes " * 4
+        staged_raw = b"staged translated bytes " * 5
+        _build_synthetic_package(pkg_dir, "1", [(file_hash, 0x11223344, 1, pristine_raw)])
+
+        pristine_sha = hashlib.sha256(pristine_raw).hexdigest()
+        pristine_record, head_size, pristine_chunks = asset_bodies(pkg_dir, {name})[name]
+        recorded = {name: [pristine_sha, hashlib.sha256(staged_raw).hexdigest()]}
+        bodies = {name: pd.AssetBody(pristine_record, head_size, tuple(pristine_chunks))}
+
+        # Simulate staging in place.
+        mutator = pm.PackageMutator(pkg_dir)
+        self.assertTrue(mutator.relocate_asset(file_hash, staged_raw))
+        mutator.commit()
+        self.assertEqual(package_assets(pkg_dir, {name})[name], recorded[name][1])
+
+        # Restore back to pristine through pristine_delta.restore_assets.
+        restored = pd.restore_assets(pkg_dir, recorded, bodies)
+        self.assertEqual(restored, [name])
+        self.assertEqual(package_assets(pkg_dir, {name})[name], pristine_sha)
+        self.assertEqual(asset_bodies(pkg_dir, {name})[name][2], pristine_chunks)
+
+        # Corrupt the check token in the staged index and confirm DeltaError + rollback.
+        mutator2 = pm.PackageMutator(pkg_dir)
+        self.assertTrue(mutator2.relocate_asset(file_hash, staged_raw))
+        mutator2.commit()
+        idx_path = pkg_dir / "1.db"
+        idx_bytes = bytearray(idx_path.read_bytes())
+        entry = QtsPackage(pkg_dir).entries[file_hash]
+        idx_bytes[entry.entry_offset + pm.INDEX_CHECK_TOKEN_SLICE.start] ^= 0xFF
+        idx_path.write_bytes(bytes(idx_bytes))
+        with self.assertRaises(pd.DeltaError):
+            pd.restore_assets(pkg_dir, recorded, bodies)
+
+    def test_device_extensions_write_assets_handles_lz4_collision_and_rolls_back(self) -> None:
+        from unittest.mock import patch
+        import device_extensions as de
+
+        pkg_dir = self.folder / "relocate" / "1"
+        file_hash = 0xAABBCCDDEEFF0044
+        initial = b"initial lz4 content " * 4
+        collision = bytes(5) + bytes(range(1, 9))
+        self.assertEqual(len(lz4_compress(collision)), len(collision))
+        _build_synthetic_package(pkg_dir, "1", [(file_hash, 0x11223344, 1, initial)])
+
+        written, refused = de.write_assets(pkg_dir, {file_hash: collision})
+        self.assertEqual(written, [f"{file_hash:016X}"])
+        self.assertEqual(refused, [])
+        reopened = QtsPackage(pkg_dir)
+        self.assertEqual(pm.read_asset_bytes(reopened, reopened.build_slot_map(), file_hash), collision)
+
+        # Rollback on commit failure.
+        index_before = (pkg_dir / "1.db").read_bytes()
+        shard_before = (pkg_dir / "1_0.db").read_bytes()
+        with patch.object(pm.PackageMutator, "commit", side_effect=OSError("simulated failure")):
+            with self.assertRaises(OSError):
+                de.write_assets(pkg_dir, {file_hash: b"another payload " * 3})
+        self.assertEqual((pkg_dir / "1.db").read_bytes(), index_before)
+        self.assertEqual((pkg_dir / "1_0.db").read_bytes(), shard_before)
+
+    def test_qts_insert_add_assets_routes_through_mutator_and_rolls_back(self) -> None:
+        from unittest.mock import patch
+        import qts_insert
+
+        target_dir = self.folder / "insert_target" / "1"
+        source_dir = self.folder / "insert_source" / "1"
+        existing_hash = 0x1000000000000001
+        existing_raw = b"existing payload " * 3
+        prime_hash = 0x2000000000000002
+        prime_orig = b"prime payload " * 3
+        collision = bytes(6) + bytes(range(1, 16))
+        _build_synthetic_package(target_dir, "1", [(existing_hash, 0x11112222, 1, existing_raw)])
+        _build_synthetic_package(source_dir, "1", [(prime_hash, 0x33334444, 1, prime_orig)])
+
+        source = QtsPackage(source_dir)
+        source_slots = source.build_slot_map()
+        logs: list[str] = []
+        written = qts_insert.add_assets(
+            "1",
+            target_dir,
+            [{"file_hash": prime_hash, "raw": collision}],
+            source,
+            logs.append,
+            source_slots=source_slots,
+        )
+        self.assertEqual(written, [f"{prime_hash:016X}"])
+        reopened = QtsPackage(target_dir)
+        reopened_slots = reopened.build_slot_map()
+        self.assertEqual(pm.read_asset_bytes(reopened, reopened_slots, existing_hash), existing_raw)
+        self.assertEqual(pm.read_asset_bytes(reopened, reopened_slots, prime_hash), collision)
+
+        index_before = (target_dir / "1.db").read_bytes()
+        shard_before = (target_dir / "1_0.db").read_bytes()
+        with patch.object(pm.PackageMutator, "commit", side_effect=RuntimeError("simulated commit failure")):
+            with self.assertRaisesRegex(RuntimeError, "simulated commit failure"):
+                qts_insert.add_assets(
+                    "1",
+                    target_dir,
+                    [{"file_hash": prime_hash, "raw": prime_orig}],
+                    source,
+                    logs.append,
+                    source_slots=source_slots,
+                )
+        self.assertEqual((target_dir / "1.db").read_bytes(), index_before)
+        self.assertEqual((target_dir / "1_0.db").read_bytes(), shard_before)
+
+    def test_qts_builder_scans_active_leaves_only(self) -> None:
+        import qts_builder
+
+        index_path = self.folder / "builder_idx.db"
+        one_leaf_shard(index_path, [0x11111111, 0x22222222])
+        raw = bytearray(index_path.read_bytes())
+        # Corrupt spare page 0x2000 to verify active_leaf_pages ignores it.
+        struct.pack_into("<I", raw, 0x2000 + 0x1000 - 4, 0)
+        self.assertEqual(qts_builder.index_records(raw), [DATA, DATA])
+
+    def test_synthetic_metadata_builder_preserves_existing_keys_and_updates_raw_length(self) -> None:
+        pkg_dir = self.folder / "synth_meta" / "1"
+        file_hash = 0xAABBCCDDEEFF0055
+        hash1 = 0x123456789ABCDEF0
+        initial = b"initial bytes " * 4
+        updated = b"updated bytes " * 8
+        _build_synthetic_package(pkg_dir, "1", [(file_hash, hash1, 1, initial)])
+
+        pkg = QtsPackage(pkg_dir)
+        reports = pm.synthetic_metadata_builder(
+            pkg,
+            self.folder,
+            [{"file_hash": file_hash, "raw": updated, "fit": {"chunks": [0, 1]}}],
+            self.folder,
+        )
+        self.assertIn(file_hash, reports)
+        descriptor = reports[file_hash]["descriptor"]
+        self.assertEqual(len(descriptor), 32)
+        self.assertEqual(
+            struct.unpack_from("<I", descriptor, pm.INDEX_RAW_LENGTH_OFFSET - pm.INDEX_DESCRIPTOR_OFFSET)[0],
+            len(updated),
+        )
+        chunks = reports[file_hash]["official_chunks"]
+        self.assertEqual(len(chunks), 2)
+        self.assertEqual(chunks[0], {"id": 0, "hash1": f"{hash1:016X}", "header_flags": 16})
+        self.assertEqual(chunks[1]["id"], 1)
+        self.assertEqual(chunks[1]["header_flags"], 16)
+        self.assertNotEqual(chunks[1]["hash1"], f"{hash1:016X}")
+
 
 if __name__ == "__main__":
     unittest.main()

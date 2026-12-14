@@ -19,7 +19,7 @@ import shutil
 import sys
 import time
 
-from build_mobile_patch import synthetic_metadata_builder
+from package_mutation import synthetic_metadata_builder
 
 
 SLOT_ERROR = re.compile(r"no safe insertion point for slot (\d+)")

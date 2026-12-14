@@ -22,8 +22,6 @@ import shutil
 from dataclasses import replace
 from pathlib import Path
 
-from qts_relocate import Shard, chunk_size_for
-
 # The client reads a card dictionary only at its original 307200-byte chunk size: enlarging the chunk
 # makes every label that dictionary feeds a raw `#XXXX...#` ref (device-measured on the Talent Card
 # grid, then reported on Diamond Frenzy's Effect Cards). Each game mode carries its own copy, under
@@ -96,54 +94,31 @@ def write_assets(package_dir: Path, jobs: dict[int, bytes]) -> tuple[list[str], 
     NATIVE_CHUNK_KEYS: their measured native keys let them gain chunks and keep the original chunk
     size. Returns (written hashes, refused hashes).
     """
-    from codec_backend import lz4_compress
-    import mobile_graphics as mg
-    from wxq_patch.qtsvfs import QtsPackage
+    from package_mutation import PackageMutator
+    from qts_relocate import chunk_size_for
 
-    package = QtsPackage(package_dir)
-    slots = package.build_slot_map()
-    shard = Shard(package.shard_paths[0])
-    index = bytearray(package.index_path.read_bytes())
+    mutator = PackageMutator(package_dir)
     written, refused = [], []
     for file_hash, raw in jobs.items():
-        entry = package.entries[file_hash]
-        original_slots = slots.get(file_hash, {})
+        entry = mutator.package.entries[file_hash]
+        original_slots = mutator.slots.get(file_hash, {})
         chunk_count = len(original_slots)
         chunk_size = chunk_size_for(len(raw), entry.chunk_size, chunk_count) if chunk_count else None
         templates = original_slots
         if file_hash in NATIVE_CHUNK_KEYS:
             templates = native_slots(file_hash, entry, original_slots, len(raw))
             chunk_size = NATIVE_CHUNK_SIZE if templates is not None else None
-        if entry.compression not in WRITABLE_COMPRESSION or chunk_size is None:
+        if (
+            entry.compression not in WRITABLE_COMPRESSION
+            or chunk_size is None
+            or templates is None
+            or not mutator.relocate_asset(file_hash, raw, chunk_size=chunk_size, templates=templates)
+        ):
             refused.append(f"{file_hash:016X}")
             continue
-        for chunk_id, start in enumerate(range(0, len(raw), chunk_size)):
-            piece = raw[start:start + chunk_size]
-            if entry.compression == 1:
-                payload = lz4_compress(piece)
-            else:
-                payload = mg.oodle_stored(piece)
-            if chunk_id in original_slots:
-                shard.relocate(original_slots[chunk_id], payload, len(piece))
-            else:
-                shard.append_slot(templates[chunk_id], payload, len(piece))
-        # Descriptor (32 bytes at entry+28) keeps its integrity token; only the raw length changes.
-        index[entry.entry_offset + 28 + 16:entry.entry_offset + 28 + 20] = len(raw).to_bytes(4, "little")
-        # u32 chunk size sits just before the file hash (qtsvfs.parse_index: entry + head_size + 28 - 4).
-        size_at = entry.entry_offset + entry.head_size + 24
-        index[size_at:size_at + 4] = chunk_size.to_bytes(4, "little")
         written.append(f"{file_hash:016X}")
-    shard.save()
-    package.index_path.write_bytes(bytes(index))
-    native = [h for h in jobs if h in NATIVE_CHUNK_KEYS and f"{h:016X}" in written]
-    if native:
-        from qts_relocate import read_raw
-
-        checked = QtsPackage(package_dir)
-        checked_slots = checked.build_slot_map()
-        for file_hash in native:
-            if read_raw(checked, checked_slots, file_hash) != jobs[file_hash]:
-                raise RuntimeError(f"card dictionary {file_hash:016X} failed read-back after staging")
+    if written:
+        mutator.commit()
     return written, refused
 
 
@@ -330,27 +305,14 @@ def port_graphics(package, catalog, catalog_dir: Path, output: Path, log) -> dic
     written = len(pending)
     if pending or moved:
         # Only copy the (large) package when something actually changes.
-        fresh_copy = not (output / package.package_id).exists()
-        target = QtsPackage(_package_output(package, output))
-        if fresh_copy:
-            # _package_output just copied these exact bytes. Offsets stay the same; point
-            # each slot at the copy. A pre-existing output may already have relocated chunks
-            # and must be scanned afresh instead. Nothing is retained after this write.
-            target_slots = {
-                file_hash: {slot.chunk_id: replace(slot, shard_path=target.package_dir / slot.shard_path.name)
-                            for slot, _payload in chunks}
-                for file_hash, chunks, _new in pending
-            }
-        else:
-            target_slots = target.build_slot_map()
-        shard = Shard(target.shard_paths[0])
-        for file_hash, chunks, new in pending:
-            cursor = 0
-            for slot, _payload in chunks:
-                piece = new[cursor:cursor + slot.uncompressed_size]
-                cursor += slot.uncompressed_size
-                shard.relocate(target_slots[file_hash][slot.chunk_id], mg.oodle_stored(piece), len(piece))
-        shard.save()
+        target_dir = _package_output(package, output)
+        if pending:
+            from package_mutation import PackageMutator
+
+            mutator = PackageMutator(target_dir)
+            for file_hash, _chunks, new in pending:
+                mutator.relocate_asset(file_hash, new)
+            mutator.commit()
     if moved:
         done, refused = write_assets(_package_output(package, output), moved)
         if refused:

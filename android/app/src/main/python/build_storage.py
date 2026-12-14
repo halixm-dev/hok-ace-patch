@@ -107,9 +107,11 @@ def estimate(packages: Path | str, catalog: Path | str, apk: Path | str, manifes
             continue
         package = QtsPackage(directory)
         device[directory.name] = set(package.entries)
+        from package_mutation import INDEX_RAW_LENGTH_OFFSET
+
         with package.index_path.open("rb") as source:
             for key in tables & package.entries.keys():
-                source.seek(package.entries[key].entry_offset + 44)
+                source.seek(package.entries[key].entry_offset + INDEX_RAW_LENGTH_OFFSET)
                 length = source.read(4)
                 if len(length) != 4:
                     raise ValueError("Truncated build input descriptor")
