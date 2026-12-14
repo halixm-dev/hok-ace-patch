@@ -144,30 +144,6 @@ class FakeAdb:
         self._boundary()
         self.bound_operations.append((self.serial, "shell"))
         self.commands.append(command)
-        if command.startswith("# hok-file-upload "):
-            marker, script = command.split("\n", 1)
-            request = json.loads(marker.removeprefix("# hok-file-upload "))
-            if request["operation"] != "upload_prepare" or "[ ! -L /data/local/tmp/hokace" not in script:
-                raise AssertionError("Unsafe upload protocol")
-            target = self._path(request["upload"])
-            if target.exists() or target.is_symlink():
-                raise AssertionError("Upload leaf already exists")
-            target.parent.mkdir(parents=True, exist_ok=True)
-            return ""
-        if command.startswith("[ ! -L /data/local/tmp/hokace/") and "&& chmod 644 " in command:
-            target = self._path(command.rsplit(" ", 1)[1])
-            if not target.is_file() or target.is_symlink():
-                raise AssertionError("Unsafe upload leaf")
-            return ""
-        if command.startswith("# hok-file-transaction "):
-            if self.require_debuggable_run_as:
-                identity = self.installed_identity()
-                if identity is None or not identity["debuggable"]:
-                    raise PatchError("error_adb_failed", command="run-as", output="package not debuggable")
-            marker, script = command.split("\n", 1)
-            if not script.startswith(f"run-as {PACKAGE} sh -c ") or "/system/bin/flock -x 9" not in script:
-                raise AssertionError("Transaction lacks game-private lock")
-            return self._transaction(json.loads(marker.removeprefix("# hok-file-transaction ")))
         if command == "am get-current-user":
             return str(self.android_user)
         if command == f"am force-stop {PACKAGE}":
@@ -299,60 +275,101 @@ class FakeAdb:
     def installed_identity(self) -> dict | None:
         return Adb.installed_identity(self)
 
-    def _transaction(self, request: dict) -> str:
-        """Interpret the fixed transaction protocol; unknown operations refuse.
 
-        This fake never executes the shell. Upload, temporary, live and Watchdog
-        bytes remain separate physical paths. Every transport cut uses Faults.
-        """
+class FakeFileTransport:
+    """In-process FileTransport adapter backed by FakeAdb for offline tests."""
+
+    def __init__(self, adb: FakeAdb) -> None:
+        self.adb = adb
+        self.writes: list[str] = []
+
+    def bind_target(self, target: dict) -> None:
+        from patch_session import SessionError
+        if (self.adb.serial != target["serial"] or self.adb.android_user != target["android_user"]
+                or target["package"] != PACKAGE or target["android_user"] != 0):
+            raise SessionError("error_run_target", "File transport target differs")
+
+    def _require_access(self, session: str) -> None:
+        import uuid
+        from patch_session import SessionError
+        if str(uuid.UUID(session)) != session:
+            raise SessionError("error_run_state", "Invalid transaction session")
+        self.adb._boundary()
+        if self.adb.require_debuggable_run_as:
+            identity = self.adb.installed_identity()
+            if identity is None or not identity["debuggable"]:
+                raise PatchError("error_adb_failed", command="run-as", output="package not debuggable")
+
+    def inventory(self, session: str) -> dict:
+        self._require_access(session)
+        files, directories = {}, []
+        for root, prefix in ((self.adb.phone, "packages"), (self.adb.watchdog, "Watchdog")):
+            if not root.exists():
+                continue
+            directories.append(prefix)
+            for path in sorted(root.rglob("*")):
+                if path.is_symlink():
+                    raise PatchError("error_run_state", detail="Fixture link")
+                name = prefix + "/" + path.relative_to(root).as_posix()
+                if path.is_dir():
+                    directories.append(name)
+                else:
+                    if path.name.startswith(f".hok-{session}-") and path.name.endswith(".tmp"):
+                        continue
+                    files[name] = {"sha256": self.adb.digest(path), "size": path.stat().st_size}
+        return {"files": files, "directories": sorted(directories)}
+
+    def write(self, session: str, name: str, source: Path, before: dict | None, after: dict) -> None:
+        import uuid
         from device_transaction import ShellTransport, _path
+        from patch_session import SessionError
+        from run_artifacts import file_identity, validate_manifest
+        if file_identity(source) != after:
+            raise SessionError("error_run_state", "Write source changed")
+        validate_manifest({"file": after})
+        _path(name)
+        self._require_access(session)
+        self.writes.append(name)
+        upload = f"/data/local/tmp/hokace/{session}/{uuid.uuid4()}.upload"
+        self.adb.run("push", str(source), upload)
+        target = self.adb._path("files/QtsVFSCache/" + name)
+        temporary = self.adb._path(ShellTransport._temp(session, name))
+        actual = file_identity(target) if target.exists() else None
+        if actual != before:
+            raise PatchError("error_files_changed", detail=name)
+        self.adb.copy(self.adb._path(upload), temporary, temporary=True)
+        if {"sha256": self.adb.digest(temporary, temporary=True), "size": temporary.stat().st_size} != after:
+            raise PatchError("error_files_changed", detail="temporary bytes differ")
+        self.adb.faults.operation("sync", lambda: None)
+        self.adb.rename(temporary, target)
+        self.adb.faults.operation("sync", lambda: None)
+        if {"sha256": self.adb.digest(target), "size": target.stat().st_size} != after:
+            raise PatchError("error_files_changed", detail="live bytes differ")
+
+    def remove(self, session: str, name: str, before: dict) -> None:
+        from device_transaction import _path
         from run_artifacts import file_identity
-        operation, session = request["operation"], request["session"]
-        if operation == "inventory":
-            result = []
-            for root, prefix in ((self.phone, "packages"), (self.watchdog, "Watchdog")):
-                if not root.exists():
-                    continue
-                result.append("D " + prefix)
-                for path in sorted(root.rglob("*")):
-                    if path.is_symlink():
-                        raise PatchError("error_run_state", detail="Fixture link")
-                    name = prefix + "/" + path.relative_to(root).as_posix()
-                    if path.is_dir():
-                        result.append("D " + name)
-                    else:
-                        if path.name.startswith(f".hok-{session}-") and path.name.endswith(".tmp"):
-                            continue
-                        result.append(f"F {self.digest(path)} {path.stat().st_size} {name}")
-            return "\n".join(result)
-        name = request["name"]
-        if operation == "directory":
+        _path(name)
+        self._require_access(session)
+        target = self.adb._path("files/QtsVFSCache/" + name)
+        actual = file_identity(target) if target.exists() else None
+        if actual != before:
+            raise PatchError("error_files_changed", detail=name)
+        self.adb.faults.operation("delete", lambda: target.unlink())
+        self.adb.faults.operation("sync", lambda: None)
+
+    def clear_temp(self, session: str, name: str) -> None:
+        from device_transaction import ShellTransport, _path
+        _path(name)
+        self._require_access(session)
+        temporary = self.adb._path(ShellTransport._temp(session, name))
+        temporary.unlink(missing_ok=True)
+
+    def directories(self, session: str, names: list[str]) -> None:
+        from device_transaction import _path
+        self._require_access(session)
+        for name in names:
             if name not in {"packages", "Watchdog"}:
                 _path(name + "/placeholder")
-            target = self.phone if name == "packages" else self._path("files/QtsVFSCache/" + name)
-            self.faults.operation("directory", lambda: target.mkdir(parents=True, exist_ok=True))
-            return ""
-        _path(name)
-        target = self._path("files/QtsVFSCache/" + name)
-        temporary = self._path(ShellTransport._temp(session, name))
-        if operation == "clear_temp":
-            temporary.unlink(missing_ok=True)
-            return ""
-        if operation not in {"write", "remove"}:
-            raise AssertionError(operation)
-        actual = file_identity(target) if target.exists() else None
-        if actual != request["before"]:
-            raise PatchError("error_files_changed", detail=name)
-        if operation == "remove":
-            self.faults.operation("delete", lambda: target.unlink())
-            self.faults.operation("sync", lambda: None)
-            return ""
-        self.copy(self._path(request["upload"]), temporary, temporary=True)
-        if {"sha256": self.digest(temporary, temporary=True), "size": temporary.stat().st_size} != request["after"]:
-            raise PatchError("error_files_changed", detail="temporary bytes differ")
-        self.faults.operation("sync", lambda: None)
-        self.rename(temporary, target)
-        self.faults.operation("sync", lambda: None)
-        if {"sha256": self.digest(target), "size": target.stat().st_size} != request["after"]:
-            raise PatchError("error_files_changed", detail="live bytes differ")
-        return ""
+            target = self.adb.phone if name == "packages" else self.adb._path("files/QtsVFSCache/" + name)
+            self.adb.faults.operation("directory", lambda: target.mkdir(parents=True, exist_ok=True))

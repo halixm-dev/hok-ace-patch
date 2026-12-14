@@ -22,10 +22,10 @@ sys.path[:0] = [str(ROOT / "app"), str(ROOT / "tools"), str(ROOT / "tools/resear
 import patcher_core
 import apk_preparation
 from patch_session import ApkJournal, RunStore, SessionError
-from run_artifacts import ArtifactError, read_record
+from run_artifacts import ArtifactError, publish_json, read_record
 from windows_checkpoints import PreparedApks
 import windows_checkpoints
-from _windows_fake_device import FakeAdb
+from _windows_fake_device import FakeAdb, FakeFileTransport
 from check_windows_recovery import RecoveryUi, signed_fixture
 
 
@@ -42,10 +42,11 @@ class SigningReuse(unittest.TestCase):
         self.addCleanup(lambda: self.owner.close())
         self.owner.authorize("translate", "en")
         self.owner.update(lifecycle="preparing")
+        adb = FakeAdb(self.phone)
         with patch.object(patcher_core, "run_store", return_value=self.store):
-            self.patcher = patcher_core.Patcher(RecoveryUi(), self.work)
+            self.patcher = patcher_core.Patcher(RecoveryUi(), self.work, transport=FakeFileTransport(adb))
         self.patcher.run_owner, self.patcher.run_store = self.owner, self.store
-        self.patcher.adb = self.adb = FakeAdb(self.phone)
+        self.patcher.adb = self.adb = adb
         self.producer = copy.deepcopy(read_record(ROOT / "tools/research/fixtures/run_artifacts/vectors.json")
                                       ["receipt"]["identity"]["producer"])
         self.patcher._producer, self.patcher._producer_checked = self.producer, True
@@ -233,12 +234,12 @@ class SigningReuse(unittest.TestCase):
 
     def test_receipt_publication_cut_leaves_output_uncommitted(self) -> None:
         self.source()
-        publish = windows_checkpoints._publish
-        def cut(path, value):
+        publish = windows_checkpoints.publish_json
+        def cut(path, value, **kwargs):
             if path.name == "normal-preparation-receipt.json":
                 raise OSError("injected publication interruption")
-            return publish(path, value)
-        with patch.object(windows_checkpoints, "_publish", side_effect=cut), self.assertRaises(OSError):
+            return publish(path, value, **kwargs)
+        with patch.object(windows_checkpoints, "publish_json", side_effect=cut), self.assertRaises(OSError):
             self.prepare()
         self.patcher.verify_prepared("normal")  # Recovery survives missing optimization metadata.
         with self.assertRaises(ArtifactError):
@@ -324,12 +325,12 @@ class SigningReuse(unittest.TestCase):
         # must still prove the actual source-to-output manifest-only relationship.
         journal_data = read_record(journal.path)
         journal_data["apks"]["normal"] = identity
-        windows_checkpoints._publish(journal.path, journal_data)
+        publish_json(journal.path, journal_data)
         path = journal.directory / "normal-preparation-receipt.json"
         value = read_record(path)
         value["output"] = identity
         value["content_key"] = windows_checkpoints.identity_key(PreparedApks.content(output))
-        windows_checkpoints._publish(path, value)
+        publish_json(path, value)
         with self.assertRaises(ArtifactError):
             self.receipt().verify("normal", self.normal_manifest())
 

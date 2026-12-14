@@ -45,9 +45,10 @@ from axml_set_debuggable import patch as make_debuggable_manifest  # noqa: E402
 from patch_summary import count_translated, count_untranslated_graphics, count_untranslated_text  # noqa: E402,F401
 from patch_session import (RunStore, SessionError, OwnedRun, ApkJournal, Operation, RESOLVED,  # noqa: E402
                            FALL_THROUGH, Resume, resume_point)
-from run_artifacts import (ArtifactError, identity_key, tree_manifest, file_identity, read_record,
+from run_artifacts import (ArtifactError, durable_copy, file_identity, identity_key, publish_json,
+                           read_record, read_settings, tree_manifest, update_settings,
                            verify_manifest, windows_producer_identity)  # noqa: E402
-from device_transaction import DeviceTransaction, ShellTransport, _publish, _durable_copy
+from device_transaction import DeviceTransaction, FileTransport, RESERVE_BYTES, ShellTransport
 from windows_checkpoints import Checkpoints, PreparedApks, owned_attempt, active_delta_identity, reuse_completed  # noqa: E402
 
 # In the working folder: the pristine delta and the staged-hash record; never pruned.
@@ -91,17 +92,12 @@ def default_work_dir() -> Path:
 
 
 def _load_settings() -> dict:
-    try:
-        settings = json.loads(SETTINGS.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    return settings if isinstance(settings, dict) else {}
+    return read_settings(SETTINGS)
 
 
 def _save_settings(**changes) -> None:
     try:
-        SETTINGS.parent.mkdir(parents=True, exist_ok=True)
-        SETTINGS.write_text(json.dumps({**_load_settings(), **changes}), encoding="utf-8")
+        update_settings(SETTINGS, **changes)
     except OSError:
         pass  # the choice still applies for this session
 
@@ -257,7 +253,7 @@ class _SavedRunReader:
 
 class Patcher(PristineLayer, ApkPreparation, GameDataPull, TranslationPayload):
     def __init__(self, ui: Ui, work: Path, language: str = languages.DEFAULT_LANGUAGE, *, remove: bool = False, retry: bool = False,
-                 recovery_only: bool = False):
+                 recovery_only: bool = False, transport: FileTransport | None = None):
         """<remove> writes the pristine bytes back instead of a translation (Remove translation).
 
         <recovery_only> (the attention state's recovery button) resumes only a saved record; when none
@@ -290,6 +286,7 @@ class Patcher(PristineLayer, ApkPreparation, GameDataPull, TranslationPayload):
         self.apk_journal: ApkJournal | None = None
         self._prepared_access: Path | None = None
         self.file_transaction: DeviceTransaction | None = None
+        self._injected_transport = transport
         self.outcome: dict = {"state": "working", "next_action": "prepare"}
         self._producer: dict | None = None
         self._producer_checked = False
@@ -589,10 +586,14 @@ class Patcher(PristineLayer, ApkPreparation, GameDataPull, TranslationPayload):
         child = self.run_owner.record["children"].get("data_session")
         return self.work / "sessions" / child if child else None
 
+    def _transport(self, *, reserve_bytes: int = RESERVE_BYTES) -> FileTransport:
+        if self._injected_transport is not None:
+            return self._injected_transport
+        return ShellTransport(self.adb, reserve_bytes=reserve_bytes)
+
     def _transaction(self) -> DeviceTransaction:
         normal = self.verify_prepared("normal")
-        return DeviceTransaction(self.run_owner, ShellTransport(
-            self.adb, reserve_bytes=normal.stat().st_size + 512 * 1024**2))
+        return DeviceTransaction(self.run_owner, self._transport(reserve_bytes=normal.stat().st_size + 512 * 1024**2))
 
     def _access_plan(self) -> dict | None:
         path = self.apk_journal.directory / "access-plan.json"
@@ -635,7 +636,7 @@ class Patcher(PristineLayer, ApkPreparation, GameDataPull, TranslationPayload):
             plan = {"schema": 1, "run_id": owner.run_id, "target": owner.target,
                     "scope": scope, "cycle": cycle, "access": "access_" + scope + "_" + str(cycle),
                     "normal": "normal_" + scope + "_" + str(cycle)}
-            _publish(journal.directory / "access-plan.json", plan)
+            publish_json(journal.directory / "access-plan.json", plan)
         if expected is None:
             self.prepare_debuggable_apk()
         elif not recovery and self._prepared_access is None:
@@ -750,7 +751,7 @@ class Patcher(PristineLayer, ApkPreparation, GameDataPull, TranslationPayload):
             if producer is not None:
                 # Engine-only invalidation retains the independently verified
                 # source snapshot; a new child owns new staging/transaction ids.
-                live = ShellTransport(self.adb).inventory(session.name)
+                live = self._transport().inventory(session.name)
                 checkpoint.verify_snapshot(self.apk_journal.record["apks"], live)
                 replacement = self._fork_snapshot(session)
             self.install_prepared("normal", "restage_normal_" + str(tx.record["cycle"]), safety_recovery=True)
@@ -799,8 +800,8 @@ class Patcher(PristineLayer, ApkPreparation, GameDataPull, TranslationPayload):
         safe_file(target.parent, directory=True)
         target.mkdir()
         shutil.copytree(previous / "recovery", target / "recovery")
-        _durable_copy(previous / "recovery-manifest.json", target / "recovery-manifest.json")
-        _durable_copy(previous / PULL_RECORD, target / PULL_RECORD)
+        durable_copy(previous / "recovery-manifest.json", target / "recovery-manifest.json")
+        durable_copy(previous / PULL_RECORD, target / PULL_RECORD)
         Checkpoints(self.run_owner, target).publish_snapshot(self.apk_journal.record["apks"], self.producer_identity())
         return target
 
@@ -846,7 +847,7 @@ class Patcher(PristineLayer, ApkPreparation, GameDataPull, TranslationPayload):
         if session is not None:
             try:
                 checkpoint = Checkpoints(self.run_owner, session)
-                live = ShellTransport(self.adb).inventory(session.name)
+                live = self._transport().inventory(session.name)
                 checkpoint.verify_snapshot(self.apk_journal.record["apks"], live)
                 snapshot_key = "snapshot_" + identity_key({"live": live, "apks": self.apk_journal.record["apks"]})
                 self.run_owner.complete_observed(snapshot_key)
@@ -858,7 +859,7 @@ class Patcher(PristineLayer, ApkPreparation, GameDataPull, TranslationPayload):
         if session is None:
             check_work_dir(self.work)
             self._phase("preparing")
-            scope = identity_key({"live": ShellTransport(self.adb).inventory(str(uuid.uuid4())),
+            scope = identity_key({"live": self._transport().inventory(str(uuid.uuid4())),
                                   "apks": self.apk_journal.record["apks"]})
             with self.run_owner.attempt(Operation("snapshot_" + scope), retained_invalid=True):
                 session = self.pull_game_data()
@@ -870,7 +871,7 @@ class Patcher(PristineLayer, ApkPreparation, GameDataPull, TranslationPayload):
         # reuse remains independent, and Stop is checked before adopting any bytes.
         self.control_boundary()
         if identity is not None and checkpoint.build_root() is None:
-            live = ShellTransport(self.adb).inventory(session.name)
+            live = self._transport().inventory(session.name)
             if live["files"] != identity["game"]["files"]:
                 self.log("  Game files changed before the completion audit")
                 raise PatchError("error_files_changed")
@@ -1034,7 +1035,7 @@ class Patcher(PristineLayer, ApkPreparation, GameDataPull, TranslationPayload):
             self._persist_control()
             stopped = self.run_owner.record["stop_requested"]
             receipt["outcome"] = "stopped_consistent" if stopped else "verified_complete"
-            _publish(tx.directory / "completion-receipt.json", receipt)
+            publish_json(tx.directory / "completion-receipt.json", receipt)
             if read_record(tx.directory / "completion-receipt.json") != receipt:
                 raise PatchError("error_run_state", detail="Completion publication differs")
             # queue_control is intentionally lock-free. A Stop arriving during
@@ -1043,7 +1044,7 @@ class Patcher(PristineLayer, ApkPreparation, GameDataPull, TranslationPayload):
             if not stopped and self.run_owner.record["stop_requested"]:
                 stopped = True
                 receipt["outcome"] = "stopped_consistent"
-                _publish(tx.directory / "completion-receipt.json", receipt)
+                publish_json(tx.directory / "completion-receipt.json", receipt)
             self._phase("cancelled" if stopped else "finalized")
             self._publish_retention(tx.directory)
         if stopped:
@@ -1086,7 +1087,7 @@ class Patcher(PristineLayer, ApkPreparation, GameDataPull, TranslationPayload):
         owner = self.run_owner
         children = owner.record["children"]
         references = sorted({children[name] for name in ("apk_session", "data_session") if name in children})
-        _publish(directory / "session-retention.json", {"schema": 1, "run_id": owner.run_id,
+        publish_json(directory / "session-retention.json", {"schema": 1, "run_id": owner.run_id,
                  "target": owner.target, "lifecycle": owner.record["lifecycle"], "references": references,
                  "resolved_at": datetime.now(timezone.utc).isoformat()})
         for key, child in children.items():
@@ -1094,7 +1095,7 @@ class Patcher(PristineLayer, ApkPreparation, GameDataPull, TranslationPayload):
                 continue
             old = self.work / "sessions" / child
             if old.is_dir():
-                _publish(old / "session-retention.json", {"schema": 1, "run_id": owner.run_id,
+                publish_json(old / "session-retention.json", {"schema": 1, "run_id": owner.run_id,
                          "target": owner.target, "lifecycle": "cancelled", "references": [child],
                          "resolved_at": owner.record["authorized_at"]})
 
@@ -1202,8 +1203,9 @@ class Patcher(PristineLayer, ApkPreparation, GameDataPull, TranslationPayload):
             raise PatchError("error_run_state", detail="Snapshot lacks run ownership")
         marker = session / "recovery-manifest.json"
         recovery = session / "recovery"
-        transport = ShellTransport(self.adb)
-        transport.bind_target(self.run_owner.target)
+        transport = self._transport()
+        if hasattr(transport, "bind_target"):
+            transport.bind_target(self.run_owner.target)
         child = session.name
         try:
             if marker.exists():
@@ -1242,7 +1244,7 @@ class Patcher(PristineLayer, ApkPreparation, GameDataPull, TranslationPayload):
             for name in before["files"]:
                 with (recovery / name).open("rb+") as stream:
                     stream.flush(); os.fsync(stream.fileno())
-            _publish(marker, {**before, "target": self.run_owner.target})
+            publish_json(marker, {**before, "target": self.run_owner.target})
         except (SessionError, ValueError, OSError, tarfile.TarError) as error:
             if isinstance(error, SessionError):
                 raise _session_error(error) from error

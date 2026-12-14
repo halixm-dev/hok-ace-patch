@@ -20,7 +20,7 @@ from unittest.mock import patch
 from check_windows_repatch import ENGLISH, PRISTINE, PRISTINE_SUMMARY, Repatch, Ui, _write
 import patcher_core
 from patcher_core import PatchError, Patcher
-from _windows_fake_device import FakeAdb, Faults
+from _windows_fake_device import FakeAdb, FakeFileTransport, Faults
 from patch_session import (RunStore, SessionError, ApkJournal, Operation, FALL_THROUGH, Resume,
                            resume_point)
 
@@ -424,11 +424,12 @@ class Transport(unittest.TestCase):
                           "plan_digest": patcher_core.identity_key(plan), "consumed": "uninstall_intent"}})
             owner.begin_attempt("uninstall_" + consent, destructive=True)
             journal.update(setup={**plan, "consent": consent, "phase": "uninstall_intent"})
-        patcher = Patcher(RecoveryUi(), self.root, "en")
+        adb = FakeAdb(self.phone)
+        adb.installed = journal.apk("access").read_bytes()
+        patcher = Patcher(RecoveryUi(), self.root, "en", transport=FakeFileTransport(adb))
         patcher.run_store, patcher.run_owner, patcher.apk_journal = store, owner, journal
         patcher.normal_apk = journal.apk("normal")
-        patcher.adb = FakeAdb(self.phone)
-        patcher.adb.installed = journal.apk("access").read_bytes()
+        patcher.adb = adb
         return patcher, owner, journal
 
     def test_current_normal_restore_must_block_false_success(self) -> None:
@@ -529,9 +530,10 @@ class Transport(unittest.TestCase):
     def test_loose_normal_apk_is_not_recovery_authorization(self) -> None:
         normal = signed_fixture(self.root)
         normal.replace(self.root / "normal.apk")
-        patcher = Patcher(RecoveryUi(), self.root, "en")
-        patcher.adb = FakeAdb(self.phone)
-        patcher.adb.installed = None
+        adb = FakeAdb(self.phone)
+        adb.installed = None
+        patcher = Patcher(RecoveryUi(), self.root, "en", transport=FakeFileTransport(adb))
+        patcher.adb = adb
         with self.assertRaises(PatchError):
             patcher.verify_prepared("normal")
         self.assertEqual(patcher.adb.install_attempts, 0)
@@ -545,10 +547,11 @@ class Transport(unittest.TestCase):
                 with store.claim(work, target) as owner:
                     owner.authorize("translate", "en")
                     owner.update(lifecycle="preparing")
-                    patcher = Patcher(RecoveryUi(), work, "en")
+                    adb = FakeAdb(self.phone)
+                    adb.installed = signed_fixture(work, official=official).read_bytes()
+                    patcher = Patcher(RecoveryUi(), work, "en", transport=FakeFileTransport(adb))
                     patcher.run_store, patcher.run_owner = store, owner
-                    patcher.adb = FakeAdb(self.phone)
-                    patcher.adb.installed = signed_fixture(work, official=official).read_bytes()
+                    patcher.adb = adb
                     with patch.object(patcher.ui, "ask", return_value=True), \
                             patch.object(patcher.ui, "wait_user", create=True):
                         patcher.prepare_normal_apk("/data/app/fixture/base.apk")

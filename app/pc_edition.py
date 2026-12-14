@@ -74,6 +74,7 @@ if str(BUNDLE / "runtime") not in sys.path:
 import engine_hooks  # noqa: E402
 import languages  # noqa: E402
 import pc_catalog  # noqa: E402
+from run_artifacts import ArtifactError, durable_copy, publish_json, read_settings, update_settings  # noqa: E402
 from ui_strings import PatchError  # noqa: E402
 
 ACTIONS = ("install", "status", "restore")
@@ -173,22 +174,15 @@ def resolve(folder: Path) -> Path:
 
 def remembered_game(settings: Path) -> Path | None:
     try:
-        value = json.loads(Path(settings).read_text(encoding="utf-8")).get(SETTINGS_KEY)
+        value = read_settings(settings).get(SETTINGS_KEY)
         return resolve(Path(value)) if value else None
-    except (OSError, ValueError, AttributeError, PatchError):
+    except (OSError, ValueError, AttributeError, PatchError, TypeError):
         return None
 
 
 def remember_game(settings: Path, game: Path) -> None:
     """Keep <game> in the patcher's settings file beside what the phone target keeps there."""
-    try:
-        data = json.loads(Path(settings).read_text(encoding="utf-8"))
-        data = data if isinstance(data, dict) else {}
-    except (OSError, ValueError):
-        data = {}
-    data[SETTINGS_KEY] = str(game)
-    Path(settings).parent.mkdir(parents=True, exist_ok=True)
-    Path(settings).write_text(json.dumps(data), encoding="utf-8")
+    update_settings(settings, **{SETTINGS_KEY: str(game)})
 
 
 # ---------------------------------------------------------------------------------------------------
@@ -266,11 +260,8 @@ def read_state(work: Path, game: Path) -> dict | None:
 
 
 def _write_json(path: Path, value: object) -> None:
-    """Write <path> whole or not at all: a sibling temporary file swapped in by `os.replace`."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(path.name + ".tmp")
-    temporary.write_text(json.dumps(value, indent=1, ensure_ascii=False), encoding="utf-8")
-    os.replace(temporary, path)
+    """Write <path> whole or not at all through the shared durable atomic publisher."""
+    publish_json(path, value, canonical=False, ensure_safe=False, verify=False, indent=1)
 
 
 def _sha256(path: Path) -> str | None:
@@ -402,19 +393,16 @@ def _restore_after_update(game: Path, work: Path, log) -> bool:
         f"of the other {len(translated)} before installing against the updated files")
     for relative, source in sources.items():
         target = Path(game) / relative
-        temporary = target.with_name(target.name + ".hokace-restore")
         try:
-            shutil.copyfile(source, temporary)
+            durable_copy(source, target, ensure_safe=False, expected_sha256=original[relative][1])
+        except ArtifactError as error:
+            raise PatchError("pc_receipts_mismatch", "pc_repair_advice") from error
         except PermissionError as error:
             raise PatchError("pc_file_in_use") from error
         except OSError as error:
             if getattr(error, "winerror", None) == 32:
                 raise PatchError("pc_file_in_use") from error
             raise PatchError("pc_engine_failed", detail=error) from error
-        if _sha256(temporary) != original[relative][1]:
-            temporary.unlink(missing_ok=True)
-            raise PatchError("pc_receipts_mismatch", "pc_repair_advice")
-        os.replace(temporary, target)
     state_path(work, game).unlink(missing_ok=True)
     return True
 

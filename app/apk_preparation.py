@@ -19,9 +19,8 @@ import apk_tools
 from adb_device import PACKAGE
 from axml_label import set_label
 from axml_set_debuggable import is_debuggable, patch as make_debuggable_manifest
-from device_transaction import _publish, _durable_copy
 from patch_session import ApkJournal, Operation
-from run_artifacts import ArtifactError, identity_key
+from run_artifacts import ArtifactError, durable_copy, identity_key, publish_json
 from ui_strings import BUNDLE, PatchError, ui_text
 from windows_checkpoints import PreparedApks
 
@@ -80,7 +79,7 @@ class ApkPreparation:
         source_identity = self.adb.installed_identity()
         if source_identity is None or source_identity["debuggable"]:
             raise PatchError("error_apk_identity", detail="Recover the saved normal APK before preparation")
-        _publish(journal.directory / "preparation-source.json", {"schema": 1, "run_id": self.run_owner.run_id,
+        publish_json(journal.directory / "preparation-source.json", {"schema": 1, "run_id": self.run_owner.run_id,
                  "target": self.run_owner.target, "source": source_identity})
         source = journal.apk("source")
         if source.exists():
@@ -95,7 +94,7 @@ class ApkPreparation:
             except (ArtifactError, OSError, ValueError):
                 pass
         if cached_normal is not None:
-            _durable_copy(candidate.apk("source"), source)
+            durable_copy(candidate.apk("source"), source)
         else:
             self.adb.run("pull", remote_path, str(source))
         if (self.local_apk_identity(source) != source_identity
@@ -109,9 +108,9 @@ class ApkPreparation:
         wanted = self.manifest_to_install(manifest)
         normal = journal.apk("normal")
         if cached_normal is not None:
-            _durable_copy(cached_normal, normal)
+            durable_copy(cached_normal, normal)
         elif not installed_source_requires_conversion and wanted == manifest:
-            _durable_copy(source, normal)
+            durable_copy(source, normal)
         else:
             self.build_signed(source, normal, {"AndroidManifest.xml": wanted})
         identity = self.local_apk_identity(normal)

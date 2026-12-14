@@ -179,7 +179,8 @@ class GameDataPull:
             record = self.pull_everything(session)
         target = {"serial": self.adb.serial, "android_user": self.adb.android_user, "package": PACKAGE}
         record.update(data_version=self.data_version, target=target)
-        pristine_delta.write_atomic(session / PULL_RECORD, json.dumps(record, indent=1).encode("utf-8"))
+        from run_artifacts import publish_json
+        publish_json(session / PULL_RECORD, record, canonical=False, ensure_safe=False, verify=False, indent=1)
         self.preserve_recovery_snapshot(session)
         if self.apk_journal is not None:
             Checkpoints(self.run_owner, session).publish_snapshot(self.apk_journal.record["apks"], self.producer_identity())

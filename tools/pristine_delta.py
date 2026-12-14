@@ -240,29 +240,11 @@ def make(pristine_dir: Path, staged_dir: Path, *, info: dict | None = None,
     return Delta(tuple(entries), dict(info or {}), assets, bodies)
 
 
-def _fsync_directory(directory: Path) -> None:
-    if os.name == "nt":
-        return  # Windows has no directory handle to flush; os.replace is durable on NTFS
-    descriptor = os.open(directory, os.O_RDONLY | os.O_DIRECTORY)
-    try:
-        os.fsync(descriptor)
-    finally:
-        os.close(descriptor)
-
-
 def write_atomic(path: Path, data: bytes) -> None:
     """Replace <path> with <data> only once the new bytes are durable."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    partial = path.with_name(path.name + ".partial")
-    try:
-        with partial.open("wb") as stream:
-            stream.write(data)
-            stream.flush()
-            os.fsync(stream.fileno())
-        os.replace(partial, path)
-        _fsync_directory(path.parent)
-    finally:
-        partial.unlink(missing_ok=True)
+    from run_artifacts import write_atomic as publish_bytes
+
+    publish_bytes(path, data)
 
 
 def encode(delta: Delta) -> bytes:

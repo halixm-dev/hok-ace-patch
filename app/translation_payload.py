@@ -12,11 +12,10 @@ from pathlib import Path
 
 import languages
 import pristine_delta
-from device_transaction import _publish, _durable_copy
 from patch_summary import count_translated, count_untranslated_graphics, count_untranslated_text
 from pristine_layer import LAYER, PENDING_DELTA
 from qts_builder import find_builder_dir
-from run_artifacts import file_identity, read_record, tree_manifest
+from run_artifacts import durable_copy, file_identity, publish_json, read_record, tree_manifest
 from ui_strings import BUNDLE, PatchError
 from windows_checkpoints import Checkpoints, owned_attempt
 
@@ -88,7 +87,7 @@ class TranslationPayload:
                 continue
             source = session / LAYER / name
             if source.exists():
-                _durable_copy(source, outputs / name)
+                durable_copy(source, outputs / name)
             else:
                 original = file_identity(session / "recovery" / "packages" / name)
                 candidates = [self._read_delta(pristine_delta.DELTA_NAME), self._read_delta(PENDING_DELTA)]
@@ -107,15 +106,15 @@ class TranslationPayload:
             expected.pop("packages/" + name)
         if expected != original:
             expected = {name: item for name, item in expected.items() if not name.startswith("Watchdog/")}
-        _publish(root / "deletions.json", {"schema": 1, "paths": sorted(deletions)})
-        _publish(root / "expected-layer.json", {"schema": 1, "files": expected})
-        _publish(root / "device_patch_summary.json", summary)
+        publish_json(root / "deletions.json", {"schema": 1, "paths": sorted(deletions)})
+        publish_json(root / "expected-layer.json", {"schema": 1, "files": expected})
+        publish_json(root / "device_patch_summary.json", summary)
         if identity is not None and (self.remove or bool(delta.files)):
             Checkpoints(self.run_owner, session).publish_build(root, identity, remove=self.remove)
         else:
             # No complete producer or no translated entries: verified fresh apply
             # remains available, but this is explicitly not a reusable STAGED receipt.
-            _publish(root / "fresh-only.json", {"schema": 1, "reusable": False})
+            publish_json(root / "fresh-only.json", {"schema": 1, "reusable": False})
         return root
 
     def _apply_checkpoint(self, session: Path, root: Path) -> None:
@@ -145,10 +144,10 @@ class TranslationPayload:
         record = material / pristine_delta.STAGED_HASHES_NAME
         old_record = self.keep / pristine_delta.STAGED_HASHES_NAME
         if old_record.exists():
-            _durable_copy(old_record, record)
+            durable_copy(old_record, record)
         pristine_delta.record_staged_hashes(record, delta.staged_hashes)
         result_binding = material / "result-binding.json"
-        _publish(result_binding, {"schema": 1, "summary": file_identity(root / "device_patch_summary.json"),
+        publish_json(result_binding, {"schema": 1, "summary": file_identity(root / "device_patch_summary.json"),
                  "receipt": file_identity(root / "build-receipt.json") if (root / "build-receipt.json").exists() else None,
                  "root": root.relative_to(session).as_posix()})
         metadata = {"pending-delta.bin": pending, "new-hashes.json": record, "result-binding.json": result_binding}
