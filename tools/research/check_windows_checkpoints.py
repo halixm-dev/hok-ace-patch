@@ -530,6 +530,36 @@ class CheckpointContinuation(unittest.TestCase):
         for name, value in PRISTINE.items():
             self.assertEqual((self.phone / name).read_bytes(), value)
 
+    def test_apply_checkpoint_reports_step_6_progress(self) -> None:
+        steps = []
+        self.patcher.ui.set_step = lambda key, state, detail="": steps.append((key, state, detail))
+        root = self.stage()
+        self.owner.update(lifecycle="applying")
+        self.patcher._apply_checkpoint(self.session, root)
+        self.assertEqual(steps, [("install", "active", ""), ("install", "done", "")])
+
+    def test_fresh_remove_reports_skipped_translation(self) -> None:
+        self.assertEqual(self.owner.record["action"], "remove")
+        pristine = self.session / patcher_core.LAYER
+        _write(self.phone, ENGLISH)
+        delta = pristine_delta.make(pristine, self.phone)
+        pristine_delta.write(delta, self.work / "pristine/delta.bin")
+        pristine_delta.record_staged_hashes(self.work / "pristine/staged-hashes.json", delta.staged_hashes)
+        shutil.rmtree(self.session / "recovery/packages")
+        shutil.copytree(self.phone, self.session / "recovery/packages")
+        live = ShellTransport(self.adb).inventory(self.session.name)
+        _publish(self.session / "recovery-manifest.json", {**live, "target": self.target})
+        pull = read_record(self.session / "pull.json")
+        pull["sha256"] = {name.removeprefix("packages/"): item["sha256"] for name, item in live["files"].items()}
+        _publish(self.session / "pull.json", pull)
+        self.checkpoint.publish_snapshot(self.journal.record["apks"], self.producer)
+        steps = []
+        self.patcher.ui.set_step = lambda key, state, detail="": steps.append((key, state, detail))
+        self.patcher._resume_stages(self.session)
+        self.assertIn(("translate", "skipped", "removing the translation"), steps)
+        self.assertIn(("install", "active", ""), steps)
+        self.assertIn(("install", "done", ""), steps)
+
 
 if __name__ == "__main__":
     unittest.main()

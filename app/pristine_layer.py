@@ -1,8 +1,8 @@
-"""The Windows patcher's pristine layer: read the kept delta, rebuild or refuse, bootstrap a first one, Remove.
+"""The Windows patcher's pristine layer: read the kept delta, rebuild or refuse, bootstrap a first one.
 
 `PristineLayer` is mixed into `patcher_core.Patcher`, its methods moved there verbatim. They use the
-patcher's `keep`, `work`, `language`, `data_version` and `replaced`, and its `log`, `skip`,
-`preserve_recovery_snapshot` and `push_translation`. `patcher_core` re-exports `LAYER` and `PENDING_DELTA`.
+patcher's `keep`, `work`, `language`, `data_version` and `replaced`, and its `log` and
+`preserve_recovery_snapshot`. `patcher_core` re-exports `LAYER` and `PENDING_DELTA`.
 """
 from __future__ import annotations
 
@@ -141,20 +141,6 @@ class PristineLayer:
             self.log(f"  made a pristine delta from the kept session {old.name}")
             return delta
         return None
-
-    def write_back_pristine(self, session: Path, restored: list[str] | None) -> dict:
-        """Remove translation: write every rebuilt pristine file back, with no new patch.
-
-        Goes through the same push as an install, which then deletes the delta: the phone's files are
-        pristine, and the next patch run is a first install that makes a fresh one. Refuses, before
-        anything is written, when the layer cannot be rebuilt or this patcher has no record of a
-        translation on it.
-        """
-        if restored is None:
-            raise PatchError("error_no_record_to_remove", "use_other_patcher")
-        self.skip("translate", "removing the translation")
-        self.push_translation(session, None, restored)
-        return {"packages": [], "removed": restored}
 
     def _delta_info(self) -> dict:
         return {"patcher": "windows", "language": self.language.code, "data_version": self.data_version,

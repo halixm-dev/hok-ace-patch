@@ -120,6 +120,7 @@ class TranslationPayload:
 
     def _apply_checkpoint(self, session: Path, root: Path) -> None:
         """Consumer-boundary validation also covers fresh-only ordinary processing."""
+        self.step("install")
         payload = root / "payload"
         files = {name: payload / name for name in tree_manifest(payload)}
         deletions = read_record(root / "deletions.json")

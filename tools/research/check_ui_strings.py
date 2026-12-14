@@ -44,10 +44,12 @@ BRIDGE = ROOT / "android" / "app" / "src" / "main" / "python" / "android_bridge.
 # The GUI and the device workflow (with its ADB client and pristine layer), whose dialogs and device hints
 # reach the screen through the GUI, and the PC edition's workflow.
 WINDOWS = (ROOT / "app" / "hok_patcher.py", ROOT / "app" / "patcher_core.py", ROOT / "app" / "adb_device.py",
+           ROOT / "app" / "adb_driver.py",
            ROOT / "app" / "pristine_layer.py",
            ROOT / "app" / "apk_preparation.py",
            ROOT / "app" / "game_data_pull.py",
            ROOT / "app" / "translation_payload.py",
+           ROOT / "app" / "recover_s2_update.py",
            ROOT / "app" / "pc_edition.py")
 
 LANGUAGES = ("en", "id")
