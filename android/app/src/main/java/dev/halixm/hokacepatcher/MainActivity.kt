@@ -35,6 +35,7 @@ class MainActivity : Activity() {
     // Members marked internal are used by AutomaticFlow.kt, MainActivityDialogs.kt and AppUpdatePrompt.kt
     // (tech-debt ticket 02).
     private val worker = Executors.newSingleThreadExecutor()
+    private val refreshExecutor = Executors.newSingleThreadExecutor()
     private val updateCheck = AppUpdatePrompt(this)
     internal lateinit var home: GuidedHome
         private set
@@ -43,9 +44,17 @@ class MainActivity : Activity() {
     private lateinit var workerStatus: TextView
     private val statusHandler = Handler(Looper.getMainLooper())
     internal var nextStorageCheck = 0L
+    @Volatile private var showTechnicalStatus = false
+    private val homeRefresh = HomeRefreshScheduler(
+        execute = { refreshExecutor.execute(it) },
+        postUi = { runOnUiThread(it) },
+        load = { captureHomeSnapshot() },
+        apply = { applyHomeSnapshot(it) },
+        cancelled = { destroyed },
+    )
     private val refreshStatus = object : Runnable {
         override fun run() {
-            if (home.advanced.isShown) refreshTechnicalStatus()
+            showTechnicalStatus = home.advanced.isShown
             advanceAutomatic()
             refreshHome()
             resumeStorageWait()
@@ -316,14 +325,14 @@ class MainActivity : Activity() {
         updateCheck.restore(state)
     }
 
-    private fun refreshTechnicalStatus() {
+    private fun readTechnicalStatus(): String {
         val file = File(filesDir, "worker-state.json")
         val status = if (!file.isFile) "No saved worker result." else runCatching {
             WorkerStatus.describe(JSONObject(String(DurableFiles.readCommitted(file), Charsets.UTF_8)))
         }.getOrElse { "Saved worker result cannot be read. Inspect recovery before opening the game." }
         val emergency = runCatching { EmergencyRestoreStore(this).describe() }
             .getOrElse { "Emergency restore record cannot be read. Keep the game closed and inspect recovery." }
-        workerStatus.setTextIfChanged(if (emergency.isEmpty()) status else "$status\n$emergency")
+        return if (emergency.isEmpty()) status else "$status\n$emergency"
     }
 
     /**
@@ -452,10 +461,33 @@ class MainActivity : Activity() {
         } catch (error: Exception) { stopAutomatic(); log("ERROR: ${error.message}"); false }
     }
 
+    private sealed class ProviderReadiness {
+        data object Other : ProviderReadiness()
+        data class ShizukuState(val running: Boolean, val installed: Boolean, val asRoot: Boolean) : ProviderReadiness()
+        data class WirelessState(val onWifi: Boolean, val paired: Boolean, val switchedOn: Boolean) : ProviderReadiness()
+    }
+
+    private data class HomeSnapshot(
+        val savedRunLoaded: Boolean,
+        val savedRun: RunStore.Run?,
+        val workerState: JSONObject?,
+        val pending: Result<Boolean>,
+        val material: RecoveryMaterial?,
+        val pristineDeltaHeld: Boolean,
+        val provider: ShellProvider,
+        val readiness: ProviderReadiness,
+        val technicalStatus: String?,
+    )
+
     internal fun refreshHome() {
         if (!::home.isInitialized) return
-        shownRedownload = null
-        loadSavedRun()
+        homeRefresh.request()
+    }
+
+    /** Gather durable store, journal and provider status off the UI thread so scrolling never stalls on I/O or IPC. */
+    private fun captureHomeSnapshot(): HomeSnapshot {
+        val runResult = runCatching { RunStore(this).pending().singleOrNull() }
+        val effectiveRun = if (runResult.isSuccess) runResult.getOrNull() else savedRun
         val state = runCatching { savedWorker() }.getOrNull()
         // Both the status card and the recovery controls use the same journal reads for this refresh.
         val patchPending = runCatching { SessionJournal.pending(File(filesDir, "sessions")).isNotEmpty() }
@@ -468,14 +500,55 @@ class MainActivity : Activity() {
         val material = runCatching {
             RecoveryMaterial.fromPending(this, patchPending.getOrThrow(), setupPending.getOrThrow(), emergencyPending.getOrThrow())
         }.getOrNull()
+        val pristineDeltaHeld = runCatching { PristineDelta.held(this) }.getOrDefault(false)
+        val provider = effectiveRun?.provider ?: ShellProvider.current(this)
+        val readiness = when (provider) {
+            ShellProvider.SHIZUKU -> {
+                val running = runCatching { Shizuku.pingBinder() }.getOrDefault(false)
+                ProviderReadiness.ShizukuState(
+                    running = running,
+                    installed = !running && runCatching { ShizukuLauncher.isInstalled(this) }.getOrDefault(false),
+                    asRoot = running && runCatching { Shizuku.getUid() == WorkerAccess.ROOT_UID }.getOrDefault(false),
+                )
+            }
+            ShellProvider.WIRELESS -> ProviderReadiness.WirelessState(
+                onWifi = WirelessDebugging.onWifi(this),
+                paired = WirelessDebugging.paired(this),
+                switchedOn = WirelessDebugging.switchedOn(this),
+            )
+            ShellProvider.ROOT -> ProviderReadiness.Other
+        }
+        val technicalStatus = if (showTechnicalStatus) readTechnicalStatus() else null
+        return HomeSnapshot(
+            savedRunLoaded = runResult.isSuccess,
+            savedRun = effectiveRun,
+            workerState = state,
+            pending = pending,
+            material = material,
+            pristineDeltaHeld = pristineDeltaHeld,
+            provider = provider,
+            readiness = readiness,
+            technicalStatus = technicalStatus,
+        )
+    }
+
+    private fun applyHomeSnapshot(snapshot: HomeSnapshot) {
+        if (!::home.isInitialized) return
+        shownRedownload = null
+        if (snapshot.savedRunLoaded) savedRun = snapshot.savedRun
+        snapshot.technicalStatus?.let { workerStatus.setTextIfChanged(it) }
+        val state = snapshot.workerState
+        val pending = snapshot.pending
+        val material = snapshot.material
         val recoverable = material?.any ?: true
         home.recoveryActions(material)
         val messages = state?.optJSONArray("messages")
         home.logs(if (messages == null) emptyList() else
             (0 until messages.length()).map { messages.optString(it) })
         val live = PatchWorkerService.isWorking || awaitingToken != null
-        val provider = provider()
-        val shizuku = provider == ShellProvider.SHIZUKU
+        val provider = snapshot.provider
+        val shizuku = snapshot.readiness as? ProviderReadiness.ShizukuState
+        val wireless = snapshot.readiness as? ProviderReadiness.WirelessState
         // Once a run is under way, Shizuku's dialog is behind us: ask for notifications now, once.
         if (PatchWorkerService.isWorking && RunNotification.askOnce(this))
             home.message("Allow notifications to see progress and get a notification when the patcher stops.")
@@ -508,25 +581,25 @@ class MainActivity : Activity() {
                 "Checking and preparing files…") ?: "Checking and preparing files…"), "Please wait", "start", false, GuidedHome.Stage.WORKING)
             busy && automatic -> home.show("Checking game files", "The patcher is checking the saved game app and recovery files.", "Please wait", "start", false, GuidedHome.Stage.WORKING)
             // Recovery itself runs through wireless debugging: unpaired, Pair is the only action that can lead out.
-            pending.isFailure && provider == ShellProvider.WIRELESS && !WirelessDebugging.paired(this) ->
+            pending.isFailure && wireless != null && !wireless.paired ->
                 home.show("Recovery needs attention", "Keep the game closed. Pair the patcher before recovery.\n\n1. Tap Pair.\n2. Enter the pairing code in the patcher notification.",
                     "Pair", "pair", true, GuidedHome.Stage.ATTENTION)
             // Unreadable records: the recovery options are the action; Save log for help stays among them, secondary.
             pending.isFailure -> home.show("Recovery needs attention", "Keep the game closed. Use recovery first.", "Open recovery options", "recovery_options", true, GuidedHome.Stage.ATTENTION)
             !provider.available -> home.show("Choose a shell provider", FailureText.wirelessNeedsAndroid11(this), "Start", "start",
                 pending.getOrDefault(false), GuidedHome.Stage.ACCESS)
-            provider == ShellProvider.WIRELESS && !WirelessDebugging.onWifi(this) -> home.show("Connect to Wi-Fi",
+            wireless != null && !wireless.onWifi -> home.show("Connect to Wi-Fi",
                 WirelessDebugging.NO_WIFI, "Start", "start", pending.getOrDefault(false), GuidedHome.Stage.ACCESS)
-            provider == ShellProvider.WIRELESS && !WirelessDebugging.paired(this) -> home.show("Pair wireless debugging",
+            wireless != null && !wireless.paired -> home.show("Pair wireless debugging",
                 "Enable Wireless debugging. Tap Pair. Enter the pairing code in the patcher notification.",
                 "Pair", "pair", pending.getOrDefault(false), GuidedHome.Stage.ACCESS)
-            provider == ShellProvider.WIRELESS && !WirelessDebugging.switchedOn(this) -> home.show("Enable Wireless debugging",
+            wireless != null && !wireless.switchedOn -> home.show("Enable Wireless debugging",
                 "Wireless debugging is off. Enable Wireless debugging. Return to the patcher. Then, tap Start.", "Open Wireless debugging",
                 "wireless_settings",
                 pending.getOrDefault(false), GuidedHome.Stage.ACCESS)
-            shizuku && !Shizuku.pingBinder() && !ShizukuLauncher.isInstalled(this) -> home.show("Install Shizuku", "Install Shizuku from Google Play. Start Shizuku. Then, return to the patcher.", "Get Shizuku", "start", pending.getOrDefault(false), GuidedHome.Stage.ACCESS)
-            shizuku && !Shizuku.pingBinder() -> home.show("Start Shizuku", "Start Shizuku. Then, return to the patcher. The patcher continues automatically.", "Open Shizuku", "start", pending.getOrDefault(false), GuidedHome.Stage.ACCESS)
-            shizuku && shizukuAsRoot() -> home.show("Choose a shell provider", ShellProvider.SHIZUKU_AS_ROOT, "Start", "start",
+            shizuku != null && !shizuku.running && !shizuku.installed -> home.show("Install Shizuku", "Install Shizuku from Google Play. Start Shizuku. Then, return to the patcher.", "Get Shizuku", "start", pending.getOrDefault(false), GuidedHome.Stage.ACCESS)
+            shizuku != null && !shizuku.running -> home.show("Start Shizuku", "Start Shizuku. Then, return to the patcher. The patcher continues automatically.", "Open Shizuku", "start", pending.getOrDefault(false), GuidedHome.Stage.ACCESS)
+            shizuku != null && shizuku.asRoot -> home.show("Choose a shell provider", ShellProvider.SHIZUKU_AS_ROOT, "Start", "start",
                 pending.getOrDefault(false), GuidedHome.Stage.ACCESS)
             // Space freed hands back plain Start; the other results offer another patch.
             // The saved action waits for the user (ticket 12): its scoped Re-download answer, or the game's download.
@@ -590,6 +663,7 @@ class MainActivity : Activity() {
                 if (provider == ShellProvider.ROOT) "ready_before_start_root" else "ready_before_start"), "Start", "start", false)
         }
         home.working(busy || live || (automatic && !waitingForShizuku && !waitingForAccess))
+        home.pristineDelta(snapshot.pristineDeltaHeld)
         // A saved action locks its language and provider until it completes or Stop safely resolves it; the note says so.
         home.languageEnabled(!busy && !live && !automatic && savedRun == null, locked = savedRun != null)
         home.providerEnabled(!busy && !live && !automatic && savedRun == null)
@@ -852,6 +926,7 @@ class MainActivity : Activity() {
             try { Shizuku.unbindUserService(args, connection, true) } catch (_: Exception) { }
         }
         service = null
+        refreshExecutor.shutdownNow()
         worker.shutdownNow()
         super.onDestroy()
     }

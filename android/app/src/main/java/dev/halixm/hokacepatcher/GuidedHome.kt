@@ -458,8 +458,12 @@ class GuidedHome(private val activity: Activity, private val invoke: (String) ->
         bar.visibility = if (value) View.VISIBLE else View.GONE
         primary.visibility = if (value) View.GONE else View.VISIBLE
         stop.visibility = if (canStop) View.VISIBLE else View.GONE
-        bar.isIndeterminate = step == null
-        if (step != null) { bar.max = step.total; bar.progress = step.number }
+        val indeterminate = step == null
+        if (bar.isIndeterminate != indeterminate) bar.isIndeterminate = indeterminate
+        if (step != null) {
+            if (bar.max != step.total) bar.max = step.total
+            if (bar.progress != step.number) bar.progress = step.number
+        }
     }
 
     /** Stop is saved and being acted on: the button says so and cannot send a second Stop. */
@@ -585,13 +589,16 @@ class GuidedHome(private val activity: Activity, private val invoke: (String) ->
 
     /** Whether switching needs a clear: not once the patcher keeps a pristine delta for the phone. */
     private fun showLanguageNote() {
-        // Remove translation needs the delta, so it is offered only while one is kept.
-        hasOriginals = PristineDelta.held(activity)
         languageNote.setTextIfChanged(ui(if (hasOriginals) {
             "The patcher keeps the original files so that you can switch languages."
         } else {
             "If another patcher or an older version translated this game, clear its data before you switch languages."
         }))
+    }
+
+    /** Record whether a pristine delta is held on disk; controls Remove translation and the language switch note. */
+    fun pristineDelta(held: Boolean) {
+        hasOriginals = held
     }
 
     /**
