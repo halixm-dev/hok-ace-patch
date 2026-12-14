@@ -109,6 +109,7 @@ class StagingPassesTest(unittest.TestCase):
     def test_build_patch_invokes_passes_in_order_with_shared_catalog(self) -> None:
         import build_device_patch
         import device_extensions
+        import engine_hooks
         import extra_text
         import languages
         from wxq_patch import adaptive
@@ -120,16 +121,22 @@ class StagingPassesTest(unittest.TestCase):
             work = temp / "work"
             output = temp / "output"
             calls: list[tuple[str, object]] = []
-            real_load = adaptive.load_catalog
+            real_install = engine_hooks.install
             real_graphics = device_extensions.extend_graphics
             real_text = extra_text.extend_text
             real_repair = device_extensions.repair_card_dictionaries
             loaded_ref: list[object] = []
 
-            def spy_load(path: Path):
-                cat = real_load(path)
-                loaded_ref.append(cat)
-                return cat
+            def spy_install(*args, **kwargs):
+                real_install(*args, **kwargs)
+                hooked_load = adaptive.load_catalog
+
+                def spy_load(path: Path):
+                    cat = hooked_load(path)
+                    loaded_ref.append(cat)
+                    return cat
+
+                adaptive.load_catalog = spy_load
 
             def spy_graphics(game_arg, cat_arg, cat_dir_arg, out_arg, log_arg, skip=frozenset()):
                 calls.append(("extend_graphics", cat_arg))
@@ -147,7 +154,7 @@ class StagingPassesTest(unittest.TestCase):
 
             cycle = frozenset({0x3914DBBFECD1E54D})
             with (
-                patch.object(adaptive, "load_catalog", side_effect=spy_load),
+                patch.object(engine_hooks, "install", side_effect=spy_install),
                 patch.object(device_extensions, "extend_graphics", side_effect=spy_graphics),
                 patch.object(extra_text, "extend_text", side_effect=spy_text),
                 patch.object(device_extensions, "repair_card_dictionaries", side_effect=spy_repair),

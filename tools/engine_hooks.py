@@ -38,11 +38,12 @@ from collections import Counter
 import ctypes
 import gzip
 import hashlib
-import importlib
 import json
 from pathlib import Path
 import sys
 from typing import NamedTuple
+
+from codec_backend import load_native_extension
 
 # The runtime attributes the hooks replace; `check` and `--smoketest` fail when one is missing.
 HOOKED_ATTRIBUTES = ("load_catalog", "scan", "receipt_root", "run")
@@ -279,33 +280,6 @@ def _install_codecs() -> None:
     for module in (installer, native_verify, qtsvfs, unity_package_installer):
         if getattr(module, "lz4", None) is lz4:
             module.lz4 = bridge
-
-
-def load_native_extension(name: str, *, required_attr: str | None = None):
-    """Load native extension <name> from sys.path or `build/native/<name>.pyd` on Windows source runs."""
-    try:
-        module = importlib.import_module(name)
-        return module if (required_attr is None or hasattr(module, required_attr)) else None
-    except ImportError:
-        pass
-    if sys.platform != "win32" or getattr(sys, "frozen", False):
-        return None
-    built = Path(__file__).resolve().parents[1] / "build" / "native" / f"{name}.pyd"
-    if not built.is_file():
-        return None
-    from importlib.machinery import ExtensionFileLoader
-    from importlib.util import module_from_spec, spec_from_loader
-
-    loader = ExtensionFileLoader(name, str(built))
-    module = module_from_spec(spec_from_loader(name, loader))
-    try:
-        loader.exec_module(module)
-    except ImportError:
-        return None
-    if required_attr is not None and not hasattr(module, required_attr):
-        return None
-    sys.modules[name] = module
-    return module
 
 
 def _runtime_extension():

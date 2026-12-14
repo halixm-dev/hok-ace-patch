@@ -1,10 +1,38 @@
 """Use the Rust compression and image codecs when their extension is available."""
 from __future__ import annotations
 
+import importlib
 import os
 from pathlib import Path
+import sys
 
-from engine_hooks import load_native_extension
+
+def load_native_extension(name: str, *, required_attr: str | None = None):
+    """Load native extension <name> from sys.path or `build/native/<name>.pyd` on Windows source runs."""
+    try:
+        module = importlib.import_module(name)
+        return module if (required_attr is None or hasattr(module, required_attr)) else None
+    except ImportError:
+        pass
+    if sys.platform != "win32" or getattr(sys, "frozen", False):
+        return None
+    built = Path(__file__).resolve().parents[1] / "build" / "native" / f"{name}.pyd"
+    if not built.is_file():
+        return None
+    from importlib.machinery import ExtensionFileLoader
+    from importlib.util import module_from_spec, spec_from_loader
+
+    loader = ExtensionFileLoader(name, str(built))
+    module = module_from_spec(spec_from_loader(name, loader))
+    try:
+        loader.exec_module(module)
+    except ImportError:
+        return None
+    if required_attr is not None and not hasattr(module, required_attr):
+        return None
+    sys.modules[name] = module
+    return module
+
 
 _MODE = os.environ.get("HOK_CODECS", "")
 _NATIVE = None if _MODE == "python" else load_native_extension("hok_codecs")
