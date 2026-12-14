@@ -386,26 +386,9 @@ def _load_native():
     read from `build/native/hok_bc7.pyd`, where `app/build_exe.py` puts it. A build older than the
     native search (mode 7 alone) counts as not built.
     """
-    try:
-        import hok_bc7
-        return hok_bc7 if hasattr(hok_bc7, "encode_search") else None
-    except ImportError:
-        pass
-    if getattr(sys, "frozen", False):
-        return None
-    built = Path(__file__).resolve().parents[1] / "build" / "native" / "hok_bc7.pyd"
-    if not built.is_file():
-        return None
-    from importlib.machinery import ExtensionFileLoader
-    from importlib.util import module_from_spec, spec_from_loader
+    from engine_hooks import load_native_extension
 
-    loader = ExtensionFileLoader("hok_bc7", str(built))
-    module = module_from_spec(spec_from_loader("hok_bc7", loader))
-    loader.exec_module(module)
-    if not hasattr(module, "encode_search"):
-        return None
-    sys.modules["hok_bc7"] = module
-    return module
+    return load_native_extension("hok_bc7", required_attr="encode_search")
 
 
 def _python_mode_bytes(rgba: bytes, mode: int, index_mode: int = 0) -> tuple[bytes, bytes]:

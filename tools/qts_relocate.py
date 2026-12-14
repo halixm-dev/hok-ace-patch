@@ -575,11 +575,10 @@ def read_raw(package, slots, file_hash: int) -> bytes | None:
 # scanner, which is right on a pristine shard but can be stale after a relocation. `build_patch`
 # clears this before a run and logs each entry after it.
 BTREE_FALLBACKS: dict[str, str] = {}
-live_slot_replacements = None  # Installed by engine_hooks when the native backend is active.
 
 
-def install_btree_slot_map() -> None:
-    """Make QtsPackage.build_slot_map follow the shard B-tree, like the game does.
+def resolve_btree_slot_map(package, slot_map: dict, *, live_slot_replacements=None) -> dict:
+    """Resolve stale stock slot-map entries against the shard B-tree, like the game does.
 
     The stock scanner walks slot headers and can return a superseded copy of a relocated chunk,
     which would make a patcher re-run read the old Chinese data. A shard whose B-tree will not read
@@ -587,43 +586,34 @@ def install_btree_slot_map() -> None:
     """
     from wxq_patch import qtsvfs
 
-    if getattr(qtsvfs.QtsPackage.build_slot_map, "_btree_aware", False):
-        return
-    original = qtsvfs.QtsPackage.build_slot_map
-
-    def build_slot_map(self):
-        slot_map = original(self)
-        if len(self.shard_paths) != 1:
-            return slot_map
-        if live_slot_replacements is not None:
-            path = self.shard_paths[0]
-            stock = [(fh, cid, slot.slot_offset, slot.hash1 & 0xFFFFFFFF)
-                     for fh, chunks in slot_map.items() for cid, slot in chunks.items()]
-            try:
-                replacements = live_slot_replacements(path, stock)
-            except (OSError, ValueError):
-                pass  # Resolve ties and preserve B-tree diagnostics through the reference path.
-            else:
-                for row in replacements:
-                    slot_map[row[0]][row[1]] = qtsvfs.ChunkSlot(path, *row)
-                return slot_map
-        try:
-            live = _read_btree_offsets(self.shard_paths[0])
-        except Exception as error:  # noqa: BLE001 - keep the stock map, but say so (BTREE_FALLBACKS)
-            BTREE_FALLBACKS[str(self.shard_paths[0])] = str(error) or type(error).__name__
-            return slot_map
-        stale = [(fh, cid) for fh, chunks in slot_map.items() for cid, slot in chunks.items()
-                 if slot.slot_offset not in live.get(slot.hash1 & 0xFFFFFFFF, ())]
-        if stale:
-            by_offset = {slot.slot_offset: slot for slot in qtsvfs.iter_chunk_slots(self.shard_paths[0])}
-            for fh, cid in stale:
-                old = slot_map[fh][cid]
-                for offset in live.get(old.hash1 & 0xFFFFFFFF, ()):
-                    candidate = by_offset.get(offset)
-                    if candidate and candidate.file_hash == fh and candidate.chunk_id == cid:
-                        slot_map[fh][cid] = candidate
-                        break
+    if len(package.shard_paths) != 1:
         return slot_map
-
-    build_slot_map._btree_aware = True
-    qtsvfs.QtsPackage.build_slot_map = build_slot_map
+    path = package.shard_paths[0]
+    if live_slot_replacements is not None:
+        stock = [(fh, cid, slot.slot_offset, slot.hash1 & 0xFFFFFFFF)
+                 for fh, chunks in slot_map.items() for cid, slot in chunks.items()]
+        try:
+            replacements = live_slot_replacements(path, stock)
+        except (OSError, ValueError):
+            pass  # Resolve ties and preserve B-tree diagnostics through the reference path.
+        else:
+            for row in replacements:
+                slot_map[row[0]][row[1]] = qtsvfs.ChunkSlot(path, *row)
+            return slot_map
+    try:
+        live = _read_btree_offsets(path)
+    except Exception as error:  # noqa: BLE001 - keep the stock map, but say so (BTREE_FALLBACKS)
+        BTREE_FALLBACKS[str(path)] = str(error) or type(error).__name__
+        return slot_map
+    stale = [(fh, cid) for fh, chunks in slot_map.items() for cid, slot in chunks.items()
+             if slot.slot_offset not in live.get(slot.hash1 & 0xFFFFFFFF, ())]
+    if stale:
+        by_offset = {slot.slot_offset: slot for slot in qtsvfs.iter_chunk_slots(path)}
+        for fh, cid in stale:
+            old = slot_map[fh][cid]
+            for offset in live.get(old.hash1 & 0xFFFFFFFF, ()):
+                candidate = by_offset.get(offset)
+                if candidate and candidate.file_hash == fh and candidate.chunk_id == cid:
+                    slot_map[fh][cid] = candidate
+                    break
+    return slot_map

@@ -224,13 +224,13 @@ def _build_scratch(root: Path, session: Path, language: str, trusted: Path | Non
             raise PatchError(f"Android codec gate failed: {name}: {error}") from error
     backend = os.environ.get("HOK_SCRATCH", "python")
     if backend == "native":
-        from catalog_supplement import _data_dir
+        from catalog_supplement import data_dir
         from codec_backend import native_module
 
         native = native_module()
         if native is None or not hasattr(native, "mobile_build_scratch"):
             raise RuntimeError("HOK_SCRATCH=native requires the Rust scratch-build binding")
-        return native.mobile_build_scratch(session, catalog, _data_dir(), trusted)
+        return native.mobile_build_scratch(session, catalog, data_dir(), trusted)
     if backend != "python":
         raise ValueError("HOK_SCRATCH must be native or python")
     game, apk = session / "game", session / "normal.apk"
@@ -919,14 +919,15 @@ def _inspect_graphics_packages(engine: Path, session: Path, keep: Path, manifest
     """
     from dataclasses import replace
     import tempfile
+    import engine_hooks
     import pristine_delta
-    from qts_relocate import install_btree_slot_map, unreachable_slots
+    from qts_relocate import unreachable_slots
     from wxq_patch.qtsvfs import QtsPackage
 
     wanted = _graphics_candidates(engine)
     if not wanted:
         return {}
-    install_btree_slot_map()
+    engine_hooks.install_btree_slot_map()
     packages = session / "snapshot" / "packages"
     # `packages/builtin/Globalindex/` is the game's global index, not a package (Redmi 2312DRA50G, 2026-11-13).
     names = {part for name in manifest["files"] if name.startswith("packages/")

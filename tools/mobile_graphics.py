@@ -601,41 +601,17 @@ def _encode_astc(rgba: bytes, width: int, height: int, bx: int, by: int) -> byte
     return _context(bx, by).compress(image, astc_encoder.ASTCSwizzle())
 
 
-def _load_native_astc():
-    """The native ASTC module (`hok_astc`), or None when it is not built.
-
-    Frozen, it ships beside the other modules. From source it is imported when on the path, else
-    read from `build/native/hok_astc.pyd`, where `app/build_exe.py` puts it.
-    """
-    try:
-        import hok_astc
-        return hok_astc
-    except ImportError:
-        pass
-    if getattr(sys, "frozen", False):
-        return None
-    built = Path(__file__).resolve().parents[1] / "build" / "native" / "hok_astc.pyd"
-    if not built.is_file():
-        return None
-    from importlib.machinery import ExtensionFileLoader
-    from importlib.util import module_from_spec, spec_from_loader
-
-    loader = ExtensionFileLoader("hok_astc", str(built))
-    module = module_from_spec(spec_from_loader("hok_astc", loader))
-    loader.exec_module(module)
-    sys.modules["hok_astc"] = module
-    return module
-
-
 def astc_backend_name() -> str:
     """The encoder `encode_astc` runs, chosen once: `ASTC_ENCODER_ENV` if set, else native when it
     loads. "native" set and the extension absent raises, so a check that names it never passes on
     the wheel."""
     if not _astc_backend:
+        from engine_hooks import load_native_extension
+
         wanted = os.environ.get(ASTC_ENCODER_ENV, "").strip().lower()
         if wanted not in ("", "native", "python"):
             raise ValueError(f"{ASTC_ENCODER_ENV}={wanted!r}: expected native or python")
-        module = None if wanted == "python" else _load_native_astc()
+        module = None if wanted == "python" else load_native_extension("hok_astc")
         if wanted == "native" and module is None:
             raise RuntimeError("the native ASTC encoder (hok_astc) is not built")
         if module is None:

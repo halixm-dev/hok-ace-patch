@@ -138,10 +138,10 @@ class _Reader:
 
 class _NativeReader:
     def __init__(self, game: Path, log, backend) -> None:
-        from wxq_patch.qtsvfs import QtsPackage
+        from engine_hooks import is_btree_slot_map_installed
 
         self.game, self.log = Path(game), log
-        self._reader = backend(self.game, getattr(QtsPackage.build_slot_map, "_btree_aware", False))
+        self._reader = backend(self.game, is_btree_slot_map_installed())
 
     def read(self, package_id: str, asset: int) -> bytes | None:
         return self._reader.read(package_id, asset, self.log)
@@ -181,9 +181,9 @@ def build(game: Path, resources: Path, language: str, work: Path, *, version: st
     install()  # the loader the Lua pass reads the catalog through: supplement and glossary
     native = native_module() if os.environ.get("HOK_PC_WORKFLOW") == "native" else None
     if hasattr(native, "pc_catalog_build") and not python_requested():
-        from wxq_patch.qtsvfs import QtsPackage
+        from engine_hooks import is_btree_slot_map_installed
 
-        follow_btree = getattr(QtsPackage.build_slot_map, "_btree_aware", False)
+        follow_btree = is_btree_slot_map_installed()
         catalog, report = native.pc_catalog_build(game, resources, work, version, language, previous or {},
                                                   sorted(cycle_assets), follow_btree, log)
         return Stage(catalog, **json.loads(report))

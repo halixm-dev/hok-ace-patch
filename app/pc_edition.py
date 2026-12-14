@@ -814,10 +814,10 @@ def run(action: str, game: Path, work: Path, language: str, *, log=print,
     game, work = resolve(Path(game)), Path(work)
     languages.get(language)
     if not python_requested() and (native_job := _native_engine_function("pc_job_native")):
-        from catalog_supplement import _data_dir
+        from catalog_supplement import data_dir
 
         # This job owns its receipt paths and scans the PC installation with the stock slot map.
-        result = json.loads(native_job(action, game, work, BUNDLE, _data_dir(), _version(), language,
+        result = json.loads(native_job(action, game, work, BUNDLE, data_dir(), _version(), language,
                                        log, quick=quick_status, cycle_assets=sorted(cycle_assets)))
         if "keys" in result:
             raise PatchError.rebuilt(result["keys"], result["values"], ", ".join(result["keys"]))

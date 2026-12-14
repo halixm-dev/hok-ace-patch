@@ -1666,10 +1666,10 @@ def smoketest(out: Path) -> None:
             from wxq_patch import adaptive, native_verify, qtsvfs
 
             engine_hooks.install()
-            assert getattr(adaptive.translate_table, "_engine_hooks", False)
-            assert getattr(qtsvfs.parse_index, "_engine_hooks", False)
+            assert engine_hooks.is_installed("translate_table")
+            assert engine_hooks.is_installed("qts_readers")
             assert callable(hok_codecs.qts_slots)
-            assert getattr(qtsvfs.QtsPackage.extract, "_engine_hooks", False)
+            assert engine_hooks.is_installed("qts_extract")
             assert callable(hok_codecs.qts_live_replacements)
             with TemporaryDirectory(dir=out) as scratch:
                 shard = Path(scratch) / "shard.bin"
@@ -1702,10 +1702,10 @@ def smoketest(out: Path) -> None:
             assert not missing, f"runtime lacks {missing}"
             passed.append("engine hook attributes")
             assert adaptive.query_package_hash is not hok_codecs.pc_query_package_hash
-            assert not getattr(adaptive.scan, "_engine_hooks", False)
+            assert not engine_hooks.is_installed("scan")
             assert adaptive.run is not hok_codecs.pc_run
             engine_hooks.install(receipts=out / "receipts")
-            assert adaptive.scan._native_scan is hok_codecs.pc_scan
+            assert engine_hooks.is_installed("native_scan")
             passed.append("native PC scan hook")
             assert adaptive.run is hok_codecs.pc_run
             passed.append("native PC run hook")

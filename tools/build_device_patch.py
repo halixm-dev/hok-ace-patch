@@ -372,30 +372,6 @@ def _retry_totals(metrics: dict) -> dict:
     return totals
 
 
-def _scan_text(game: pathlib.Path, catalog: pathlib.Path, work: pathlib.Path) -> tuple:
-    """Capture the census of uncatalogued tables which never produce a replacement file."""
-    from wxq_patch import adaptive
-
-    translate = adaptive.translate_table
-    uncatalogued: Counter[str] = Counter()
-
-    def track(raw: bytes, asset: int, active_catalog, *, build_output: bool = True) -> tuple:
-        result, counts = translate(raw, asset, active_catalog, build_output=build_output)
-        if asset not in active_catalog.known and not counts.get("translated"):
-            uncatalogued.update(counts)
-            uncatalogued["tables"] += 1
-        return result, counts
-
-    adaptive.translate_table = track
-    try:
-        plans, fingerprints, counts, skipped = adaptive.scan(game, catalog, work, materialize=True)
-    finally:
-        adaptive.translate_table = translate
-    for key, count in uncatalogued.items():
-        counts[key] -= count
-    return plans, fingerprints, counts, skipped
-
-
 def _drop_uncatalogued_tables(plans, catalog, counts, log) -> list:
     """Drop the replacements for tables the catalog has no record for, and take the census down with them.
 
@@ -485,14 +461,14 @@ def _native_build_patch(game: pathlib.Path, catalog: pathlib.Path, work: pathlib
                         builder_dir: pathlib.Path | None, cycle_assets: frozenset[int],
                         staging_metrics: dict | None, retry_proofs: dict | None, log) -> dict:
     """`build_patch` on the Rust core, with the same arguments and summary."""
-    from catalog_supplement import _data_dir
+    from catalog_supplement import data_dir
     from codec_backend import native_module
 
     native = native_module()
     if native is None or not hasattr(native, "mobile_build_patch"):
         raise RuntimeError("HOK_PIPELINE=native needs the native pipeline (hok_codecs.mobile_build_patch)")
     summary, metrics = native.mobile_build_patch(
-        pathlib.Path(game), pathlib.Path(catalog), pathlib.Path(work), pathlib.Path(output), _data_dir(),
+        pathlib.Path(game), pathlib.Path(catalog), pathlib.Path(work), pathlib.Path(output), data_dir(),
         log, fit_only_mode=fit_only_mode, apk=apk, builder_dir=builder_dir,
         cycle_assets=sorted(cycle_assets), staging_metrics=staging_metrics is not None,
         retry_proofs=None if retry_proofs is None else json.dumps(retry_proofs))
@@ -515,7 +491,7 @@ def build_patch(game: pathlib.Path, catalog: pathlib.Path, work: pathlib.Path, o
     recognizes a localization table by shape and can resolve strings for one the catalog has no record
     for, and those belong to a device cycle rather than to a normal run
     (`_drop_uncatalogued_tables`). The census also excludes uncatalogued tables that generate no
-    replacement (`_scan_text`), so they cannot trigger the pristine-layer check.
+    replacement (`engine_hooks.scan_text`), so they cannot trigger the pristine-layer check.
 
     - `catalog` decides the language. `languages.for_catalog` reads it from the directory name
       (`catalog` → English, `catalog_id` → Indonesian, anything else → English), and the run logs
@@ -550,7 +526,7 @@ def build_patch(game: pathlib.Path, catalog: pathlib.Path, work: pathlib.Path, o
       a package back in `REBUILD_PACKAGES` silently stops the knob working there.
       `tools/build_device_patch.py --cycle-asset` is the only way to set it, and it accepts only a hash
       on `extra_text.CANDIDATE_ASSETS`.
-    - It calls `qts_relocate.install_btree_slot_map()` before scanning, so a re-run reads live chunks
+    - It calls `engine_hooks.install_btree_slot_map()` before scanning, so a re-run reads live chunks
       rather than superseded copies of relocated ones. A shard whose B-tree will not read keeps the
       stock scanner's map; the run logs each one (`qts_relocate.BTREE_FALLBACKS`) and goes on, since
       that map is right on a pristine shard. Its live-offset check reads the current
@@ -688,16 +664,16 @@ def build_patch(game: pathlib.Path, catalog: pathlib.Path, work: pathlib.Path, o
                                    staging_metrics=staging_metrics, retry_proofs=retry_proofs, log=log)
     from wxq_patch import adaptive
     from wxq_patch.unity_package_installer import capacity_report, stage_unity_package
-    from qts_relocate import BTREE_FALLBACKS, install_btree_slot_map
+    from qts_relocate import BTREE_FALLBACKS
     from device_extensions import exclude_extra_chunks, extend_graphics, relocate_text, repair_card_dictionaries
     from languages import for_catalog
-    from engine_hooks import install as install_engine_hooks
+    import engine_hooks
     from resource_tokens import expand_staged
 
-    install_btree_slot_map()
+    engine_hooks.install_btree_slot_map()
     BTREE_FALLBACKS.clear()
     # Before the first load: the scanner and every pass after it load the catalog through this.
-    install_engine_hooks()
+    engine_hooks.install()
     language = for_catalog(catalog)
     log(f"language: {language.name} ({catalog.name})")
 
@@ -752,7 +728,7 @@ def build_patch(game: pathlib.Path, catalog: pathlib.Path, work: pathlib.Path, o
                                  if key not in ("textures_considered", "textures_skipped")})
     rebuilt = {entry["package_id"] for entry in packages}
 
-    plans, fingerprints, counts, skipped = _scan_text(game, catalog, work / "scan")
+    plans, fingerprints, counts, skipped = engine_hooks.scan_text(game, catalog, work / "scan")
     plans = _drop_uncatalogued_tables(plans, loaded_catalog, counts, log)
     expand_staged(plans, log, language.resource_terms)
 
