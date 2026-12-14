@@ -90,6 +90,7 @@ def make_transform(catalog, catalog_dir: Path, log, refused: set[int],
     two would be a no-op for a package the rebuild owns.
     """
     import extra_text
+    import lua_edits
     import mobile_graphics as mg
     from languages import for_catalog
     from resource_tokens import expand_tokens
@@ -118,15 +119,15 @@ def make_transform(catalog, catalog_dir: Path, log, refused: set[int],
                 refused.add(file_hash)
                 return None
             return new if new != raw else None
-        if file_hash in extra_text.SCRIPT_ASSETS:
-            return extra_text.rewrite_script(file_hash, raw, catalog)
+        if file_hash in lua_edits.SCRIPT_ASSETS:
+            return lua_edits.rewrite_script(file_hash, raw, catalog)
         if file_hash in allowed:
             return extra_text.rewrite_config(file_hash, raw, catalog, log, terms)
         return None
 
     transform.graphics = set(graphics)
     transform.tables = set(catalog.known)
-    transform.scripts = set(extra_text.SCRIPT_ASSETS)
+    transform.scripts = set(lua_edits.SCRIPT_ASSETS)
     # The config assets this run may rewrite: the allowlist plus a device cycle's candidates. On a normal
     # run that is SAFE_ASSETS alone, whose one bin sits in both layers, so the append adds nothing for it.
     transform.config = set(allowed)
