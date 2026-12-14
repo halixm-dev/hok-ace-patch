@@ -22,11 +22,11 @@ from typing import Protocol
 from datetime import datetime, timezone
 from pathlib import Path
 
+from app_paths import PACKAGE
 from run_artifacts import (ArtifactError, canonical_bytes, identity_key, publish_json, read_record,
                            sync_directory, sync_file)
 
 SCHEMA = 1
-PACKAGE = "com.tencent.tmgp.osgame"
 MAX_ROOTS = 128
 MAX_RECORD = 256 * 1024
 LIFECYCLES = {"authorized", "preparing", "waiting", "snapshot", "building", "staged",

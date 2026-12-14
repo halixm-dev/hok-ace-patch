@@ -14,6 +14,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+from app_paths import BUNDLE, LAYER
 from device_transaction import verify_final_metadata
 from patch_session import ApkJournal, OwnedRun, SessionError
 from run_artifacts import (ArtifactError, RECEIPT_NAME, durable_copy, file_identity, identity_key,
@@ -186,7 +187,6 @@ class PreparedApks:
     def identity(self, role: str, manifest: bytes) -> dict:
         if role not in {"normal", "access"}:
             raise ArtifactError("Unknown preparation role")
-        from patcher_core import BUNDLE
         self.journal.record = self.journal.load()
         source_role = "source" if role == "normal" else "normal"
         source = self.journal.apk(source_role)
@@ -331,7 +331,6 @@ class Checkpoints:
 
     def reset_pristine_input(self) -> None:
         """Only mutable reconstruction is discarded; actual originals remain immutable."""
-        from patcher_core import LAYER
         target = self.session / LAYER
         if target.exists():
             resolved = target.resolve(strict=True)
