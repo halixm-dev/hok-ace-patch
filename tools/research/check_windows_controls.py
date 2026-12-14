@@ -449,6 +449,54 @@ class WindowsRecoveryOnly(unittest.TestCase):
         hok_patcher.App.worker(ui)
         self.assertEqual(ui.messages.get_nowait(), ("done", (patcher_core.NOTHING_TO_RECOVER, None)))
 
+    def test_discard_missing_runs_keeps_existing_roots_and_unblocks_discover(self) -> None:
+        owner = self.store.claim(self.work, self.target)
+        owner.authorize("translate", "en")
+        owner.close()
+        missing = self.work.parent / "missing-work"
+        missing.mkdir()
+        other = self.store.claim(missing, {"serial": "PHONE-2", "android_user": 0,
+                                           "package": patcher_core.PACKAGE})
+        other.authorize("translate", "en")
+        other.close()
+        import shutil
+        shutil.rmtree(missing)
+        with self.assertRaises(SessionError) as raised:
+            self.store.discover(self.work)
+        self.assertEqual(raised.exception.key, "error_run_missing")
+        removed = self.store.discard_missing_runs()
+        self.assertEqual(removed, [str(missing.resolve())])
+        pending = self.store.discover(self.work)
+        self.assertEqual(len(pending), 1)
+        self.assertEqual(pending[0]["root"], str(self.work.resolve()))
+
+    def test_confirm_discard_missing_requires_confirmation_and_unlocks(self) -> None:
+        ui = SimpleNamespace(
+            busy=False, closing=False, driver_busy=False, work_dir=self.work,
+            result=("failed", patcher_core.PatchError("error_run_missing", detail="D:\\missing")),
+            pending_stop=True, pending_runs=[], pending_work=True,
+            log=Mock(), show_work_dir=Mock(), show_language_card=Mock(), show_start=Mock(),
+            discover_saved_work=Mock(), finish=Mock(),
+        )
+        with patch.object(hok_gui.Dialog, "show", return_value=False), \
+                patch.object(hok_gui, "discard_missing_runs") as discard:
+            hok_patcher.App.confirm_discard_missing(ui)
+        discard.assert_not_called()
+        self.assertTrue(ui.pending_work)
+
+        with patch.object(hok_gui.Dialog, "show", return_value=True), \
+                patch.object(hok_gui, "discard_missing_runs", return_value=["D:\\missing"]) as discard, \
+                patch.object(hok_gui, "discover_pending_runs", return_value=[]):
+            hok_patcher.App.confirm_discard_missing(ui)
+        discard.assert_called_once_with()
+        self.assertIsNone(ui.result)
+        self.assertFalse(ui.pending_stop)
+        self.assertFalse(ui.pending_work)
+        ui.show_work_dir.assert_called_once()
+        ui.show_language_card.assert_called_once()
+        ui.show_start.assert_called_once()
+        ui.finish.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -437,6 +437,51 @@ class HeadlessControllerTests(unittest.TestCase):
         self.assertEqual(usb_view.tone_key, "success")
         self.assertEqual(len(usb_view.items), 4)
         self.assertEqual(usb_view.button_text, ui_text("run_again"))
+        self.assertFalse(usb_view.show_discard_missing)
+
+        from ui_strings import PatchError
+        missing_view = project_usb_view(
+            busy=False,
+            closing=False,
+            stopping=False,
+            stop_saved=False,
+            run_state={},
+            result=("failed", PatchError("error_run_missing", detail="D:\\missing")),
+            pending_work=True,
+            pending_runs=[],
+            pending_stop=False,
+            next_action=None,
+            connected=False,
+            blocker="",
+            usb_status=None,
+            driver_busy=False,
+        )
+        self.assertTrue(missing_view.show_discard_missing)
+
+        for err_key in ("error_run_state", "error_run_busy"):
+            other_err = project_usb_view(
+                busy=False, closing=False, stopping=False, stop_saved=False, run_state={},
+                result=("failed", PatchError(err_key, detail="x")), pending_work=True, pending_runs=[],
+                pending_stop=False, next_action=None, connected=False, blocker="", usb_status=None,
+                driver_busy=False,
+            )
+            self.assertFalse(other_err.show_discard_missing)
+
+        busy_missing = project_usb_view(
+            busy=True, closing=False, stopping=False, stop_saved=False, run_state={},
+            result=("failed", PatchError("error_run_missing", detail="D:\\missing")), pending_work=True,
+            pending_runs=[], pending_stop=False, next_action=None, connected=False, blocker="",
+            usb_status=None, driver_busy=False,
+        )
+        self.assertFalse(busy_missing.show_discard_missing)
+
+        no_pending = project_usb_view(
+            busy=False, closing=False, stopping=False, stop_saved=False, run_state={},
+            result=("failed", PatchError("error_run_missing", detail="D:\\missing")), pending_work=False,
+            pending_runs=[], pending_stop=False, next_action=None, connected=False, blocker="",
+            usb_status=None, driver_busy=False,
+        )
+        self.assertFalse(no_pending.show_discard_missing)
 
 
 if __name__ == "__main__":

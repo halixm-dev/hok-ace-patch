@@ -424,6 +424,21 @@ class RunStore:
                 raise SessionError("error_run_ambiguous", "multiple unresolved actions")
             return candidates
 
+    def discard_missing_runs(self) -> list[str]:
+        """Remove indexed unfinished runs whose working folder no longer exists on disk."""
+        with self._registry_lock():
+            index = self._registry()
+            kept: list[dict] = []
+            removed: list[str] = []
+            for item in index["roots"]:
+                if Path(item["root"]).is_dir():
+                    kept.append(item)
+                else:
+                    removed.append(item["root"])
+            if removed:
+                _write(self.registry, {"schema": SCHEMA, "roots": kept})
+            return removed
+
     def claim(self, root: Path, target: dict, *, run_id: str | None = None) -> OwnedRun:
         return OwnedRun(self, root, target, run_id=run_id)
 

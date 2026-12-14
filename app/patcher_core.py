@@ -132,6 +132,14 @@ def discover_pending_runs(work: Path | None = None) -> list[dict]:
         raise _session_error(error) from error
 
 
+def discard_missing_runs() -> list[str]:
+    """Remove saved-run registry entries whose working folder no longer exists on disk."""
+    try:
+        return run_store().discard_missing_runs()
+    except SessionError as error:
+        raise _session_error(error) from error
+
+
 def free_space(path: Path) -> int | None:
     """Free bytes on the drive holding <path> (or its nearest existing parent)."""
     probe = path

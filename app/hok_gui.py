@@ -29,7 +29,7 @@ from patcher_core import (MIN_FREE_BYTES, STEPS, Adb, PatchError, Patcher, build
                           count_translated, count_untranslated_graphics, count_untranslated_text, free_space,
                           holds_delta, languages, load_language, load_work_dir, save_language, save_work_dir,
                           set_interface_language, ui_text)
-from patcher_core import NOTHING_TO_RECOVER, discover_pending_runs
+from patcher_core import NOTHING_TO_RECOVER, discard_missing_runs, discover_pending_runs
 import pc_edition
 from adb_driver import driver_outcome, install_adb_driver
 
@@ -543,6 +543,11 @@ class App(ctk.CTk):
                                                     height=BUTTON_HEIGHT, width=164)
         self.bind_text(self.recovery_save, lambda: ui_text("save_log_for_help"))
         self.recovery_save.grid(row=0, column=1, padx=(SPACE["xs"], 0))
+        self.discard_missing_button = self._workspace_button(
+            self.usb_actions, "secondary", self.confirm_discard_missing, height=BUTTON_HEIGHT,
+        )
+        self.bind_text(self.discard_missing_button, lambda: ui_text("abort_saved_work"))
+        self.discard_missing_button.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(SPACE["xs"], 0))
         # Running: the bar and "Step N of M · <step>" take the button's place.
         self.progress_view = ctk.CTkFrame(card, fg_color="transparent")
         self.progress_view.columnconfigure(0, weight=1)
@@ -705,6 +710,9 @@ class App(ctk.CTk):
         self.result_note.configure(text=view.note)
         self._show(self.result_note, bool(view.note))
         self._show(self.usb_actions, view.show_actions)
+        self._show(self.discard_missing_button, view.show_discard_missing)
+        if view.show_discard_missing:
+            _style_button(self.discard_missing_button, "secondary", not self.driver_busy)
         self._show(self.progress_view, view.show_progress)
         if self.busy:
             self.show_step()
@@ -1279,6 +1287,44 @@ class App(ctk.CTk):
         record = pending[0].get("record") or {}
         # Core re-reads the record under its locks and never falls through to a fresh patch.
         self.start(remove=record.get("action") == "remove", recovery_only=True)
+
+    def confirm_discard_missing(self) -> None:
+        """Ask before dropping a saved-run registry entry whose working folder is gone."""
+        if self.busy or self.closing or self.driver_busy:
+            return
+        if not Dialog.show(
+            self,
+            ui_text("abort_saved_work_question"),
+            ui_text("abort_saved_work_confirmation"),
+            confirm=True,
+            danger=True,
+            confirm_label=ui_text("abort_saved_work"),
+        ):
+            return
+        try:
+            removed = discard_missing_runs()
+        except PatchError as error:
+            self.finish("failed", error)
+            return
+        for root in removed:
+            self.log(f"Aborted missing saved work record: {root}")
+        self.result = None
+        self.pending_stop = False
+        try:
+            pending = discover_pending_runs(self.work_dir)
+        except PatchError as error:
+            self.pending_runs = []
+            self.pending_work = True
+            self.finish("failed", error)
+            return
+        self.pending_runs = pending
+        self.pending_work = bool(pending)
+        if pending:
+            self.discover_saved_work()
+            return
+        self.show_work_dir()
+        self.show_language_card()
+        self.show_start()
 
     def start(self, remove: bool = False, *, recovery_only: bool = False) -> None:
         if (self.busy or self.driver_busy or self.closing

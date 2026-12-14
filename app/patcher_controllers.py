@@ -345,6 +345,7 @@ class UsbViewState:
     show_error_save: bool
     show_actions: bool
     show_progress: bool
+    show_discard_missing: bool = False
 
 
 def project_usb_view(
@@ -420,6 +421,13 @@ def project_usb_view(
     button_text = action or again.get(kind) or ui_text("start")
     ready = not blocker and (usb_status is None or connected)
     recovery_export = pending_work and not busy
+    show_discard_missing = (
+        not busy
+        and pending_work
+        and kind == "failed"
+        and isinstance(value, PatchError)
+        and value.keys == ("error_run_missing",)
+    )
     return UsbViewState(
         stage=stage_label,
         tone_key=tone_key,
@@ -434,6 +442,7 @@ def project_usb_view(
         show_error_save=not recovery_export,
         show_actions=not busy,
         show_progress=busy,
+        show_discard_missing=show_discard_missing,
     )
 
 
