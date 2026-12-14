@@ -17,8 +17,6 @@ import android.view.View
 import android.widget.Button
 import android.widget.ScrollView
 import android.widget.TextView
-import com.chaquo.python.Python
-import com.chaquo.python.android.AndroidPlatform
 import rikka.shizuku.Shizuku
 import java.io.File
 import java.security.MessageDigest
@@ -261,12 +259,7 @@ class MainActivity : Activity() {
         }
         action("Check engine and codecs") {
             val root = EngineAssets.prepare(this)
-            if (BuildConfig.NATIVE_ENGINE_HOST) {
-                log(NativeEngine.preflight(root.path))
-            } else {
-                if (!Python.isStarted()) Python.start(AndroidPlatform(this))
-                log(Python.getInstance().getModule("android_bridge").callAttr("diagnostics", root.path).toString())
-            }
+            log(EngineHosts.create(this).diagnostics(root))
         }
         action("Prepare game files (no installation)") {
             runOnUiThread { startWorker(Intent(this, PatchWorkerService::class.java).setAction("prepare")) }

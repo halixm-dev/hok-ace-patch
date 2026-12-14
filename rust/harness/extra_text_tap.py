@@ -36,6 +36,7 @@ sys.path.insert(0, str(HERE))
 sys.path.append(str(ROOT / "resources" / "runtime"))
 os.environ.setdefault("HOK_CODECS", "python")
 
+import engine_hooks  # noqa: E402
 import extra_text as et  # noqa: E402
 import languages  # noqa: E402
 import lineup_codes  # noqa: E402
@@ -77,7 +78,7 @@ def main() -> None:
     parser.add_argument("--catalog", type=Path, action="append", default=[])
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    qts_relocate.install_btree_slot_map()
+    engine_hooks.install_btree_slot_map()
     rec = Recorder(args.out)
     for selector in SELECTORS:
         rec.call("resolve_candidates", {"selector": selector},

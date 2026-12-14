@@ -87,14 +87,7 @@ class RunMetrics(private val context: Context, private val destination: File) {
                 .put("unavailable_readings", unavailable)
         }
         DurableFiles.createDirectories(destination.parentFile!!)
-        val storage = AtomicFile(destination)
-        val stream = storage.startWrite()
-        try {
-            stream.write(result.toString(2).toByteArray(Charsets.UTF_8))
-            stream.fd.sync()
-            storage.finishWrite(stream)
-            DurableFiles.syncDirectory(destination.parentFile!!)
-        } catch (error: Throwable) { storage.failWrite(stream); throw error }
+        DurableFiles.writeAtomic(destination, result.toString(2).toByteArray(Charsets.UTF_8))
         return result
     }
 }

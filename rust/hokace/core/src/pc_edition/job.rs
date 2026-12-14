@@ -14,10 +14,11 @@ use super::{
     workflow::{self, Failure, Host},
 };
 use crate::{
+    facade::Refusal,
     languages,
     package_metadata::Loader,
     pc_catalog, pyos,
-    scan::{PyError, PyErrorDetail},
+    scan::PyError,
     transaction,
     unity_package_installer::OfficialPackageBuilder,
 };
@@ -56,34 +57,39 @@ fn user(keys: &[&'static str], values: Value) -> Error {
     }
 }
 
-fn close_error(error: &PyError) -> Option<Error> {
-    error
-        .message
-        .strip_prefix("Close the game before patching: ")
-        .map(|processes| user(&["pc_close_game"], json!({"processes": processes})))
+fn engine_error(error: PyError, work: &Path) -> Error {
+    match Refusal::from_py_error(&error) {
+        Refusal::GameRunning { processes, .. } => {
+            user(&["pc_close_game"], json!({"processes": processes.join(", ")}))
+        }
+        Refusal::NoRestoreBackup { .. } => user(&["pc_no_receipt", "pc_repair_advice"], json!({})),
+        Refusal::FileInUse { .. } => user(&["pc_file_in_use"], json!({})),
+        Refusal::DiskFull { .. } => user(&["pc_disk_full"], json!({"folder": work})),
+        Refusal::Engine { message }
+        | Refusal::DamagedDelta { message }
+        | Refusal::NothingToRedownload { message }
+        | Refusal::MissingCatalog { message, .. }
+        | Refusal::CodecFailure { message, .. }
+        | Refusal::SessionState { message, .. } => {
+            user(&["pc_engine_failed"], json!({"detail": message}))
+        }
+        Refusal::InvalidInput { .. } => error.into(),
+    }
 }
 
-fn engine_error(error: PyError, work: &Path) -> Error {
-    if let Some(close) = close_error(&error) {
-        return close;
+fn recovery_error(error: PyError) -> Error {
+    match Refusal::from_py_error(&error) {
+        Refusal::GameRunning { processes, .. } => {
+            user(&["pc_close_game"], json!({"processes": processes.join(", ")}))
+        }
+        other => user(&["pc_engine_failed"], json!({"detail": other.message()})),
     }
-    if error.class == "RuntimeError" && error.message.starts_with("No matching restore backup") {
-        return user(&["pc_no_receipt", "pc_repair_advice"], json!({}));
-    }
-    let os = match error.detail.as_deref() {
-        Some(PyErrorDetail::Os { errno, winerror }) => (Some(*errno), *winerror),
-        _ => (None, None),
-    };
-    if error.class == "PermissionError" || os.1 == Some(32) {
-        return user(&["pc_file_in_use"], json!({}));
-    }
-    if os.0 == Some(28) || os.1 == Some(112) || error.message.contains("WinError 112") {
-        return user(&["pc_disk_full"], json!({"folder": work}));
-    }
-    match error.class {
-        "RuntimeError" | "OSError" | "FileNotFoundError" | "FileExistsError" | "Error"
-        | "NotADirectoryError" | "IsADirectoryError" => {
-            user(&["pc_engine_failed"], json!({"detail": error.message}))
+}
+
+fn stop_check_error(error: PyError) -> Error {
+    match Refusal::from_py_error(&error) {
+        Refusal::GameRunning { processes, .. } => {
+            user(&["pc_close_game"], json!({"processes": processes.join(", ")}))
         }
         _ => error.into(),
     }
@@ -140,6 +146,12 @@ fn stamp(path: &Path) -> Result<Option<Stamp>, PyError> {
 struct Observation {
     stamp: Option<Stamp>,
     digest: Value,
+}
+
+struct UpdateMix {
+    translated: Vec<String>,
+    updated: Vec<String>,
+    original: BTreeMap<String, (PathBuf, Value)>,
 }
 
 type EngineObserver<'a> = dyn FnMut(&str, &Path) -> Result<(), PyError> + 'a;
@@ -255,6 +267,95 @@ impl<L: Loader + OfficialPackageBuilder> Job<'_, L> {
         )?;
         Ok(json!({"catalog": stage.catalog, "patched": stage.patched, "skipped": stage.skipped}))
     }
+
+    fn update_mix(&self) -> Result<Option<UpdateMix>, PyError> {
+        if super::title_changed(
+            &self
+                .game
+                .join("WXQ_Data/StreamingAssets/Config/AppTitleName.txt"),
+        )? {
+            return Ok(None);
+        }
+        let receipts = super::read_install_receipt_folders(&self.receipt_root)?;
+        let mut original: BTreeMap<String, (PathBuf, Value)> = BTreeMap::new();
+        let mut written: BTreeMap<String, Value> = BTreeMap::new();
+        for (folder, receipt) in receipts {
+            if let Some(items) = pyos::get(&receipt, "files")? {
+                for item in pyos::iterate(items)? {
+                    let relative = text(pyos::subscript(&item, "relative")?)?.to_owned();
+                    original
+                        .entry(relative.clone())
+                        .or_insert((folder.clone(), pyos::get_or_null(&item, "before")?));
+                    written.insert(relative, pyos::get_or_null(&item, "after")?);
+                }
+            }
+        }
+        let (mut translated, mut updated) = (Vec::new(), Vec::new());
+        for (relative, after) in written {
+            let path = transaction::safe_path(&self.game, &json!(relative))?;
+            let digest = json!(super::file_digest(&path)?);
+            if digest == after {
+                translated.push(relative);
+            } else if digest != original[&relative].1 {
+                updated.push(relative);
+            }
+        }
+        if translated.is_empty() || updated.is_empty() {
+            return Ok(None);
+        }
+        Ok(Some(UpdateMix {
+            translated,
+            updated,
+            original,
+        }))
+    }
+
+    fn restore_after_update(&mut self) -> Result<bool, Error> {
+        let Some(mix) = self.update_mix()? else {
+            return Ok(false);
+        };
+        let mut sources = Vec::with_capacity(mix.translated.len());
+        for relative in &mix.translated {
+            let (folder, before) = &mix.original[relative];
+            let Some(before_str) = before.as_str() else {
+                return Err(user(&["pc_receipts_mismatch", "pc_repair_advice"], json!({})));
+            };
+            let source = folder.join("originals").join(relative.replace('\\', "/"));
+            if super::file_digest(&source)?.as_deref() != Some(before_str) {
+                return Err(user(&["pc_receipts_mismatch", "pc_repair_advice"], json!({})));
+            }
+            sources.push((relative.as_str(), source, before_str));
+        }
+        engine::assert_game_stopped().map_err(stop_check_error)?;
+        (self.engine.log)(&format!(
+            "PC edition: a game update replaced {} translated file(s); putting back the originals of the other {} before installing against the updated files",
+            mix.updated.len(),
+            mix.translated.len()
+        ))?;
+        for (relative, source, before_str) in sources {
+            let target = transaction::safe_path(&self.game, &json!(relative))?;
+            let Some(name) = target.file_name().and_then(|n| n.to_str()) else {
+                return Err(PyError::value("invalid restore target").into());
+            };
+            let temporary = target.with_file_name(format!("{name}.hokace-restore"));
+            if let Err(error) = fs::copy(&source, &temporary) {
+                let _ = fs::remove_file(&temporary);
+                let py_err = pyos::os_error(&error, pyos::Call::Win, &[&source, &temporary]);
+                return Err(engine_error(py_err, self.request.work));
+            }
+            if super::file_digest(&temporary)?.as_deref() != Some(before_str) {
+                let _ = fs::remove_file(&temporary);
+                return Err(user(&["pc_receipts_mismatch", "pc_repair_advice"], json!({})));
+            }
+            pyos::replace(&temporary, &target)
+                .map_err(|error| engine_error(error, self.request.work))?;
+        }
+        match pyos::unlink(&self.state) {
+            Err(error) if error.class == "FileNotFoundError" => (),
+            other => other?,
+        }
+        Ok(true)
+    }
 }
 
 impl<L: Loader + OfficialPackageBuilder> Host for Job<'_, L> {
@@ -275,20 +376,21 @@ impl<L: Loader + OfficialPackageBuilder> Host for Job<'_, L> {
                 .and_then(|text| serde_json::from_str(&text).ok())
                 .unwrap_or(Value::Null),
             "receipts" => json!(
-                super::read_install_receipts(&self.receipt_root, |_, value| value, false)?
-                    .unwrap_or_default()
+                super::read_install_receipt_folders(&self.receipt_root)?
+                    .into_iter()
+                    .map(|(_, value)| value)
+                    .collect::<Vec<_>>()
             ),
+            "update_mix" => json!(self.update_mix()?.is_some()),
+            "restore_after_update" => json!(self.restore_after_update()?),
             "pending" => json!(transaction::pending_recovery(&self.receipt_root)?),
             "recover" => {
                 if !transaction::pending_recovery(&self.receipt_root)? {
                     return Ok(json!(false));
                 }
                 json!(
-                    engine::recover_pending(self.engine.receipts, &self.game).map_err(|error| {
-                        close_error(&error).unwrap_or_else(|| {
-                            user(&["pc_engine_failed"], json!({"detail": error.message}))
-                        })
-                    })?
+                    engine::recover_pending(self.engine.receipts, &self.game)
+                        .map_err(recovery_error)?
                 )
             }
             "classify" => {
@@ -398,8 +500,7 @@ pub fn run_with_engine_observer<L: Loader + OfficialPackageBuilder>(
         .ok()
         .flatten()
         .ok_or_else(|| user(&["pc_game_folder_invalid"], json!({"path": request.game})))?;
-    engine::assert_game_stopped()
-        .map_err(|error| close_error(&error).unwrap_or_else(|| error.into()))?;
+    engine::assert_game_stopped().map_err(stop_check_error)?;
     let started = Instant::now();
     let pc = request.work.join("pc");
     let receipts = pc.join("receipts");
@@ -451,4 +552,43 @@ pub fn run_with_engine_observer<L: Loader + OfficialPackageBuilder>(
         );
     }
     Ok(report)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::scan::PyErrorDetail;
+
+    #[test]
+    fn engine_error_routes_on_typed_refusal_variants() {
+        let work = Path::new("C:/work");
+        let running = PyError::new("RuntimeError", "non-matching message").with_detail(
+            PyErrorDetail::Refusal(Refusal::GameRunning {
+                processes: vec!["WXQ.exe".to_owned()],
+                message: "non-matching message".to_owned(),
+            }),
+        );
+        match engine_error(running, work) {
+            Error::User { keys, values } => {
+                assert_eq!(keys, vec!["pc_close_game"]);
+                assert_eq!(values, json!({"processes": "WXQ.exe"}));
+            }
+            Error::Core(_) => panic!("expected user error"),
+        }
+
+        let no_backup = PyError::new("RuntimeError", "localized restore message").with_detail(
+            PyErrorDetail::Refusal(Refusal::NoRestoreBackup {
+                message: "localized restore message".to_owned(),
+            }),
+        );
+        match engine_error(no_backup, work) {
+            Error::User { keys, .. } => {
+                assert_eq!(keys, vec!["pc_no_receipt", "pc_repair_advice"]);
+            }
+            Error::Core(_) => panic!("expected user error"),
+        }
+
+        let invalid = PyError::new("ValueError", "bad argument");
+        assert!(matches!(engine_error(invalid, work), Error::Core(_)));
+    }
 }

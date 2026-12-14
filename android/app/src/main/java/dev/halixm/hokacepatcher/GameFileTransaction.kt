@@ -90,12 +90,7 @@ class GameFileTransaction(private val journal: SessionJournal, private val devic
     private fun guarded(operation: String, relative: String = "", source: File? = null, hash: String = "") {
         val policy = checkNotNull(rollbackPolicy)
         val path = File(journal.directory, "recovery-policy.json")
-        check(!Files.isSymbolicLink(path.toPath()))
-        val storage = AtomicFile(path)
-        val output = storage.startWrite()
-        try { output.write(policy.toString().toByteArray(Charsets.UTF_8)); output.fd.sync(); storage.finishWrite(output)
-            DurableFiles.syncDirectory(journal.directory)
-        } catch (error: Throwable) { storage.failWrite(output); throw error }
+        DurableFiles.writeAtomic(path, policy.toString().toByteArray(Charsets.UTF_8))
         ParcelFileDescriptor.open(path, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
             if (source == null) device.reconcileGameFiles(journal.id, operation, relative, descriptor, null, 0, "")
             else ParcelFileDescriptor.open(source, ParcelFileDescriptor.MODE_READ_ONLY).use {
@@ -196,14 +191,9 @@ class GameFileTransaction(private val journal: SessionJournal, private val devic
         journal.intent("clear_watchdog")
         device.clearGameWatchdog()
         val manifest = File(journal.directory, "applied-manifest.json")
-        val storage = AtomicFile(manifest)
         val bytes = expected.toString().toByteArray(Charsets.UTF_8)
-        val stream = storage.startWrite()
-        try {
-            stream.write(bytes); stream.fd.sync(); storage.finishWrite(stream)
-            DurableFiles.syncDirectory(journal.directory)
-        } catch (error: Throwable) { storage.failWrite(stream); throw error }
-        check(DurableFiles.readCommitted(storage.baseFile).contentEquals(bytes)) { "Applied manifest read-back differs" }
+        DurableFiles.writeAtomic(manifest, bytes)
+        check(DurableFiles.readCommitted(manifest).contentEquals(bytes)) { "Applied manifest read-back differs" }
         validate(manifest)
         journal.outcome(PatchPhase.RESTORING, JSONObject().put("packages_dirty", false)
             .put("patch_payload_verified", true))

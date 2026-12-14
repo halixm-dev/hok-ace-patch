@@ -17,7 +17,7 @@ class UnreadablePackage(Exception):
 
 
 def _open(package_dir: Path):
-    from qts_relocate import install_btree_slot_map
+    from engine_hooks import install_btree_slot_map
     from wxq_patch.qtsvfs import QtsPackage
 
     install_btree_slot_map()

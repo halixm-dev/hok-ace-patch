@@ -36,6 +36,7 @@ sys.path.insert(0, str(HERE))
 sys.path.append(str(ROOT / "resources" / "runtime"))
 os.environ.setdefault("HOK_CODECS", "python")
 
+import engine_hooks  # noqa: E402
 import pristine_delta as pd  # noqa: E402
 import qts_relocate  # noqa: E402
 from extensions_tap import tree  # noqa: E402
@@ -365,7 +366,7 @@ def main() -> None:
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     args.work.mkdir(parents=True, exist_ok=True)
-    qts_relocate.install_btree_slot_map()
+    engine_hooks.install_btree_slot_map()
     rec = Recorder(args.out)
     inputs = build_inputs(args.work, args.pristine, args.staged)
     p, s = inputs["pristine"], inputs["staged"]

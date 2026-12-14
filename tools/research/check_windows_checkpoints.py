@@ -19,11 +19,11 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "app"), str(ROOT / "tools")]
 import patcher_core
 import pristine_delta
-from device_transaction import DeviceTransaction, ShellTransport, _publish
+from device_transaction import DeviceTransaction
 from patch_session import ApkJournal, RunStore, SessionError
-from run_artifacts import ArtifactError, file_identity, read_record, tree_manifest, verify_receipt
+from run_artifacts import ArtifactError, file_identity, publish_json, read_record, tree_manifest, verify_receipt
 from windows_checkpoints import Checkpoints, owned_attempt, prune_sessions
-from _windows_fake_device import FakeAdb, Faults
+from _windows_fake_device import FakeAdb, FakeFileTransport, Faults
 from check_windows_repatch import PRISTINE, ENGLISH, INDONESIAN, PRISTINE_SUMMARY, Ui, _write
 
 
@@ -49,13 +49,13 @@ class CheckpointContinuation(unittest.TestCase):
             shutil.copyfile(signed_fixture(self.base, debug=debug), self.journal.apk(role))
         self.journal.update(apks={role: patcher_core.apk_tools.apk_identity(self.journal.apk(role))
                                  for role in ("source", "normal", "access")})
-        _publish(self.journal.directory / "preparation-source.json", {"schema": 1,
+        publish_json(self.journal.directory / "preparation-source.json", {"schema": 1,
                  "run_id": self.owner.run_id, "target": self.target, "source": self.journal.record["apks"]["source"]})
         self.adb.installed = self.journal.apk("normal").read_bytes()
         vectors = read_record(ROOT / "tools/research/fixtures/run_artifacts/vectors.json")
         self.producer = copy.deepcopy(vectors["receipt"]["identity"]["producer"])
         with patch.object(patcher_core, "run_store", return_value=self.store):
-            self.patcher = patcher_core.Patcher(Ui(), self.work)
+            self.patcher = patcher_core.Patcher(Ui(), self.work, transport=FakeFileTransport(self.adb))
         self.patcher.run_owner, self.patcher.run_store = self.owner, self.store
         self.patcher.adb, self.patcher.apk_journal = self.adb, self.journal
         self.patcher.normal_apk = self.journal.apk("normal")
@@ -67,9 +67,9 @@ class CheckpointContinuation(unittest.TestCase):
         self.owner.update(children={**self.owner.record["children"], "data_session": self.session.name})
         shutil.copytree(self.phone, self.session / patcher_core.LAYER)
         shutil.copytree(self.phone, self.session / "recovery/packages")
-        live = ShellTransport(self.adb).inventory(self.session.name)
-        _publish(self.session / "recovery-manifest.json", {**live, "target": self.target})
-        _publish(self.session / "pull.json", {"data_version": '{"version":"synthetic"}',
+        live = FakeFileTransport(self.adb).inventory(self.session.name)
+        publish_json(self.session / "recovery-manifest.json", {**live, "target": self.target})
+        publish_json(self.session / "pull.json", {"data_version": '{"version":"synthetic"}',
                  "target": self.target, "mode": "full", "sha256": {
                      name.removeprefix("packages/"): item["sha256"] for name, item in live["files"].items()}})
         self.patcher.data_version = '{"version":"synthetic"}'
@@ -140,7 +140,7 @@ class CheckpointContinuation(unittest.TestCase):
         self.journal.update(apks={role: patcher_core.apk_tools.apk_identity(self.journal.apk(role))
                                  for role in ("source", "normal", "access")})
         with patch.object(patcher_core, "run_store", return_value=self.store):
-            self.patcher = patcher_core.Patcher(Ui(), self.work)
+            self.patcher = patcher_core.Patcher(Ui(), self.work, transport=FakeFileTransport(self.adb))
         self.patcher.run_owner, self.patcher.run_store = self.owner, self.store
         self.patcher.adb, self.patcher.apk_journal = self.adb, self.journal
         self.patcher.normal_apk = self.journal.apk("normal")
@@ -155,11 +155,11 @@ class CheckpointContinuation(unittest.TestCase):
         # stands in for the new run's earlier pull; the run under test installs access itself.
         self.adb.require_debuggable_run_as = False
         try:
-            live = ShellTransport(self.adb).inventory(self.session.name)
+            live = FakeFileTransport(self.adb).inventory(self.session.name)
         finally:
             self.adb.require_debuggable_run_as = True
-        _publish(self.session / "recovery-manifest.json", {**live, "target": self.target})
-        _publish(self.session / "pull.json", read_record(old / "pull.json"))
+        publish_json(self.session / "recovery-manifest.json", {**live, "target": self.target})
+        publish_json(self.session / "pull.json", read_record(old / "pull.json"))
         self.checkpoint = Checkpoints(self.owner, self.session)
         self.checkpoint.publish_snapshot(self.journal.record["apks"], self.producer)
         return old, old_apks.directory
@@ -184,7 +184,7 @@ class CheckpointContinuation(unittest.TestCase):
         marker = old / "completion-receipt.json"; baseline = marker.read_bytes()
         for field, value in (("outcome", "stopped_consistent"), ("outcome", "recovered_unconfirmed"),
                              ("installed_key", "0" * 64), ("schema", 99)):
-            changed = json.loads(baseline); changed[field] = value; _publish(marker, changed)
+            changed = json.loads(baseline); changed[field] = value; publish_json(marker, changed)
             self.assertIsNone(reuse_completed(self.checkpoint, identity, self.journal.record["apks"]))
             marker.write_bytes(baseline)
         for key in ("language", "options"):
@@ -204,7 +204,7 @@ class CheckpointContinuation(unittest.TestCase):
         with patch.object(windows_checkpoints.shutil, "disk_usage", return_value=Mock(free=0)):
             self.assertIsNone(windows_checkpoints.reuse_completed(self.checkpoint, identity, self.journal.record["apks"]))
         self.assertIsNone(self.checkpoint.build_root())
-        with patch.object(windows_checkpoints, "_durable_copy", side_effect=OSError("cut during owned copy")):
+        with patch.object(windows_checkpoints, "durable_copy", side_effect=OSError("cut during owned copy")):
             with self.assertRaises(OSError):
                 windows_checkpoints.reuse_completed(self.checkpoint, identity, self.journal.record["apks"])
         self.assertFalse((self.checkpoint.build_root() / "build-receipt.json").exists())
@@ -217,7 +217,7 @@ class CheckpointContinuation(unittest.TestCase):
         root = old / binding["root"]
         # A receipt cannot authorize deleting an already-absent formerly created file.
         # A forged/tampered declaration also fails the immutable stage proof.
-        _publish(root / "deletions.json", {"schema": 1, "paths": ["1/previous-created.db"]})
+        publish_json(root / "deletions.json", {"schema": 1, "paths": ["1/previous-created.db"]})
         identity = self.checkpoint.identity(self.journal.record["apks"], self.producer)
         self.assertIsNone(reuse_completed(self.checkpoint, identity, self.journal.record["apks"]))
         self.assertIsNone(self.checkpoint.build_root())
@@ -239,12 +239,12 @@ class CheckpointContinuation(unittest.TestCase):
     def test_stop_queued_during_candidate_receipt_publication_cannot_publish_success(self) -> None:
         root = self.stage(); self.owner.update(lifecycle="applying")
         self.patcher._apply_checkpoint(self.session, root)
-        real_publish = patcher_core._publish
-        def publish(path: Path, value: dict) -> None:
-            real_publish(path, value)
+        real_publish = patcher_core.publish_json
+        def publish(path: Path, value: object, **kwargs: object) -> None:
+            real_publish(path, value, **kwargs)
             if path.name == "completion-receipt.json":
                 self.patcher.queue_control(stop=True)
-        with patch.object(patcher_core, "_publish", side_effect=publish):
+        with patch.object(patcher_core, "publish_json", side_effect=publish):
             with self.assertRaises(patcher_core.PatchError):
                 self.patcher._finish_transaction(self.summary)
         self.assertEqual(self.owner.record["lifecycle"], "cancelled")
@@ -264,7 +264,7 @@ class CheckpointContinuation(unittest.TestCase):
 
     def test_summary_only_restarts_build_in_fresh_owned_attempt(self) -> None:
         incomplete = owned_attempt(self.owner, self.session, "build")
-        _publish(incomplete / "committed/device_patch_summary.json", self.summary)
+        publish_json(incomplete / "committed/device_patch_summary.json", self.summary)
         self.owner.update(lifecycle="building")
         self.reopen()
         self.patcher._continue_authorized()
@@ -355,7 +355,7 @@ class CheckpointContinuation(unittest.TestCase):
         root = self.stage()
         self.owner.update(lifecycle="applying")
         self.patcher._apply_checkpoint(self.session, root)
-        _publish(root / "device_patch_summary.json", {"packages": [], "counts": {"tables": 999}})
+        publish_json(root / "device_patch_summary.json", {"packages": [], "counts": {"tables": 999}})
         self.reopen()
         with self.assertRaises((patcher_core.PatchError, ArtifactError)):
             self.patcher._continue_authorized()
@@ -418,7 +418,7 @@ class CheckpointContinuation(unittest.TestCase):
             shutil.copyfile(signed_fixture(self.base), self.journal.apk("normal"))
             apks["normal"] = patcher_core.apk_tools.apk_identity(self.journal.apk("normal"))
         self.journal.update(apks=apks)
-        _publish(self.journal.directory / "preparation-source.json", {"schema": 1,
+        publish_json(self.journal.directory / "preparation-source.json", {"schema": 1,
                  "run_id": self.owner.run_id, "target": self.target, "source": apks["source"]})
         self.adb.installed = source.read_bytes()
         self.patcher.apk_journal = self.journal
@@ -492,7 +492,7 @@ class CheckpointContinuation(unittest.TestCase):
         old, newest = [self.work / "sessions" / str(uuid.uuid4()) for _ in range(2)]
         for path, moment in ((old, "2026-01-01T00:00:00+00:00"), (newest, "2026-02-01T00:00:00+00:00")):
             path.mkdir()
-            _publish(path / "session-retention.json", {"schema": 1, "run_id": str(uuid.uuid4()),
+            publish_json(path / "session-retention.json", {"schema": 1, "run_id": str(uuid.uuid4()),
                      "target": self.target, "lifecycle": "cancelled", "references": [path.name], "resolved_at": moment})
             (path / "tiny-cache").write_bytes(b"optional stopped cache")
         removed = prune_sessions(self.owner, self.session)
@@ -512,11 +512,11 @@ class CheckpointContinuation(unittest.TestCase):
         pristine_delta.record_staged_hashes(self.work / "pristine/staged-hashes.json", delta.staged_hashes)
         shutil.rmtree(self.session / "recovery/packages")
         shutil.copytree(self.phone, self.session / "recovery/packages")
-        live = ShellTransport(self.adb).inventory(self.session.name)
-        _publish(self.session / "recovery-manifest.json", {**live, "target": self.target})
+        live = FakeFileTransport(self.adb).inventory(self.session.name)
+        publish_json(self.session / "recovery-manifest.json", {**live, "target": self.target})
         pull = read_record(self.session / "pull.json")
         pull["sha256"] = {name.removeprefix("packages/"): item["sha256"] for name, item in live["files"].items()}
-        _publish(self.session / "pull.json", pull)
+        publish_json(self.session / "pull.json", pull)
         self.checkpoint.publish_snapshot(self.journal.record["apks"], self.producer)
         self.patcher._active_build = owned_attempt(self.owner, self.session, "build")
         result = {"packages": [], "removed": sorted(ENGLISH)}
@@ -529,6 +529,36 @@ class CheckpointContinuation(unittest.TestCase):
         self.assertFalse((self.work / "pristine/delta.bin").exists())
         for name, value in PRISTINE.items():
             self.assertEqual((self.phone / name).read_bytes(), value)
+
+    def test_apply_checkpoint_reports_step_6_progress(self) -> None:
+        steps = []
+        self.patcher.ui.set_step = lambda key, state, detail="": steps.append((key, state, detail))
+        root = self.stage()
+        self.owner.update(lifecycle="applying")
+        self.patcher._apply_checkpoint(self.session, root)
+        self.assertEqual(steps, [("install", "active", ""), ("install", "done", "")])
+
+    def test_fresh_remove_reports_skipped_translation(self) -> None:
+        self.assertEqual(self.owner.record["action"], "remove")
+        pristine = self.session / patcher_core.LAYER
+        _write(self.phone, ENGLISH)
+        delta = pristine_delta.make(pristine, self.phone)
+        pristine_delta.write(delta, self.work / "pristine/delta.bin")
+        pristine_delta.record_staged_hashes(self.work / "pristine/staged-hashes.json", delta.staged_hashes)
+        shutil.rmtree(self.session / "recovery/packages")
+        shutil.copytree(self.phone, self.session / "recovery/packages")
+        live = FakeFileTransport(self.adb).inventory(self.session.name)
+        publish_json(self.session / "recovery-manifest.json", {**live, "target": self.target})
+        pull = read_record(self.session / "pull.json")
+        pull["sha256"] = {name.removeprefix("packages/"): item["sha256"] for name, item in live["files"].items()}
+        publish_json(self.session / "pull.json", pull)
+        self.checkpoint.publish_snapshot(self.journal.record["apks"], self.producer)
+        steps = []
+        self.patcher.ui.set_step = lambda key, state, detail="": steps.append((key, state, detail))
+        self.patcher._resume_stages(self.session)
+        self.assertIn(("translate", "skipped", "removing the translation"), steps)
+        self.assertIn(("install", "active", ""), steps)
+        self.assertIn(("install", "done", ""), steps)
 
 
 if __name__ == "__main__":

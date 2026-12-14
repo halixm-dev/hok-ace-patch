@@ -105,9 +105,10 @@ def graphics() -> dict[str, dict]:
 
 def read_atlas(package_dir: Path, texture: str) -> tuple[Image.Image, dict[str, tuple[int, ...]]]:
     """The atlas decoded top-down, and its device sprite table."""
+    import engine_hooks
     from wxq_patch.qtsvfs import QtsPackage
 
-    qts_relocate.install_btree_slot_map()
+    engine_hooks.install_btree_slot_map()
     package = QtsPackage(package_dir)
     slots = package.build_slot_map()
     raw = qts_relocate.read_raw(package, slots, int(texture, 16))
@@ -579,7 +580,7 @@ def title_boxes(package, slots, skip: set[int]) -> tuple[dict[str, dict], list[s
                 continue
             owner = struct.unpack_from("<iq", obj, 0)[1]
             if kind == card_titles.RECT_TRANSFORM_CLASS:
-                at = card_titles._rect_size_at(obj)
+                at = card_titles.rect_size_at(obj)
                 frames[owner] = (path_id, list(struct.unpack_from("<2f", obj, at)))
                 continue
             at = obj.find(TITLE_SPRITE_PATH)
@@ -604,9 +605,10 @@ def make_layout(package_dir: Path) -> dict:
     card prefabs' Title boxes."""
     import struct
 
+    import engine_hooks
     from wxq_patch.qtsvfs import QtsPackage
 
-    qts_relocate.install_btree_slot_map()
+    engine_hooks.install_btree_slot_map()
     package = QtsPackage(package_dir)
     slots = package.build_slot_map()
     table_hash = REGION_SPRITE_ASSETS[int(SECRET_TITLES, 16)]
@@ -617,7 +619,7 @@ def make_layout(package_dir: Path) -> dict:
                       and b"LordSkillCardAtlas" in (raw := qts_relocate.read_raw(package, slots, h) or b"")
                       and key in raw)
     rects = {}
-    for _path_id, start, size in card_titles._objects(table, card_titles.SPRITE_CLASS):
+    for _path_id, start, size in card_titles.objects(table, card_titles.SPRITE_CLASS):
         name, _at, rect = card_titles.sprite_fields(table[start:start + size])
         rects[name] = [float(v) for v in rect]
     art = {n: r for n, r in sorted(rects.items()) if n not in titles}

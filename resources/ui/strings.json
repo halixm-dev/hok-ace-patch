@@ -2839,6 +2839,27 @@
       "en": "Reconnect the drive that contains the saved working folder. Then, try again. {detail}",
       "id": "Sambungkan kembali drive yang berisi folder kerja tersimpan. Coba lagi. {detail}"
     },
+    "abort_saved_work": {
+      "platforms": [
+        "windows"
+      ],
+      "en": "Abort saved work",
+      "id": "Batalkan proses tersimpan"
+    },
+    "abort_saved_work_question": {
+      "platforms": [
+        "windows"
+      ],
+      "en": "Abort the missing saved work?",
+      "id": "Batalkan proses tersimpan yang hilang?"
+    },
+    "abort_saved_work_confirmation": {
+      "platforms": [
+        "windows"
+      ],
+      "en": "This removes the saved record for the missing working folder. The patcher will unlock. If the phone still has an unfinished patch, reconnect the original folder instead.",
+      "id": "Tindakan ini menghapus catatan untuk folder kerja yang hilang. Patcher akan terbuka kembali. Jika ponsel masih memiliki patch yang belum selesai, sambungkan kembali folder aslinya."
+    },
     "error_run_ambiguous": {
       "platforms": [
         "windows"

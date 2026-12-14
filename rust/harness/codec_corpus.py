@@ -36,8 +36,9 @@ import lz4  # noqa: E402
 import lz4.block  # noqa: E402
 import ooz  # noqa: E402
 import zstandard  # noqa: E402
+from engine_hooks import install_btree_slot_map  # noqa: E402
 from package_rebuild import extract_prime  # noqa: E402
-from qts_relocate import LZ4_CODECS, ZSTD_MAGIC, install_btree_slot_map  # noqa: E402
+from qts_relocate import LZ4_CODECS, ZSTD_MAGIC  # noqa: E402
 from wxq_patch.qtsvfs import QtsPackage  # noqa: E402
 
 

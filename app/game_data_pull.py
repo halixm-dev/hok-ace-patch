@@ -1,9 +1,8 @@
 """The Windows patcher's game-data pull: copy the phone's override layer into a session, whole or changed files only.
 
-`GameDataPull` is mixed into `patcher_core.Patcher`, its methods moved there verbatim. They use the
-patcher's `adb`, `ui`, `work`, `run_owner`, `apk_journal` and `data_version`, and its `log`, `step`,
-`done`, `producer_identity` and `preserve_recovery_snapshot`. `patcher_core` re-exports `PULL_RECORD`,
-`LAYER_NAME`, `PULL_BATCH_CHARS` and `parse_device_hashes`.
+`GameDataPull` is an explicit collaborator owned by `patcher_core.Patcher` with declared
+dependencies. `patcher_core` re-exports `PULL_RECORD`, `LAYER_NAME`, `PULL_BATCH_CHARS` and
+`parse_device_hashes`.
 """
 from __future__ import annotations
 
@@ -16,13 +15,18 @@ import time
 import uuid
 from datetime import datetime
 from pathlib import Path
-from typing import BinaryIO, Callable
+from typing import TYPE_CHECKING, BinaryIO, Callable
 
+from app_paths import LAYER
 import pristine_delta
 from adb_device import PACKAGE, ByteReader
-from pristine_layer import LAYER
 from ui_strings import PatchError
 from windows_checkpoints import Checkpoints
+
+if TYPE_CHECKING:
+    from adb_device import Adb
+    from patch_session import ApkJournal, OwnedRun
+    from patcher_core import Ui
 
 # Written into a session once its layer copy matches the phone; a later run copies unchanged files from it.
 PULL_RECORD = "pull.json"
@@ -150,19 +154,52 @@ def _copy_reusable(device: dict[str, str], sources: list[Path], layer: Path) -> 
 
 
 class GameDataPull:
+    def __init__(
+        self,
+        work: Path,
+        ui: Ui,
+        *,
+        log: Callable[[str], None],
+        step: Callable[[str, str], None],
+        done: Callable[[str, str], None],
+        event: Callable[..., None],
+        producer_identity: Callable[[], dict | None],
+        preserve_recovery_snapshot: Callable[[Path], None],
+        get_adb: Callable[[], Adb | None],
+        get_run_owner: Callable[[], OwnedRun | None],
+        get_apk_journal: Callable[[], ApkJournal | None],
+        set_data_version: Callable[[str], None],
+    ) -> None:
+        self.work = work
+        self.ui = ui
+        self.log = log
+        self._step = step
+        self._done = done
+        self._event = event
+        self._producer_identity = producer_identity
+        self._preserve_recovery_snapshot = preserve_recovery_snapshot
+        self._get_adb = get_adb
+        self._get_run_owner = get_run_owner
+        self._get_apk_journal = get_apk_journal
+        self._set_data_version = set_data_version
+
     def _pull_progress(self, received: int, rate: float) -> None:
-        self.event("working", "read_game_data", bytes_done=received, bytes_per_second=rate)
+        self._event("working", "read_game_data", bytes_done=received, bytes_per_second=rate)
 
     def pull_game_data(self) -> Path:
-        self.step("pull", "~2 GB")
-        info = self.adb.shell(f"run-as {PACKAGE} cat files/QtsVFSCache/packages/1/1.info", check=False)
+        self._step("pull", "~2 GB")
+        adb = self._get_adb()
+        run_owner = self._get_run_owner()
+        apk_journal = self._get_apk_journal()
+        info = adb.shell(f"run-as {PACKAGE} cat files/QtsVFSCache/packages/1/1.info", check=False)
         if '"version"' not in info:
             raise PatchError("error_game_data_missing")
-        self.log(f"Game data version: {info.strip()}")
-        self.data_version = info.strip()
-        session_id = str(uuid.uuid4()) if self.run_owner is not None else datetime.now().strftime("%Y%m%d-%H%M%S")
-        if self.run_owner is not None:
-            self.run_owner.update(children={**self.run_owner.record["children"], "data_session": session_id})
+        data_version = info.strip()
+        self.log(f"Game data version: {data_version}")
+        self._set_data_version(data_version)
+        session_id = str(uuid.uuid4()) if run_owner is not None else datetime.now().strftime("%Y%m%d-%H%M%S")
+        if run_owner is not None:
+            run_owner.update(children={**run_owner.record["children"], "data_session": session_id})
         session = self.work / "sessions" / session_id
         session.mkdir(parents=True)
         previous = self.previous_session(session)
@@ -177,13 +214,14 @@ class GameDataPull:
                 shutil.rmtree(session / LAYER)
             self.ui.set_step("pull", "active", "~2 GB")
             record = self.pull_everything(session)
-        target = {"serial": self.adb.serial, "android_user": self.adb.android_user, "package": PACKAGE}
-        record.update(data_version=self.data_version, target=target)
-        pristine_delta.write_atomic(session / PULL_RECORD, json.dumps(record, indent=1).encode("utf-8"))
-        self.preserve_recovery_snapshot(session)
-        if self.apk_journal is not None:
-            Checkpoints(self.run_owner, session).publish_snapshot(self.apk_journal.record["apks"], self.producer_identity())
-        self.done("pull", info.strip())
+        target = {"serial": adb.serial, "android_user": adb.android_user, "package": PACKAGE}
+        record.update(data_version=data_version, target=target)
+        from run_artifacts import publish_json
+        publish_json(session / PULL_RECORD, record, canonical=False, ensure_safe=False, verify=False, indent=1)
+        self._preserve_recovery_snapshot(session)
+        if apk_journal is not None:
+            Checkpoints(run_owner, session).publish_snapshot(apk_journal.record["apks"], self._producer_identity())
+        self._done("pull", data_version)
         return session
 
     def pull_everything(self, session: Path) -> dict:
@@ -192,7 +230,7 @@ class GameDataPull:
         temporary = backup.with_suffix(".tar.tmp")
         command = f"run-as {PACKAGE} tar -cf - -C files/QtsVFSCache packages Watchdog"
         try:
-            with self.adb.exec_out_stream(command) as source, temporary.open("wb", buffering=BACKUP_BUFFER) as output:
+            with self._get_adb().exec_out_stream(command) as source, temporary.open("wb", buffering=BACKUP_BUFFER) as output:
                 stream = _PullStream(source, output, self._pull_progress)
                 hashes = _extract_pull(stream, session / LAYER, None)
             if "1/1.info" not in hashes:
@@ -204,6 +242,7 @@ class GameDataPull:
 
     def previous_session(self, session: Path) -> Path | None:
         """The newest other session whose layer copy matched the phone when it was pulled."""
+        adb = self._get_adb()
         candidates = (path for path in (self.work / "sessions").iterdir() if path.is_dir())
         # UUID ownership names have no chronological ordering. Timestamp chooses
         # candidates only; every reused byte still has to match the live hash.
@@ -214,7 +253,7 @@ class GameDataPull:
                     target = json.loads((old / PULL_RECORD).read_text(encoding="utf-8")).get("target")
                 except (OSError, ValueError):
                     continue
-                if target == {"serial": self.adb.serial, "android_user": self.adb.android_user, "package": PACKAGE}:
+                if target == {"serial": adb.serial, "android_user": adb.android_user, "package": PACKAGE}:
                     return old
         return None
 
@@ -226,9 +265,10 @@ class GameDataPull:
         the phone's bytes, so every later step reads what a full pull would have given it. This session
         keeps no backup tar, which only a full pull writes.
         """
+        adb = self._get_adb()
         self.ui.set_step("pull", "active", "comparing with the last run")
-        output = self.adb.exec_out(f"run-as {PACKAGE} sh -c "
-                                   f"'cd files/QtsVFSCache/packages && find . -type f -exec sha256sum {{}} +'")
+        output = adb.exec_out(f"run-as {PACKAGE} sh -c "
+                              f"'cd files/QtsVFSCache/packages && find . -type f -exec sha256sum {{}} +'")
         device = parse_device_hashes(output)
         if not device or "1/1.info" not in device:
             self.log("  the phone's file hashes did not read: pulling everything")
@@ -245,7 +285,7 @@ class GameDataPull:
         pulled_bytes = 0
         for batch in batches:
             command = f"run-as {PACKAGE} tar -cf - -C files/QtsVFSCache/packages " + " ".join(batch)
-            with self.adb.exec_out_stream(command) as source:
+            with adb.exec_out_stream(command) as source:
                 stream = _PullStream(source, None, self._pull_progress, pulled_bytes)
                 hashes = _extract_pull(stream, layer, set(batch))
             for name in batch:

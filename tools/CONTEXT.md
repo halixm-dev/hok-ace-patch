@@ -14,7 +14,7 @@
 |---|---|
 | Package append, relocation, or optional builder | [qts_insert.py](qts_insert.py), [qts_relocate.py](qts_relocate.py), [package_rebuild.py](package_rebuild.py), [qts_builder.py](qts_builder.py) |
 | Textures | [mobile_graphics.py](mobile_graphics.py), [device_extensions.py](device_extensions.py), [sprite_table.py](sprite_table.py), [block_scan](block_scan/) |
-| Lua and config | [extra_text.py](extra_text.py), [pb_text.py](pb_text.py), [unity_text.py](unity_text.py), [lineup_codes.py](lineup_codes.py), [config_bin.py](config_bin.py) |
+| Lua and config | [extra_text.py](extra_text.py), [lua_edits.py](lua_edits.py), [pb_text.py](pb_text.py), [unity_text.py](unity_text.py), [lineup_codes.py](lineup_codes.py), [config_bin.py](config_bin.py) |
 
 ## Outputs
 

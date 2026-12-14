@@ -48,17 +48,10 @@ class RecoveryStore(private val context: Context) {
             check(ApkIdentity.read(context, target) == identity) { "Existing recovery APK differs" }
         }
         check(target.setReadOnly()) { "Cannot protect recovery APK" }
-        val metadata = AtomicFile(File(target.parentFile, "identity.json"))
-        val stream = metadata.startWrite()
-        try {
-            stream.write(identity.json().toString().toByteArray(Charsets.UTF_8))
-            stream.fd.sync()
-            metadata.finishWrite(stream)
-            DurableFiles.syncDirectory(target.parentFile!!)
-        } catch (error: Throwable) {
-            metadata.failWrite(stream)
-            throw error
-        }
+        DurableFiles.writeAtomic(
+            File(target.parentFile, "identity.json"),
+            identity.json().toString().toByteArray(Charsets.UTF_8),
+        )
         verify(identity.sha256)
         return identity
     }

@@ -31,23 +31,37 @@ counts the texture as skipped. A silently skipped texture is far better than a f
 """
 from __future__ import annotations
 
+import json
 import math
 import os
+import struct
 import sys
+from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
+from typing import Callable
 
 import astc_encoder
 import codec_backend
 
-from block_scan import premultiplied_diff as _premultiplied_diff, stale_blocks
+from block_scan import premultiplied_diff, stale_blocks
 from languages import ENGLISH, for_catalog, payload_path
-from sprite_table import REGION_SPRITE_ASSETS
+from sprite_table import REGION_SPRITE_ASSETS, SPRITE_ART, TITLE_ATLAS, sprite_rects
 
 ASTC_FOOTPRINTS = [(4, 4), (5, 5), (6, 6), (8, 8), (10, 10), (12, 12)]
 PC_FORMATS = ("bc7", "rgba32")
 # The block formats a regioned atlas can be ported in: the mobile edition's and the PC edition's.
 CODECS = ("astc", "bc7")
+LOBBY_ATLAS = 0xC9F49510F2F67402
+
+
+@dataclass
+class AtlasTranslation:
+    """Result of translating one regioned or label atlas."""
+
+    result: bytes | None
+    moved: dict[int, bytes] = field(default_factory=dict)
+    dropped: bool = False
 
 # Recovering a whole-image replacement whose device revision is a different size. A consumer build can
 # re-cut the same art by a block row, which changes the raw size and makes `astc_layout` refuse it. The
@@ -231,7 +245,6 @@ DEVICE_REVISIONS: dict[int, int] = {
 # tools/research/atlas_sprites.py. A label is labels/<language code>/<sprite>.png for the patch language,
 # else the English one, else the shared labels/<sprite>.png, which every language draws: the Career atlas's
 # rank names and the Secret Technique card titles stay English in Indonesian too.
-SPRITE_ART = "sprites"
 # Wording of each label render, by atlas then sprite. Free translations where the catalog has none,
 # recorded here the way extra_text.OFFICIAL_FIXES records its own. The Career renders are hand-polished,
 # and device-verified 2026-10-10 on the Career screen (Xiaomi M2007J3SG, Android 12, game data 1.5.0.1).
@@ -317,7 +330,7 @@ GREY_LABELS = {"Image_1109572705"}
 SHADED_LABELS = {"Image_191298207"}
 LABEL_PASSES = 4  # redraws label_atlas allows before it returns what it has
 LABEL_ATLASES: dict[int, tuple[int, int]] = {
-    0x0B4DA7A85D27E87A: (1024, 1024),  # UIResources/CardComponent/LordSkillCard/Atlas/LordSkillCardAtlas
+    TITLE_ATLAS: (1024, 1024),  # UIResources/CardComponent/LordSkillCard/Atlas/LordSkillCardAtlas
 }
 # A standalone label texture the catalog has no edit for: the whole image is this repo's art
 # (``label_texture``). Unlike the atlas labels it is drawn per language: the art is
@@ -465,7 +478,7 @@ def offset_layouts(raw_size: int, width: int, height: int) -> list[tuple[int, in
     return layouts
 
 
-def _row_diff(left: bytes, right: bytes, width: int, left_row: int, right_row: int) -> float:
+def row_diff(left: bytes, right: bytes, width: int, left_row: int, right_row: int) -> float:
     """Mean absolute difference between two rows, sampled. Alpha is skipped: it is flat here."""
     left_at, right_at = left_row * width * 4, right_row * width * 4
     total = count = 0
@@ -494,7 +507,7 @@ def align_rows(catalog_rgba: bytes, device_rgba: bytes, width: int, catalog_heig
         for y in compared:
             target = y + offset
             if 0 <= target < device_height:
-                total += _row_diff(catalog_rgba, device_rgba, width, y, target)
+                total += row_diff(catalog_rgba, device_rgba, width, y, target)
                 count += 1
         scored.append((offset, total / count if count else math.inf))
     usable = [item for item in scored if item[1] != math.inf]
@@ -507,8 +520,8 @@ def align_rows(catalog_rgba: bytes, device_rgba: bytes, width: int, catalog_heig
     return best[0]
 
 
-def _label_diff(catalog_rgba: bytes, device_rgba: bytes, width: int, device_height: int,
-                rows: tuple[int, int], box: list[int], offset: int) -> float | None:
+def label_diff(catalog_rgba: bytes, device_rgba: bytes, width: int, device_height: int,
+               rows: tuple[int, int], box: list[int], offset: int) -> float | None:
     """Mean absolute difference between the catalog's label and the device's, or None if it does not fit."""
     stride = width * 4
     left = box[0] * 4
@@ -548,7 +561,7 @@ def splice_label(mobile_raw: bytes, graphic: dict, catalog: Path, width: int, he
         offset = align_rows(bytes(catalog_rgba), bytes(device_rgba), width, height, device_height, rows)
         if offset is None:
             continue
-        existing = _label_diff(catalog_rgba, bytes(device_rgba), width, device_height, rows, box, offset)
+        existing = label_diff(catalog_rgba, bytes(device_rgba), width, device_height, rows, box, offset)
         if existing is not None and existing <= LABEL_MATCH_MEAN:
             # Already spliced. Returning the bytes untouched keeps a re-run idempotent: re-encoding the
             # same region from a lossy decode would perturb the blocks along the label's edge.
@@ -601,41 +614,17 @@ def _encode_astc(rgba: bytes, width: int, height: int, bx: int, by: int) -> byte
     return _context(bx, by).compress(image, astc_encoder.ASTCSwizzle())
 
 
-def _load_native_astc():
-    """The native ASTC module (`hok_astc`), or None when it is not built.
-
-    Frozen, it ships beside the other modules. From source it is imported when on the path, else
-    read from `build/native/hok_astc.pyd`, where `app/build_exe.py` puts it.
-    """
-    try:
-        import hok_astc
-        return hok_astc
-    except ImportError:
-        pass
-    if getattr(sys, "frozen", False):
-        return None
-    built = Path(__file__).resolve().parents[1] / "build" / "native" / "hok_astc.pyd"
-    if not built.is_file():
-        return None
-    from importlib.machinery import ExtensionFileLoader
-    from importlib.util import module_from_spec, spec_from_loader
-
-    loader = ExtensionFileLoader("hok_astc", str(built))
-    module = module_from_spec(spec_from_loader("hok_astc", loader))
-    loader.exec_module(module)
-    sys.modules["hok_astc"] = module
-    return module
-
-
 def astc_backend_name() -> str:
     """The encoder `encode_astc` runs, chosen once: `ASTC_ENCODER_ENV` if set, else native when it
     loads. "native" set and the extension absent raises, so a check that names it never passes on
     the wheel."""
     if not _astc_backend:
+        from engine_hooks import load_native_extension
+
         wanted = os.environ.get(ASTC_ENCODER_ENV, "").strip().lower()
         if wanted not in ("", "native", "python"):
             raise ValueError(f"{ASTC_ENCODER_ENV}={wanted!r}: expected native or python")
-        module = None if wanted == "python" else _load_native_astc()
+        module = None if wanted == "python" else load_native_extension("hok_astc")
         if wanted == "native" and module is None:
             raise RuntimeError("the native ASTC encoder (hok_astc) is not built")
         if module is None:
@@ -658,14 +647,21 @@ def decode_astc(raw: bytes, width: int, height: int, bx: int, by: int) -> bytes:
     return codec_backend.decode_astc(raw, width, height, bx, by)
 
 
-def _dimensions(graphic: dict) -> tuple[int, int, str | None]:
+def dimensions(graphic: dict) -> tuple[int, int, str | None]:
     """The texture's declared geometry, falling back to MISSING_METADATA for the six bare entries."""
-    width, height = int(graphic.get("width") or 0), int(graphic.get("height") or 0)
-    fmt = graphic.get("format")
+    try:
+        width = int(graphic.get("width") or 0)
+        height = int(graphic.get("height") or 0)
+    except (TypeError, ValueError):
+        return 0, 0, None
+    raw_fmt = graphic.get("format")
+    fmt = raw_fmt.lower() if isinstance(raw_fmt, str) else None
     if not width or not height or fmt not in PC_FORMATS:
         fallback = MISSING_METADATA.get(graphic.get("hash", ""))
         if fallback is not None:
             fmt, width, height = fallback
+        elif fmt not in PC_FORMATS:
+            fmt = None
     return width, height, fmt
 
 
@@ -674,7 +670,7 @@ def _decode(raw: bytes, width: int, height: int, codec: str) -> bytes:
     return decode_pc(raw, width, height, "bc7") if codec == "bc7" else decode_astc(raw, width, height, 4, 4)
 
 
-def _apply_blocks(raw: bytes, graphic: dict, payload: bytes) -> bytes:
+def apply_blocks(raw: bytes, graphic: dict, payload: bytes) -> bytes:
     """A BC7 ``.blocks`` payload written into a BC7 texture as it is, run by run, at the catalog's offsets."""
     out = bytearray(raw)
     cursor = 0
@@ -684,7 +680,7 @@ def _apply_blocks(raw: bytes, graphic: dict, payload: bytes) -> bytes:
     return bytes(out)
 
 
-def _port_blocks(mobile_raw: bytes, graphic: dict, payload: bytes) -> bytes:
+def port_blocks(mobile_raw: bytes, graphic: dict, payload: bytes) -> bytes:
     """Port a BC7 ``.blocks`` payload onto a 4x4 ASTC texture at the same byte offsets.
 
     Each range is a 16-byte-aligned run of BC7 blocks, which decode and re-encode independently of where
@@ -759,7 +755,7 @@ def port_atlas(mobile_raw: bytes, graphic: dict, catalog: Path,
     spares a re-run re-encoding a lossy decode of itself. When nothing moved and there is no art to
     draw, this is exactly the offset port.
     """
-    width, height, fmt = _dimensions(graphic)
+    width, height, fmt = dimensions(graphic)
     if (codec not in CODECS or fmt != "bc7" or not graphic["payload"].endswith(".blocks") or width % 4
             or height % 4 or astc_layout(len(mobile_raw), width, height) != (4, 4)):
         return None
@@ -781,8 +777,8 @@ def port_atlas(mobile_raw: bytes, graphic: dict, catalog: Path,
     if (len(moves) == len(graphic["regions"]) and all(pc == device for pc, device in moves)
             and not labels and not restorations):
         if codec == "bc7":
-            return _apply_blocks(mobile_raw, graphic, payload)
-        return _port_blocks(mobile_raw, graphic, payload)
+            return apply_blocks(mobile_raw, graphic, payload)
+        return port_blocks(mobile_raw, graphic, payload)
 
     blocks_x, stride = width // 4, width * 4
 
@@ -849,8 +845,8 @@ def port_atlas(mobile_raw: bytes, graphic: dict, catalog: Path,
             for dx in range(pc[2] - pc[0]):
                 put(device[0] + dx, device[1] + dy, english, at(pc[0] + dx, pc[1] + dy))
 
-    touched = set(damaged) | _box_blocks([sprites[name] for name in labels] + [d for _pc, d in moves],
-                                         width, height)
+    touched = set(damaged) | box_blocks([sprites[name] for name in labels] + [d for _pc, d in moves],
+                                        width, height)
     return _reencode(mobile_raw, target, device_rgba, decided, touched, width, codec)
 
 
@@ -874,7 +870,7 @@ def label_atlas(mobile_raw: bytes, texture: str, catalog: Path,
 def _render_labels(raw: bytes, labels: dict[str, bytes], sprites: dict[str, tuple[int, int, int, int]],
                    width: int, height: int, codec: str) -> bytes:
     """Draw labels and re-encode the blocks their boxes touch."""
-    touched = _box_blocks([sprites[name] for name in labels], width, height)
+    touched = box_blocks([sprites[name] for name in labels], width, height)
     # A block a box only half covers keeps the device's pixels outside the box, so after one re-encode it
     # meets different neighbours and can encode closer; redraw until nothing changes, so a re-run over
     # this output changes nothing. One extra pass settles it on the dump's atlas.
@@ -948,7 +944,7 @@ def _draw_labels(target: bytearray, decided: bytearray, labels: dict[str, bytes]
             decided[row + x0:row + x1] = b"\1" * (x1 - x0)
 
 
-def _box_blocks(boxes: list[tuple[int, ...]], width: int, height: int) -> set[int]:
+def box_blocks(boxes: list[tuple[int, ...]], width: int, height: int) -> set[int]:
     """Raw-order indices of the 4x4 blocks that top-down <boxes> touch (textures are stored bottom-up)."""
     blocks_x = width // 4
     touched: set[int] = set()
@@ -1000,6 +996,20 @@ def _reencode(mobile_raw: bytes, target: bytearray, device_rgba: bytes, decided:
 
 
 
+def sprite_diff(image: bytes, width: int, height: int, box: tuple[int, int, int, int],
+                pixels: bytes) -> float:
+    """Mean premultiplied difference between a decoded bottom-up texture's top-down <box> and <pixels>."""
+    x0, y0, x1, y1 = box
+    total = count = 0
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            at = ((height - 1 - y) * width + x) * 4
+            src = ((y - y0) * (x1 - x0) + x - x0) * 4
+            total += premultiplied_diff(image[at:at + 4], pixels[src:src + 4], 0)
+            count += 1
+    return total / count if count else 0.0
+
+
 def _same_art(crop: bytes, device: bytes, box: tuple[int, int, int, int], damaged: set[int],
               block_of, at) -> bool:
     """Whether a restoration crop is still the device's art, judged where the old port never wrote."""
@@ -1010,9 +1020,7 @@ def _same_art(crop: bytes, device: bytes, box: tuple[int, int, int, int], damage
             if block_of(x, y) in damaged:
                 continue
             crop_at, here = ((y - y0) * (x1 - x0) + x - x0) * 4, at(x, y)
-            la, ra = crop[crop_at + 3], device[here + 3]
-            total += max([abs(la - ra)] + [abs(crop[crop_at + c] * la - device[here + c] * ra) // 255
-                                           for c in range(3)])
+            total += premultiplied_diff(crop[crop_at:crop_at + 4], device[here:here + 4], 0)
             count += 1
     return not count or total / count <= RESTORE_MATCH_MEAN
 
@@ -1024,7 +1032,7 @@ def english_raw(mobile_raw: bytes, graphic: dict, catalog: Path,
     <sprites> is the device's own sprite table for a regioned atlas (``sprite_table.sprite_rects``).
     An atlas in ``REGION_SPRITE_ASSETS`` is refused without it: its PC offsets are not the device's.
     """
-    width, height, fmt = _dimensions(graphic)
+    width, height, fmt = dimensions(graphic)
     if not width or not height or fmt not in PC_FORMATS:
         return None
     if int(graphic.get("hash") or "0", 16) in REGION_SPRITE_ASSETS:
@@ -1041,7 +1049,7 @@ def english_raw(mobile_raw: bytes, graphic: dict, catalog: Path,
     payload = payload_path(catalog, graphic["payload"]).read_bytes()
 
     if graphic["payload"].endswith(".blocks") and fmt == "bc7" and layout == (4, 4):
-        return _port_blocks(mobile_raw, graphic, payload)
+        return port_blocks(mobile_raw, graphic, payload)
 
     if graphic["payload"].endswith(".blocks"):
         if fmt != "rgba32":
@@ -1066,3 +1074,295 @@ def english_raw(mobile_raw: bytes, graphic: dict, catalog: Path,
 
     # Full replacement: rebuild the PC image, then re-encode it at the Android block footprint.
     return encode_astc(decode_pc(payload, width, height, fmt), width, height, bx, by)
+
+
+def lobby_buttons_moved(source: bytes, table: bytes | None, entry: dict) -> bool:
+    """Recognize the S2 lobby atlas after its old button sprites were removed."""
+    if len(source) != 1024 * 512 or not table:
+        return False
+    # Read every registered name at its legacy bounds so a surviving old sprite still triggers a refusal.
+    sprites = sprite_rects(table, 1024, 1024)
+    old_buttons = {region["sprite"] for region in entry["regions"]} | ATLAS_LABELS[entry["hash"]].keys()
+    return bool(sprites) and old_buttons.isdisjoint(sprites)
+
+
+TITLE_LAYOUT_FILE = "layout.json"
+SPRITE_CLASS = 213
+RECT_TRANSFORM_CLASS = 224
+PIXELS_PER_UNIT = 100.0  # every sprite of LordSkillCardAtlas; vertices are the rect in units about the pivot
+
+
+def load_title_layout(catalog_dir: Path) -> dict | None:
+    """The shipped title layout beside the catalogs (``resources/sprites/<HASH>/layout.json``), or None."""
+    path = Path(catalog_dir).parent / SPRITE_ART / f"{TITLE_ATLAS:016X}" / TITLE_LAYOUT_FILE
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
+
+
+class _SerializedReader:
+    """Little-endian reads over one serialized Unity object."""
+
+    def __init__(self, data: bytes) -> None:
+        self.data, self.at = data, 0
+
+    def take(self, fmt: str) -> tuple:
+        values = struct.unpack_from("<" + fmt, self.data, self.at)
+        self.at += struct.calcsize("<" + fmt)
+        return values
+
+    def align(self) -> None:
+        self.at = (self.at + 3) & ~3
+
+    def string(self) -> str:
+        (length,) = self.take("i")
+        text = self.data[self.at:self.at + length].decode("utf-8", "replace")
+        self.at += length
+        self.align()
+        return text
+
+    def skip_bytes(self) -> int:
+        """Skip a length-prefixed byte array; return where its bytes start."""
+        (length,) = self.take("i")
+        start = self.at
+        self.at += length
+        self.align()
+        return start
+
+
+def sprite_fields(obj: bytes) -> tuple[str, dict[str, int], tuple[float, ...]]:
+    """A Unity 2022 Sprite's name, the offsets of the fields a move rewrites, and its ``m_Rect``.
+
+    Offsets are within the object: ``rect`` (4 floats), ``vertices`` (4 xyz positions), ``texture_rect``
+    (4 floats) and ``uv_transform`` (4 floats, ``textureRect`` + 36 bytes).
+    """
+    r = _SerializedReader(obj)
+    name = r.string()
+    at = {"rect": r.at}
+    rect = r.take("4f")
+    r.take("2f4ff2fI")  # offset, border, pixelsToUnits, pivot, extrude
+    r.at += 1           # isPolygon
+    r.align()
+    r.at += 24          # render data key
+    for _ in range(r.take("i")[0]):
+        r.string()      # atlas tags
+    r.take("iq")        # sprite atlas
+    r.take("iqiq")      # texture, alpha texture
+    for _ in range(r.take("i")[0]):
+        r.take("iq")
+        r.string()      # secondary textures
+    (submeshes,) = r.take("i")
+    r.at += submeshes * 48
+    r.skip_bytes()      # index buffer
+    (vertices,) = r.take("I")
+    (channels,) = r.take("i")
+    r.at += channels * 4
+    data_at = r.skip_bytes()
+    if vertices != 4 or r.at - data_at < 4 * 12:
+        raise ValueError(f"{name}: {vertices} vertices, not the quad a move rewrites")
+    at["vertices"] = data_at
+    (bind_poses,) = r.take("i")
+    r.at += 64 * bind_poses
+    at["texture_rect"] = r.at
+    at["uv_transform"] = r.at + 36
+    return name, at, rect
+
+
+def serialized_objects(raw: bytes, class_id: int):
+    """``(path_id, start, size)`` of every object of <class_id> in a serialized file."""
+    from unity_text import SerializedFile
+
+    parsed = SerializedFile(raw)
+    for _pos, path_id, start, size, type_index in parsed.objects:
+        if parsed.class_ids[type_index] == class_id:
+            yield path_id, parsed.data_offset + start, size
+
+
+def rect_size_at(obj: bytes) -> int:
+    """Offset of a RectTransform's ``sizeDelta`` (2 floats) within the object."""
+    at = 12 + 16 + 12 + 12  # GameObject, rotation, position, scale
+    (children,) = struct.unpack_from("<i", obj, at)
+    return at + 4 + 12 * children + 12 + 24  # father, then anchorMin, anchorMax, anchoredPosition
+
+
+def _move_title_sprites(table: bytes, layout: dict) -> bytes | None:
+    titles, art = layout["titles"], layout["art"]
+    out = bytearray(table)
+    seen = set()
+    for _path_id, start, size in serialized_objects(table, SPRITE_CLASS):
+        name, at, rect = sprite_fields(table[start:start + size])
+        if name in art:
+            if list(rect) != art[name]:
+                return None
+            seen.add(name)
+            continue
+        if name not in titles or list(rect) not in (titles[name]["was"], titles[name]["now"]):
+            return None
+        x, y, w, h = titles[name]["now"]
+        half_w, half_h = w / 2 / PIXELS_PER_UNIT, h / 2 / PIXELS_PER_UNIT
+        struct.pack_into("<4f", out, start + at["rect"], x, y, w, h)
+        struct.pack_into("<12f", out, start + at["vertices"], -half_w, half_h, 0, half_w, half_h, 0,
+                         -half_w, -half_h, 0, half_w, -half_h, 0)
+        struct.pack_into("<4f", out, start + at["texture_rect"], x, y, w, h)
+        struct.pack_into("<4f", out, start + at["uv_transform"],
+                         PIXELS_PER_UNIT, x + w / 2, PIXELS_PER_UNIT, y + h / 2)
+        seen.add(name)
+    return bytes(out) if seen == set(titles) | set(art) else None
+
+
+def _move_title_index(index: bytes, layout: dict) -> bytes | None:
+    """The TimiAtlas: each name, 4-aligned, then rect (x, y, w, h), border (4), pivot in pixels (2)."""
+    out = bytearray(index)
+    for name, title in layout["titles"].items():
+        key = struct.pack("<i", len(name)) + name.encode()
+        if index.count(key) != 1:
+            return None
+        at = (index.index(key) + len(key) + 3) & ~3
+        rect = list(struct.unpack_from("<4f", index, at))
+        pivot = struct.unpack_from("<2f", index, at + 32)
+        if rect not in (title["was"], title["now"]) or pivot != (rect[2] / 2, rect[3] / 2):
+            return None
+        x, y, w, h = title["now"]
+        struct.pack_into("<4f", out, at, x, y, w, h)
+        struct.pack_into("<2f", out, at + 32, w / 2, h / 2)
+    return bytes(out)
+
+
+def _move_title_box(prefab: bytes, box: dict, size: tuple[float, float]) -> bytes | None:
+    for path_id, start, length in serialized_objects(prefab, RECT_TRANSFORM_CLASS):
+        if path_id != box["path_id"]:
+            continue
+        at = start + rect_size_at(prefab[start:start + length])
+        if list(struct.unpack_from("<2f", prefab, at)) not in (box["was"], list(size)):
+            return None
+        out = bytearray(prefab)
+        struct.pack_into("<2f", out, at, *size)
+        return bytes(out)
+    return None
+
+
+def _guarded_relayout(move, *args) -> bytes | None:
+    """<move>'s result, or None when the asset does not parse as the layout expects."""
+    from unity_text import UnsupportedFile
+
+    try:
+        return move(*args)
+    except (UnsupportedFile, ValueError, struct.error):
+        return None
+
+
+def relayout_titles(read: Callable[[int], bytes | None], layout: dict) -> dict[int, bytes] | None:
+    """New raw bytes for every asset the Secret Technique title layout changes (ADR 0009), or None.
+
+    <read> returns an asset's raw bytes from the package being patched, or None if it lacks it.
+    Returns an empty dict when all assets already match the target layout.
+    """
+    jobs: dict[int, bytes] = {}
+    sources = {int(layout["sprite_table"], 16): _move_title_sprites,
+               int(layout["timi_atlas"], 16): _move_title_index}
+    for asset, move in sources.items():
+        raw = read(asset)
+        new = _guarded_relayout(move, raw, layout) if raw else None
+        if new is None:
+            return None
+        if new != raw:
+            jobs[asset] = new
+    for asset, box in layout["boxes"].items():
+        raw = read(int(asset, 16))
+        _x, _y, w, h = layout["titles"][box["sprite"]]["now"]
+        new = _guarded_relayout(_move_title_box, raw, box, (w, h)) if raw else None
+        if new is None:
+            return None
+        if new != raw:
+            jobs[int(asset, 16)] = new
+    return jobs
+
+
+def translate_regioned_atlas(
+    atlas: int,
+    source: bytes,
+    table: bytes | None,
+    catalog: Path,
+    *,
+    codec: str = "astc",
+    graphic: dict | None = None,
+    read_asset: Callable[[int], bytes | None] | None = None,
+    can_write: Callable[[dict[int, bytes]], bool] | None = None,
+    render_atlas: Callable[[bytes, bytes, Path, dict, bool], bytes | None] | None = None,
+    log: Callable[[str], None] = lambda _msg: None,
+) -> AtlasTranslation:
+    """Translate a regioned or label atlas by its sprite table, with atomic title relayout.
+
+    Never falls back to PC offsets when <table > is missing or empty (ADR 0006). For Secret
+    Technique titles (ADR 0009), a refused relayout or failed atlas render discards all moved
+    assets so nothing is half-moved.
+    """
+    if graphic is not None:
+        if atlas == LOBBY_ATLAS and lobby_buttons_moved(source, table, graphic):
+            return AtlasTranslation(None, dropped=True)
+        if not table:
+            return AtlasTranslation(None)
+        if render_atlas is not None:
+            result = render_atlas(source, table, catalog, graphic, False)
+        else:
+            sprites = sprite_rects(table, *dimensions(graphic)[:2])
+            result = port_atlas(source, graphic, catalog, sprites, codec=codec) if sprites else None
+        if result is None or len(result) != len(source):
+            return AtlasTranslation(None)
+        return AtlasTranslation(result)
+
+    if atlas in LABEL_ATLASES:
+        if not table:
+            return AtlasTranslation(None)
+        moved: dict[int, bytes] = {}
+        if atlas == TITLE_ATLAS and read_asset is not None:
+            layout = load_title_layout(catalog)
+            if layout is not None:
+                jobs = relayout_titles(read_asset, layout)
+                if jobs is not None and can_write is not None and not can_write(jobs):
+                    jobs = None
+                if jobs is None:
+                    log("the Secret Technique title layout does not match this installation; "
+                        "its titles stay as they are")
+                    return AtlasTranslation(None)
+                moved = jobs
+                table = jobs.get(REGION_SPRITE_ASSETS[atlas], table)
+        width, height = LABEL_ATLASES[atlas]
+        if render_atlas is not None:
+            title_entry = {"hash": f"{atlas:016X}", "format": codec, "width": width, "height": height}
+            result = render_atlas(source, table, catalog, title_entry, True)
+        else:
+            sprites = sprite_rects(table, width, height)
+            result = label_atlas(source, f"{atlas:016X}", catalog, sprites, codec=codec) if sprites else None
+        if result is None or len(result) != len(source):
+            return AtlasTranslation(None)
+        return AtlasTranslation(result, moved=moved)
+
+    return AtlasTranslation(None)
+
+
+def pc_label_codec(texture: int, source: bytes) -> str:
+    """The PC edition's installed codec for a standalone ``LABEL_TEXTURES`` asset."""
+    width, height, _name = LABEL_TEXTURES[texture]
+    return "bc7" if (width, height) == (380, 120) and len(source) == width * height else "rgba32"
+
+
+def translate_label_texture(
+    source: bytes,
+    texture: str,
+    catalog: Path,
+    codec: str = "astc",
+    *,
+    render_label: Callable[[bytes, str, Path, str], bytes | None] | None = None,
+) -> bytes | None:
+    """Translate a standalone ``LABEL_TEXTURES`` asset in <codec>."""
+    if render_label is not None:
+        return render_label(source, texture, catalog, codec)
+    return label_texture(source, texture, catalog, codec=codec)
+
+
+def banner_edits(catalog: Path, codec: str = "astc") -> dict:
+    """Measured banner and card-title block edits for <codec> (``"astc"`` or ``"bc7"``)."""
+    import hand_card_titles
+
+    if codec == "bc7":
+        return hand_card_titles.load_pc_faction_edits(catalog)
+    return hand_card_titles.load_card_edits(catalog)

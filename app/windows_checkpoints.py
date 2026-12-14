@@ -14,10 +14,11 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from device_transaction import _publish, _durable_copy
+from app_paths import BUNDLE, LAYER
+from device_transaction import verify_final_metadata
 from patch_session import ApkJournal, OwnedRun, SessionError
-from run_artifacts import (ArtifactError, RECEIPT_NAME, file_identity, identity_key,
-                           make_input_identity, publish_receipt, read_record,
+from run_artifacts import (ArtifactError, RECEIPT_NAME, durable_copy, file_identity, identity_key,
+                           make_input_identity, publish_json, publish_receipt, read_record,
                            tree_manifest, verify_manifest, verify_receipt, installed_state_key)
 
 
@@ -62,7 +63,6 @@ def reuse_completed(checkpoint: Checkpoints, identity: dict, apks: dict) -> tupl
     Missing or incompatible optional cache is a miss, never recovery authority.
     """
     import apk_tools
-    from device_transaction import DeviceTransaction
     owner = checkpoint.owner
     if owner.record["action"] != "translate":
         return None  # Remove invalidates translation reuse; do not invent repeat-deletion authority.
@@ -123,10 +123,7 @@ def reuse_completed(checkpoint: Checkpoints, identity: dict, apks: dict) -> tupl
             if before != after:
                 raise ArtifactError("Original source relationship differs")
             # Derive final metadata from immutable transaction material; saved hashes alone cannot attest it.
-            probe = object.__new__(DeviceTransaction)
-            probe.record = tx
-            probe.directory = directory
-            probe._verify_final_metadata(owner.root / "pristine")
+            verify_final_metadata(tx, owner.root / "pristine")
         except (ArtifactError, SessionError, OSError, ValueError, KeyError, TypeError, zipfile.BadZipFile):
             continue
         copy_bytes = sum(item["size"] for item in stage["artifacts"].values())
@@ -140,11 +137,11 @@ def reuse_completed(checkpoint: Checkpoints, identity: dict, apks: dict) -> tupl
         for name in stage["artifacts"]:
             if name in {"expected-output-manifest.json", "attempt-owner.json", "reuse-provenance.json"}:
                 continue
-            _durable_copy(root / name, result / name)
-        _publish(result / "reuse-provenance.json", {"schema": 1, "kind": "completed-install-output-copy",
+            durable_copy(root / name, result / name)
+        publish_json(result / "reuse-provenance.json", {"schema": 1, "kind": "completed-install-output-copy",
                  "run_id": complete["run_id"], "completion": file_identity(marker),
                  "input_key": stage["input_key"], "result": file_identity(root / "device_patch_summary.json")})
-        _publish(attempt / "completion-reuse-metrics.json", {"schema": 1, "copied_bytes": copy_bytes,
+        publish_json(attempt / "completion-reuse-metrics.json", {"schema": 1, "copied_bytes": copy_bytes,
                  # Canonical records hold no floats; whole milliseconds, as on Android.
                  "validation_and_copy_ms": round((time.monotonic() - started) * 1000),
                  "pristine_reconstruction_calls": 0, "translation_build_calls": 0})
@@ -190,7 +187,6 @@ class PreparedApks:
     def identity(self, role: str, manifest: bytes) -> dict:
         if role not in {"normal", "access"}:
             raise ArtifactError("Unknown preparation role")
-        from patcher_core import BUNDLE
         self.journal.record = self.journal.load()
         source_role = "source" if role == "normal" else "normal"
         source = self.journal.apk(source_role)
@@ -226,7 +222,7 @@ class PreparedApks:
         path = self.journal.directory / (role + "-preparation-receipt.json")
         if path.exists():
             raise ArtifactError("Preparation receipt is immutable")
-        _publish(path, {"schema": 1, "committed": True, "run_id": self.owner.run_id,
+        publish_json(path, {"schema": 1, "committed": True, "run_id": self.owner.run_id,
                        "identity": identity, "input_key": identity_key(identity),
                        "output": output, "content_key": identity_key(after)})
         self.verify(role, manifest)
@@ -270,7 +266,7 @@ def owned_attempt(owner: OwnedRun, session: Path, kind: str) -> Path:
     parent.mkdir(exist_ok=True)
     result = parent / token
     result.mkdir()
-    _publish(result / "attempt-owner.json", {"schema": 1, "run_id": owner.run_id, "stage": kind})
+    publish_json(result / "attempt-owner.json", {"schema": 1, "run_id": owner.run_id, "stage": kind})
     return result
 
 
@@ -307,8 +303,8 @@ class Checkpoints:
         if producer is None:
             return  # Ordinary verified processing still uses the independently retained originals.
         root = owned_attempt(self.owner, self.session, "snapshot")
-        _durable_copy(self.session / "recovery-manifest.json", root / "source-manifest.json")
-        _durable_copy(self.session / "pull.json", root / "pull.json")
+        durable_copy(self.session / "recovery-manifest.json", root / "source-manifest.json")
+        durable_copy(self.session / "pull.json", root / "pull.json")
         publish_receipt(root, identity=self.identity(apks, producer, snapshot_only=True),
                         run_id=self.owner.run_id, stage="snapshot")
 
@@ -335,7 +331,6 @@ class Checkpoints:
 
     def reset_pristine_input(self) -> None:
         """Only mutable reconstruction is discarded; actual originals remain immutable."""
-        from patcher_core import LAYER
         target = self.session / LAYER
         if target.exists():
             resolved = target.resolve(strict=True)
@@ -357,7 +352,7 @@ class Checkpoints:
         artifacts = tree_manifest(root, exclude=frozenset({RECEIPT_NAME, refs["manifest"]}))
         files = {name: item for name, item in artifacts.items()
                  if name not in {refs["summary"], refs["delta"], "attempt-owner.json"}}
-        _publish(root / refs["manifest"], {"schema": 1, "files": files})
+        publish_json(root / refs["manifest"], {"schema": 1, "files": files})
         return publish_receipt(root, identity=identity, run_id=self.owner.run_id,
                                stage="staged", references=refs)
 
@@ -467,7 +462,7 @@ def prune_sessions(owner: OwnedRun, keep: Path) -> list[Path]:
             continue
         if members & pinned:
             continue
-        _publish(directory / "cache-invalidated.json", {"schema": 1, "reusable": False})
+        publish_json(directory / "cache-invalidated.json", {"schema": 1, "reusable": False})
         for name in sorted(members):
             path = root / name
             if not path.exists():

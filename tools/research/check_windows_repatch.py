@@ -2,8 +2,8 @@
 
     .venv\\Scripts\\python.exe tools\\research\\check_windows_repatch.py
 
-Covers `Patcher.pull_game_data`, `restore_pristine`, `check_first_delta`, `bootstrap_delta` and
-`push_translation`:
+Covers `Patcher.pull_game_data`, `restore_pristine`, `check_first_delta`, `bootstrap_delta`,
+`_publish_payload` and `_apply_checkpoint`:
 a first install over pristine keeps a delta; the next run rebuilds the pristine layer from it; a changed
 file, a translated layer with no delta, or a layer the text pass does not read as pristine is refused
 before anything is written; a kept session bootstraps a first delta only when its backup was pristine;
@@ -31,8 +31,10 @@ import patcher_core  # noqa: E402
 import game_data_pull  # noqa: E402
 from patcher_core import LAYER, PENDING_DELTA, PULL_RECORD, PatchError, Patcher  # noqa: E402
 import pristine_delta  # noqa: E402
-from _windows_fake_device import FakeAdb  # noqa: E402
+from _windows_fake_device import FakeAdb, FakeFileTransport  # noqa: E402
+from run_artifacts import publish_json  # noqa: E402
 from patch_session import RunStore  # noqa: E402
+from windows_checkpoints import owned_attempt  # noqa: E402
 
 PRISTINE = {"1/1_0.db": bytes(range(256)) * 512, "1/1.db": b"index" * 400, "15/15_0.db": b"texture" * 900}
 ENGLISH = {"1/1_0.db": b"EN" * 100 + PRISTINE["1/1_0.db"][200:] + b"added", "15/15_0.db": PRISTINE["15/15_0.db"] + b"x"}
@@ -81,6 +83,11 @@ class Repatch(unittest.TestCase):
         self.stamp += 1
         session = self.work / "sessions" / str(uuid.uuid4())
         shutil.copytree(self.phone, session / LAYER)
+        shutil.copytree(self.phone, session / "recovery" / "packages")
+        adb = FakeAdb(self.phone)
+        live = FakeFileTransport(adb).inventory(session.name)
+        publish_json(session / "recovery-manifest.json", {
+            **live, "target": {"serial": adb.serial, "android_user": 0, "package": patcher_core.PACKAGE}})
         with tarfile.open(session / "device-backup.tar", "w") as tar:
             for name in pristine_delta.package_files(self.phone):
                 tar.add(self.phone / name, arcname=f"packages/{name}")
@@ -88,24 +95,40 @@ class Repatch(unittest.TestCase):
 
     def install(self, patcher: Patcher, session: Path, staged_files: dict, summary: dict,
                 restored: list[str] | None) -> None:
-        """What `run` does after the pull: build stand-in, first-delta check, push."""
-        staged = session / "staged"
+        """What `run` does after the pull: build stand-in, first-delta check, checkpoint publish and apply."""
+        attempt = owned_attempt(patcher.run_owner, session, "build")
+        patcher._active_build = attempt
+        staged = attempt / "payload"
         _write(staged, {name: data for name, data in staged_files.items()})
-        (staged / "device_patch_summary.json").write_text(json.dumps(summary), encoding="utf-8")
         if restored is None:
             patcher.check_first_delta(summary)
             restored = []
-        patcher.push_translation(session, staged, restored)
+        root = patcher._publish_payload(session, summary, staged, restored, None)
+        patcher._apply_checkpoint(session, root)
         # These legacy data probes use explicit synthetic APK evidence. APK-byte
         # and install-boundary verification is exercised by the recovery probes.
         patcher.file_transaction.finalize(patcher.keep, lambda: self.assertEqual(patcher.adb.installed, b"fixture-normal"))
 
+    def remove(self, remover: Patcher, session: Path) -> dict:
+        """What `run` does for Remove: restore pristine, skip translate, checkpoint publish and apply."""
+        restored = remover.restore_pristine(session)
+        if restored is None:
+            raise PatchError("error_no_record_to_remove", "use_other_patcher")
+        remover.skip("translate", "removing the translation")
+        result = {"packages": [], "removed": restored}
+        remover._active_build = owned_attempt(remover.run_owner, session, "build")
+        root = remover._publish_payload(session, result, None, restored, None)
+        remover._apply_checkpoint(session, root)
+        remover.file_transaction.finalize(remover.keep, lambda: self.assertEqual(remover.adb.installed, b"fixture-normal"))
+        return result
+
     def patcher(self, fail_after=None, *, remove=False) -> Patcher:
         if self.active is not None:
             self.finish_fixture_owner(self.active)
-        patcher = Patcher(Ui(), self.work, "en", remove=remove)
-        patcher.adb = FakeAdb(self.phone, fail_after)
-        patcher.adb.installed = b"fixture-normal"
+        adb = FakeAdb(self.phone, fail_after)
+        adb.installed = b"fixture-normal"
+        patcher = Patcher(Ui(), self.work, "en", remove=remove, transport=FakeFileTransport(adb))
+        patcher.adb = adb
         owner = self.store.claim(self.work, {"serial": patcher.adb.serial, "android_user": 0, "package": patcher_core.PACKAGE})
         owner.authorize("remove" if remove else "translate", "en")
         owner.update(lifecycle="preparing", children={"data_session": str(uuid.uuid4())})
@@ -165,7 +188,7 @@ class Repatch(unittest.TestCase):
         patcher.restore_pristine(session)
         self.install(patcher, session, ENGLISH, PRISTINE_SUMMARY, None)
         (self.phone / "1/1_0.db").write_bytes(ENGLISH["1/1_0.db"][:-1])  # a repair or update
-        with self.assertRaisesRegex(PatchError, "Clear the game's data"):
+        with self.assertRaisesRegex(PatchError, "Tap Clear data"):
             self.patcher().restore_pristine(self.session())
 
     def test_cleared_data_with_a_newer_version_drops_the_stale_delta(self):
@@ -245,8 +268,7 @@ class Repatch(unittest.TestCase):
         self.install(patcher, session, ENGLISH, PRISTINE_SUMMARY, None)
         remover = self.patcher(remove=True)
         session = self.session()
-        result = remover.write_back_pristine(session, remover.restore_pristine(session))
-        remover.file_transaction.finalize(remover.keep, lambda: self.assertEqual(remover.adb.installed, b"fixture-normal"))
+        result = self.remove(remover, session)
         self.assertEqual(sorted(result["removed"]), ["1/1_0.db", "15/15_0.db"])
         self.assertEqual(self.phone_bytes(), PRISTINE)
         self.assertFalse((self.work / "pristine" / "delta.bin").exists())
@@ -256,11 +278,11 @@ class Repatch(unittest.TestCase):
         # pristine signals accept and which a translated summary would refuse.
         session = self.session()
         with self.assertRaisesRegex(PatchError, "nothing to remove"):
-            remover.write_back_pristine(session, remover.restore_pristine(session))
+            self.remove(remover, session)
         patcher = self.patcher()
         session = self.session()
         self.assertIsNone(patcher.restore_pristine(session))
-        with self.assertRaisesRegex(PatchError, "already translated"):
+        with self.assertRaisesRegex(PatchError, "An older version or a different patcher"):
             patcher.check_first_delta(PATCHED_SUMMARY)
         self.install(patcher, session, INDONESIAN, PRISTINE_SUMMARY, None)
         self.assertEqual(self.phone_bytes(), {**PRISTINE, **INDONESIAN})
@@ -270,7 +292,7 @@ class Repatch(unittest.TestCase):
         remover = self.patcher(remove=True)
         session = self.session()
         with self.assertRaisesRegex(PatchError, "nothing to remove"):
-            remover.write_back_pristine(session, remover.restore_pristine(session))
+            self.remove(remover, session)
 
     def pull(self, adb: FakeAdb | None = None) -> tuple[Path, Patcher]:
         """The real `pull_game_data`, against the fake phone."""
@@ -302,6 +324,7 @@ class Repatch(unittest.TestCase):
         self.assertEqual(patcher.adb.tars, ["whole"])
         patcher.restore_pristine(session)
         self.install(patcher, session, ENGLISH, PRISTINE_SUMMARY, None)
+        _write(session / "staged", ENGLISH)
 
         # The phone now holds the staged files and the session's layer is pristine: nothing to pull.
         session, patcher = self.pull()
@@ -312,6 +335,7 @@ class Repatch(unittest.TestCase):
         restored = patcher.restore_pristine(session)
         self.assertEqual(sorted(restored), ["1/1_0.db", "15/15_0.db"])
         self.install(patcher, session, ENGLISH, PRISTINE_SUMMARY, restored)
+        _write(session / "staged", ENGLISH)
 
         # A data update changes one file and adds another: exactly those come over.
         _write(self.phone, {"1/1.db": b"index v2", "20/20_0.db": b"new package"})

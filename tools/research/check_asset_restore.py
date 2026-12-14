@@ -57,7 +57,8 @@ def merge_chinese_asset(package_dir: Path, recorded: dict) -> str:
     The raw length changes, so the index differs from both sides of the delta too.
     """
     from device_extensions import write_assets
-    from qts_relocate import install_btree_slot_map, read_raw
+    from engine_hooks import install_btree_slot_map
+    from qts_relocate import read_raw
     from wxq_patch.qtsvfs import QtsPackage
 
     install_btree_slot_map()
@@ -188,10 +189,12 @@ class Checks:
         shutil.copytree(self.mixed / "20", copy)
         from wxq_patch.qtsvfs import QtsPackage
 
+        import package_mutation
+
         name = next(iter(self.delta.assets["20"]))
         entry = QtsPackage(copy).entries[int(name, 16)]
         index = bytearray((copy / "20.db").read_bytes())
-        index[entry.entry_offset + pristine_delta.TOKEN_START] ^= 1
+        index[entry.entry_offset + package_mutation.INDEX_CHECK_TOKEN_SLICE.start] ^= 1
         (copy / "20.db").write_bytes(bytes(index))
         try:
             pristine_delta.restore_assets(copy, self.delta.assets["20"], self.delta.bodies["20"])
@@ -469,10 +472,12 @@ class Checks:
                 os.link(self.mixed / name, token_layer / name)
         from wxq_patch.qtsvfs import QtsPackage
 
+        import package_mutation
+
         asset = next(iter(self.delta.assets["20"]))
         entry = QtsPackage(token_layer / "20").entries[int(asset, 16)]
         index = bytearray((token_layer / "20" / "20.db").read_bytes())
-        index[entry.entry_offset + pristine_delta.TOKEN_START] ^= 1
+        index[entry.entry_offset + package_mutation.INDEX_CHECK_TOKEN_SLICE.start] ^= 1
         (token_layer / "20" / "20.db").write_bytes(bytes(index))
         token = self.session("reuse-token", token_layer)
         result, moved = plan(token, "token")

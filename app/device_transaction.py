@@ -7,22 +7,21 @@ The caller holds OwnedRun until all child processes exit. No method grants conse
 """
 from __future__ import annotations
 
-import json
 import hashlib
 import os
 import re
 import shlex
-import shutil
 import uuid
 from pathlib import Path
 from typing import Callable, Protocol
 
+from app_paths import PACKAGE
 from mobile_snapshot import validate_path as validate_snapshot_path
 from patch_session import OwnedRun, SessionError
-from run_artifacts import (canonical_bytes, file_identity, read_record, relative_path,
-                           tree_manifest, validate_manifest, verify_manifest, replace_file, safe_file)
+from run_artifacts import (canonical_bytes, durable_copy, file_identity, publish_json, read_record,
+                           relative_path, replace_file, safe_file, sync_directory, tree_manifest,
+                           validate_manifest, verify_manifest)
 
-PACKAGE = "com.tencent.tmgp.osgame"
 ROOT = "files/QtsVFSCache"
 MAX_FILES = 8192
 RESERVE_BYTES = 512 * 1024 * 1024
@@ -53,34 +52,17 @@ def _inventory_path(name: str, *, directory: bool = False) -> None:
         _path(name + "/placeholder" if directory else name)
 
 
-def _publish(path: Path, value: dict) -> None:
-    """Large manifests use bounded artifact JSON rather than the small run record."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    # Inspect ancestors before creating the exclusive temporary sibling.
-    safe_file(path.parent, directory=True)
-    if path.exists():
-        safe_file(path)
-    temp = path.with_name(path.name + "." + str(uuid.uuid4()) + ".tmp")
-    with temp.open("xb") as stream:
-        stream.write(canonical_bytes(value)); stream.flush(); os.fsync(stream.fileno())
-    replace_file(temp, path)
-    if read_record(path) != value:
-        raise SessionError("error_run_state", "Transaction journal read-back")
-
-
-def _durable_copy(source: Path, target: Path) -> None:
-    expected = file_identity(source)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    safe_file(target.parent, directory=True)
-    if target.exists():
-        safe_file(target)
-    temporary = target.with_name(target.name + "." + str(uuid.uuid4()) + ".tmp")
-    with source.open("rb") as incoming, temporary.open("xb") as outgoing:
-        shutil.copyfileobj(incoming, outgoing, 1024 * 1024)
-        outgoing.flush(); os.fsync(outgoing.fileno())
-    if file_identity(temporary) != expected:
-        raise SessionError("error_run_state", "Retained copy differs")
-    replace_file(temporary, target)
+def verify_final_metadata(record: dict, keep: Path) -> None:
+    """Verify final delta and staged-hash metadata against a transaction record."""
+    if file_identity(keep / "staged-hashes.json") != record["metadata"]["new-hashes.json"]:
+        raise SessionError("error_run_state", "Staged-hash publication differs")
+    if (keep / "delta.pending.bin").exists():
+        raise SessionError("error_run_state", "Pending delta was not retired")
+    if record["remove_delta"]:
+        if (keep / "delta.bin").exists():
+            raise SessionError("error_run_state", "Delta removal did not persist")
+    elif file_identity(keep / "delta.bin") != record["metadata"]["pending-delta.bin"]:
+        raise SessionError("error_run_state", "Delta publication differs")
 
 
 class FileTransport(Protocol):
@@ -102,7 +84,7 @@ class ShellTransport:
                 or target["package"] != PACKAGE or target["android_user"] != 0):
             raise SessionError("error_run_target", "File transport target differs")
 
-    def _locked(self, session: str, operation: str, payload: dict, body: str) -> str:
+    def _locked(self, session: str, body: str) -> str:
         if str(uuid.UUID(session)) != session:
             raise SessionError("error_run_state", "Invalid transaction session")
         lock = ROOT + "/.hok-ace-patcher.lock"
@@ -110,10 +92,7 @@ class ShellTransport:
                   f"{{ [ ! -e {lock} ] || [ -f {lock} ]; }} || exit 1; "
                   f"exec 9>> {lock} || exit 1; /system/bin/flock -x 9 9>&9 || exit 1; "
                   "exec /system/bin/sh -c " + shlex.quote(body) + " 9>&9")
-        # Structured comment is also understood by the strict offline fake. The
-        # real shell executes only the fixed validated script below it.
-        marker = json.dumps({"operation": operation, "session": session, **payload}, separators=(",", ":"))
-        return self.adb.shell("# hok-file-transaction " + marker + "\nrun-as " + PACKAGE + " sh -c " + shlex.quote(script))
+        return self.adb.shell("run-as " + PACKAGE + " sh -c " + shlex.quote(script))
 
     @staticmethod
     def _guards(name: str) -> str:
@@ -144,7 +123,7 @@ class ShellTransport:
                 "h=$(sha256sum \"$p\") && n=$(stat -c %s \"$p\") || exit 1; "
                 "printf 'F %s %s %s\\n' \"${h%% *}\" \"$n\" \"$p\" || exit 1; "
                 "else exit 1; fi; done")
-        output = self._locked(session, "inventory", {}, body)
+        output = self._locked(session, body)
         files, directories = {}, []
         for line in output.splitlines():
             if line.startswith("D "):
@@ -187,11 +166,9 @@ class ShellTransport:
                                     for p in ("/data", "/data/local", "/data/local/tmp", "/data/local/tmp/hokace",
                                               f"/data/local/tmp/hokace/{session}"))
         # Upload setup runs as shell, since run-as cannot create shell-owned /data/local/tmp.
-        # Use the same fixed marker protocol but do not claim a private game lock here.
         prep = (upload_guards + f" && [ ! -e {upload} ] && [ ! -L {upload} ] && "
                 f"mkdir -p /data/local/tmp/hokace/{session} && chmod 755 /data/local/tmp/hokace /data/local/tmp/hokace/{session}")
-        marker = json.dumps({"operation": "upload_prepare", "session": session, "upload": upload}, separators=(",", ":"))
-        self.adb.shell("# hok-file-upload " + marker + "\n" + prep)
+        self.adb.shell(prep)
         self.adb.run("push", str(source), upload)
         self.adb.shell(f"[ ! -L {upload} ] && [ -f {upload} ] && chmod 644 {upload}")
         # df reserve includes one full destination temp plus installer/rollback reserve.
@@ -204,17 +181,17 @@ class ShellTransport:
                 f"mkdir -p {target.rsplit('/', 1)[0]} && cp {upload} {temp} && " + self._matches(temp, after) + f" && sync {temp} && "
                 + self._matches(target, before) + f" && mv -f {temp} {target} && sync {target.rsplit('/', 1)[0]} && "
                 + self._matches(target, after) + " || exit 1")
-        self._locked(session, "write", {"name": name, "before": before, "after": after, "upload": upload}, body)
+        self._locked(session, body)
         self.adb.shell(f"rm -f {upload}")
 
     def remove(self, session: str, name: str, before: dict) -> None:
         target = ROOT + "/" + _path(name)
-        self._locked(session, "remove", {"name": name, "before": before}, self._guards(name)
+        self._locked(session, self._guards(name)
                      + self._matches(target, before) + f" && rm -f {target} && sync {target.rsplit('/', 1)[0]} || exit 1")
 
     def clear_temp(self, session: str, name: str) -> None:
         temp = self._temp(session, name)
-        self._locked(session, "clear_temp", {"name": name}, self._guards(name)
+        self._locked(session, self._guards(name)
                      + f"[ ! -L {temp} ] && {{ [ ! -e {temp} ] || [ -f {temp} ]; }} && rm -f {temp} || exit 1")
 
     def directories(self, session: str, names: list[str]) -> None:
@@ -223,7 +200,7 @@ class ShellTransport:
                 _path(name + "/placeholder")
             guard = (f"[ ! -L {ROOT}/packages ] || exit 1; " if name == "packages"
                      else self._guards(name + "/placeholder"))
-            self._locked(session, "directory", {"name": name}, guard
+            self._locked(session, guard
                          + f"mkdir -p {ROOT}/{name} && sync {ROOT}/{name} || exit 1")
 
 
@@ -231,7 +208,7 @@ class DeviceTransaction:
     """Explicit apply/reconcile/rollback/finalize seams for the continuation worker."""
     def __init__(self, owner: OwnedRun, transport: FileTransport) -> None:
         self.owner, self.transport = owner, transport
-        if isinstance(transport, ShellTransport):
+        if hasattr(transport, "bind_target"):
             transport.bind_target(owner.target)
         self.session = owner.record["children"].get("data_session")
         if self.session is None:
@@ -290,7 +267,7 @@ class DeviceTransaction:
     def _save(self, **changes: object) -> None:
         self.record.update(changes)
         self._validate()
-        _publish(self.path, self.record)
+        publish_json(self.path, self.record)
 
     def prepare(self, outputs: dict[str, Path | None], metadata: dict[str, Path], *, remove_delta: bool = False,
                 initial_cycle: int = 0) -> None:
@@ -348,7 +325,7 @@ class DeviceTransaction:
         retained.mkdir(exist_ok=True)
         for name, source in metadata.items():
             relative_path(name)
-            _durable_copy(source, retained / name)
+            durable_copy(source, retained / name)
         self.record = {"schema": 1, "run_id": self.owner.run_id, "target": self.owner.target,
                        "session": self.session, "phase": "prepared", "original": snapshot["files"],
                        "directories": snapshot["directories"], "expected": expected, "sources": sources,
@@ -533,7 +510,7 @@ class DeviceTransaction:
             if actual not in allowed:
                 raise SessionError("error_files_changed", "Delta metadata changed externally")
         if self.record["phase"] == "finalized":
-            self._verify_final_metadata(keep)
+            verify_final_metadata(self.record, keep)
             if not self.owner.record["retry"]["files_apply"]["completed"]:
                 self.owner.complete_attempt("files_apply", reconciled_success=True)
             return
@@ -543,23 +520,11 @@ class DeviceTransaction:
             if (keep / "delta.bin").exists():
                 replace_file(keep / "delta.bin", self.directory / "removed-delta.bin")
         else:
-            _durable_copy(metadata / "pending-delta.bin", keep / "delta.bin")
-        _durable_copy(metadata / "new-hashes.json", keep / "staged-hashes.json")
+            durable_copy(metadata / "pending-delta.bin", keep / "delta.bin")
+        durable_copy(metadata / "new-hashes.json", keep / "staged-hashes.json")
         if (keep / "delta.pending.bin").exists():
             replace_file(keep / "delta.pending.bin", self.directory / "retired-pending.bin")
-        from run_artifacts import sync_directory
         sync_directory(keep)
-        self._verify_final_metadata(keep)
+        verify_final_metadata(self.record, keep)
         self._save(phase="finalized")
         self.owner.complete_attempt("files_apply", reconciled_success=True)
-
-    def _verify_final_metadata(self, keep: Path) -> None:
-        if file_identity(keep / "staged-hashes.json") != self.record["metadata"]["new-hashes.json"]:
-            raise SessionError("error_run_state", "Staged-hash publication differs")
-        if (keep / "delta.pending.bin").exists():
-            raise SessionError("error_run_state", "Pending delta was not retired")
-        if self.record["remove_delta"]:
-            if (keep / "delta.bin").exists():
-                raise SessionError("error_run_state", "Delta removal did not persist")
-        elif file_identity(keep / "delta.bin") != self.record["metadata"]["pending-delta.bin"]:
-            raise SessionError("error_run_state", "Delta publication differs")

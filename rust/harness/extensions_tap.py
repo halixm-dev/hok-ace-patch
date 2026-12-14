@@ -37,6 +37,7 @@ sys.path.append(str(ROOT / "resources" / "runtime"))
 os.environ.setdefault("HOK_CODECS", "python")
 
 import device_extensions as de  # noqa: E402
+import engine_hooks  # noqa: E402
 import qts_relocate  # noqa: E402
 from relocate_tap import Recorder, _run, edited  # noqa: E402
 from wxq_patch import adaptive, qtsvfs  # noqa: E402
@@ -157,7 +158,7 @@ def main() -> None:
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     args.work.mkdir(parents=True, exist_ok=True)
-    qts_relocate.install_btree_slot_map()
+    engine_hooks.install_btree_slot_map()
     rec = Recorder(args.out)
     rng = random.Random(28)
     for layer in args.layer:

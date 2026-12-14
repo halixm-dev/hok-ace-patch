@@ -1,31 +1,41 @@
 """Use the Rust compression and image codecs when their extension is available."""
 from __future__ import annotations
 
+import importlib
 import os
-import sys
-from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
+import sys
 
 
-def _load_native():
+def load_native_extension(name: str, *, required_attr: str | None = None):
+    """Load native extension <name> from sys.path or `build/native/<name>.pyd` on Windows source runs."""
     try:
-        import hok_codecs
+        module = importlib.import_module(name)
+        return module if (required_attr is None or hasattr(module, required_attr)) else None
     except ImportError:
-        path = Path(__file__).resolve().parents[1] / "build" / "native" / "hok_codecs.pyd"
-        if sys.platform != "win32" or getattr(sys, "frozen", False) or not path.is_file():
-            return None
-        try:
-            spec = spec_from_file_location("hok_codecs", path)
-            hok_codecs = module_from_spec(spec)
-            spec.loader.exec_module(hok_codecs)
-        except ImportError:
-            return None
-        sys.modules["hok_codecs"] = hok_codecs
-    return hok_codecs
+        pass
+    if sys.platform != "win32" or getattr(sys, "frozen", False):
+        return None
+    built = Path(__file__).resolve().parents[1] / "build" / "native" / f"{name}.pyd"
+    if not built.is_file():
+        return None
+    from importlib.machinery import ExtensionFileLoader
+    from importlib.util import module_from_spec, spec_from_loader
+
+    loader = ExtensionFileLoader(name, str(built))
+    module = module_from_spec(spec_from_loader(name, loader))
+    try:
+        loader.exec_module(module)
+    except ImportError:
+        return None
+    if required_attr is not None and not hasattr(module, required_attr):
+        return None
+    sys.modules[name] = module
+    return module
 
 
 _MODE = os.environ.get("HOK_CODECS", "")
-_NATIVE = None if _MODE == "python" else _load_native()
+_NATIVE = None if _MODE == "python" else load_native_extension("hok_codecs")
 if _MODE == "native" and _NATIVE is None:
     raise RuntimeError("the native codecs (hok_codecs) are not built")
 

@@ -11,7 +11,7 @@ import tempfile
 from pathlib import Path
 from zipfile import ZipFile
 
-from rebuild_tap import ROOT, Recorder, adaptive, pr, qts_relocate, tree
+from rebuild_tap import ROOT, Recorder, adaptive, engine_hooks, pr, tree
 from runtime_tap import BASE, _index, _record, _shard
 
 SOURCE = "你好"
@@ -63,7 +63,7 @@ def catalog(work: Path, assets: list[int]) -> Path:
 
 def verify(work: Path, replay: Path) -> None:
     record = Recorder(work)
-    qts_relocate.install_btree_slot_map()
+    engine_hooks.install_btree_slot_map()
 
     def case(name: str, *, full: bool = False, seed: bool = False, later: bool = False,
              refused: bool = False, all_refused: bool = False) -> None:

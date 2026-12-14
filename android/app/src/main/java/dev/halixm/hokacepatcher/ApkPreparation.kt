@@ -3,9 +3,6 @@ package dev.halixm.hokacepatcher
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.ParcelFileDescriptor
-import android.util.AtomicFile
-import com.chaquo.python.Python
-import com.chaquo.python.android.AndroidPlatform
 import java.io.File
 import java.util.UUID
 import java.io.RandomAccessFile
@@ -15,7 +12,10 @@ import java.nio.file.LinkOption
 import org.json.JSONObject
 
 /** Prepare manifest-only stable-key APKs and recovery identity before offering any game mutation. */
-class ApkPreparation(private val context: Context) {
+class ApkPreparation @JvmOverloads constructor(
+    private val context: Context,
+    private val engineHost: EngineHost = EngineHosts.create(context),
+) {
     companion object {
         /**
          * Source + signed normal + unsigned access + signed access is the measured implementation's peak.
@@ -103,12 +103,7 @@ class ApkPreparation(private val context: Context) {
             val installed = ApkIdentity.read(context, source)
             check(source.setReadOnly()) { "Cannot protect prepared APK material" }
             val receipt = JSONObject().put("schema", 1).put("root", true).put("source", installed.json())
-            val storage = AtomicFile(File(directory, "receipt.json"))
-            val stream = storage.startWrite()
-            try {
-                stream.write(receipt.toString().toByteArray(Charsets.UTF_8)); stream.fd.sync(); storage.finishWrite(stream)
-                DurableFiles.syncDirectory(directory)
-            } catch (error: Throwable) { storage.failWrite(stream); throw error }
+            DurableFiles.writeAtomic(File(directory, "receipt.json"), receipt.toString().toByteArray(Charsets.UTF_8))
             return RootPrepared(directory, installed)
         } catch (error: Throwable) {
             if (!File(directory, "receipt.json").exists()) runCatching {
@@ -283,14 +278,10 @@ class ApkPreparation(private val context: Context) {
                 if (runCatching { InstalledGameVerifier(context, device).verify(identity) }.isFailure) continue
                 checkpoint()
                 // Keep historical source identity; bind the next confirmation to the installed identity.
-                val receiptFile = AtomicFile(File(folder, "receipt.json"))
-                val receipt = JSONObject(String(DurableFiles.readCommitted(receiptFile.baseFile), Charsets.UTF_8))
+                val receiptFile = File(folder, "receipt.json")
+                val receipt = JSONObject(String(DurableFiles.readCommitted(receiptFile), Charsets.UTF_8))
                 receipt.put("installed_source", identity.json())
-                val stream = receiptFile.startWrite()
-                try {
-                    stream.write(receipt.toString().toByteArray(Charsets.UTF_8)); stream.fd.sync()
-                    receiptFile.finishWrite(stream); DurableFiles.syncDirectory(folder)
-                } catch (error: Throwable) { receiptFile.failWrite(stream); throw error }
+                DurableFiles.writeAtomic(receiptFile, receipt.toString().toByteArray(Charsets.UTF_8))
                 report("Reusing verified saved APKs — no new APK copies needed")
                 deduplicateApks(report, checkpoint)
                 return saved.copy(source = identity)
@@ -409,13 +400,8 @@ class ApkPreparation(private val context: Context) {
         check(accessFile.setReadOnly() && source.setReadOnly()) { "Cannot protect prepared APK material" }
         val receipt = JSONObject().put("schema", 1).put("source", original.json()).put("normal", normal.json())
             .put("access", access.json()).put("engine_id", engineId).put("label_warning", result.opt("label_warning"))
-        val storage = AtomicFile(File(directory, "receipt.json"))
-        val stream = storage.startWrite()
-        try {
-            stream.write(receipt.toString().toByteArray(Charsets.UTF_8)); stream.fd.sync(); storage.finishWrite(stream)
-            DurableFiles.syncDirectory(File(directory, "apks"))
-            DurableFiles.syncDirectory(directory)
-        } catch (error: Throwable) { storage.failWrite(stream); throw error }
+        DurableFiles.syncDirectory(File(directory, "apks"))
+        DurableFiles.writeAtomic(File(directory, "receipt.json"), receipt.toString().toByteArray(Charsets.UTF_8))
         // The independently rehashed cache now owns normal recovery. Keep source/access and receipt; the
         // source goes once the installed game is the stable-key build (releaseUnneeded).
         check(normalFile.delete()) { "Cannot remove duplicate prepared normal APK" }
@@ -425,22 +411,11 @@ class ApkPreparation(private val context: Context) {
     internal fun buildApks(source: File, destination: File, report: (String) -> Unit,
                            checkpoint: () -> Unit): Pair<String, JSONObject> {
         val root = EngineAssets.prepare(context)
-        val bridge = if (BuildConfig.NATIVE_ENGINE_HOST) null else {
-            if (!Python.isStarted()) Python.start(AndroidPlatform(context))
-            Python.getInstance().getModule("android_bridge")
-        }
-        DiagnosticTrace.timed("engine", "engine_preflight") {
-            if (bridge == null) NativeEngine.preflight(root.path)
-            else bridge.callAttr("engine_preflight", root.path)
-        }
+        engineHost.preflight(root)
         checkpoint()
         report("Preparing normal and access APKs using the stable game key")
         val signer = GameSigner(root)
-        val result = DiagnosticTrace.timed("engine", "prepare_game_apks") {
-            if (bridge == null) NativeEngine.prepareGameApks(
-                root.path, source.path, destination.path, signer.certificateDer, signer.publicKeyDer, signer::sign
-            ) else bridge.callAttr("prepare_game_apks", root.path, source.path, destination.path, signer).toString()
-        }
+        val result = engineHost.prepareGameApks(root, source, destination, signer)
         return root.name to JSONObject(result)
     }
 
@@ -456,9 +431,7 @@ class ApkPreparation(private val context: Context) {
         val manifest = java.util.zip.ZipFile(apk).use { zip ->
             zip.getInputStream(checkNotNull(zip.getEntry("AndroidManifest.xml"))).use { it.readBytes() }
         }
-        if (BuildConfig.NATIVE_ENGINE_HOST) NativeEngine.manifestDebuggable(manifest)
-        else Python.getInstance().getModule("axml_set_debuggable")
-            .callAttr("is_debuggable", manifest).toBoolean().toString()
+        engineHost.manifestDebuggable(manifest)
     }.getOrElse { "unknown (${it.javaClass.simpleName})" }
 
     fun load(id: String): Prepared {

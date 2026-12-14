@@ -20,11 +20,7 @@ class FirstSetupRequestStore(private val context: Context) {
     }
     private fun write(id: String, value: JSONObject) {
         DurableFiles.createDirectories(root)
-        val storage = AtomicFile(file(id)); val stream = storage.startWrite()
-        try {
-            stream.write(value.toString().toByteArray(Charsets.UTF_8)); stream.fd.sync(); storage.finishWrite(stream)
-            DurableFiles.syncDirectory(root)
-        } catch (error: Throwable) { storage.failWrite(stream); throw error }
+        DurableFiles.writeAtomic(file(id), value.toString().toByteArray(Charsets.UTF_8))
     }
 
     /**

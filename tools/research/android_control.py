@@ -48,8 +48,9 @@ def main() -> None:
         parser.error("Python 3.12 is required")
     from apk_tools import signed_with
     from axml_set_debuggable import is_debuggable
+    from engine_hooks import install_btree_slot_map
     from patcher_core import count_translated, count_untranslated_graphics, count_untranslated_text
-    from qts_relocate import install_btree_slot_map, read_raw
+    from qts_relocate import read_raw
     from wxq_patch.qtsvfs import QtsPackage
 
     snapshot = json.loads((args.snapshot / "snapshot.json").read_text(encoding="utf-8"))

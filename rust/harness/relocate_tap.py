@@ -46,6 +46,7 @@ sys.path.append(str(ROOT / "resources" / "runtime"))
 os.environ.setdefault("HOK_CODECS", "python")
 
 import asset_fingerprints  # noqa: E402
+import engine_hooks  # noqa: E402
 import qts_insert  # noqa: E402
 import qts_relocate  # noqa: E402
 from wxq_patch import qtsvfs  # noqa: E402
@@ -220,7 +221,7 @@ def _grid(rec: Recorder) -> None:
 
 
 def _packages(rec: Recorder, layers: list[Path]) -> None:
-    qts_relocate.install_btree_slot_map()
+    engine_hooks.install_btree_slot_map()
     for layer in layers:
         for folder in sorted((layer / BUILTIN).iterdir(), key=lambda p: p.name):
             package = qtsvfs.QtsPackage(folder)
@@ -286,7 +287,7 @@ def edited(raw: bytes, edit: str) -> bytes:
 
 
 def _insert(rec: Recorder, work: Path, prime: Path, layer: Path) -> None:
-    qts_relocate.install_btree_slot_map()
+    engine_hooks.install_btree_slot_map()
     rng = random.Random(4)
     edits = ["same", "append:1", "append:5000", "append:300000", "cut:1", "cut:4097", "empty"]
     for source_dir in sorted(prime.iterdir(), key=lambda p: p.name):

@@ -15,6 +15,8 @@ from __future__ import annotations
 import re
 import struct
 
+SPRITE_ART = "sprites"  # shipped sprite art directory beside the catalogs
+TITLE_ATLAS = 0x0B4DA7A85D27E87A  # UIResources/CardComponent/LordSkillCard/Atlas/LordSkillCardAtlas
 NAME = re.compile(rb"([\x0c-\x14])\x00\x00\x00(Image_\d{5,10})")
 
 # Regioned catalog atlas -> the QTS asset holding its Sprite objects, both in package 19. Measured by
@@ -28,7 +30,7 @@ REGION_SPRITE_ASSETS: dict[int, int] = {
     0xE86DF43167CA2143: 0x9F240FDA0FA58988,  # CANCEL READY / CONFIRM CHOICE / WAITING FOR PLAYERS
     # LordSkillCardAtlas, the Secret Technique cards' titles: not a catalog texture, it carries only this
     # repo's labels (mobile_graphics.LABEL_ATLASES). Measured 2026-11-11 on game data 1.9.x.
-    0x0B4DA7A85D27E87A: 0xF86A7241DD039F73,
+    TITLE_ATLAS: 0xF86A7241DD039F73,
 }
 
 

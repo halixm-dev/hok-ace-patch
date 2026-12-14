@@ -205,12 +205,22 @@ pub fn read_state(path: &Path) -> (bool, Option<String>) {
 /// Read completed installs since the most recent completed restore.
 /// Return `None` when a receipt requires the Python reference parser.
 pub fn install_receipts(folder: &Path) -> Result<Option<Vec<String>>, PyError> {
-    read_install_receipts(folder, |text, _| text, true)
+    read_install_receipts(folder, |_, text, _| text, true)
+}
+
+/// Read completed install receipts with their receipt folders, oldest first.
+pub(crate) fn read_install_receipt_folders(
+    folder: &Path,
+) -> Result<Vec<(PathBuf, serde_json::Value)>, PyError> {
+    Ok(
+        read_install_receipts(folder, |dir, _, value| (dir.to_path_buf(), value), false)?
+            .unwrap_or_default(),
+    )
 }
 
 fn read_install_receipts<T>(
     folder: &Path,
-    entry: impl Fn(String, serde_json::Value) -> T,
+    entry: impl Fn(&Path, String, serde_json::Value) -> T,
     reference_fallback: bool,
 ) -> Result<Option<Vec<T>>, PyError> {
     if !crate::pyos::is_dir(folder)? {
@@ -246,7 +256,11 @@ fn read_install_receipts<T>(
         }
         match receipt.get("action").and_then(serde_json::Value::as_str) {
             Some("restore") => installed.clear(),
-            Some("install") => installed.push(entry(text, receipt)),
+            Some("install") => installed.push(entry(
+                path.parent().unwrap_or(folder),
+                text,
+                receipt,
+            )),
             _ => {}
         }
     }

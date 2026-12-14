@@ -63,7 +63,8 @@ def main() -> None:
             raise RuntimeError(f"Android output changed: {name}")
 
     import mobile_graphics as mg
-    from qts_relocate import install_btree_slot_map, read_raw
+    from engine_hooks import install_btree_slot_map
+    from qts_relocate import read_raw
     from wxq_patch import adaptive
     from wxq_patch.qtsvfs import QtsPackage
 
@@ -95,7 +96,7 @@ def main() -> None:
                 report["failures"].append(identity + ": unexpected raw difference")
                 continue
             graphic = catalog.graphics[asset]
-            width, height, _ = mg._dimensions(graphic)
+            width, height, _ = mg.dimensions(graphic)
             layout = mg.astc_layout(len(left), width, height)
             if layout is None:
                 candidates = mg.offset_layouts(len(left), width, height)

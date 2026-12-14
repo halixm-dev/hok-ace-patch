@@ -98,7 +98,7 @@ def catalog_dimensions() -> Counter:
     catalog = adaptive.load_catalog(CATALOG)
     counts: Counter = Counter()
     for graphic in catalog.graphics.values():
-        width, height, _fmt = mg._dimensions(graphic)
+        width, height, _fmt = mg.dimensions(graphic)
         if width and height:
             counts[(width, height)] += 1
     return counts
@@ -412,7 +412,7 @@ def report_diagnose(rows: list[dict]) -> None:
     footprints: Counter = Counter()
     ambiguous, absent = [], 0
     for graphic in catalog.graphics.values():
-        width, height, _fmt = mg._dimensions(graphic)
+        width, height, _fmt = mg.dimensions(graphic)
         if not width or not height:
             continue
         size = device_size.get(int(graphic["hash"], 16))
@@ -509,7 +509,7 @@ def main() -> int:
             parser.error(f"--footprint wants WxH, got {args.footprint!r}")
         if footprint not in mg.ASTC_FOOTPRINTS:
             parser.error(f"footprint must be one of {mg.ASTC_FOOTPRINTS}")
-    from qts_relocate import install_btree_slot_map  # noqa: PLC0415
+    from engine_hooks import install_btree_slot_map  # noqa: PLC0415
 
     install_btree_slot_map()
     rows = load_index(args.game, args.index, args.rebuild)

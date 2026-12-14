@@ -76,7 +76,8 @@ def estimate(packages: Path | str, catalog: Path | str, apk: Path | str, manifes
         raise ValueError("HOK_STORAGE must be native or python")
     from wxq_patch.adaptive import load_catalog
     from wxq_patch.qtsvfs import QtsPackage
-    from extra_text import SAFE_ASSETS, SCRIPT_ASSETS, UNITY_TEXT_PACKAGES
+    from extra_text import SAFE_ASSETS
+    from lua_edits import SCRIPT_ASSETS
     from hand_card_titles import PACKAGE as HAND_CARD_PACKAGE, load_edits as load_hand_card_edits
     from mobile_graphics import DEVICE_REVISIONS
 
@@ -107,9 +108,11 @@ def estimate(packages: Path | str, catalog: Path | str, apk: Path | str, manifes
             continue
         package = QtsPackage(directory)
         device[directory.name] = set(package.entries)
+        from package_mutation import INDEX_RAW_LENGTH_OFFSET
+
         with package.index_path.open("rb") as source:
             for key in tables & package.entries.keys():
-                source.seek(package.entries[key].entry_offset + 44)
+                source.seek(package.entries[key].entry_offset + INDEX_RAW_LENGTH_OFFSET)
                 length = source.read(4)
                 if len(length) != 4:
                     raise ValueError("Truncated build input descriptor")
@@ -119,7 +122,7 @@ def estimate(packages: Path | str, catalog: Path | str, apk: Path | str, manifes
     prime_entries = _prime_entries(apk, scratch)
     index_bytes = sum(files.get(f"{package}.db", 0) for package, files in prime_files.items())
     prime_bytes = 0
-    staged = {package for package, keys in device.items() if keys & wanted} | (set(UNITY_TEXT_PACKAGES) & device.keys())
+    staged = {package for package, keys in device.items() if keys & wanted}
     if device.get(HAND_CARD_PACKAGE, set()) & load_hand_card_edits(catalog).keys():
         staged.add(HAND_CARD_PACKAGE)
     for package, keys in prime_entries.items():

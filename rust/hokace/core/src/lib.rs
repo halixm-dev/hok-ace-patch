@@ -24,6 +24,7 @@ pub mod device_extensions;
 pub mod device_transaction;
 pub mod device_transport;
 pub mod extra_text;
+pub mod facade;
 pub mod game_data_pull;
 pub mod hand_card_titles;
 pub mod languages;

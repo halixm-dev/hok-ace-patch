@@ -29,8 +29,7 @@ os.environ.setdefault("HOK_CODECS", "python")
 os.environ.setdefault("HOK_ASTC_ENCODER", "python")
 
 from build_mobile_patch import synthetic_metadata_builder  # noqa: E402
-from engine_hooks import install as install_engine_hooks  # noqa: E402
-from qts_relocate import install_btree_slot_map  # noqa: E402
+from engine_hooks import install as install_engine_hooks, install_btree_slot_map  # noqa: E402
 from wxq_patch import qtsvfs  # noqa: E402
 from wxq_patch.unity_package_installer import capacity_report, stage_unity_package  # noqa: E402
 

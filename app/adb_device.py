@@ -18,14 +18,14 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING, BinaryIO, Protocol
 
+from app_paths import BUNDLE, PACKAGE
 import apk_tools
-from ui_strings import BUNDLE, PatchError
+from ui_strings import PatchError
 
 if TYPE_CHECKING:
     from patch_session import OwnedRun
 
 
-PACKAGE = "com.tencent.tmgp.osgame"
 NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 # A streamed read is killed once the phone sends nothing for this long; checked every poll.
 READ_STALL_SECONDS = 180

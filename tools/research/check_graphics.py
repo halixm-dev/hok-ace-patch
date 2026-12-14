@@ -136,7 +136,7 @@ def skip_reason(graphic: dict, raw_size: int, ported: bool,
     """
     if ported:
         return None
-    width, height, fmt = mg._dimensions(graphic)
+    width, height, fmt = mg.dimensions(graphic)
     if not width or not height or fmt not in mg.PC_FORMATS:
         return "no declared metadata"
     layout = mg.astc_layout(raw_size, width, height)
@@ -172,7 +172,7 @@ def label_block_boxes(graphic: dict, raw_size: int) -> list[tuple[int, int, int,
     Only the label's blocks may differ after a splice -- the whole-image analogue of ``patch_ranges``,
     and the invariant ``check_game`` asserts on a real device texture.
     """
-    width, height, _fmt = mg._dimensions(graphic)
+    width, height, _fmt = mg.dimensions(graphic)
     box = graphic.get("label_box")
     rows = mg.label_rows(graphic, height) if box else None
     if rows is None or not width:
@@ -247,7 +247,7 @@ def check_previews(catalog) -> None:
         if graphic is None:
             check(f"{path.stem}: in catalog", False)
             continue
-        width, height, fmt = mg._dimensions(graphic)
+        width, height, fmt = mg.dimensions(graphic)
         payload = (CATALOG / graphic["payload"]).read_bytes()
         decoded = mg.decode_pc(payload, width, height, fmt)
         diff = mean_abs_diff(vertical_flip(decoded, width, height),
@@ -271,7 +271,7 @@ def check_missing_metadata(catalog) -> None:
         if graphic is None:
             check(f"{hexhash}: in catalog", False)
             continue
-        resolved = mg._dimensions(graphic)
+        resolved = mg.dimensions(graphic)
         payload = (CATALOG / graphic["payload"]).read_bytes()
         check(f"{hexhash} -> {fmt} {width}x{height}",
               resolved == (width, height, fmt) and width * height * 4 == len(payload),
@@ -334,7 +334,7 @@ def check_block_patch(catalog) -> None:
     nondeterministic = 0
     not_idempotent = 0
     for graphic in blocks:
-        width, height, fmt = mg._dimensions(graphic)
+        width, height, fmt = mg.dimensions(graphic)
         raw = device_bytes(width, height, 4, 4)
         sprites = catalog_sprites(graphic)
         new = mg.english_raw(raw, graphic, CATALOG, sprites)
@@ -367,7 +367,7 @@ def check_full_replacement(catalog) -> None:
     assets = [g for g in catalog.graphics.values() if g["payload"].endswith(".assets")]
     good = nondeterministic = not_idempotent = 0
     for graphic in assets:
-        width, height, _fmt = mg._dimensions(graphic)
+        width, height, _fmt = mg.dimensions(graphic)
         raw = device_bytes(width, height, 4, 4)
         new = mg.english_raw(raw, graphic, CATALOG)
         if new is None or len(new) != len(raw) or new == raw:
@@ -394,8 +394,8 @@ def check_unsupported(catalog) -> None:
           mg.english_raw(b"\0" * 7, sample, CATALOG) is None)
     astc = [g for g in catalog.graphics.values()
             if g["payload"].endswith(".blocks") and g.get("format") == "bc7"]
-    wide = next(g for g in astc if mg._dimensions(g)[0] >= 64)
-    width, height, _ = mg._dimensions(wide)
+    wide = next(g for g in astc if mg.dimensions(g)[0] >= 64)
+    width, height, _ = mg.dimensions(wide)
     check("a BC7 patch on a non-4x4 device texture returns None",
           mg.english_raw(device_bytes(width, height, 8, 8), wide, CATALOG) is None)
     atlas = catalog.graphics[next(iter(REGION_SPRITE_ASSETS))]
@@ -452,7 +452,7 @@ def device_rows(catalog, game: pathlib.Path) -> list[dict]:
 
     rows = []
     for file_hash, graphic in catalog.graphics.items():
-        width, height, fmt = mg._dimensions(graphic)
+        width, height, fmt = mg.dimensions(graphic)
         row = {
             "hash": f"{file_hash:016X}",
             "label": graphic.get("label") or "?",
@@ -492,21 +492,21 @@ def device_rows(catalog, game: pathlib.Path) -> list[dict]:
                 # The same atlas carrying the old offset port must end as this one does: blocks may
                 # differ only where this input already showed the target and kept its own bytes.
                 payload = (CATALOG / graphic["payload"]).read_bytes()
-                other = mg.english_raw(mg._port_blocks(row["raw"], graphic, payload), graphic, CATALOG, sprites)
+                other = mg.english_raw(mg.port_blocks(row["raw"], graphic, payload), graphic, CATALOG, sprites)
                 a, b = mg.decode_astc(new, width, height, 4, 4), mg.decode_astc(other, width, height, 4, 4)
                 row["from_damaged"] = (sum(1 for i in range(0, len(new), 16) if new[i:i + 16] != other[i:i + 16]),
-                                       sum(mg._premultiplied_diff(a, b, i) for i in range(0, len(a), 4))
+                                       sum(mg.premultiplied_diff(a, b, i) for i in range(0, len(a), 4))
                                        / (width * height))
             elif graphic["payload"].endswith(".blocks"):
                 row["outcome"] = "ported"
                 row["outside"] = outside_ranges(row["raw"], new, ranges_of(graphic))
-            elif mg.astc_layout(len(row["raw"]), *mg._dimensions(graphic)[:2]):
+            elif mg.astc_layout(len(row["raw"]), *mg.dimensions(graphic)[:2]):
                 row["outcome"] = "replaced"
             else:
                 # The device revision is a different size, so the whole-image replacement was landed
                 # by moving just the label across. Only the label's blocks may have changed.
                 row["outcome"] = "spliced"
-                width, _catalog_height, _fmt = mg._dimensions(graphic)
+                width, _catalog_height, _fmt = mg.dimensions(graphic)
                 footprint = mg.offset_layouts(len(row["raw"]), width, _catalog_height)
                 row["outside"] = (changed_blocks_outside(graphic, row["raw"], new, width, footprint[0][1],
                                                         footprint[0][2])
@@ -519,7 +519,7 @@ def device_rows(catalog, game: pathlib.Path) -> list[dict]:
 
 def check_game(catalog, game: pathlib.Path, *, table: bool = False) -> None:
     print(f"\n[8] real device bytes from {game}")
-    from qts_relocate import install_btree_slot_map  # noqa: PLC0415
+    from engine_hooks import install_btree_slot_map  # noqa: PLC0415
 
     # Without this a re-run over an already-patched dump reads the superseded chunks the relocation
     # left behind, the same way the stock scanner does, so every texture would look unpatched.
@@ -600,7 +600,7 @@ def synthetic_revision(graphic, extra_rows: int, label_fill: tuple[int, int, int
     Builds the situation the splice exists for, without a device dump: same art, moved geometry,
     and a label that is not the catalog's -- so the English pixels are genuinely absent.
     """
-    width, height, fmt = mg._dimensions(graphic)
+    width, height, fmt = mg.dimensions(graphic)
     rgba = bytearray(mg.decode_pc((CATALOG / graphic["payload"]).read_bytes(), width, height, fmt))
     rows, box = mg.label_rows(graphic, height), graphic["label_box"]
     stride = width * 4
@@ -616,8 +616,8 @@ def check_splice(catalog) -> None:
     print("\n[9] the label splice, on a synthetic device revision")
     graphic = next(g for g in catalog.graphics.values()
                    if g["payload"].endswith(".assets") and g.get("label_box")
-                   and mg._dimensions(g)[:2] == (568, 304))
-    width, height, fmt = mg._dimensions(graphic)
+                   and mg.dimensions(g)[:2] == (568, 304))
+    width, height, fmt = mg.dimensions(graphic)
     extra = 8
     device_raw = synthetic_revision(graphic, extra, (0, 0, 0, 255))
     check("the synthetic revision is a different size from the catalog's",
@@ -642,9 +642,9 @@ def check_splice(catalog) -> None:
     catalog_rgba = mg.decode_pc((CATALOG / graphic["payload"]).read_bytes(), width, height, fmt)
     revision_height = height + extra
     rows, box = mg.label_rows(graphic, height), graphic["label_box"]
-    before = mg._label_diff(catalog_rgba, mg.decode_astc(device_raw, width, revision_height, 8, 8),
+    before = mg.label_diff(catalog_rgba, mg.decode_astc(device_raw, width, revision_height, 8, 8),
                             width, revision_height, rows, box, extra)
-    after = mg._label_diff(catalog_rgba, mg.decode_astc(spliced, width, revision_height, 8, 8),
+    after = mg.label_diff(catalog_rgba, mg.decode_astc(spliced, width, revision_height, 8, 8),
                            width, revision_height, rows, box, extra)
     check("the spliced label is the catalog's, and the original was not",
           after is not None and before is not None and after <= mg.LABEL_MATCH_MEAN < before,
@@ -695,7 +695,7 @@ def check_atlas(catalog) -> None:
           blocks_outside(raw, new, atlas_blocks(graphic, sprites)) == 0)
     decoded = mg.decode_astc(new, width, height, 4, 4)
     payload = (CATALOG / graphic["payload"]).read_bytes()
-    english = bytes(mg.decode_astc(mg._port_blocks(raw, graphic, payload), width, height, 4, 4))
+    english = bytes(mg.decode_astc(mg.port_blocks(raw, graphic, payload), width, height, 4, 4))
     worst = max(sprite_diff(decoded, width, height, sprites[r["sprite"]],
                             crop_box(english, width, height, r["box"])) for r in graphic["regions"])
     check("every region's English stands at its device box", worst <= mg.BLOCK_MATCH_MEAN,
@@ -712,7 +712,7 @@ def check_atlas(catalog) -> None:
     check("a re-run over its own output changes nothing", mg.english_raw(new, graphic, CATALOG, sprites) == new)
     # A flat synthetic background is not the crops' art, so the same-art guard rightly declines every
     # restoration here; what must agree is everything drawn. --game compares whole real atlases.
-    from_damaged = mg.english_raw(mg._port_blocks(raw, graphic, payload), graphic, CATALOG, sprites)
+    from_damaged = mg.english_raw(mg.port_blocks(raw, graphic, payload), graphic, CATALOG, sprites)
     other = mg.decode_astc(from_damaged, width, height, 4, 4) if from_damaged else b""
     boxes = [sprites[r["sprite"]] for r in graphic["regions"]] + [sprites[n] for n in labels]
     apart = max((sprite_diff(other, width, height, box, crop_box(decoded, width, height, box))
@@ -721,7 +721,7 @@ def check_atlas(catalog) -> None:
           f"worst mean difference over {len(boxes)} drawn boxes {apart:.2f}")
     check("the catalog's own layout takes the offset port byte for byte",
           mg.english_raw(raw, graphic, CATALOG, catalog_sprites(graphic))
-          == mg._port_blocks(raw, graphic, payload))
+          == mg.port_blocks(raw, graphic, payload))
     region = graphic["regions"][0]
     shrunk = {**sprites, region["sprite"]: (*sprites[region["sprite"]][:3], sprites[region["sprite"]][3] - 1)}
     check("a region whose device sprite changed size is refused",
@@ -773,7 +773,7 @@ def check_label_atlas() -> None:
     if new is None:
         return
     labels, _restorations = mg.atlas_art(CATALOG, texture, sprites)
-    allowed = mg._box_blocks([sprites[name] for name in labels], width, height)
+    allowed = mg.box_blocks([sprites[name] for name in labels], width, height)
     check("only the labels' blocks change", blocks_outside(raw, new, allowed) == 0,
           f"{len(allowed)} blocks allowed")
     decoded = mg.decode_astc(new, width, height, 4, 4)
@@ -880,7 +880,7 @@ def check_relayout() -> None:
           sprite_rects(table, width, height) == title_sprites(shipped, height))
     changed = {i for i, (a, b) in enumerate(zip(pristine[0xF86A7241DD039F73], table)) if a != b}
     allowed: set[int] = set()
-    for _pid, start, size in card_titles._objects(table, card_titles.SPRITE_CLASS):
+    for _pid, start, size in card_titles.objects(table, card_titles.SPRITE_CLASS):
         name, at, _rect = card_titles.sprite_fields(table[start:start + size])
         if name in shipped["titles"]:
             for field, length in (("rect", 16), ("vertices", 48), ("texture_rect", 16), ("uv_transform", 16)):
@@ -897,8 +897,8 @@ def check_relayout() -> None:
     check("the TimiAtlas carries each title's new rect and pivot", all(found), f"{sum(found)} of {len(found)}")
     box = layout["boxes"][qiao]
     prefab = jobs[0x0DC65BAEC80F297C]
-    sizes = [list(struct.unpack_from("<2f", prefab, start + card_titles._rect_size_at(prefab[start:start + n])))
-             for pid, start, n in card_titles._objects(prefab, card_titles.RECT_TRANSFORM_CLASS)
+    sizes = [list(struct.unpack_from("<2f", prefab, start + card_titles.rect_size_at(prefab[start:start + n])))
+             for pid, start, n in card_titles.objects(prefab, card_titles.RECT_TRANSFORM_CLASS)
              if pid == box["path_id"]]
     check("Qiao Xi's Title box takes its sprite's new size",
           sizes == [shipped["titles"][box["sprite"]]["now"][2:]], f"{box['was']} -> {sizes}")
@@ -965,7 +965,7 @@ def check_bc7(catalog) -> None:
     width, height = int(graphic["width"]), int(graphic["height"])
     raw = bc7_texture(width, height)
     payload = (CATALOG / graphic["payload"]).read_bytes()
-    english = mg.decode_pc(mg._apply_blocks(raw, graphic, payload), width, height, "bc7")
+    english = mg.decode_pc(mg.apply_blocks(raw, graphic, payload), width, height, "bc7")
     # Blocks of real label art: the Career atlas's English, sampled where the catalog patches it, judged
     # premultiplied as the port judges a block (mobile_graphics.BLOCK_MATCH_MEAN). A plain RGBA mean also
     # counts the color under transparent pixels, which BC7 may drop: 30.4 on one such block (2026-11-20).
@@ -1010,7 +1010,7 @@ def check_bc7(catalog) -> None:
           f"{rerun.calls} blocks encoded")
     check("the catalog's own layout takes the catalog's blocks byte for byte",
           mg.port_atlas(raw, graphic, CATALOG, catalog_sprites(graphic), codec="bc7")
-          == mg._apply_blocks(raw, graphic, payload))
+          == mg.apply_blocks(raw, graphic, payload))
     region = graphic["regions"][0]
     shrunk = {**sprites, region["sprite"]: (*sprites[region["sprite"]][:3], sprites[region["sprite"]][3] - 1)}
     check("a region whose sprite changed size is refused",
@@ -1019,7 +1019,7 @@ def check_bc7(catalog) -> None:
     ranges = block_runs(raw, new)
     patch = {"patch_ranges": ranges}
     check("the per-install payload rebuilds the port from the original",
-          mg._apply_blocks(raw, patch, b"".join(new[o:o + n] for o, n in ranges)) == new,
+          mg.apply_blocks(raw, patch, b"".join(new[o:o + n] for o, n in ranges)) == new,
           f"{len(ranges)} runs, {sum(n for _o, n in ranges) // 16} blocks")
 
     texture = "0B4DA7A85D27E87A"
@@ -1037,7 +1037,7 @@ def check_bc7(catalog) -> None:
     if new is None:
         return
     labels, _restorations = mg.atlas_art(CATALOG, texture, titles)
-    allowed = mg._box_blocks([titles[name] for name in labels], width, height)
+    allowed = mg.box_blocks([titles[name] for name in labels], width, height)
     check("only the labels' blocks change", blocks_outside(raw, new, allowed) == 0)
     decoded = mg.decode_pc(new, width, height, "bc7")
     drawn = max(sprite_diff(decoded, width, height, titles[n], px) for n, px in labels.items())

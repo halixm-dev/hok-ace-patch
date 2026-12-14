@@ -13,14 +13,15 @@ from __future__ import annotations
 
 import re
 
+import pb_text
+from pb_text import NotMessage
+
 # The English terms; other languages' tables live in `languages`.
 RESOURCE_TOKENS = {
     "{Energy}": "Energy",
     "{LordExp}": "Chessplayer EXP",
     "{LordHp}": "Chessplayer HP",
 }
-
-_CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 
 # Any brace token; only names in RESOURCE_TOKENS are rewritten, so dynamic tokens such as
 # {HeroName} and numeric {0|1} pass through untouched.
@@ -32,12 +33,6 @@ _TOKEN_RE = re.compile(r"\{[A-Za-z][A-Za-z0-9_]*\}")
 # (" +{" 441 times, " -{" 23 times), so {LordExp}+{3|2} becomes "Chessplayer EXP +{3|2}".
 _SPACE_BEFORE = re.compile(r"[A-Za-z0-9}]")
 _SPACE_AFTER = re.compile(r"[A-Za-z]")
-
-_MAX_DEPTH = 16
-
-
-class NotMessage(Exception):
-    """Raised when a byte string is not a well-formed protobuf message."""
 
 
 def _tail(text: str, end: int) -> str:
@@ -97,7 +92,7 @@ def expand_tokens_in_message(data: bytes, terms: dict[str, str] = RESOURCE_TOKEN
     """
     if not any(token.encode("utf-8") in data for token in terms):
         return bytes(data), 0
-    return _walk(data, 0, terms)
+    return pb_text.walk_strings(data, _TOKEN_RE.search, lambda text: expand_resource_tokens(text, terms))
 
 
 def expand_tokens(data: bytes, log=None, terms: dict[str, str] = RESOURCE_TOKENS) -> bytes:
@@ -142,81 +137,3 @@ def expand_staged(plans, log, terms: dict[str, str]) -> int:
     if changed:
         log(f"expanded resource tokens in {changed} replacement strings")
     return changed
-
-
-def _varint(data: bytes, pos: int) -> tuple[int, int]:
-    result = shift = 0
-    while True:
-        if pos >= len(data) or shift > 63:
-            raise NotMessage
-        byte = data[pos]
-        pos += 1
-        result |= (byte & 0x7F) << shift
-        if not byte & 0x80:
-            return result, pos
-        shift += 7
-
-
-def _encode_varint(value: int) -> bytes:
-    out = bytearray()
-    while True:
-        byte = value & 0x7F
-        value >>= 7
-        if value:
-            out.append(byte | 0x80)
-        else:
-            out.append(byte)
-            return bytes(out)
-
-
-def _as_text(value: bytes) -> str | None:
-    try:
-        text = value.decode("utf-8")
-    except UnicodeDecodeError:
-        return None
-    return None if _CONTROL.search(text) else text
-
-
-def _walk(data: bytes, depth: int, terms: dict[str, str]) -> tuple[bytes, int]:
-    out = bytearray()
-    pos = changed = 0
-    while pos < len(data):
-        key, after_key = _varint(data, pos)
-        field, wire = key >> 3, key & 7
-        if field == 0:
-            raise NotMessage
-        if wire == 0:
-            _value, end = _varint(data, after_key)
-            out += data[pos:end]
-        elif wire == 1:
-            end = after_key + 8
-            out += data[pos:end]
-        elif wire == 5:
-            end = after_key + 4
-            out += data[pos:end]
-        elif wire == 2:
-            length, start = _varint(data, after_key)
-            end = start + length
-            if end > len(data):
-                raise NotMessage
-            value = data[start:end]
-            text = _as_text(value)
-            if text is not None and _TOKEN_RE.search(text):
-                replacement = expand_resource_tokens(text, terms)
-                if replacement != text:
-                    value = replacement.encode("utf-8")
-                    changed += 1
-            elif text is None and depth < _MAX_DEPTH and value:
-                try:
-                    value, nested = _walk(value, depth + 1, terms)
-                    changed += nested
-                except NotMessage:
-                    pass
-            # The expansion changes the encoded length, so the length prefix is re-encoded too.
-            out += data[pos:after_key] + _encode_varint(len(value)) + value
-        else:
-            raise NotMessage
-        if end > len(data):
-            raise NotMessage
-        pos = end
-    return bytes(out), changed

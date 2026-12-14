@@ -77,10 +77,11 @@ const CONTRACT: &[(&str, &[&str])] = &[
     (
         "pass order",
         &[
-            "qts_relocate.install_btree_slot_map()",
+            "engine_hooks.install_btree_slot_map()",
             "package_rebuild.rebuild_prime_packages",
             "relocate_text",
             "device_extensions.extend_graphics",
+            "extra_text.extend_text",
             "repair_card_dictionaries",
             "package_rebuild.add_prime_only",
         ],

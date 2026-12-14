@@ -2,6 +2,7 @@ package dev.halixm.hokacepatcher
 
 import android.system.Os
 import android.system.OsConstants
+import android.util.AtomicFile
 import java.io.File
 import java.io.IOException
 import java.nio.file.FileVisitResult
@@ -63,6 +64,34 @@ object DurableFiles {
         for (created in missing.asReversed()) {
             syncDirectory(checkNotNull(created.parentFile))
             syncDirectory(created)
+        }
+    }
+
+    /**
+     * Atomically write [bytes] to [file] via [AtomicFile], fsyncing the file descriptor and parent
+     * directory while refusing missing/symlinked parents and symlinked target/backup/new siblings.
+     */
+    fun writeAtomic(file: File, bytes: ByteArray) {
+        val parent = checkNotNull(file.parentFile) { "Missing parent directory for ${file.path}" }
+        check(parent.isDirectory && !Files.isSymbolicLink(parent.toPath())) {
+            "Expected a private durable directory: ${parent.path}"
+        }
+        for (suffix in listOf("", ".bak", ".new")) {
+            val candidate = File(file.path + suffix)
+            check(!Files.isSymbolicLink(candidate.toPath())) {
+                "Refusing to write through symbolic link: ${candidate.path}"
+            }
+        }
+        val storage = AtomicFile(file)
+        val stream = storage.startWrite()
+        try {
+            stream.write(bytes)
+            stream.fd.sync()
+            storage.finishWrite(stream)
+            syncDirectory(parent)
+        } catch (error: Throwable) {
+            storage.failWrite(stream)
+            throw error
         }
     }
 }

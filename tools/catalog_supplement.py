@@ -68,7 +68,7 @@ _MARKUP = re.compile(r"\{[^{}]*\}|%[sd]|<[^<>]*>")
 _DATA = "catalog_supplement"
 
 
-def _data_dir() -> Path:
+def data_dir() -> Path:
     """The supplement's data folder: beside this module in the frozen exe, beside `tools/` in the Android
     engine, and under `resources/` in the source tree."""
     here = Path(__file__).resolve().parent
@@ -91,7 +91,7 @@ def _unique_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
 def _load(name: str) -> dict[str, tuple[str, str]]:
     """zh -> (English, Indonesian) from <name>: a list of sections, each a `note` and its `texts`
     (`{zh: [English, Indonesian]}`), kept in file order."""
-    sections = json.loads((_data_dir() / name).read_text(encoding="utf-8"), object_pairs_hook=_unique_keys)
+    sections = json.loads((data_dir() / name).read_text(encoding="utf-8"), object_pairs_hook=_unique_keys)
     out: dict[str, tuple[str, str]] = {}
     for section in sections:
         for zh, pair in section["texts"].items():

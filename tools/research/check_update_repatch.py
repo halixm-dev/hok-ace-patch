@@ -66,7 +66,8 @@ def fresh(base: Path, layer: Path, package: str) -> Path:
 def merge_chinese_asset(package_dir: Path, recorded: dict) -> str:
     """Write one asset this patcher never changed with one byte flipped, as an update's merge would."""
     from device_extensions import write_assets
-    from qts_relocate import install_btree_slot_map, read_raw
+    from engine_hooks import install_btree_slot_map
+    from qts_relocate import read_raw
     from wxq_patch.qtsvfs import QtsPackage
 
     install_btree_slot_map()
@@ -88,7 +89,8 @@ def merge_chinese_asset(package_dir: Path, recorded: dict) -> str:
 def restore_assets(package_dir: Path, pristine_dir: Path, names: list[str]) -> list[str]:
     """Write the pristine bytes of <names> back, as the updater's repair would; returns those written."""
     from device_extensions import write_assets
-    from qts_relocate import install_btree_slot_map, read_raw
+    from engine_hooks import install_btree_slot_map
+    from qts_relocate import read_raw
     from wxq_patch.qtsvfs import QtsPackage
 
     install_btree_slot_map()
@@ -240,6 +242,7 @@ class Checks:
 
     def run_patcher(self, update: Path, apk: Path | None) -> None:
         """The Windows patcher's own steps over the faked update, then a second run over its result."""
+        from _windows_fake_device import FakeFileTransport
         from check_windows_repatch import FakeAdb, Ui
 
         work = self.work / "patcher"
@@ -259,8 +262,9 @@ class Checks:
 
         for run in (1, 2):
             ui = Ui()
-            patcher = Patcher(ui, work, "en")
-            patcher.adb = FakeAdb(phone)
+            adb = FakeAdb(phone)
+            patcher = Patcher(ui, work, "en", transport=FakeFileTransport(adb))
+            patcher.adb = adb
             patcher.normal_apk = apk
             patcher.ui.set_step = lambda *args: None
             from unittest import mock
