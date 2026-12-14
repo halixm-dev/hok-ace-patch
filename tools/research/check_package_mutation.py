@@ -165,7 +165,7 @@ class PackageMutatorTests(unittest.TestCase):
         self.assertEqual(verified, [file_hash])
 
         reopened = QtsPackage(pkg_dir)
-        slots = reopened.build_slot_map()
+        slots = pm.resolve_btree_slot_map(reopened, reopened.build_slot_map())
         self.assertEqual(pm.read_asset_bytes(reopened, slots, file_hash), collision)
         self.assertEqual(reopened.entries[file_hash].chunk_size, len(initial))
         raw_len = struct.unpack_from(
@@ -301,7 +301,8 @@ class PackageMutatorTests(unittest.TestCase):
         self.assertEqual(written, [f"{file_hash:016X}"])
         self.assertEqual(refused, [])
         reopened = QtsPackage(pkg_dir)
-        self.assertEqual(pm.read_asset_bytes(reopened, reopened.build_slot_map(), file_hash), collision)
+        slots = pm.resolve_btree_slot_map(reopened, reopened.build_slot_map())
+        self.assertEqual(pm.read_asset_bytes(reopened, slots, file_hash), collision)
 
         # Rollback on commit failure.
         index_before = (pkg_dir / "1.db").read_bytes()

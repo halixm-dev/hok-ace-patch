@@ -18,7 +18,8 @@ sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "resources" / "runtime")]
 
 import lua_edits
 import s2_lua
-from qts_relocate import install_btree_slot_map, read_raw
+from engine_hooks import install_btree_slot_map
+from qts_relocate import read_raw
 from wxq_patch.qtsvfs import QtsPackage
 
 _METHODS = {
