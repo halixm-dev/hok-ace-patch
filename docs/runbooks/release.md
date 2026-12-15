@@ -29,25 +29,29 @@ Review every release draft before publishing: device acceptance and the redistri
 
 The root `VERSION` file sets the version of both the Windows and Android patchers.
 
-A patch version is the game's **data version** with its extra middle zero dropped, plus a patch
-release number that starts at `1`:
+A patch version is the **in-game version label** (`Major.Minor.DataVersion`, shown in the game UI
+as e.g. `V 2.0.4`), plus a patch release number that starts at `1`:
 
-| Game data version | Patch version |
-|---|---|
-| `1.0.6.1` | `1.6.1.X` |
-| `1.11.0.2` | `1.11.2.X` |
+| In-game version | `1.info` data version | Patch version |
+|---|---|---|
+| `V 2.0.4` | `2.0.2.4` | `2.0.4.X` |
 
-Increase `X` with each patch release, and reset it to `1` when the data version changes:
+Note that `packages/1/1.info` and `NewVersionInfo.json` carry a 4-part data version
+(`Major.Minor.Revision.DataVersion`, such as `2.0.2.4`) that includes the internal
+`Revision_Number`; the patch version follows the 3-part in-game label (`2.0.4`), not the 4-part
+`1.info` string.
+
+Increase `X` with each patch release, and reset it to `1` when the in-game version changes:
 
 | Change | Example version |
 |---|---|
-| First patch for data 1.6.0.1 | `1.6.1.1` |
-| Next patch for the same data | `1.6.1.2` |
-| First patch after a data update to 1.6.0.2 | `1.6.2.1` |
+| First patch for in-game `V 2.0.4` | `2.0.4.1` |
+| Next patch for the same game version | `2.0.4.2` |
+| First patch after a game update to `V 2.0.5` | `2.0.5.1` |
 
 Edit `VERSION` before building a release, and use the matching Android tag, such as
-`android-v1.6.1.1`. The version only labels the data the patch targets; the patcher does not check
-it against the phone's data version.
+`android-v2.0.4.1`. The version only labels the game version the patch targets; the patcher does
+not check it against the phone's data version.
 
 Android's numeric `versionCode` is separate and must increase across releases, including when the
 patch release number resets. CI uses its increasing workflow run number; local builds can set
