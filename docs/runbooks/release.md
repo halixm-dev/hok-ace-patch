@@ -41,6 +41,13 @@ Note that `packages/1/1.info` and `NewVersionInfo.json` carry a 4-part data vers
 `Revision_Number`; the patch version follows the 3-part in-game label (`2.0.4`), not the 4-part
 `1.info` string.
 
+> **Transition floor (`2.1.3.2`):** Because earlier releases used `2.1.x.y` (up to `2.1.3.2`) and
+> the Android in-app updater compares version numbers strictly (`AppUpdateChecker.compareVersions`),
+> versions must stay strictly increasing above `2.1.3.2` so existing installs still see updates.
+> While the in-game label is `V 2.0.x`, keep the second segment at `1` (`2.1.<DataVersion>.<X>`,
+> e.g. `2.1.4.1` for `V 2.0.4`) until the in-game label catches up (`V 2.1.5+`, `V 2.2.x`, or
+> `V 3.0.x`).
+
 Increase `X` with each patch release, and reset it to `1` when the in-game version changes:
 
 | Change | Example version |
