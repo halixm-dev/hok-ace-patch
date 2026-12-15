@@ -1,0 +1,337 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+
+/// Supported shell providers on Android.
+enum ShellProviderKind {
+  wireless('wireless'),
+  shizuku('shizuku'),
+  root('root');
+
+  const ShellProviderKind(this.key);
+
+  final String key;
+
+  static ShellProviderKind fromKey(String key) {
+    return ShellProviderKind.values.firstWhere(
+      (value) => value.key == key,
+      orElse: () => ShellProviderKind.wireless,
+    );
+  }
+}
+
+/// Snapshot of Android device & provider readiness.
+class ProviderEnvironment {
+  const ProviderEnvironment({
+    required this.sdkInt,
+    required this.release,
+    required this.manufacturer,
+    required this.model,
+    required this.shizukuInstalled,
+    required this.shizukuAlive,
+    required this.shizukuPermission,
+    required this.shizukuUid,
+    required this.wifiConnected,
+    required this.wirelessPaired,
+    required this.wirelessSwitchedOn,
+  });
+
+  factory ProviderEnvironment.fromMap(Map<Object?, Object?> raw) {
+    return ProviderEnvironment(
+      sdkInt: (raw['sdkInt'] as int?) ?? 0,
+      release: (raw['release'] as String?) ?? '',
+      manufacturer: (raw['manufacturer'] as String?) ?? '',
+      model: (raw['model'] as String?) ?? '',
+      shizukuInstalled: (raw['shizukuInstalled'] as bool?) ?? false,
+      shizukuAlive: (raw['shizukuAlive'] as bool?) ?? false,
+      shizukuPermission: (raw['shizukuPermission'] as bool?) ?? false,
+      shizukuUid: (raw['shizukuUid'] as int?) ?? -1,
+      wifiConnected: (raw['wifiConnected'] as bool?) ?? false,
+      wirelessPaired: (raw['wirelessPaired'] as bool?) ?? false,
+      wirelessSwitchedOn: (raw['wirelessSwitchedOn'] as bool?) ?? false,
+    );
+  }
+
+  final int sdkInt;
+  final String release;
+  final String manufacturer;
+  final String model;
+  final bool shizukuInstalled;
+  final bool shizukuAlive;
+  final bool shizukuPermission;
+  final int shizukuUid;
+  final bool wifiConnected;
+  final bool wirelessPaired;
+  final bool wirelessSwitchedOn;
+}
+
+/// Asynchronous events emitted by [HokAceAndroid.events].
+enum AndroidEventType {
+  shizukuPermission,
+  shizukuBinder,
+  serviceTimeout,
+  serviceCancel,
+  workerLost,
+  unknown,
+}
+
+class AndroidPlatformEvent {
+  const AndroidPlatformEvent({
+    required this.type,
+    this.granted,
+    this.alive,
+  });
+
+  factory AndroidPlatformEvent.fromMap(Map<Object?, Object?> raw) {
+    final typeName = raw['type'] as String?;
+    final type = switch (typeName) {
+      'shizuku_permission' => AndroidEventType.shizukuPermission,
+      'shizuku_binder' => AndroidEventType.shizukuBinder,
+      'service_timeout' => AndroidEventType.serviceTimeout,
+      'service_cancel' => AndroidEventType.serviceCancel,
+      'worker_lost' => AndroidEventType.workerLost,
+      _ => AndroidEventType.unknown,
+    };
+    return AndroidPlatformEvent(
+      type: type,
+      granted: raw['granted'] as bool?,
+      alive: raw['alive'] as bool?,
+    );
+  }
+
+  final AndroidEventType type;
+  final bool? granted;
+  final bool? alive;
+}
+
+/// Typed Dart wrapper around the `hokace_android` platform plugin.
+class HokAceAndroid {
+  HokAceAndroid({
+    MethodChannel? methodChannel,
+    EventChannel? eventChannel,
+  })  : _methodChannel = methodChannel ?? const MethodChannel(methodChannelName),
+        _eventChannel = eventChannel ?? const EventChannel(eventChannelName);
+
+  static const String methodChannelName = 'dev.halixm.hokacepatcher/android';
+  static const String eventChannelName = 'dev.halixm.hokacepatcher/android_events';
+
+  final MethodChannel _methodChannel;
+  final EventChannel _eventChannel;
+  Stream<AndroidPlatformEvent>? _events;
+
+  Stream<AndroidPlatformEvent> get events {
+    return _events ??= _eventChannel.receiveBroadcastStream().map((dynamic raw) {
+      if (raw is Map<Object?, Object?>) {
+        return AndroidPlatformEvent.fromMap(raw);
+      }
+      return const AndroidPlatformEvent(type: AndroidEventType.unknown);
+    });
+  }
+
+  Future<bool> initRustContext() async {
+    return (await _methodChannel.invokeMethod<bool>('initRustContext')) ?? false;
+  }
+
+  Future<ShellProviderKind> getProvider() async {
+    final key = await _methodChannel.invokeMethod<String>('getProvider');
+    return ShellProviderKind.fromKey(key ?? 'wireless');
+  }
+
+  Future<void> setProvider(ShellProviderKind provider) async {
+    await _methodChannel.invokeMethod<void>('setProvider', <String, Object?>{
+      'provider': provider.key,
+    });
+  }
+
+  Future<List<ShellProviderKind>> getAvailableProviders() async {
+    final keys = await _methodChannel.invokeMethod<List<Object?>>('getAvailableProviders');
+    return (keys ?? const <Object?>[])
+        .whereType<String>()
+        .map(ShellProviderKind.fromKey)
+        .toList(growable: false);
+  }
+
+  Future<ProviderEnvironment> getProviderEnvironment() async {
+    final raw = await _methodChannel.invokeMethod<Map<Object?, Object?>>('getProviderEnvironment');
+    return ProviderEnvironment.fromMap(raw ?? const <Object?, Object?>{});
+  }
+
+  Future<bool> isShizukuInstalled() async {
+    return (await _methodChannel.invokeMethod<bool>('isShizukuInstalled')) ?? false;
+  }
+
+  Future<bool> openShizuku() async {
+    return (await _methodChannel.invokeMethod<bool>('openShizuku')) ?? false;
+  }
+
+  Future<bool> pingShizuku() async {
+    return (await _methodChannel.invokeMethod<bool>('pingShizuku')) ?? false;
+  }
+
+  Future<bool> hasShizukuPermission() async {
+    return (await _methodChannel.invokeMethod<bool>('hasShizukuPermission')) ?? false;
+  }
+
+  Future<bool> requestShizukuPermission() async {
+    return (await _methodChannel.invokeMethod<bool>('requestShizukuPermission')) ?? false;
+  }
+
+  Future<int> getShizukuUid() async {
+    return (await _methodChannel.invokeMethod<int>('getShizukuUid')) ?? -1;
+  }
+
+  Future<void> startPatchService({
+    required String title,
+    required String text,
+    String cancelLabel = 'Cancel and recover',
+    String channelName = 'Game patch progress',
+  }) async {
+    await _methodChannel.invokeMethod<void>('startPatchService', <String, Object?>{
+      'title': title,
+      'text': text,
+      'cancelLabel': cancelLabel,
+      'channelName': channelName,
+    });
+  }
+
+  Future<void> updatePatchNotification({
+    required String title,
+    required String text,
+    String? cancelLabel,
+    bool stopping = false,
+  }) async {
+    await _methodChannel.invokeMethod<void>('updatePatchNotification', <String, Object?>{
+      'title': title,
+      'text': text,
+      'cancelLabel': cancelLabel,
+      'stopping': stopping,
+    });
+  }
+
+  Future<void> stopPatchService() async {
+    await _methodChannel.invokeMethod<void>('stopPatchService');
+  }
+
+  Future<bool> isPatchServiceWorking() async {
+    return (await _methodChannel.invokeMethod<bool>('isPatchServiceWorking')) ?? false;
+  }
+
+  Future<bool> askNotificationPermission() async {
+    return (await _methodChannel.invokeMethod<bool>('askNotificationPermission')) ?? false;
+  }
+
+  Future<void> postResultNotification({
+    required String title,
+    required String text,
+    bool openGame = false,
+    String channelName = 'Patch results',
+    String openGameLabel = 'Open game',
+  }) async {
+    await _methodChannel.invokeMethod<void>('postResultNotification', <String, Object?>{
+      'title': title,
+      'text': text,
+      'openGame': openGame,
+      'channelName': channelName,
+      'openGameLabel': openGameLabel,
+    });
+  }
+
+  Future<bool> canRequestPackageInstalls() async {
+    return (await _methodChannel.invokeMethod<bool>('canRequestPackageInstalls')) ?? false;
+  }
+
+  Future<bool> openUnknownAppSourcesSettings() async {
+    return (await _methodChannel.invokeMethod<bool>('openUnknownAppSourcesSettings')) ?? false;
+  }
+
+  Future<bool> openRecoveryApkInstaller(String recoveryId) async {
+    return (await _methodChannel.invokeMethod<bool>('openApkInstaller', <String, Object?>{
+          'kind': 'recovery',
+          'idOrName': recoveryId,
+        })) ??
+        false;
+  }
+
+  Future<bool> openUpdateApkInstaller(String fileName) async {
+    return (await _methodChannel.invokeMethod<bool>('openApkInstaller', <String, Object?>{
+          'kind': 'update',
+          'idOrName': fileName,
+        })) ??
+        false;
+  }
+
+  Future<bool> openGame() async {
+    return (await _methodChannel.invokeMethod<bool>('openGame')) ?? false;
+  }
+
+  Future<bool> openUrl(String url) async {
+    return (await _methodChannel.invokeMethod<bool>('openUrl', <String, Object?>{
+          'url': url,
+        })) ??
+        false;
+  }
+
+  Future<bool> isWifiConnected() async {
+    return (await _methodChannel.invokeMethod<bool>('isWifiConnected')) ?? false;
+  }
+
+  Future<bool> isWirelessPaired() async {
+    return (await _methodChannel.invokeMethod<bool>('isWirelessPaired')) ?? false;
+  }
+
+  Future<bool> isWirelessSwitchedOn() async {
+    return (await _methodChannel.invokeMethod<bool>('isWirelessSwitchedOn')) ?? false;
+  }
+
+  Future<bool> openWirelessSettings() async {
+    return (await _methodChannel.invokeMethod<bool>('openWirelessSettings')) ?? false;
+  }
+
+  Future<bool> askForPairingCode({String? text}) async {
+    return (await _methodChannel.invokeMethod<bool>('askForPairingCode', <String, Object?>{
+          'text': ?text,
+        })) ??
+        false;
+  }
+
+  Future<bool> pairWireless(String code) async {
+    return (await _methodChannel.invokeMethod<bool>('pairWireless', <String, Object?>{
+          'code': code,
+        })) ??
+        false;
+  }
+
+  Future<void> forgetWirelessPairing() async {
+    await _methodChannel.invokeMethod<void>('forgetWirelessPairing');
+  }
+
+  Future<bool> exportLogDocument({
+    required String fileName,
+    required String content,
+  }) async {
+    return (await _methodChannel.invokeMethod<bool>('exportLogDocument', <String, Object?>{
+          'fileName': fileName,
+          'content': content,
+        })) ??
+        false;
+  }
+
+  Future<bool> publishShortcuts({Map<String, String> labels = const <String, String>{}}) async {
+    return (await _methodChannel.invokeMethod<bool>('publishShortcuts', <String, Object?>{
+          'labels': labels,
+        })) ??
+        false;
+  }
+
+  Future<String?> consumeLaunchShortcutAction() async {
+    return _methodChannel.invokeMethod<String>('consumeLaunchShortcutAction');
+  }
+
+  Future<bool> isWorkerConnected() async {
+    return (await _methodChannel.invokeMethod<bool>('isWorkerConnected')) ?? false;
+  }
+
+  Future<void> closeWorker() async {
+    await _methodChannel.invokeMethod<void>('closeWorker');
+  }
+}

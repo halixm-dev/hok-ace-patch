@@ -12,6 +12,8 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   flutter_rust_bridge: 2.13.0
+  hokace_android:
+    path: packages/hokace_android
   hokace_bridge:
     path: packages/hokace_bridge
 

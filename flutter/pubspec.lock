@@ -104,6 +104,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.4.4"
+  hokace_android:
+    dependency: "direct main"
+    description:
+      path: "packages/hokace_android"
+      relative: true
+    source: path
+    version: "0.1.0"
   hokace_bridge:
     dependency: "direct main"
     description:
@@ -286,4 +293,4 @@ packages:
     version: "1.1.2"
 sdks:
   dart: ">=3.13.0 <4.0.0"
-  flutter: ">=3.18.0-18.0.pre.54"
+  flutter: ">=3.24.0"

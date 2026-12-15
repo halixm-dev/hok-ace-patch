@@ -2,6 +2,9 @@
 //!
 //! `crate::api` is the sole Dart-facing API; `hokace-core` stays free of FRB.
 
+#[cfg(target_os = "android")]
+pub mod android_jni;
+
 #[forbid(unsafe_code)]
 pub mod api;
 mod frb_generated;
