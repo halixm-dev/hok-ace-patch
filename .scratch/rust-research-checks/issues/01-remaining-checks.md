@@ -8,8 +8,11 @@ Status: ready-for-agent
 
 | Inputs | Remaining checks |
 |---|---|
-| Synthetic Windows phone, run journals and UI host | `check_windows_checkpoints`, `check_windows_controls`, `check_windows_recovery`, `check_windows_repatch` |
-| Staged or mixed game layers | `check_asset_restore`, `check_changed_input_controls`, `check_update_redownload`, `check_update_repatch` |
+| Staged or mixed game layers | `check_changed_input_controls`, `check_update_redownload` |
+| Refactored/new Python checks (since 2026-12-10) | `check_lua_edits`, `check_package_mutation`, `check_pb_text`, `check_pc_catalog`, `check_s2_lua` |
+| Python-only architecture guard | `check_staging_passes` (import-cycle / pass-order guard; keep in Python) |
+
+Ported to `rust/hokace/core/src/bin/` and tracked in [Wave 9](../../../rust/MAP.md#wave-9-research-checks-adr-011): `check_asset_restore`, `check_update_repatch`, `check_windows_checkpoints`, `check_windows_controls`, and `check_windows_recovery`.
 
 `check_android_process_death` matched Python across ten fake-ADB scenarios. A physical-device run remains unverified.
 

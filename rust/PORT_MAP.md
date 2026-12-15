@@ -1,14 +1,14 @@
 # Port map: hok-ace-android-en
 
-2 of 11 units have a Rust port; no original changed since it was recorded.
+2 of 11 units have a Rust port; **3 changed upstream** since they were recorded: re-record them and run `diff`.
 
 ## Ports
 
 | Unit | Crate | In Rust | Kept in the original | Cases | Last diff | Original |
 | --- | --- | --- | --- | ---: | ---: | --- |
-| `tools/block_scan/__init__.py` | `rust/stale-blocks-rs` | `stale_blocks` | `premultiplied_diff`, `block_mismatch` | 242 | 242/242 | unchanged |
-| `tools/research/pixel_diff/__init__.py` | `rust/mean-abs-diff-rs` | `mean_abs_diff` | `outside_ranges`, `sprite_diff` | 254 | 254/254 | unchanged |
-| `tools/research/pixel_diff/__init__.py` | `rust/outside-ranges-rs` | `outside_ranges` | `mean_abs_diff`, `sprite_diff` | 455 | 455/455 | unchanged |
+| `tools/block_scan/__init__.py` | `rust/stale-blocks-rs` | `stale_blocks` | `premultiplied_diff`, `block_mismatch` | 0 | not run | **changed**: `rust-anything record rust/stale-blocks-rs` |
+| `tools/research/pixel_diff/__init__.py` | `rust/mean-abs-diff-rs` | `mean_abs_diff` | `outside_ranges`, `sprite_diff` | 0 | not run | **changed**: `rust-anything record rust/mean-abs-diff-rs` |
+| `tools/research/pixel_diff/__init__.py` | `rust/outside-ranges-rs` | `outside_ranges` | `mean_abs_diff`, `sprite_diff` | 0 | not run | **changed**: `rust-anything record rust/outside-ranges-rs` |
 
 ## Not ported yet
 
@@ -16,15 +16,15 @@ In the order `analyze` suggests.
 
 | Unit | Status | Lines | Exports | Readiness |
 | --- | --- | ---: | ---: | ---: |
-| `tools/research/career_atlas/` | ready | 226 | 11 | 60 |
-| `rust/generators/` | ready | 272 | 10 | 62 |
-| `tools/research/latin_line_break_probe/` | ready | 73 | 5 | 75 |
-| `android/native/` | caution | 914 | 16 | 19 |
-| `rust/harness/` | caution | 13665 | 290 | 0 |
-| `tools/research/` | blocked | 15106 | 0 | 0 |
-| `tools/` | blocked | 10200 | 0 | 0 |
-| `android/app/src/main/python/` | blocked | 2156 | 0 | 0 |
-| `app/` | blocked | 6633 | 0 | 0 |
+| `tools/research/career_atlas/` | ready | 227 | 11 | 60 |
+| `rust/generators/` | ready | 308 | 10 | 61 |
+| `tools/research/latin_line_break_probe/` | ready | 73 | 5 | 79 |
+| `android/native/` | caution | 914 | 16 | 23 |
+| `rust/harness/` | caution | 13670 | 290 | 0 |
+| `tools/research/` | blocked | 16182 | 0 | 0 |
+| `tools/` | blocked | 10632 | 0 | 0 |
+| `android/app/src/main/python/` | blocked | 2159 | 0 | 0 |
+| `app/` | blocked | 7133 | 0 | 0 |
 
 4 of these units have no port on purpose (4 blocked, 0 kept in the original), so 5 units are left to port:
 
