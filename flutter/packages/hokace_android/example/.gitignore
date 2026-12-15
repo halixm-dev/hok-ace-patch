@@ -1,0 +1,8 @@
+.dart_tool/
+build/
+android/.gradle/
+android/.cxx/
+android/local.properties
+android/app/src/main/jniLibs/
+android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
+pubspec.lock

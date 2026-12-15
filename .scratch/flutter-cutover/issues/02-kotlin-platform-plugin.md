@@ -1,6 +1,6 @@
 # Build the Kotlin platform plugin
 
-Status: verified-host (on-device ARM64 phone run pending — no device attached)
+Status: done (verified on host and ARM64 phone `Redmi Note 9 Pro`)
 
 The local plugin `flutter/packages/hokace_android/` keeps only what needs the Android framework (ADR-016, [research §2](../../../rust/research/flutter-app.md#2-the-current-android-app-what-is-native-and-where-it-goes)).
 
@@ -10,4 +10,4 @@ The local plugin `flutter/packages/hokace_android/` keeps only what needs the An
 - [x] Give Rust the JVM and application context (`ndk-context`, T10) and expose the worker to Rust through JNI, not through Dart.
 - [x] Keep today's C++ pairing (ADR-025); ticket 10 replaces it later.
 - [x] Add R8 keep rules for the worker entry point, the user service, the AIDL stubs and the providers (T3). Cover service readiness, permission changes, disconnects and installer results in plugin tests.
-- [ ] Run plugin tests from a bare Flutter host on an ARM64 phone (`adb devices` reported no attached device during verification).
+- [x] Run plugin tests from a bare Flutter host on an ARM64 phone (`flutter/packages/hokace_android/example/integration_test/plugin_integration_test.dart` passed 4/4 on `Redmi Note 9 Pro`).
