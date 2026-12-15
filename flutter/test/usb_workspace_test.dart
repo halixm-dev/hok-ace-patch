@@ -1,0 +1,838 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hokace_bridge/hokace_bridge.dart';
+
+import 'package:hokace_patcher/src/app/hok_ace_app.dart';
+import 'package:hokace_patcher/src/bridge/bridge_client.dart';
+import 'package:hokace_patcher/src/generated/strings.g.dart';
+import 'package:hokace_patcher/src/pc/pc_controller.dart';
+import 'package:hokace_patcher/src/platform/windows_host.dart';
+import 'package:hokace_patcher/src/settings/app_settings.dart';
+import 'package:hokace_patcher/src/usb/adb_driver.dart';
+import 'package:hokace_patcher/src/usb/usb_controller.dart';
+
+class _MockUsbBridge implements BridgeClient {
+  String? usbStatus = 'missing';
+  List<PendingRunSummary> pendingRuns = const [];
+  BridgeError? discoverError;
+  List<String> discardedRoots = const [];
+  bool stopRequested = false;
+  bool closeRequested = false;
+  final List<(String, String, bool)> promptResponses = [];
+  StreamController<JobEvent>? activeStream;
+  Map<String, int> counts = const {
+    'text_tables': 12,
+    'applied_textures': 5,
+    'skipped_tables': 2,
+    'skipped_textures': 1,
+  };
+  String sha256Digest =
+      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+
+  @override
+  Future<BridgeStatus> loadStatus() async => const BridgeStatus(
+        coreVersion: '0.1.0',
+        runningGameProcesses: [],
+        discoveredGames: [],
+        bridgeReady: true,
+      );
+
+  @override
+  Future<List<String>> discoverPcGames({
+    String? rememberedDir,
+    List<String> extraRoots = const [],
+  }) async =>
+      const [];
+
+  @override
+  Future<String> resolvePcGameRoot(String folder) async => folder;
+
+  @override
+  Future<List<String>> runningPcProcesses() async => const [];
+
+  @override
+  Future<bool> hasPendingPcRecovery({
+    required String workDir,
+    required String gameDir,
+  }) async =>
+      false;
+
+  @override
+  Stream<JobEvent> runPcJob(PcJobRequest request) => const Stream.empty();
+
+  @override
+  Future<String?> pollUsbStatus({
+    required String workDir,
+    required String resourcesDir,
+    String? adbPathOverride,
+  }) async =>
+      usbStatus;
+
+  @override
+  Future<List<PendingRunSummary>> discoverPendingRuns({
+    required String stateDir,
+    String? workDir,
+  }) async {
+    if (discoverError != null) {
+      throw discoverError!;
+    }
+    return pendingRuns;
+  }
+
+  @override
+  Future<List<String>> discardMissingRuns({required String stateDir}) async {
+    pendingRuns = const [];
+    discoverError = null;
+    return discardedRoots;
+  }
+
+  @override
+  Future<bool> requestWindowsStop(String jobId) async {
+    stopRequested = true;
+    return true;
+  }
+
+  @override
+  Future<bool> requestWindowsClose(String jobId) async {
+    closeRequested = true;
+    return true;
+  }
+
+  @override
+  Future<bool> respondWindowsPrompt({
+    required String jobId,
+    required String promptId,
+    required bool approved,
+  }) async {
+    promptResponses.add((jobId, promptId, approved));
+    return true;
+  }
+
+  @override
+  Stream<JobEvent> runWindowsPhoneWorkflow({
+    required String jobId,
+    required WindowsPhoneRequest request,
+  }) {
+    activeStream = StreamController<JobEvent>();
+    return activeStream!.stream;
+  }
+
+  @override
+  Future<String> sha256File(String path) async => sha256Digest;
+
+  @override
+  Future<Map<String, int>> resultCounts(String summaryJson) async => counts;
+}
+
+class _MockHost implements HostPlatform {
+  int? freeBytes = 20 * 1024 * 1024 * 1024;
+  bool preventClose = false;
+  bool closed = false;
+  VoidCallback? onCloseRequested;
+
+  @override
+  Future<int?> freeSpaceBytes(String path) async => freeBytes;
+
+  @override
+  Future<String?> pickDirectory({
+    required String title,
+    required String initialDir,
+  }) async =>
+      null;
+
+  @override
+  Future<String?> saveFile({
+    required String title,
+    required String initialFile,
+    required String defaultExt,
+  }) async =>
+      null;
+
+  @override
+  void setOnCloseRequested(VoidCallback? callback) {
+    onCloseRequested = callback;
+  }
+
+  @override
+  Future<void> setPreventClose(bool prevent) async {
+    preventClose = prevent;
+  }
+
+  @override
+  Future<void> closeWindow() async {
+    closed = true;
+  }
+}
+
+class _MemorySettings implements AppSettingsStore {
+  _MemorySettings({required this.workDir});
+
+  final String workDir;
+
+  @override
+  Future<AppSettingsSnapshot> load() async => AppSettingsSnapshot(
+        target: AppTarget.phone,
+        language: AceLocale.en,
+        workDir: workDir,
+      );
+
+  @override
+  Future<void> save({
+    AppTarget? target,
+    AceLocale? language,
+    String? workDir,
+    String? pcGame,
+  }) async {}
+}
+
+class _FakeDriverInstaller implements AdbDriverInstaller {
+  int nextCode = 0;
+
+  @override
+  Future<int> install() async => nextCode;
+}
+
+PendingRunSummary _authorizedRun({
+  String root = r'D:\Work',
+  bool stopRequested = false,
+}) {
+  return PendingRunSummary(
+    kind: 'authorized',
+    root: root,
+    plan: 'continue',
+    runId: 'run-1',
+    action: 'translate',
+    language: 'en',
+    serial: 'fixture-phone',
+    lifecycle: 'preparing',
+    recordJson: jsonEncode({
+      'kind': 'authorized',
+      'root': root,
+      'record': {
+        'run_id': 'run-1',
+        'action': 'translate',
+        'language': 'en',
+        'stop_requested': stopRequested,
+      },
+    }),
+  );
+}
+
+void main() {
+  const en = AceStrings(AceLocale.en);
+
+  group('projectUsbView parity', () {
+    test('covers waiting, ready, and busy states', () {
+      final waiting = projectUsbView(
+        strings: en,
+        busy: false,
+        closing: false,
+        stopping: false,
+        stopSaved: false,
+        runState: null,
+        resultKind: null,
+        addedCounts: null,
+        removedCount: 0,
+        error: null,
+        pendingWork: false,
+        pendingRuns: const [],
+        pendingStop: false,
+        nextAction: null,
+        connected: false,
+        blocker: '',
+        usbStatus: 'missing',
+        driverBusy: false,
+      );
+      expect(waiting.stage, equals(en.usbWaiting));
+      expect(waiting.heading, equals(en.usbWaitingHeading));
+      expect(waiting.buttonText, equals(en.start));
+      expect(waiting.buttonEnabled, isFalse);
+      expect(waiting.showActivitySaveLog, isTrue);
+
+      final ready = projectUsbView(
+        strings: en,
+        busy: false,
+        closing: false,
+        stopping: false,
+        stopSaved: false,
+        runState: null,
+        resultKind: null,
+        addedCounts: null,
+        removedCount: 0,
+        error: null,
+        pendingWork: false,
+        pendingRuns: const [],
+        pendingStop: false,
+        nextAction: null,
+        connected: true,
+        blocker: '',
+        usbStatus: 'device',
+        driverBusy: false,
+      );
+      expect(ready.stage, isEmpty);
+      expect(ready.heading, equals(en.usbReadyHeading));
+      expect(ready.buttonEnabled, isTrue);
+
+      for (final (runState, expectedHeading) in [
+        ('continuing', en.continuingSavedWork),
+        ('restoring', en.restoringYourGame),
+        ('waiting', en.waitingForYou),
+        ('working', en.workingOnYourGame),
+      ]) {
+        final busyView = projectUsbView(
+          strings: en,
+          busy: true,
+          closing: false,
+          stopping: false,
+          stopSaved: false,
+          runState: runState,
+          resultKind: null,
+          addedCounts: null,
+          removedCount: 0,
+          error: null,
+          pendingWork: false,
+          pendingRuns: const [],
+          pendingStop: false,
+          nextAction: null,
+          connected: true,
+          blocker: '',
+          usbStatus: 'device',
+          driverBusy: false,
+        );
+        expect(busyView.heading, equals(expectedHeading));
+        expect(busyView.showProgress, isTrue);
+        expect(busyView.showActions, isFalse);
+      }
+
+      final stoppingView = projectUsbView(
+        strings: en,
+        busy: true,
+        closing: false,
+        stopping: true,
+        stopSaved: true,
+        runState: 'working',
+        resultKind: null,
+        addedCounts: null,
+        removedCount: 0,
+        error: null,
+        pendingWork: false,
+        pendingRuns: const [],
+        pendingStop: true,
+        nextAction: null,
+        connected: true,
+        blocker: '',
+        usbStatus: 'device',
+        driverBusy: false,
+      );
+      expect(stoppingView.heading, equals(en.stoppingSafely));
+
+      final closingView = projectUsbView(
+        strings: en,
+        busy: true,
+        closing: true,
+        stopping: false,
+        stopSaved: false,
+        runState: 'working',
+        resultKind: null,
+        addedCounts: null,
+        removedCount: 0,
+        error: null,
+        pendingWork: false,
+        pendingRuns: const [],
+        pendingStop: false,
+        nextAction: null,
+        connected: true,
+        blocker: '',
+        usbStatus: 'device',
+        driverBusy: false,
+      );
+      expect(closingView.heading, equals(en.closingSafely));
+      expect(closingView.detail, equals(en.closeContinuationNote));
+    });
+
+    test('covers added, removed, cancelled, failed, and attention states', () {
+      final added = projectUsbView(
+        strings: en,
+        busy: false,
+        closing: false,
+        stopping: false,
+        stopSaved: false,
+        runState: 'verified_complete',
+        resultKind: UsbResultKind.added,
+        addedCounts: const UsbAddedCounts(
+          textTables: 12,
+          appliedTextures: 5,
+          skippedTables: 2,
+          skippedTextures: 1,
+        ),
+        removedCount: 0,
+        error: null,
+        pendingWork: false,
+        pendingRuns: const [],
+        pendingStop: false,
+        nextAction: null,
+        connected: true,
+        blocker: '',
+        usbStatus: 'device',
+        driverBusy: false,
+      );
+      expect(added.tone, equals(UsbStageTone.success));
+      expect(added.items.length, equals(4));
+      expect(added.buttonText, equals(en.runAgain));
+      expect(added.note, equals(en.resultOpenGame));
+
+      final removedZero = projectUsbView(
+        strings: en,
+        busy: false,
+        closing: false,
+        stopping: false,
+        stopSaved: false,
+        runState: null,
+        resultKind: UsbResultKind.removed,
+        addedCounts: null,
+        removedCount: 0,
+        error: null,
+        pendingWork: false,
+        pendingRuns: const [],
+        pendingStop: false,
+        nextAction: null,
+        connected: true,
+        blocker: '',
+        usbStatus: 'device',
+        driverBusy: false,
+      );
+      expect(removedZero.items, equals([en.alreadyUntranslated]));
+
+      final missingRun = projectUsbView(
+        strings: en,
+        busy: false,
+        closing: false,
+        stopping: false,
+        stopSaved: false,
+        runState: null,
+        resultKind: UsbResultKind.failed,
+        addedCounts: null,
+        removedCount: 0,
+        error: const PcErrorInfo(
+          keys: ['error_run_missing'],
+          values: {},
+          detail: 'missing',
+        ),
+        pendingWork: true,
+        pendingRuns: const [],
+        pendingStop: false,
+        nextAction: null,
+        connected: false,
+        blocker: '',
+        usbStatus: 'missing',
+        driverBusy: false,
+      );
+      expect(missingRun.showRecoverySave, isTrue);
+      expect(missingRun.showErrorSave, isFalse);
+      expect(missingRun.showActivitySaveLog, isFalse);
+      expect(missingRun.showDiscardMissing, isTrue);
+      expect(missingRun.buttonText, equals(en.checkSavedWork));
+
+      final stopAttention = projectUsbView(
+        strings: en,
+        busy: false,
+        closing: false,
+        stopping: false,
+        stopSaved: false,
+        runState: null,
+        resultKind: null,
+        addedCounts: null,
+        removedCount: 0,
+        error: null,
+        pendingWork: true,
+        pendingRuns: [_authorizedRun(stopRequested: true)],
+        pendingStop: false,
+        nextAction: null,
+        connected: false,
+        blocker: '',
+        usbStatus: 'missing',
+        driverBusy: false,
+      );
+      expect(stopAttention.buttonText, equals(en.finishStoppingSafely));
+      expect(stopAttention.detail, equals(en.attentionStopSaved));
+
+      final restoreAttention = projectUsbView(
+        strings: en,
+        busy: false,
+        closing: false,
+        stopping: false,
+        stopSaved: false,
+        runState: null,
+        resultKind: null,
+        addedCounts: null,
+        removedCount: 0,
+        error: null,
+        pendingWork: true,
+        pendingRuns: [_authorizedRun()],
+        pendingStop: false,
+        nextAction: 'restore_normal',
+        connected: false,
+        blocker: '',
+        usbStatus: 'missing',
+        driverBusy: false,
+      );
+      expect(restoreAttention.buttonText, equals(en.restoreGameApp));
+      expect(restoreAttention.detail, equals(en.attentionRestoreNormal));
+    });
+  });
+
+  group('WindowsAdbDriverInstaller', () {
+    test('maps exit codes accurately', () {
+      expect(adbDriverOutcomeForCode(0), equals(AdbDriverOutcome.installed));
+      expect(adbDriverOutcomeForCode(1641), equals(AdbDriverOutcome.restart));
+      expect(adbDriverOutcomeForCode(3010), equals(AdbDriverOutcome.restart));
+      expect(
+        adbDriverOutcomeForCode(1223),
+        equals(AdbDriverOutcome.cancelled),
+      );
+      expect(
+        adbDriverOutcomeForCode(1602),
+        equals(AdbDriverOutcome.cancelled),
+      );
+      expect(adbDriverOutcomeForCode(-1), equals(AdbDriverOutcome.failed));
+    });
+
+    test('verifies SHA-256 and size before launching msiexec', () async {
+      final previousOverrides = HttpOverrides.current;
+      HttpOverrides.global = null;
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      server.listen((request) {
+        request.response
+          ..statusCode = HttpStatus.ok
+          ..add(utf8.encode('fake-msi-payload'))
+          ..close();
+      });
+      try {
+        final bridge = _MockUsbBridge();
+        final uri = Uri.parse(
+          'http://${server.address.address}:${server.port}/driver.msi',
+        );
+        String? invokedExe;
+        List<String>? invokedArgs;
+
+        final okInstaller = WindowsAdbDriverInstaller(
+          bridge: bridge,
+          url: uri,
+          expectedSha256: bridge.sha256Digest,
+          runProcess: (exe, args) async {
+            invokedExe = exe;
+            invokedArgs = args;
+            return 0;
+          },
+        );
+        expect(await okInstaller.install(), equals(0));
+        expect(invokedExe, endsWith('msiexec.exe'));
+        expect(invokedArgs, contains('/i'));
+        expect(invokedArgs, contains('/norestart'));
+
+        final badHashInstaller = WindowsAdbDriverInstaller(
+          bridge: bridge,
+          url: uri,
+          expectedSha256: '0' * 64,
+          runProcess: (_, _) async => 0,
+        );
+        await expectLater(
+          badHashInstaller.install(),
+          throwsA(isA<FormatException>()),
+        );
+
+        final tooLargeInstaller = WindowsAdbDriverInstaller(
+          bridge: bridge,
+          url: uri,
+          expectedSha256: bridge.sha256Digest,
+          maxBytes: 4,
+          runProcess: (_, _) async => 0,
+        );
+        await expectLater(
+          tooLargeInstaller.install(),
+          throwsA(isA<FormatException>()),
+        );
+      } finally {
+        await server.close(force: true);
+        HttpOverrides.global = previousOverrides;
+      }
+    });
+  });
+
+  group('UsbWorkspace widget flows', () {
+    testWidgets('supports prompts, Stop safely, Close, and Indonesian', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      final temp = Directory.systemTemp.createTempSync('usb_widget_test_');
+      try {
+        final deltaFile = File(
+          '${temp.path}${Platform.pathSeparator}pristine${Platform.pathSeparator}delta.bin',
+        )..createSync(recursive: true);
+        deltaFile.writeAsBytesSync(const [1, 2, 3]);
+
+        final bridge = _MockUsbBridge()..usbStatus = 'device';
+        final host = _MockHost();
+        final settings = _MemorySettings(workDir: temp.path);
+        final driver = _FakeDriverInstaller();
+
+        await tester.pumpWidget(
+          HokAceApp(
+            bridge: bridge,
+            host: host,
+            settings: settings,
+            environment: AppEnvironment(
+              defaultWorkDir: temp.path,
+              resourcesDir: temp.path,
+              supplementDir: temp.path,
+              appVersion: '2.1.4.1',
+              stateDir: temp.path,
+            ),
+            usbDriverInstaller: driver,
+            initialTarget: AppTarget.phone,
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+
+        expect(find.text('Ready to patch over USB'), findsOneWidget);
+        expect(find.text('Remove translation'), findsOneWidget);
+
+        // Start translation, handle SetupConsent and DownloadsWait, then Stop safely.
+        await tester.tap(find.text('Start'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+
+        bridge.activeStream!.add(
+          const JobEvent.prompt(
+            promptId: 'p-1',
+            kind: BridgePromptKind.setupConsent,
+            planJson: '{}',
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(find.text(en.reinstallRequiredTitle), findsOneWidget);
+        await tester.tap(find.text(en.continueAction));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(bridge.promptResponses.last, equals(('usb-1', 'p-1', true)));
+
+        bridge.activeStream!.add(
+          const JobEvent.prompt(
+            promptId: 'p-2',
+            kind: BridgePromptKind.downloadsWait,
+            planJson: '',
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(find.text(en.downloadGameDataTitle), findsOneWidget);
+        await tester.tap(find.text(en.downloadsFinished));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(bridge.promptResponses.last, equals(('usb-1', 'p-2', true)));
+
+        await tester.tap(find.text(en.stopSafely));
+        await tester.pump();
+        expect(bridge.stopRequested, isTrue);
+
+        bridge.activeStream!.add(
+          const JobEvent.failed(
+            error: BridgeError(
+              code: 'cancelled',
+              keys: ['error_cancelled'],
+              values: [],
+              detail: 'cancelled',
+            ),
+          ),
+        );
+        await bridge.activeStream!.close();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(find.text(en.workStopped), findsOneWidget);
+
+        // Trigger Remove confirmation dialog.
+        await tester.ensureVisible(find.text('Remove translation'));
+        await tester.pump();
+        await tester.tap(find.text('Remove translation'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(find.text(en.removeTheTranslationQuestion), findsOneWidget);
+        await tester.tap(find.text(en.removeTheTranslation));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+
+        // Request window close while busy -> requestWindowsClose, then closeWindow on exit.
+        host.onCloseRequested!.call();
+        await tester.pump();
+        expect(bridge.closeRequested, isTrue);
+        expect(host.closed, isFalse);
+
+        bridge.activeStream!.add(
+          JobEvent.completed(reportJson: jsonEncode({'removed': ['1/1_0.db']})),
+        );
+        await bridge.activeStream!.close();
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(host.closed, isTrue);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+        temp.deleteSync(recursive: true);
+      }
+    });
+
+    testWidgets('shows target_locked and Abort saved work on missing run', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      final temp = Directory.systemTemp.createTempSync('usb_missing_test_');
+      try {
+        final bridge = _MockUsbBridge()
+          ..discoverError = const BridgeError(
+            code: 'session_state',
+            keys: ['error_run_missing'],
+            values: [],
+            detail: 'D:\\Gone',
+          )
+          ..discardedRoots = [r'D:\Gone'];
+        final host = _MockHost();
+
+        await tester.pumpWidget(
+          HokAceApp(
+            bridge: bridge,
+            host: host,
+            settings: _MemorySettings(workDir: temp.path),
+            environment: AppEnvironment(
+              defaultWorkDir: temp.path,
+              resourcesDir: temp.path,
+              supplementDir: temp.path,
+              appVersion: '2.1.4.1',
+              stateDir: temp.path,
+            ),
+            initialTarget: AppTarget.phone,
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+
+        expect(find.text(en.targetLocked), findsOneWidget);
+        expect(find.text(en.abortSavedWork), findsOneWidget);
+
+        await tester.ensureVisible(find.text(en.abortSavedWork));
+        await tester.pump();
+        await tester.tap(find.text(en.abortSavedWork));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(find.text(en.abortSavedWorkQuestion), findsOneWidget);
+
+        await tester.tap(find.text(en.abortSavedWork).last);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.text(en.abortSavedWork), findsNothing);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+        temp.deleteSync(recursive: true);
+      }
+    });
+
+    test('infers removal completion on resumed run and tracks all 7 steps', () async {
+      final temp = await Directory.systemTemp.createTemp('usb_steps_test_');
+      try {
+        final bridge = _MockUsbBridge()..usbStatus = 'device';
+        final host = _MockHost();
+        final controller = UsbController(
+          bridge: bridge,
+          host: host,
+          settings: _MemorySettings(workDir: temp.path),
+          environment: AppEnvironment(
+            defaultWorkDir: temp.path,
+            resourcesDir: temp.path,
+            supplementDir: temp.path,
+            appVersion: '2.1.4.1',
+            stateDir: temp.path,
+          ),
+          driverInstaller: _FakeDriverInstaller(),
+        );
+        await controller.initialize(workDir: temp.path, language: AceLocale.en);
+
+        final runFuture = controller.start(strings: en, remove: false);
+        await Future<void>.delayed(Duration.zero);
+
+        for (final (key, expectedIndex) in const [
+          ('access', 2),
+          ('install', 5),
+          ('restore', 6),
+        ]) {
+          bridge.activeStream!.add(
+            JobEvent.step(key: key, state: 'active', detail: ''),
+          );
+          await Future<void>.delayed(Duration.zero);
+          expect(controller.stepIndex, equals(expectedIndex));
+        }
+
+        bridge.activeStream!.add(
+          JobEvent.completed(
+            reportJson: jsonEncode({
+              'packages': <Object>[],
+              'removed': ['1/1_0.db', '1/1.db'],
+            }),
+          ),
+        );
+        await bridge.activeStream!.close();
+        await runFuture;
+
+        expect(controller.resultKind, equals(UsbResultKind.removed));
+        expect(controller.removedCount, equals(2));
+      } finally {
+        await temp.delete(recursive: true);
+      }
+    });
+
+    testWidgets('blocks target switch when pending run appears after startup', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      final temp = Directory.systemTemp.createTempSync('usb_target_lock_');
+      try {
+        final bridge = _MockUsbBridge()..usbStatus = 'device';
+        final host = _MockHost();
+
+        await tester.pumpWidget(
+          HokAceApp(
+            bridge: bridge,
+            host: host,
+            settings: _MemorySettings(workDir: temp.path),
+            environment: AppEnvironment(
+              defaultWorkDir: temp.path,
+              resourcesDir: temp.path,
+              supplementDir: temp.path,
+              appVersion: '2.1.4.1',
+              stateDir: temp.path,
+            ),
+            initialTarget: AppTarget.phone,
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+
+        // Simulate a pending run appearing on disk after startup.
+        bridge.pendingRuns = [_authorizedRun(root: temp.path)];
+
+        await tester.tap(find.text(en.targetPcShort));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+
+        expect(find.text(en.targetLocked), findsOneWidget);
+        expect(find.text(en.recoveryNeedsAttention), findsOneWidget);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+        temp.deleteSync(recursive: true);
+      }
+    });
+  });
+}

@@ -1,0 +1,399 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hokace_bridge/hokace_bridge.dart';
+
+import 'package:hokace_patcher/src/app/hok_ace_app.dart';
+import 'package:hokace_patcher/src/bridge/bridge_client.dart';
+import 'package:hokace_patcher/src/generated/strings.g.dart';
+import 'package:hokace_patcher/src/platform/windows_host.dart';
+import 'package:hokace_patcher/src/settings/app_settings.dart';
+
+class _MockPcBridge implements BridgeClient {
+  List<String> discoveredGames = const [r'D:\Games\WXQ'];
+  List<String> runningProcesses = const [];
+  bool pendingRecovery = false;
+  BridgeError? resolveError;
+  String resolvedPath = r'D:\Picked\WXQ';
+  String installedState = 'not_installed';
+  String? installedLanguage;
+  String? installedVersion;
+  Completer<void>? holdJobCompleter;
+  final List<PcJobRequest> recordedJobs = [];
+
+  @override
+  Future<BridgeStatus> loadStatus() async => const BridgeStatus(
+    coreVersion: '0.1.0',
+    runningGameProcesses: [],
+    discoveredGames: [],
+    bridgeReady: true,
+  );
+
+  @override
+  Future<List<String>> discoverPcGames({
+    String? rememberedDir,
+    List<String> extraRoots = const [],
+  }) async =>
+      discoveredGames;
+
+  @override
+  Future<String> resolvePcGameRoot(String folder) async {
+    if (resolveError != null) {
+      throw resolveError!;
+    }
+    return resolvedPath;
+  }
+
+  @override
+  Future<List<String>> runningPcProcesses() async => runningProcesses;
+
+  @override
+  Future<bool> hasPendingPcRecovery({
+    required String workDir,
+    required String gameDir,
+  }) async =>
+      pendingRecovery;
+
+  @override
+  Stream<JobEvent> runPcJob(PcJobRequest request) async* {
+    recordedJobs.add(request);
+    yield JobEvent.log(
+      message: 'PC engine ${request.action.name} (${request.language.name})',
+    );
+    if (holdJobCompleter != null && request.action != PcAction.status) {
+      await holdJobCompleter!.future;
+    }
+    if (request.action == PcAction.install) {
+      installedState = 'installed';
+      installedLanguage = request.language == BridgeLanguage.id ? 'id' : 'en';
+      installedVersion = request.version;
+      pendingRecovery = false;
+      yield JobEvent.completed(
+        reportJson: jsonEncode({
+          'action': 'install',
+          'state': installedState,
+          'language': installedLanguage,
+          'counts': {'translated': 10},
+        }),
+      );
+    } else if (request.action == PcAction.restore) {
+      installedState = 'not_installed';
+      installedLanguage = null;
+      installedVersion = null;
+      pendingRecovery = false;
+      yield JobEvent.completed(
+        reportJson: jsonEncode({
+          'action': 'restore',
+          'state': installedState,
+          'language': null,
+        }),
+      );
+    } else {
+      yield JobEvent.completed(
+        reportJson: jsonEncode({
+          'action': 'status',
+          'state': installedState,
+          'language': installedLanguage,
+          'version': installedVersion,
+          'recoverable': pendingRecovery,
+        }),
+      );
+    }
+  }
+
+  @override
+  Future<String?> pollUsbStatus({
+    required String workDir,
+    required String resourcesDir,
+    String? adbPathOverride,
+  }) async =>
+      'missing';
+
+  @override
+  Future<List<PendingRunSummary>> discoverPendingRuns({
+    required String stateDir,
+    String? workDir,
+  }) async =>
+      const [];
+
+  @override
+  Future<List<String>> discardMissingRuns({required String stateDir}) async =>
+      const [];
+
+  @override
+  Future<bool> requestWindowsStop(String jobId) async => false;
+
+  @override
+  Future<bool> requestWindowsClose(String jobId) async => false;
+
+  @override
+  Future<bool> respondWindowsPrompt({
+    required String jobId,
+    required String promptId,
+    required bool approved,
+  }) async =>
+      false;
+
+  @override
+  Stream<JobEvent> runWindowsPhoneWorkflow({
+    required String jobId,
+    required WindowsPhoneRequest request,
+  }) =>
+      const Stream.empty();
+
+  @override
+  Future<String> sha256File(String path) async => '';
+
+  @override
+  Future<Map<String, int>> resultCounts(String summaryJson) async => const {};
+}
+
+class _MockHost implements HostPlatform {
+  String? nextPickedDir;
+  int? freeBytes = 20 * 1024 * 1024 * 1024;
+  bool preventClose = false;
+  VoidCallback? onCloseRequested;
+
+  @override
+  Future<int?> freeSpaceBytes(String path) async => freeBytes;
+
+  @override
+  Future<String?> pickDirectory({
+    required String title,
+    required String initialDir,
+  }) async =>
+      nextPickedDir;
+
+  @override
+  Future<String?> saveFile({
+    required String title,
+    required String initialFile,
+    required String defaultExt,
+  }) async =>
+      null;
+
+  @override
+  void setOnCloseRequested(VoidCallback? callback) {
+    onCloseRequested = callback;
+  }
+
+  @override
+  Future<void> setPreventClose(bool prevent) async {
+    preventClose = prevent;
+  }
+
+  @override
+  Future<void> closeWindow() async {}
+}
+
+class _MemorySettings implements AppSettingsStore {
+  AppSettingsSnapshot snapshot = const AppSettingsSnapshot(
+    target: AppTarget.pc,
+    language: AceLocale.en,
+    workDir: r'D:\Work\HOK ACE Patcher Data',
+  );
+
+  @override
+  Future<AppSettingsSnapshot> load() async => snapshot;
+
+  @override
+  Future<void> save({
+    AppTarget? target,
+    AceLocale? language,
+    String? workDir,
+    String? pcGame,
+  }) async {
+    snapshot = AppSettingsSnapshot(
+      target: target ?? snapshot.target,
+      language: language ?? snapshot.language,
+      workDir: workDir ?? snapshot.workDir,
+      pcGame: pcGame ?? snapshot.pcGame,
+    );
+  }
+}
+
+Widget _buildPcApp({
+  required _MockPcBridge bridge,
+  required _MockHost host,
+  required _MemorySettings settings,
+}) {
+  return HokAceApp(
+    bridge: bridge,
+    host: host,
+    settings: settings,
+    environment: const AppEnvironment(
+      defaultWorkDir: r'D:\Work\HOK ACE Patcher Data',
+      resourcesDir: r'D:\Repo\resources',
+      supplementDir: r'D:\Repo\resources\catalog_supplement',
+      appVersion: '2.1.4.1',
+    ),
+    initialTarget: AppTarget.pc,
+  );
+}
+
+void main() {
+  testWidgets('auto-discovers PC game and runs Check -> Install -> Switch -> Restore',
+      (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    try {
+    tester.view.physicalSize = const Size(1040, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final bridge = _MockPcBridge();
+    final host = _MockHost();
+    final settings = _MemorySettings();
+
+    await tester.pumpWidget(
+      _buildPcApp(bridge: bridge, host: host, settings: settings),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text(r'D:\Games\WXQ'), findsOneWidget);
+    expect(find.text('Not checked yet'), findsOneWidget);
+    expect(find.text('Save log for help'), findsOneWidget);
+
+    // Check
+    await tester.tap(find.text('Check'));
+    await tester.pumpAndSettle();
+    expect(find.text('Not installed'), findsOneWidget);
+
+    // Install English (triggers install + follow-up status)
+    await tester.tap(find.text('Install'));
+    await tester.pumpAndSettle();
+    expect(find.text('SUCCESS'), findsOneWidget);
+    expect(find.text('Translation added'), findsOneWidget);
+    expect(find.text('Remove translation'), findsOneWidget);
+
+    // Switch to Indonesian
+    await tester.tap(find.text('Bahasa Indonesia'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ganti bahasa'), findsWidgets);
+
+    await tester.tap(find.widgetWithText(FilledButton, 'Ganti bahasa'));
+    await tester.pumpAndSettle();
+    expect(find.text('SUKSES'), findsOneWidget);
+
+    // Remove translation opens confirmation dialog (Cancel before Remove)
+    await tester.tap(find.text('Hapus terjemahan'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hapus terjemahan?'), findsOneWidget);
+    await tester.tap(find.text('Hapus terjemahan').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Terjemahan dihapus'), findsOneWidget);
+    expect(
+      bridge.recordedJobs.map((j) => j.action),
+      equals([
+        PcAction.status,
+        PcAction.install,
+        PcAction.status,
+        PcAction.install,
+        PcAction.status,
+        PcAction.restore,
+        PcAction.status,
+      ]),
+    );
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets('shows invalid folder error and process guard refusal',
+      (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    try {
+    tester.view.physicalSize = const Size(1040, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final bridge = _MockPcBridge()..discoveredGames = const [];
+    final host = _MockHost()..nextPickedDir = r'D:\Empty';
+    final settings = _MemorySettings();
+
+    await tester.pumpWidget(
+      _buildPcApp(bridge: bridge, host: host, settings: settings),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('No PC game found on this computer.'), findsOneWidget);
+
+    // Invalid picked folder surfaces localized BridgeError + single Save log button
+    bridge.resolveError = const BridgeError(
+      code: 'pc_game_folder_invalid',
+      keys: ['pc_game_folder_invalid'],
+      values: [StringPair(key: 'path', value: r'D:\Empty')],
+      detail: 'invalid',
+    );
+    await tester.tap(find.text('Choose folder'));
+    await tester.pumpAndSettle();
+    expect(find.text('Error details'), findsOneWidget);
+    expect(find.textContaining(r'D:\Empty'), findsOneWidget);
+    expect(find.text('Save log for help'), findsOneWidget);
+
+    // Valid picked folder + blocked by running game process
+    bridge.resolveError = null;
+    host.nextPickedDir = r'D:\Picked\WXQ';
+    await tester.tap(find.text('Choose folder'));
+    await tester.pumpAndSettle();
+    expect(find.text(r'D:\Picked\WXQ'), findsOneWidget);
+
+    bridge.runningProcesses = const ['WXQ.exe'];
+    await tester.tap(find.text('Check'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('WXQ.exe'), findsWidgets);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets('prevents close while busy and surfaces pending recovery on open',
+      (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    try {
+    tester.view.physicalSize = const Size(1040, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final bridge = _MockPcBridge()
+      ..pendingRecovery = true
+      ..holdJobCompleter = Completer<void>();
+    final host = _MockHost();
+    final settings = _MemorySettings();
+
+    await tester.pumpWidget(
+      _buildPcApp(bridge: bridge, host: host, settings: settings),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('The translation is partly installed'), findsOneWidget);
+    expect(find.text('Recover and install'), findsOneWidget);
+
+    await tester.tap(find.text('Recover and install'));
+    await tester.pump();
+    expect(host.preventClose, isTrue);
+
+    host.onCloseRequested?.call();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(
+      find.text('Please wait'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('OK'));
+    await tester.pump();
+
+    bridge.holdJobCompleter!.complete();
+    await tester.pumpAndSettle();
+    expect(host.preventClose, isFalse);
+    expect(find.text('SUCCESS'), findsOneWidget);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+}

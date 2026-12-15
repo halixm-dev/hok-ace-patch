@@ -39,6 +39,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 STRINGS = ROOT / "resources" / "ui" / "strings.json"
 ANDROID = ROOT / "android" / "app" / "src" / "main" / "java"
+FLUTTER = ROOT / "flutter" / "lib"
 STOP_CARD = ANDROID / "dev" / "halixm" / "hokacepatcher" / "StopCard.kt"
 BRIDGE = ROOT / "android" / "app" / "src" / "main" / "python" / "android_bridge.py"
 # The GUI and the device workflow (with its ADB client and pristine layer), whose dialogs and device hints
@@ -63,6 +64,9 @@ ANDROID_SINKS = re.compile(r"(?<![\w.])(?:ui|text|button|eyebrow|message|show|te
 ANDROID_LOOKUPS = re.compile(r"\b(?:UiText\.string|string|template)\(\s*[^,()]+,\s*\"(\w+)\"")
 WINDOWS_LOOKUPS = re.compile(r"\bui_text\(\s*[\"'](\w+)[\"']")
 WINDOWS_ERRORS = re.compile(r"(?<!class )\bPatchError\(")
+DART_SINKS = re.compile(r"(?<![\w.])(?:Text|Tooltip|Semantics)\(")
+DART_LOOKUPS = re.compile(r"\.lookup\(\s*['\"](\w+)['\"]")
+DART_SKIP_DIRS = {"generated", "rust"}
 
 
 def _arguments(source: str, start: int) -> str:
@@ -190,6 +194,41 @@ def _check_error(strings: dict, where: str, call: str) -> list[str]:
     return failures
 
 
+def _check_flutter(strings: dict) -> list[str]:
+    if not FLUTTER.is_dir():
+        return []
+    failures = []
+    for path in sorted(FLUTTER.rglob("*.dart")):
+        rel = path.relative_to(FLUTTER)
+        if set(rel.parts[:-1]) & DART_SKIP_DIRS:
+            continue
+        source = path.read_text(encoding="utf-8")
+        name = path.relative_to(ROOT).as_posix()
+        for match in DART_LOOKUPS.finditer(source):
+            call = _arguments(source, source.index("(", match.start()) + 1)
+            filled = set(re.findall(r"['\"](\w+)['\"]\s*:", call))
+            line = source.count("\n", 0, match.start()) + 1
+            key = match.group(1)
+            entry = strings.get(key)
+            if entry is None:
+                failures.append(f"{name}:{line}: key {key!r} is not in the strings file")
+                continue
+            wanted = set(PLACEHOLDER.findall(entry["en"]))
+            if filled != wanted:
+                failures.append(f"{name}:{line}: key {key!r} fills {sorted(filled)}, the string has {sorted(wanted)}")
+        for match in DART_SINKS.finditer(source):
+            arguments = _arguments(source, match.end())
+            for quote_match in re.finditer(r"(['\"])((?:\\.|(?!\1).)*)\1", arguments):
+                raw = quote_match.group(2)
+                if "$" in raw:
+                    continue
+                text = _unescape(raw)
+                if _shown(text):
+                    line = source.count("\n", 0, match.start()) + 1
+                    failures.append(f"{name}:{line}: literal {text!r} is hardcoded instead of using AceStrings")
+    return sorted(set(failures))
+
+
 def _check_refusals() -> list[str]:
     """Each ``const val`` in ``StopCard`` starts the bridge constant of the same name."""
     literal = r'"((?:[^"\\]|\\.)*)"'
@@ -240,7 +279,13 @@ def main() -> int:
         print(f"strings.json: languages are {data.get('languages')}, expected {list(LANGUAGES)}")
         return 1
     strings = data["strings"]
-    failures = _check_file(strings) + _check_android(strings) + _check_windows(strings) + _check_refusals()
+    failures = (
+        _check_file(strings)
+        + _check_android(strings)
+        + _check_windows(strings)
+        + _check_flutter(strings)
+        + _check_refusals()
+    )
     for failure in failures:
         print(failure)
     if not failures:

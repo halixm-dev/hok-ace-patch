@@ -262,3 +262,11 @@ On Windows, Tab reaches Cancel before the destructive action, and Escape closes 
 
 `resources/ui/theme.json` supplies the runtime tokens. Gradle generates the Android resources
 from it, and the Windows patcher reads it directly.
+
+## Flutter implementation (ADR-018)
+
+- **Generator (`rust/generators/flutter_ui.py`):** Generates `flutter/lib/src/generated/tokens.g.dart` (`AceColors`, `AceRadius`, `AceSpace`, `AceType`, `aceTheme()`) and `flutter/lib/src/generated/strings.g.dart` (`AceLocale`, `AceStrings`), and copies UI fonts and the four OFL license files from `resources/fonts/` into `flutter/assets/fonts/` (skipping `sub.ttf`). Run `--check` in CI to verify generated outputs are current.
+- **Typography & scale:** `AceType` converts `letterSpacing` in `em` from `theme.json` into logical pixels (`em * fontSize`). The shell respects `MediaQuery.textScalerOf(context)` and switches language choices to one column below `360` logical px or above `1.15` text scale, and switches workspace cards to a 3:2 grid from `740` logical px.
+- **Key naming (T13):** Digit-leading keys are prefixed with `s` (`01_your_translation` → `s01YourTranslation`), and Dart reserved keywords are suffixed with `Action` (`continue` → `continueAction`).
+- **Locale & fonts:** The selected `AceLocale` sets `MaterialApp.locale` directly rather than following the system locale. Font licenses are registered at startup via `LicenseRegistry.addLicense`.
+- **String gate:** `tools/research/check_ui_strings.py` also scans `flutter/lib/**/*.dart` (excluding `src/generated/` and `src/rust/`) to verify `.lookup(...)` keys/placeholders and reject hardcoded user-facing literals.
