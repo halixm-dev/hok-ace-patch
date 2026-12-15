@@ -116,3 +116,20 @@ The First Lands hero into a Shapeshifting Artifact, now noting only those heroes
 
 Thirteen ambiguous override assets stay refused, including `4B15FC0D7596513F`. The census checks
 catalogued tables only. Screen checks of the two new strings are pending.
+
+## 2026-12-15. Game data 2.0.2.4
+
+The census reads the pristine 2.0.2.4 revision 0 dump from the Redmi Note 9 Pro with its APK:
+62 catalogued override tables and 582 prime-only tables in package `1`. Against the catalogs and
+supplement as of 2.1.3.2, it found **1 missing source in 1 row**, identical in English and
+Indonesian: the daily 18:00-24:00 opening-hours note (`每日18-24点开启。`) in table
+`29A119D4E019B806`. The supplement now adds it in both languages.
+
+| Package `1` census | English | Indonesian |
+|---|---:|---:|
+| Missing sources before | 1 (1 row) | 1 (1 row) |
+| Missing sources after the supplement | 0 | 0 |
+| Allowed Official recommendation lineups missing | 0 | 0 |
+
+One ambiguous override asset (`4B15FC0D7596513F`) stays refused. The census checks catalogued
+tables only. Screen checks of the new string are pending.

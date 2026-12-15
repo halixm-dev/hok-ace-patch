@@ -6,6 +6,7 @@ The translation is partial in English and Indonesian. Coverage is measured per g
 
 | Run | Recorded result |
 |---|---|
+| Mobile game data 2.0.2.4, English and Indonesian, 2026-12-15 | The package 1 census of the pristine dump found 1 missing source in 1 row per language. After the supplement, zero missing translations remained in the 644 catalogued tables read. One ambiguous asset stayed refused. Screen checks were pending. [Version record](coverage/game-data-updates.md#2026-12-15-game-data-2024) |
 | Mobile game data 2.0.1.3, English and Indonesian, 2026-12-11 | The package 1 census of the pristine dump found 2 missing sources in 19 rows per language. After the supplement, zero missing translations remained in the catalogued tables read. Thirteen ambiguous assets stayed refused. Screen checks were pending. [Version record](coverage/game-data-updates.md#2026-12-11-game-data-2013) |
 | Mobile game data 2.0.1.2, English and Indonesian, 2026-12-10 | The S2 override successor census is covered by 3,119 supplement entries across 51,122 rows. [Version record](coverage/game-data-updates.md#2026-12-10-game-data-2012) |
 | Mobile game data 1.12.0.1, English and Indonesian, 2026-11-25 | Package 1 offline read-back found 94 newly translated rows across 22 tables in each language. Zero missing translations in the readable catalogued tables tested. One ambiguous asset remained refused. Lobby verification for this run was pending. [Version record](coverage/game-data-updates.md#2026-11-25-game-data-11201) |
