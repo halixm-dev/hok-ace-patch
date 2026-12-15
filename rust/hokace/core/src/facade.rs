@@ -127,6 +127,24 @@ impl Refusal {
             "PermissionError" => Self::FileInUse {
                 message: error.message.clone(),
             },
+            "SessionError" => {
+                let key = error
+                    .message
+                    .split_once(": ")
+                    .map_or(error.message.as_str(), |(k, _)| k);
+                let normalized = match key {
+                    "error_run_busy"
+                    | "error_run_missing"
+                    | "error_run_ambiguous"
+                    | "error_run_target"
+                    | "error_run_retry" => key,
+                    _ => "error_run_state",
+                };
+                Self::SessionState {
+                    key: normalized.to_owned(),
+                    message: error.message.clone(),
+                }
+            }
             _ => Self::Engine {
                 message: error.message.clone(),
             },
@@ -381,6 +399,24 @@ mod tests {
         assert_eq!(
             Refusal::from_py_error(&nothing).code(),
             "nothing_to_redownload"
+        );
+
+        let busy = PyError::new("SessionError", "error_run_busy: D:\\Work");
+        assert_eq!(
+            Refusal::from_py_error(&busy),
+            Refusal::SessionState {
+                key: "error_run_busy".to_owned(),
+                message: "error_run_busy: D:\\Work".to_owned(),
+            }
+        );
+
+        let missing = PyError::new("SessionError", "error_run_missing: D:\\Gone");
+        assert_eq!(
+            Refusal::from_py_error(&missing),
+            Refusal::SessionState {
+                key: "error_run_missing".to_owned(),
+                message: "error_run_missing: D:\\Gone".to_owned(),
+            }
         );
     }
 

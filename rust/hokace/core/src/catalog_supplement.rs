@@ -510,13 +510,16 @@ pub fn entries(supplement: &Supplement, unique: &Unique_, code: &str) -> IndexMa
         .iter()
         .map(|(zh, pair)| (zh.clone(), pick(pair)))
         .collect();
-    for (prefix, pair) in &supplement.leaderboards {
+    for (template, pair) in &supplement.leaderboards {
         let text = pick(pair);
         for rank in 1..=RANKS {
-            out.insert(
-                format!("{prefix}{}", chinese_number(rank)),
-                text.replace("{n}", &rank.to_string()),
-            );
+            let num = chinese_number(rank);
+            let source = if template.contains("{n}") {
+                template.replace("{n}", &num)
+            } else {
+                format!("{template}{num}")
+            };
+            out.insert(source, text.replace("{n}", &rank.to_string()));
         }
     }
     let scores: Vec<String> = SCORES_BIG
@@ -615,5 +618,27 @@ mod tests {
             "catalog supplement repeats the source 'a'"
         );
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn leaderboard_templates_replace_n_placeholder() {
+        let mut leaderboards = IndexMap::new();
+        leaderboards.insert(
+            "%s成就第{n}人".to_owned(),
+            (
+                "%s Achievement Rank {n}".to_owned(),
+                "Peringkat Prestasi %s No. {n}".to_owned(),
+            ),
+        );
+        let supplement = Supplement {
+            texts: IndexMap::new(),
+            leaderboards,
+        };
+        let pairs = entries(&supplement, &Map::new(), "en");
+        assert_eq!(
+            pairs.get("%s成就第一人").map(String::as_str),
+            Some("%s Achievement Rank 1")
+        );
+        assert!(check(&pairs).is_empty());
     }
 }

@@ -238,3 +238,24 @@ fn expand_vars(mut path: &str, lookup: impl Fn(&str) -> Option<String>) -> Strin
     output.push_str(path);
     output
 }
+
+/// Free bytes available to the caller on the drive holding `path` (or its nearest existing parent).
+pub fn free_space_bytes(path: &Path) -> Option<u64> {
+    let mut probe = path;
+    while !probe.exists() {
+        let parent = probe.parent()?;
+        if parent == probe {
+            break;
+        }
+        probe = parent;
+    }
+    let mut available: u64 = 0;
+    winsafe::GetDiskFreeSpaceEx(
+        Some(&probe.to_string_lossy()),
+        Some(&mut available),
+        None,
+        None,
+    )
+    .ok()
+    .map(|_| available)
+}
