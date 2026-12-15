@@ -26,6 +26,12 @@ android {
         }
     }
 
+    packaging {
+        jniLibs {
+            excludes += listOf("lib/armeabi-v7a/**", "lib/x86/**", "lib/x86_64/**")
+        }
+    }
+
     val releaseStore = providers.environmentVariable("ANDROID_RELEASE_KEYSTORE").orNull
     if (releaseStore != null) {
         signingConfigs.create("privateRelease") {
@@ -43,6 +49,11 @@ android {
             }
         }
         getByName("release") {
+            isMinifyEnabled = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
             signingConfig = if (releaseStore != null) {
                 signingConfigs.getByName("privateRelease")
             } else {

@@ -1,0 +1,82 @@
+name: Flutter Android APK
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flutter-android-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify-and-build:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Install Android SDK components
+        run: |
+          & "$env:ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager.bat" 'platforms;android-35' 'build-tools;35.0.0' 'ndk;28.2.13676358' 'cmake;3.22.1'
+          if ($LASTEXITCODE -ne 0) { throw 'Android SDK installation failed' }
+      - name: Install Rust target and FRB codegen
+        run: |
+          rustup target add aarch64-linux-android
+          cargo install flutter_rust_bridge_codegen --version 2.13.0 --locked
+      - name: Check FRB codegen and generated Flutter UI
+        run: |
+          ./tools/ci/check_bridge_codegen.ps1
+          python rust/generators/flutter_ui.py --check
+      - name: Analyze and test Flutter app
+        working-directory: flutter
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+      - name: Build and verify Flutter Android APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
+          ANDROID_RELEASE_STORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_STORE_PASSWORD }}
+          ANDROID_RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+          ANDROID_RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
+        run: |
+          if ($env:KEYSTORE_BASE64) {
+            $env:ANDROID_RELEASE_KEYSTORE = Join-Path $env:RUNNER_TEMP 'release.keystore'
+            try {
+              [IO.File]::WriteAllBytes($env:ANDROID_RELEASE_KEYSTORE, [Convert]::FromBase64String($env:KEYSTORE_BASE64))
+              ./tools/ci/build_flutter_android.ps1 -VersionCode $([int]$env:GITHUB_RUN_NUMBER + 1)
+            } finally {
+              Remove-Item -LiteralPath $env:ANDROID_RELEASE_KEYSTORE -Force -ErrorAction SilentlyContinue
+            }
+          } else {
+            ./tools/ci/build_flutter_android.ps1 -VersionCode $([int]$env:GITHUB_RUN_NUMBER + 1)
+          }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: flutter-android-apk
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            artifacts/hok-ace-patch.apk
+            artifacts/SHA256SUMS
+            artifacts/flutter-android-native-alignment.json
