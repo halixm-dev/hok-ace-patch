@@ -31,3 +31,4 @@ Installs English or Indonesian for 王者万象棋 on Windows or Android. The Wi
 - Read the relevant ADR and feature record before changing a pass. Update the record with the change. For doc moves or renames, run the checks in [project docs](docs/CONTEXT.md).
 - Follow this file and the task's folder guide when an older record disagrees. Use a run's own summary for its counts.
 - Use conventional commits (`feat:`, `fix:`, `chore:`, `docs:`). Update [README.md](README.md) when commands or layout change.
+- Follow the two-agent handoff protocol in [.scratch/HANDOFF.md](.scratch/HANDOFF.md) when delegating shell tests to another agent/session and reporting results back here.
