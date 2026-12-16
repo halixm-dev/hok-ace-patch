@@ -1,0 +1,1 @@
+{"boundary":"04b-translate-post-apply","decision_id":"e84f6073-e710-43f3-8bea-fb8a25d4cbaa","launch":"CONTINUE","notes":"Auto-resumes translate; patch_payload_verified=true and applied-manifest.json present causes recoverLocked to finish forward (restore normal APK + finalize).","pending_work":true,"step":"CONTINUE_RUN","wait":null}

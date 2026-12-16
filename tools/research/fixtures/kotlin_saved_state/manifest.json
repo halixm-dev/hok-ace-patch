@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "device": "Redmi Note 9 Pro (arm64-v8a)",
+  "boundaries": [
+    {
+      "boundary": "01-idle",
+      "decision_id": null,
+      "launch": "NONE",
+      "notes": "Idle launch: onLaunch returns NONE; Start tap chooses PREPARE.",
+      "pending_work": false,
+      "step": "PREPARE",
+      "wait": null
+    },
+    {
+      "boundary": "02-translate-snapshot",
+      "decision_id": "29391393-e33b-441b-a927-0d6fc62769a8",
+      "launch": "CONTINUE",
+      "notes": "Auto-resumes translate; continueExisting reuses verified snapshot and proceeds to buildStage.",
+      "pending_work": true,
+      "step": "CONTINUE_RUN",
+      "wait": null
+    },
+    {
+      "boundary": "03-translate-staged",
+      "decision_id": "60cddfbb-05bd-48b6-b87c-482c8866ec4c",
+      "launch": "CONTINUE",
+      "notes": "Auto-resumes translate; continueExisting reuses snapshot + staged build-receipt and proceeds to apply.",
+      "pending_work": true,
+      "step": "CONTINUE_RUN",
+      "wait": null
+    },
+    {
+      "boundary": "04a-translate-mid-apply",
+      "decision_id": "83541568-f45f-45e9-9854-36823173c5cf",
+      "launch": "CONTINUE",
+      "notes": "Auto-resumes translate; dirtyPackages=true causes continueExisting to run recoverWithNormalFallback rollback before continuing.",
+      "pending_work": true,
+      "step": "CONTINUE_RUN",
+      "wait": null
+    },
+    {
+      "boundary": "04b-translate-post-apply",
+      "decision_id": "e84f6073-e710-43f3-8bea-fb8a25d4cbaa",
+      "launch": "CONTINUE",
+      "notes": "Auto-resumes translate; patch_payload_verified=true and applied-manifest.json present causes recoverLocked to finish forward (restore normal APK + finalize).",
+      "pending_work": true,
+      "step": "CONTINUE_RUN",
+      "wait": null
+    },
+    {
+      "boundary": "05-stop-pending",
+      "decision_id": "4c20942a-aed4-46ae-8b0f-9406f6827862",
+      "launch": "STOP",
+      "notes": "Stop flow auto-starts: RECOVER_PATCH rolls back dirty files and restores normal APK, then RESOLVE_STOPPED marks run stopped.",
+      "pending_work": true,
+      "step": "RECOVER_PATCH",
+      "wait": null
+    },
+    {
+      "boundary": "06-remove",
+      "decision_id": "1388e624-abe6-40eb-8aa7-2fa86379be22",
+      "launch": "CONTINUE",
+      "notes": "Auto-resumes remove; continueExisting reuses snapshot and finishes Remove (which drops pristine/delta.bin on finalize).",
+      "pending_work": true,
+      "step": "CONTINUE_RUN",
+      "wait": null
+    },
+    {
+      "boundary": "07a-redownload-consent",
+      "decision_id": "a8d4e7d8-ad4c-4e38-9c78-a2e40e6b87f8",
+      "launch": "CONTINUE",
+      "notes": "MainActivity.resumeSavedAction returns early (redownload.needsAnswer); Home shows Re-download review card.",
+      "pending_work": false,
+      "step": "CONTINUE_RUN",
+      "wait": "REDOWNLOAD_ANSWER"
+    },
+    {
+      "boundary": "07b-redownload-approved",
+      "decision_id": "680cc2db-e27e-4de1-9bda-41ff744147f0",
+      "launch": "CONTINUE",
+      "notes": "Auto-resumes translate; approved Re-download enters redownloadStage to delete damaged files.",
+      "pending_work": true,
+      "step": "CONTINUE_RUN",
+      "wait": null
+    },
+    {
+      "boundary": "07c-redownload-deleted",
+      "decision_id": "bca293c9-16fb-4939-a807-e83e2490f8f9",
+      "launch": "CONTINUE",
+      "notes": "MainActivity.resumeSavedAction returns early (redownload.state == deleted); Home shows Open game + Downloads finished.",
+      "pending_work": false,
+      "step": "CONTINUE_RUN",
+      "wait": "REDOWNLOAD_DOWNLOAD"
+    },
+    {
+      "boundary": "08-emergency-restore",
+      "decision_id": "9becf314-931a-4fa3-a3b2-3a13c092f47c",
+      "launch": "NONE",
+      "notes": "Does not auto-start on launch; Home shows Finish your game safely with Check restored game app (Step.VERIFY).",
+      "pending_work": true,
+      "step": "VERIFY",
+      "wait": null
+    },
+    {
+      "boundary": "09-first-setup-waiting",
+      "decision_id": "e7c29aae-219f-46d5-a3be-d45455033632",
+      "launch": "CONTINUE",
+      "notes": "Auto-launches WAIT_FOR_DOWNLOADS confirmation dialog while parent translate run may continue.",
+      "pending_work": true,
+      "step": "WAIT_FOR_DOWNLOADS",
+      "wait": null
+    }
+  ]
+}

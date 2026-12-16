@@ -1,0 +1,1 @@
+{"boundary":"03-translate-staged","decision_id":"60cddfbb-05bd-48b6-b87c-482c8866ec4c","launch":"CONTINUE","notes":"Auto-resumes translate; continueExisting reuses snapshot + staged build-receipt and proceeds to apply.","pending_work":true,"step":"CONTINUE_RUN","wait":null}
