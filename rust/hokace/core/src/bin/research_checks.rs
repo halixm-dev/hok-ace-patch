@@ -1,7 +1,15 @@
 //! Counterparts to the repository checks in `tools/research`.
 
+#[path = "research_checks/lua_edits.rs"]
+mod lua_edits;
 #[path = "research_checks/mobile_snapshot.rs"]
 mod mobile_snapshot;
+#[path = "research_checks/package_mutation.rs"]
+mod package_mutation;
+#[path = "research_checks/pb_text.rs"]
+mod pb_text;
+#[path = "research_checks/pc_catalog.rs"]
+mod pc_catalog;
 #[path = "research_checks/references.rs"]
 mod references;
 #[path = "research_checks/run_artifacts.rs"]
@@ -41,7 +49,11 @@ fn main() -> ExitCode {
         return usage();
     }
     let result = match check.as_deref().and_then(std::ffi::OsStr::to_str) {
+        Some("check_lua_edits") => lua_edits::run(),
         Some("check_mobile_snapshot") => mobile_snapshot::run(),
+        Some("check_package_mutation") => package_mutation::run(),
+        Some("check_pb_text") => pb_text::run(),
+        Some("check_pc_catalog") => pc_catalog::run(root),
         Some("check_references") => references::run(root),
         Some("check_run_artifacts") => run_artifacts::run(root),
         Some("check_staging_contract") => staging_contract::run(root),
@@ -59,7 +71,7 @@ fn main() -> ExitCode {
 
 fn usage() -> ExitCode {
     eprintln!(
-        "Usage: research_checks <check_mobile_snapshot|check_references|check_run_artifacts|check_staging_contract|check_ui_strings> [repository-root]"
+        "Usage: research_checks <check_lua_edits|check_mobile_snapshot|check_package_mutation|check_pb_text|check_pc_catalog|check_references|check_run_artifacts|check_staging_contract|check_ui_strings> [repository-root]"
     );
     ExitCode::from(2)
 }

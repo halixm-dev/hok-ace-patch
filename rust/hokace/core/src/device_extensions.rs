@@ -214,8 +214,8 @@ pub fn write_assets(
         for (chunk_id, piece) in raw.chunks(size as usize).enumerate() {
             let chunk_id = chunk_id as u32;
             let payload = if entry.compression == 1 {
-                hokace_codecs::lz4::compress_hc12(piece)
-                    .map_err(|error| PyError::new("LZ4BlockError", error.to_string()))?
+                crate::qts_insert::encode(piece, 1)?
+                    .expect("compression 1 is supported")
             } else {
                 hokace_oodle::encode_stored(piece)
             };
