@@ -7,6 +7,7 @@
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 pub mod android_engine;
+pub mod android_host;
 pub mod android_stores;
 pub mod apk_preparation;
 pub mod apk_tools;

@@ -18,17 +18,17 @@ use super::redownload_consent::RedownloadState;
 use super::run_store::RunStore;
 use super::session_journal::SessionJournal;
 
-const FIXTURE_WORK_ROOT: &str = "/data/user/0/dev.halixm.hokacepatcher/files";
+pub(crate) const FIXTURE_WORK_ROOT: &str = "/data/user/0/dev.halixm.hokacepatcher/files";
 const FIXTURE_STARTER_KEY: &str =
     "own:fixture/device/build:15/AP3A/1:user/release-keys:13:1300";
 
-fn fixtures_root() -> PathBuf {
+pub(crate) fn fixtures_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../..")
         .join("tools/research/fixtures/kotlin_saved_state")
 }
 
-fn temp_dir(prefix: &str) -> PathBuf {
+pub(crate) fn temp_dir(prefix: &str) -> PathBuf {
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .expect("clock")
@@ -38,7 +38,7 @@ fn temp_dir(prefix: &str) -> PathBuf {
     dir.canonicalize().unwrap_or(dir)
 }
 
-fn copy_dir_recursive(src: &Path, dst: &Path) {
+pub(crate) fn copy_dir_recursive(src: &Path, dst: &Path) {
     fs::create_dir_all(dst).expect("mkdir dst");
     for entry in fs::read_dir(src).expect("read_dir") {
         let entry = entry.expect("dir entry");

@@ -16,7 +16,7 @@ pub mod run_store;
 pub mod session_journal;
 
 #[cfg(test)]
-mod boundary_fixtures;
+pub(crate) mod boundary_fixtures;
 
 pub use emergency_restore_store::{
     EmergencyRestoreRecord, EmergencyRestoreStatus, EmergencyRestoreStore,
