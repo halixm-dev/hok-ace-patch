@@ -21,3 +21,10 @@ condition = "AND"
 paths = ['''^tools/research/fixtures/run_artifacts/vectors\.json$''']
 regexTarget = "match"
 regexes = ['''key": "[0-9a-f]{64}"$''']
+
+[[allowlists]]
+description = "SHA-256 content keys and access-APK hashes in the saved-state fixtures, not credentials"
+condition = "AND"
+paths = ['''^tools/research/fixtures/kotlin_saved_state/boundaries/.+\.json$''']
+regexTarget = "match"
+regexes = ['''(?:input_key|producer_key|access|access_sha256)"\s*:\s*"[0-9a-f]{64}"$''']
