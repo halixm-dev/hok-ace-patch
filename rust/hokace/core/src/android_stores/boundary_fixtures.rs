@@ -38,10 +38,17 @@ pub(crate) fn temp_dir(prefix: &str) -> PathBuf {
     dir.canonicalize().unwrap_or(dir)
 }
 
+/// Keeps a folder that was empty on the phone in git; never part of the saved state.
+const EMPTY_FOLDER_MARKER: &str = ".gitkeep";
+
+/// Copies a fixture tree, leaving out the empty-folder markers.
 pub(crate) fn copy_dir_recursive(src: &Path, dst: &Path) {
     fs::create_dir_all(dst).expect("mkdir dst");
     for entry in fs::read_dir(src).expect("read_dir") {
         let entry = entry.expect("dir entry");
+        if entry.file_name() == EMPTY_FOLDER_MARKER {
+            continue;
+        }
         let file_type = entry.file_type().expect("file_type");
         let target = dst.join(entry.file_name());
         if file_type.is_dir() {

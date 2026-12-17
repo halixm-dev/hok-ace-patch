@@ -63,7 +63,7 @@ Captured on an ARM64 phone (`Redmi Note 9 Pro`, `arm64-v8a`) by [`SavedStateFixt
 
 ## 4. Captured Boundaries & Expected Reopen Step
 
-Each directory under [`boundaries/`](boundaries/) contains `files/`, `shared_prefs/`, and `expected-reopen.json` (indexed in [`manifest.json`](manifest.json)).
+Each directory under [`boundaries/`](boundaries/) contains `files/`, `shared_prefs/`, and `expected-reopen.json` (indexed in [`manifest.json`](manifest.json)). A folder that was empty on the phone holds a `.gitkeep`, because git does not store empty folders; leave it out when copying a boundary, as `copy_dir_recursive` in `boundary_fixtures.rs` does.
 
 | Boundary | `AutomaticRoute.onLaunch` | `AutomaticRoute.choose` | `StopCard.savedWait` | Next Step Taken by Kotlin App on Reopen |
 |---|---|---|---|---|
