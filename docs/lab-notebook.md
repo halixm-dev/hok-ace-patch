@@ -25,4 +25,4 @@ The early topic notes were distilled on 2026-10-03 from sessions through 2026-10
 | [2026-12-10](evidence/2026-12-10-s2-apk.md) | S2 download and installed Android APK comparison |
 | [2026-12-14 to 12-15](evidence/2026-12-14-architecture-deepening.md) | Architecture deepening live PC install, Android instrumentation probes, and live Android cycle |
 | [2026-12-17](evidence/2026-12-17-offline-parity.md) | Ticket 12 offline parity: Windows release packaging, APK engine assets, PC cycle, phone fake-ADB, and research checks |
-| [2026-12-17](evidence/2026-12-17-rust-adb-pairing.md) | Ticket 10 Rust ADB wireless-debugging pairing on Redmi Note 9 Pro (Android 15) |
+| [2026-12-17](evidence/2026-12-17-rust-adb-pairing.md) | Ticket 10 Rust ADB wireless-debugging pairing on Redmi Note 9 Pro (Android 15) and Mi 10T Pro (Android 12) |
