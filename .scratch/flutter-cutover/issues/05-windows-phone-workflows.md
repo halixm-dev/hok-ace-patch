@@ -1,6 +1,6 @@
 # Connect the Windows phone workflows
 
-Status: ready-for-agent
+Status: done (all checklist items verified; consumed by Ticket 12 offline parity)
 Blocked by: 04
 
 - [x] Wire phone selection over `adb.exe` (ADR-024), the USB driver installer, the disk-space check, the re-sign consent and the operator prompts to `run_process`.

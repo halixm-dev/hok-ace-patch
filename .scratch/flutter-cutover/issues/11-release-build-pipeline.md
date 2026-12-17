@@ -1,6 +1,6 @@
 # Build and sign the Flutter release artifacts
 
-Status: ready-for-agent
+Status: done (all checklist items verified; consumed by Ticket 12 offline parity)
 Blocked by: 03
 
 Starts after the shell so packaging problems surface before acceptance.

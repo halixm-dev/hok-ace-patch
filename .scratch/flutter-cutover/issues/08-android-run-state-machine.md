@@ -1,6 +1,6 @@
 # Move the Android run state machine into the core
 
-Status: done (Slices 1 and 2 committed as `9547e84`; Slices 3 to 6 uncommitted, verified on desktop, ARM64 on-device lib tests, and ARM64 phone JNI probe against a live KernelSU root worker)
+Status: done (Slices 1–2 committed as `9547e84`; Slices 3–6 committed on `feat/flutter-cutover`, verified on desktop, ARM64 on-device lib tests, and ARM64 phone JNI probe against a live KernelSU root worker)
 Blocked by: 01, 07
 
 `PatchCoordinator`, `AutomaticFlow`, `FirstSetupCoordinator`, `FirstSetupPackagePolicy`, `RedownloadConsent`, `RedownloadPlans`, `GameFileTransaction`, `SessionCleanup`, `StorageBudget`, `ApkIdentity`, `InstalledGameVerifier`'s checks, `AppUpdateChecker` and the routing and status types decide what a run does. Rust already does the staging, checkpoints, Re-download planning and APK preparation under them.

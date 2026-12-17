@@ -1,6 +1,6 @@
 # Connect the PC edition workflows
 
-Status: ready-for-agent
+Status: done (all checklist items verified; consumed by Ticket 12 offline parity)
 Blocked by: 03
 
 The first end-to-end slice. It needs no phone, so it proves the bridge, progress streams, logs, Stop and Close, and the receipts before the device workflows.

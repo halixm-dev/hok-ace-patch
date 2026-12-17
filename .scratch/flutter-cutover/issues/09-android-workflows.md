@@ -1,6 +1,6 @@
 # Connect the Android workflows
 
-Status: ready-for-human (Slices 1–5 committed as `38aded5`; Slice 6 verified `2026-12-17 13:19` — APK engine assets, zero Python, EN+ID persisted cold-launch; live game-mutation pass awaits disposable game / Ticket 13)
+Status: ready-for-human (Slices 1–5 committed as `38aded5`; Slice 6 committed as `a4b98fd` and verified `2026-12-17 13:19` — APK engine assets, zero Python, EN+ID persisted cold-launch; live game-mutation pass awaits disposable game / Ticket 13)
 Blocked by: 02, 04, 08
 
 - [x] Wire the provider picker (Shizuku, Root, wireless debugging with pairing), first setup, Translate, Switch, Remove, Re-download consent, emergency restore, log export and the update prompt to the Rust Android host.

@@ -1,6 +1,6 @@
 # Build the shared Flutter shell
 
-Status: ready-for-agent
+Status: done (all checklist items verified; consumed by Ticket 12 offline parity)
 Blocked by: 01
 
 - [x] Create one Flutter app in `flutter/` that builds and launches on Windows and Android and shows a status screen from a bridge call.

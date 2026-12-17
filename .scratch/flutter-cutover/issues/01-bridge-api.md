@@ -1,6 +1,6 @@
 # Expose the core to Dart through flutter_rust_bridge
 
-Status: ready-for-agent
+Status: done (all checklist items verified; consumed by Ticket 12 offline parity)
 
 The core already runs every shipped workflow through standalone entry points (`hokace_core::patcher_core::run_process`, `pc_edition::job::run`, the Android JNI host). Progress before this ticket is recorded in the [handoff](../../../rust/HANDOFF.md#cutover-ticket-01-progress).
 
