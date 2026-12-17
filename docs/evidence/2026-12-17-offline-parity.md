@@ -15,7 +15,7 @@ Branch: `feat/flutter-cutover` (`a4b98fd` at start; Ticket 12 Slice 1 committed 
 | Repository `VERSION` | `2.1.4.2` |
 | Installed PC edition | `D:\WXQ`, `state.json` version `2.1.3.2`, language `en` (already patched; receipt originals restored packages 0/10) |
 | Windows release zip | `artifacts/hok-ace-patch-windows-x64.zip` SHA-256 `b8bee0d8c257ab97ddd215300af2b46b2828e07317dd640f41286f80a5fb910a` |
-| Android release APK | `artifacts/hok-ace-patch.apk` SHA-256 `ec328fbb8892ebd2970626257df659ba874ddad5c22837df97153891cbdd632c` |
+| Android release APK | `artifacts/hok-ace-patch.apk` (debug-signed; `ANDROID_RELEASE_KEYSTORE` unset) SHA-256 `ec328fbb8892ebd2970626257df659ba874ddad5c22837df97153891cbdd632c` |
 | Android dumps | `artifacts/dump-2.0.2.4/installed.apk` and `artifacts/dump-2.1.0.1/installed.apk` (identical, SHA-256 `ca34e87561a4de19ea4028e9bd5c255458102004a3da89356f8dc0e71c3fac25`); `artifacts/HOK-ACE-S2-2.0.1-update.apk` SHA-256 `8822bea3fec323818b0907949498d21b3813ba29d5d075f890bcfd49bfcaf620` |
 | App-case baseline inputs | **missing**: `D:\HOK ACE Patcher Data\update-20261125\clean-game` and `...\normal.apk` (game data 1.12.0.1) are not present anywhere on `C:`, `D:` or `G:` |
 
@@ -133,5 +133,6 @@ Built `check_windows_checkpoints.exe` release (`cargo build --manifest-path rust
 - **`check_s2_lua.py` (blocked):** pristine package 10 of data 2.0.1.2 is missing; the available 2.1.0.1 package 10 is not the version the S2 hook checks target.
 - **Phone smoke Install step:** skipped without a mobile package-1 dump; all other phone fake-ADB scenarios passed.
 - **PC source:** `D:\WXQ` was already patched (2.1.3.2); the disposable cycle used the saved receipt originals for packages 0 and 10, and `--pc-selftest` reported `state: foreign` as expected for an installed copy.
+- **Android signing:** the inspected `artifacts/hok-ace-patch.apk` is debug-signed because `ANDROID_RELEASE_KEYSTORE` was unset during the build; release v3 lineage signing was not verified here.
 - **Static checks only:** `check_android_native.py` checks ELF load-segment alignment, not ZIP alignment or on-device 16 KB acceptance.
 - **UI/runtime:** no phone or live game was launched for this record; the Flutter builds were verified through offline harnesses and the unpacked Windows release.
