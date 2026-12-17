@@ -63,7 +63,8 @@ class PcErrorInfo {
   final Map<String, String> values;
   final String detail;
 
-  String format(AceStrings strings) => strings.formatError(keys, values, detail);
+  String format(AceStrings strings) =>
+      strings.formatError(keys, values, detail);
 }
 
 @immutable
@@ -160,8 +161,9 @@ PcViewState projectPcView({
         : installedLanguage == 'en'
         ? AceLocale.en
         : null;
-    final installedName =
-        installedLocale != null ? _languageNames[installedLocale]! : '';
+    final installedName = installedLocale != null
+        ? _languageNames[installedLocale]!
+        : '';
     stateText = strings
         .pcStateInstalled(language: installedName)
         .replaceFirst(RegExp(r':\s*$'), '');
@@ -250,7 +252,8 @@ PcViewState projectPcView({
     attentionHeading: attentionHeading,
     showHeading: visibleResult != PcResultKind.failed,
     showStateLabel: visibleResult == null && !attentionHeading,
-    showChecklist: !busy &&
+    showChecklist:
+        !busy &&
         (state == null ||
             state == pcStateNotInstalled ||
             state == pcStateReplaced) &&
@@ -259,14 +262,15 @@ PcViewState projectPcView({
     showActions: !busy,
     showProgress: busy,
     installText: installText,
-    installEnabled: ready &&
+    installEnabled:
+        ready &&
         blocker.isEmpty &&
         state != pcStateForeign &&
         (state != pcStatePartly || recoverable),
     checkEnabled: ready,
-    removeEnabled: ready &&
-        (state == pcStateInstalled ||
-            (state == pcStatePartly && recoverable)),
+    removeEnabled:
+        ready &&
+        (state == pcStateInstalled || (state == pcStatePartly && recoverable)),
     gameEnabled: !busy,
     folderEnabled: !busy,
     elapsedLine: busy ? strings.pcElapsed(elapsed: elapsedText(elapsed)) : '',
@@ -360,6 +364,26 @@ class PcController extends ChangeNotifier {
     return '';
   }
 
+  PcViewState buildView(AceStrings strings, AceLocale language) {
+    return projectPcView(
+      strings: strings,
+      language: language,
+      appVersion: _environment.appVersion,
+      busy: _busy,
+      activeAction: _activeAction,
+      resultKind: _resultKind,
+      resultDuration: _resultDuration,
+      gameDir: _gameDir,
+      state: _state,
+      installedLanguage: _installedLanguage,
+      installedVersion: _installedVersion,
+      recoverable: _recoverable,
+      error: _error,
+      blocker: blocker(strings),
+      elapsed: _elapsed,
+    );
+  }
+
   String spaceLabel(AceStrings strings) {
     if (!_spaceLoaded) {
       return '';
@@ -421,7 +445,9 @@ class PcController extends ChangeNotifier {
       return;
     }
     final initial =
-        _gameDir ?? Platform.environment['USERPROFILE'] ?? Directory.current.path;
+        _gameDir ??
+        Platform.environment['USERPROFILE'] ??
+        Directory.current.path;
     final picked = await _host.pickDirectory(
       title: strings.pcChooseFolderTitle,
       initialDir: initial,
@@ -660,8 +686,9 @@ class PcController extends ChangeNotifier {
         _installedLanguage = completedReport['language'] as String?;
         _installedVersion = completedReport['version'] as String?;
         _recoverable = completedReport['recoverable'] == true;
-        final suffix =
-            _installedLanguage != null ? ' ($_installedLanguage)' : '';
+        final suffix = _installedLanguage != null
+            ? ' ($_installedLanguage)'
+            : '';
         _appendLog('\nCHECKED: $_state$suffix');
       } else {
         _state = null;

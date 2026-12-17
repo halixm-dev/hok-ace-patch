@@ -1,7 +1,7 @@
 ---
 feature: shared-design
-status: built; Android phone-checked, Windows checked from source
-updated: 2026-10-23
+status: built; Android phone-checked, Windows checked from source; Flutter cutover shared UI phone- and PC-install-checked
+updated: 2026-12-18
 branch: master
 ---
 
@@ -47,6 +47,18 @@ release was not measured on this phone.
 The download-wait layout probe passed on a USB-connected Redmi Note 9 Pro (Android 15).
 Open game, Downloads finished and Stop safely shared the floating style and stacked at
 the trailing edge in that order. The probe rendered the wait state with inert actions.
+
+### Flutter shared widgets (2026-12-18)
+
+The Flutter cutover app shares its surface cards, status pills, notice banners, responsive two-column
+layout, segmented controls, choice tiles, language selector, dialogs, folder field, error card, log box,
+activity card, and progress widgets from `flutter/lib/src/ui/shared/` between the PC and Android
+workspaces (and the USB and shell surfaces where the same control applies). Existing widget keys,
+labels, semantics, and tests are preserved. Android provider-readiness and guide projection lives in
+the pure `flutter/lib/src/android/android_view_model.dart` with callbacks, keeping the Flutter widget
+layer separate from platform and Rust calls. The Flutter test suite covers the projection and shared
+widget behavior; the live PC and Android runs are recorded in
+[the 2026-12-18 acceptance evidence](../evidence/2026-12-18-flutter-live-acceptance.md).
 
 ## Original design report (2026-10-23)
 

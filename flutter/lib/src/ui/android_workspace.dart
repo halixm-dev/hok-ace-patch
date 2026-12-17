@@ -6,13 +6,10 @@ import 'package:hokace_android/hokace_android.dart';
 
 import '../android/android_controller.dart';
 import '../android/android_models.dart';
+import '../android/android_view_model.dart';
 import '../generated/strings.g.dart';
 import '../generated/tokens.g.dart';
-
-const Map<AceLocale, String> _languageLabels = <AceLocale, String>{
-  AceLocale.en: 'English',
-  AceLocale.id: 'Bahasa Indonesia',
-};
+import 'shared/ace_widgets.dart';
 
 /// Android-native workspace for HOK ACE Language Patcher.
 ///
@@ -127,7 +124,8 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
         final strings = widget.strings;
         final route = controller.route;
         final hideSetupCard = route == AndroidScreenRoute.running;
-        final showRecoveryCard = !hideSetupCard &&
+        final showRecoveryCard =
+            !hideSetupCard &&
             route != AndroidScreenRoute.emergencyRestore &&
             (controller.reopenState?.recoveryMaterial.any ?? false);
 
@@ -165,13 +163,15 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
       children: [
         OutlinedButton(
           key: const ValueKey<String>('android-check-updates-button'),
-          onPressed: controller.updateChecking ? null : controller.checkForUpdates,
+          onPressed: controller.updateChecking
+              ? null
+              : controller.checkForUpdates,
           child: Text(
             controller.updateChecking
                 ? strings.checkingForUpdates
                 : updateAvailable
-                    ? strings.updateAvailable
-                    : strings.checkForUpdates,
+                ? strings.updateAvailable
+                : strings.checkForUpdates,
           ),
         ),
         OutlinedButton(
@@ -190,7 +190,9 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
         ),
         OutlinedButton(
           key: const ValueKey<String>('android-export-log-button'),
-          onPressed: controller.exportBusy ? null : controller.exportDiagnosticLog,
+          onPressed: controller.exportBusy
+              ? null
+              : controller.exportDiagnosticLog,
           child: Text(strings.saveLogForHelp),
         ),
       ],
@@ -202,33 +204,16 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
     AceStrings strings,
   ) async {
     final isRoot = controller.provider == ShellProviderKind.root;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: AceColors.cardSolid,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AceRadius.card),
-          ),
-          title: Text(strings.removeTranslation, style: AceType.heading),
-          content: Text(
-            isRoot ? strings.removeConfirmationRoot : strings.removeConfirmation,
-            style: AceType.body.copyWith(color: AceColors.textMuted),
-          ),
-          actions: [
-            OutlinedButton(
-              key: const ValueKey<String>('remove-dialog-cancel'),
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: Text(strings.cancel),
-            ),
-            FilledButton(
-              key: const ValueKey<String>('remove-dialog-confirm'),
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: Text(strings.removeTheTranslation),
-            ),
-          ],
-        );
-      },
+    final confirmed = await showAceConfirmDialog(
+      context,
+      title: strings.removeTranslation,
+      message: isRoot
+          ? strings.removeConfirmationRoot
+          : strings.removeConfirmation,
+      confirmLabel: strings.removeTheTranslation,
+      cancelLabel: strings.cancel,
+      cancelKey: const ValueKey<String>('remove-dialog-cancel'),
+      confirmKey: const ValueKey<String>('remove-dialog-confirm'),
     );
     if (confirmed == true && mounted) {
       await controller.startRemove();
@@ -239,60 +224,47 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
     AndroidController controller,
     AceStrings strings,
   ) async {
-    final hasSavedApk = controller.reopenState?.recoveryMaterial.savedApk ?? false;
+    final hasSavedApk =
+        controller.reopenState?.recoveryMaterial.savedApk ?? false;
     var removeSavedApks = false;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              backgroundColor: AceColors.cardSolid,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AceRadius.card),
+    final confirmed = await showAceConfirmDialog(
+      context,
+      title: strings.freeUpSpaceQuestion,
+      confirmLabel: strings.freeSpace,
+      cancelLabel: strings.cancel,
+      cancelKey: const ValueKey<String>('free-space-dialog-cancel'),
+      confirmKey: const ValueKey<String>('free-space-dialog-confirm'),
+      content: StatefulBuilder(
+        builder: (dialogContext, setDialogState) {
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                strings.freeUpSpaceConfirmation,
+                style: AceType.body.copyWith(color: AceColors.textMuted),
               ),
-              title: Text(strings.freeUpSpaceQuestion, style: AceType.heading),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    strings.freeUpSpaceConfirmation,
-                    style: AceType.body.copyWith(color: AceColors.textMuted),
+              if (hasSavedApk) ...[
+                const SizedBox(height: AceSpace.sm),
+                CheckboxListTile(
+                  key: const ValueKey<String>(
+                    'free-space-remove-apks-checkbox',
                   ),
-                  if (hasSavedApk) ...[
-                    const SizedBox(height: AceSpace.sm),
-                    CheckboxListTile(
-                      key: const ValueKey<String>('free-space-remove-apks-checkbox'),
-                      contentPadding: EdgeInsets.zero,
-                      controlAffinity: ListTileControlAffinity.leading,
-                      value: removeSavedApks,
-                      onChanged: (value) {
-                        setDialogState(() {
-                          removeSavedApks = value ?? false;
-                        });
-                      },
-                      title: Text(strings.savedApk, style: AceType.body),
-                    ),
-                  ],
-                ],
-              ),
-              actions: [
-                OutlinedButton(
-                  key: const ValueKey<String>('free-space-dialog-cancel'),
-                  onPressed: () => Navigator.of(dialogContext).pop(false),
-                  child: Text(strings.cancel),
-                ),
-                FilledButton(
-                  key: const ValueKey<String>('free-space-dialog-confirm'),
-                  onPressed: () => Navigator.of(dialogContext).pop(true),
-                  child: Text(strings.freeSpace),
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: removeSavedApks,
+                  onChanged: (value) {
+                    setDialogState(() {
+                      removeSavedApks = value ?? false;
+                    });
+                  },
+                  title: Text(strings.savedApk, style: AceType.body),
                 ),
               ],
-            );
-          },
-        );
-      },
+            ],
+          );
+        },
+      ),
     );
     if (confirmed == true && mounted) {
       await controller.launchFreeSpace(removeSavedApks: removeSavedApks);
@@ -304,18 +276,18 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
     AceStrings strings,
   ) {
     final info = controller.updateInfo!;
-    return _AceCard(
+    return AceSurfaceCard(
       key: const ValueKey<String>('android-update-card'),
       background: info.isError
           ? AceColors.errorSurface
           : info.available
-              ? AceColors.warningSurface
-              : AceColors.card,
+          ? AceColors.warningSurface
+          : AceColors.card,
       borderColor: info.isError
           ? AceColors.error
           : info.available
-              ? AceColors.warning
-              : AceColors.cardEdge,
+          ? AceColors.warning
+          : AceColors.cardEdge,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -393,20 +365,21 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
     final record = controller.workerRecord;
     final isRemove = record?.action == 'remove';
     final isRoot = controller.provider == ShellProviderKind.root;
-    final heading =
-        isRemove ? strings.translationRemoved : strings.translationAdded;
+    final heading = isRemove
+        ? strings.translationRemoved
+        : strings.translationAdded;
     final detail = isRemove
         ? (isRoot ? strings.removalVerifiedRoot : strings.removalVerified)
         : (isRoot ? strings.completedNoCountsRoot : strings.completedNoCounts);
     final note = isRemove ? strings.removedLoginNote : strings.addedLoginNote;
     final gameReady = record?.launchAllowed ?? true;
 
-    return _AceCard(
+    return AceSurfaceCard(
       key: const ValueKey<String>('android-result-card'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _StagePill(
+          AceStatusPill(
             label: strings.s03Done,
             background: AceColors.successSurface,
             foreground: AceColors.success,
@@ -459,14 +432,14 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
         ? strings.keepTheGameClosedSaveALogForHelp
         : strings.weWillCheckUnfinishedWorkAnd;
 
-    return _AceCard(
+    return AceSurfaceCard(
       key: const ValueKey<String>('android-stop-card'),
       background: AceColors.warningSurface,
       borderColor: AceColors.warning,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _StagePill(
+          AceStatusPill(
             label: strings.s03NeedsAttention,
             background: AceColors.errorSurface,
             foreground: AceColors.error,
@@ -477,7 +450,7 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
           Text(detail, style: AceType.body.copyWith(color: AceColors.ink)),
           if (controller.lastError != null) ...[
             const SizedBox(height: AceSpace.sm),
-            _InlineNotice(text: controller.lastError!, isError: true),
+            AceNoticeBanner(text: controller.lastError!, tone: AceTone.error),
           ],
           const SizedBox(height: AceSpace.md),
           if (!isManual) ...[
@@ -496,8 +469,9 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
           const SizedBox(height: AceSpace.xs),
           OutlinedButton(
             key: const ValueKey<String>('android-stop-card-export-button'),
-            onPressed:
-                controller.exportBusy ? null : controller.exportDiagnosticLog,
+            onPressed: controller.exportBusy
+                ? null
+                : controller.exportDiagnosticLog,
             child: Text(strings.saveLogForHelp),
           ),
         ],
@@ -509,14 +483,14 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
     AndroidController controller,
     AceStrings strings,
   ) {
-    return _AceCard(
+    return AceSurfaceCard(
       key: const ValueKey<String>('android-storage-wait-card'),
       background: AceColors.warningSurface,
       borderColor: AceColors.warning,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _StagePill(
+          AceStatusPill(
             label: strings.s03NeedsAttention,
             background: AceColors.errorSurface,
             foreground: AceColors.error,
@@ -563,16 +537,16 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
         : strings.redownloadReviewScope(
             files: '${plan.files}',
             packages: plan.packages.join(', '),
-            size: _formatBytes(plan.bytes),
+            size: formatAndroidBytes(plan.bytes),
           );
-    return _AceCard(
+    return AceSurfaceCard(
       key: const ValueKey<String>('android-redownload-consent-card'),
       background: AceColors.warningSurface,
       borderColor: AceColors.warning,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _StagePill(
+          AceStatusPill(
             label: strings.s03NeedsAttention,
             background: AceColors.errorSurface,
             foreground: AceColors.error,
@@ -616,12 +590,12 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
     AndroidController controller,
     AceStrings strings,
   ) {
-    return _AceCard(
+    return AceSurfaceCard(
       key: const ValueKey<String>('android-source-downloads-card'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _StagePill(
+          AceStatusPill(
             label: strings.s03NeedsAttention,
             background: AceColors.warningSurface,
             foreground: AceColors.warning,
@@ -635,19 +609,24 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
           ),
           if (controller.lastError != null) ...[
             const SizedBox(height: AceSpace.sm),
-            _InlineNotice(text: controller.lastError!, isError: true),
+            AceNoticeBanner(text: controller.lastError!, tone: AceTone.error),
           ],
           const SizedBox(height: AceSpace.md),
           OutlinedButton(
-            key: const ValueKey<String>('android-source-downloads-open-game-button'),
+            key: const ValueKey<String>(
+              'android-source-downloads-open-game-button',
+            ),
             onPressed: controller.busy ? null : controller.openGame,
             child: Text(strings.openGame),
           ),
           const SizedBox(height: AceSpace.xs),
           FilledButton(
-            key: const ValueKey<String>('android-source-downloads-confirm-button'),
-            onPressed:
-                controller.busy ? null : controller.confirmSourceDownloads,
+            key: const ValueKey<String>(
+              'android-source-downloads-confirm-button',
+            ),
+            onPressed: controller.busy
+                ? null
+                : controller.confirmSourceDownloads,
             child: Text(strings.downloadsFinished),
           ),
           const SizedBox(height: AceSpace.xs),
@@ -661,30 +640,16 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
     );
   }
 
-  static String _formatBytes(int bytes) {
-    if (bytes <= 0) {
-      return '0 B';
-    }
-    const mb = 1024 * 1024;
-    if (bytes >= mb) {
-      return '${(bytes / mb).toStringAsFixed(1)} MB';
-    }
-    if (bytes >= 1024) {
-      return '${(bytes / 1024).toStringAsFixed(1)} KB';
-    }
-    return '$bytes B';
-  }
-
   Widget _buildRedownloadWaitCard(
     AndroidController controller,
     AceStrings strings,
   ) {
-    return _AceCard(
+    return AceSurfaceCard(
       key: const ValueKey<String>('android-redownload-wait-card'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _StagePill(
+          AceStatusPill(
             label: strings.s03NeedsAttention,
             background: AceColors.warningSurface,
             foreground: AceColors.warning,
@@ -726,14 +691,14 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
     AceStrings strings,
   ) {
     final recoveryId = controller.recoveryApkId ?? '';
-    return _AceCard(
+    return AceSurfaceCard(
       key: const ValueKey<String>('android-emergency-restore-card'),
       background: AceColors.warningSurface,
       borderColor: AceColors.warning,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _StagePill(
+          AceStatusPill(
             label: strings.s03NeedsAttention,
             background: AceColors.errorSurface,
             foreground: AceColors.error,
@@ -747,7 +712,7 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
           ),
           if (controller.lastError != null) ...[
             const SizedBox(height: AceSpace.sm),
-            _InlineNotice(text: controller.lastError!, isError: true),
+            AceNoticeBanner(text: controller.lastError!, tone: AceTone.error),
           ],
           const SizedBox(height: AceSpace.md),
           FilledButton(
@@ -760,15 +725,17 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
           const SizedBox(height: AceSpace.xs),
           OutlinedButton(
             key: const ValueKey<String>('android-emergency-verify-button'),
-            onPressed:
-                controller.busy ? null : controller.verifyRestoredGameApp,
+            onPressed: controller.busy
+                ? null
+                : controller.verifyRestoredGameApp,
             child: Text(strings.checkRestoredGameApp),
           ),
           const SizedBox(height: AceSpace.xs),
           OutlinedButton(
             key: const ValueKey<String>('android-emergency-export-button'),
-            onPressed:
-                controller.exportBusy ? null : controller.exportDiagnosticLog,
+            onPressed: controller.exportBusy
+                ? null
+                : controller.exportDiagnosticLog,
             child: Text(strings.saveLogForHelp),
           ),
         ],
@@ -777,10 +744,11 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
   }
 
   Widget _buildRecoveryCard(AndroidController controller, AceStrings strings) {
-    final material = controller.reopenState?.recoveryMaterial ??
+    final material =
+        controller.reopenState?.recoveryMaterial ??
         const AndroidRecoveryMaterial();
     final recoveryId = controller.recoveryApkId ?? '';
-    return _AceCard(
+    return AceSurfaceCard(
       key: const ValueKey<String>('android-recovery-card'),
       background: AceColors.warningSurface,
       borderColor: AceColors.warning,
@@ -836,8 +804,9 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
               const SizedBox(height: AceSpace.xs),
               OutlinedButton(
                 key: const ValueKey<String>('android-recovery-verify-button'),
-                onPressed:
-                    controller.busy ? null : controller.verifyRestoredGameApp,
+                onPressed: controller.busy
+                    ? null
+                    : controller.verifyRestoredGameApp,
                 child: Text(strings.checkRestoredGameApp),
               ),
               const SizedBox(height: AceSpace.xs),
@@ -850,12 +819,12 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
 
   Widget _buildRunningCard(AndroidController controller, AceStrings strings) {
     final liveMessages = controller.liveMessages;
-    return _AceCard(
+    return AceSurfaceCard(
       key: const ValueKey<String>('android-status-card'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _StagePill(
+          AceStatusPill(
             label: strings.s03Working,
             background: AceColors.surfaceSubtle,
             foreground: AceColors.ink,
@@ -868,7 +837,7 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
             style: AceType.body.copyWith(color: AceColors.textMuted),
           ),
           const SizedBox(height: AceSpace.md),
-          const LinearProgressIndicator(
+          const AceProgressBar(
             minHeight: 8,
             backgroundColor: AceColors.surfaceSubtle,
             color: AceColors.panelBottom,
@@ -877,17 +846,10 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
             const SizedBox(height: AceSpace.md),
             Text(strings.patchingActivity, style: AceType.label),
             const SizedBox(height: AceSpace.xs),
-            Container(
-              padding: const EdgeInsets.all(AceSpace.sm),
-              decoration: BoxDecoration(
-                color: AceColors.surface,
-                borderRadius: BorderRadius.circular(AceRadius.field),
-                border: Border.all(color: AceColors.cardEdge),
-              ),
-              child: Text(
-                liveMessages.join('\n'),
-                style: AceType.log.copyWith(color: AceColors.ink),
-              ),
+            AceLogBox(
+              text: liveMessages.join('\n'),
+              selectable: false,
+              bordered: true,
             ),
           ],
           const SizedBox(height: AceSpace.md),
@@ -910,20 +872,21 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
     final step = controller.lastStep;
     final preparationId = step?.preparationId ?? '';
     final runId = step?.runId ?? '';
-    final canConfirm = _setupDataLossAccepted &&
+    final canConfirm =
+        _setupDataLossAccepted &&
         _setupScanLoginAccepted &&
         !controller.busy &&
         preparationId.isNotEmpty &&
         runId.isNotEmpty;
 
-    return _AceCard(
+    return AceSurfaceCard(
       key: const ValueKey<String>('android-first-setup-card'),
       background: AceColors.warningSurface,
       borderColor: AceColors.warning,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _StagePill(
+          AceStatusPill(
             label: strings.s03NeedsAttention,
             background: AceColors.errorSurface,
             foreground: AceColors.error,
@@ -961,17 +924,11 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
                 _setupScanLoginAccepted = value ?? false;
               });
             },
-            title: Text(
-              strings.iWillUseScanToLogin,
-              style: AceType.body,
-            ),
+            title: Text(strings.iWillUseScanToLogin, style: AceType.body),
           ),
           if (controller.lastError != null) ...[
             const SizedBox(height: AceSpace.xs),
-            _InlineNotice(
-              text: controller.lastError!,
-              isError: true,
-            ),
+            AceNoticeBanner(text: controller.lastError!, tone: AceTone.error),
           ],
           const SizedBox(height: AceSpace.md),
           FilledButton(
@@ -982,9 +939,9 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
             ),
             onPressed: canConfirm
                 ? () => controller.confirmFirstSetup(
-                      preparationId: preparationId,
-                      runId: runId,
-                    )
+                    preparationId: preparationId,
+                    runId: runId,
+                  )
                 : null,
             child: Text(strings.deleteDataAndSetUp),
           ),
@@ -1004,16 +961,18 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
     AceStrings strings,
   ) {
     final setupId =
-        controller.lastStep?.setupId ?? controller.reopenState?.decisionId ?? '';
+        controller.lastStep?.setupId ??
+        controller.reopenState?.decisionId ??
+        '';
     final canConfirm =
         _setupUpdatesFinished && !controller.busy && setupId.isNotEmpty;
 
-    return _AceCard(
+    return AceSurfaceCard(
       key: const ValueKey<String>('android-setup-update-card'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _StagePill(
+          AceStatusPill(
             label: strings.s03NeedsAttention,
             background: AceColors.warningSurface,
             foreground: AceColors.warning,
@@ -1049,10 +1008,7 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
           ),
           if (controller.lastError != null) ...[
             const SizedBox(height: AceSpace.xs),
-            _InlineNotice(
-              text: controller.lastError!,
-              isError: true,
-            ),
+            AceNoticeBanner(text: controller.lastError!, tone: AceTone.error),
           ],
           const SizedBox(height: AceSpace.md),
           FilledButton(
@@ -1077,22 +1033,31 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
     AndroidController controller,
     AceStrings strings,
   ) {
-    final readiness = _resolveProviderReadiness(controller, strings);
+    final readiness = projectAndroidProviderReadiness(
+      provider: controller.provider,
+      environment: controller.environment,
+      strings: strings,
+      onOpenShizuku: controller.openShizuku,
+      onRequestShizukuPermission: controller.requestShizukuPermission,
+      onOpenWirelessSettings: controller.openWirelessSettings,
+      onStartPatching: controller.startTranslate,
+    );
 
-    return _AceCard(
+    return AceSurfaceCard(
       key: const ValueKey<String>('android-status-card'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _StagePill(
+          AceStatusPill(
             label: readiness.needsAccess
                 ? strings.s03NeedsAccess
                 : strings.s03ReadyToPlay,
             background: readiness.needsAccess
                 ? AceColors.warningSurface
                 : AceColors.successSurface,
-            foreground:
-                readiness.needsAccess ? AceColors.warning : AceColors.success,
+            foreground: readiness.needsAccess
+                ? AceColors.warning
+                : AceColors.success,
           ),
           const SizedBox(height: AceSpace.sm),
           Text(
@@ -1108,7 +1073,7 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
           ),
           if (controller.lastError != null) ...[
             const SizedBox(height: AceSpace.sm),
-            _InlineNotice(text: controller.lastError!, isError: true),
+            AceNoticeBanner(text: controller.lastError!, tone: AceTone.error),
           ],
           const SizedBox(height: AceSpace.md),
           FilledButton(
@@ -1121,112 +1086,14 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
     );
   }
 
-  _ProviderReadiness _resolveProviderReadiness(
-    AndroidController controller,
-    AceStrings strings,
-  ) {
-    final env = controller.environment;
-    switch (controller.provider) {
-      case ShellProviderKind.shizuku:
-        if (env == null || !env.shizukuInstalled) {
-          return _ProviderReadiness(
-            needsAccess: true,
-            heading: strings.installShizuku,
-            detail: strings.shizukuIsRequiredInstallItFrom,
-            primaryLabel: strings.getShizuku,
-            onPrimaryPressed: controller.openShizuku,
-          );
-        }
-        if (!env.shizukuAlive) {
-          return _ProviderReadiness(
-            needsAccess: true,
-            heading: strings.startShizuku,
-            detail: strings.shizukuMustBeRunningStartItThen,
-            primaryLabel: strings.openShizuku,
-            onPrimaryPressed: controller.openShizuku,
-          );
-        }
-        if (!env.shizukuPermission) {
-          return _ProviderReadiness(
-            needsAccess: true,
-            heading: strings.authorizeShizuku,
-            detail: strings.openShizukuStartItAndAllowHokAce,
-            primaryLabel: strings.authorizeShizuku,
-            onPrimaryPressed: controller.requestShizukuPermission,
-          );
-        }
-        return _ProviderReadiness(
-          needsAccess: false,
-          heading: strings.readyWhenYouAre,
-          detail: strings.letsGetStarted,
-          primaryLabel: strings.startPatching,
-          onPrimaryPressed: controller.startTranslate,
-        );
-
-      case ShellProviderKind.wireless:
-        if (env != null && env.sdkInt > 0 && env.sdkInt < 30) {
-          return _ProviderReadiness(
-            needsAccess: true,
-            heading: strings.providerWireless,
-            detail: strings.wirelessRequiresAndroid11,
-            primaryLabel: strings.startPatching,
-            onPrimaryPressed: null,
-          );
-        }
-        if (env == null || !env.wifiConnected) {
-          return _ProviderReadiness(
-            needsAccess: true,
-            heading: strings.connectToWifi,
-            detail: strings.wirelessNoWifi,
-            primaryLabel: strings.openWirelessDebuggingButton,
-            onPrimaryPressed: controller.openWirelessSettings,
-          );
-        }
-        if (!env.wirelessPaired) {
-          return _ProviderReadiness(
-            needsAccess: true,
-            heading: strings.pairWirelessDebugging,
-            detail: strings.pairWirelessInstruction,
-            primaryLabel: strings.openWirelessDebuggingButton,
-            onPrimaryPressed: controller.openWirelessSettings,
-          );
-        }
-        if (!env.wirelessSwitchedOn) {
-          return _ProviderReadiness(
-            needsAccess: true,
-            heading: strings.turnOnWirelessDebugging,
-            detail: strings.wirelessOffIdle,
-            primaryLabel: strings.openWirelessDebuggingButton,
-            onPrimaryPressed: controller.openWirelessSettings,
-          );
-        }
-        return _ProviderReadiness(
-          needsAccess: false,
-          heading: strings.readyWhenYouAre,
-          detail: strings.letsGetStarted,
-          primaryLabel: strings.startPatching,
-          onPrimaryPressed: controller.startTranslate,
-        );
-
-      case ShellProviderKind.root:
-        return _ProviderReadiness(
-          needsAccess: false,
-          heading: strings.readyWhenYouAre,
-          detail: strings.letsGetStarted,
-          primaryLabel: strings.startPatching,
-          onPrimaryPressed: controller.startTranslate,
-        );
-    }
-  }
-
   Widget _buildSetupCard(AndroidController controller, AceStrings strings) {
     final locked = controller.choicesLocked;
     final env = controller.environment;
     final showWirelessPairing =
         controller.provider == ShellProviderKind.wireless &&
-            (env == null || env.sdkInt == 0 || env.sdkInt >= 30);
+        (env == null || env.sdkInt == 0 || env.sdkInt >= 30);
 
-    return _AceCard(
+    return AceSurfaceCard(
       key: const ValueKey<String>('android-setup-card'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1239,8 +1106,8 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
             style: AceType.body.copyWith(color: AceColors.textMuted),
           ),
           const SizedBox(height: AceSpace.sm),
-          for (final entry in _languageLabels.entries) ...[
-            _ChoiceTile(
+          for (final entry in aceLanguageLabels.entries) ...[
+            AceChoiceTile(
               key: ValueKey<String>('android-language-${entry.key.code}'),
               title: entry.value,
               selected: widget.locale == entry.key,
@@ -1253,10 +1120,10 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
           Text(strings.connectionMethod, style: AceType.heading),
           const SizedBox(height: AceSpace.sm),
           for (final provider in controller.availableProviders) ...[
-            _ChoiceTile(
+            AceChoiceTile(
               key: ValueKey<String>('android-provider-${provider.key}'),
-              title: _providerLabel(provider, strings),
-              subtitle: _providerDescription(provider, strings),
+              title: androidProviderLabel(provider, strings),
+              subtitle: androidProviderDescription(provider, strings),
               selected: controller.provider == provider,
               enabled: !locked,
               onTap: () => controller.selectProvider(provider),
@@ -1297,7 +1164,11 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final line in _guideLines(controller, strings))
+                  for (final line in androidGuideLines(
+                    provider: controller.provider,
+                    sdkInt: controller.environment?.sdkInt,
+                    strings: strings,
+                  ))
                     Padding(
                       padding: const EdgeInsets.only(bottom: AceSpace.xs),
                       child: Text(
@@ -1358,16 +1229,16 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
           ),
           if (controller.pairingStatus != null) ...[
             const SizedBox(height: AceSpace.xs),
-            _InlineNotice(
+            AceNoticeBanner(
               text: controller.pairingStatus!,
-              isError: false,
+              tone: AceTone.success,
             ),
           ],
           if (controller.pairingError != null) ...[
             const SizedBox(height: AceSpace.xs),
-            _InlineNotice(
+            AceNoticeBanner(
               text: controller.pairingError!,
-              isError: true,
+              tone: AceTone.error,
             ),
           ],
           const SizedBox(height: AceSpace.sm),
@@ -1379,9 +1250,8 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
                 key: const ValueKey<String>('wireless-pair-submit-button'),
                 onPressed: controller.pairingBusy || controller.busy
                     ? null
-                    : () => controller.pairWireless(
-                          _pairingCodeController.text,
-                        ),
+                    : () =>
+                          controller.pairWireless(_pairingCodeController.text),
                 child: Text(
                   controller.pairingBusy
                       ? strings.pairingInProgress
@@ -1413,253 +1283,6 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
             ],
           ),
         ],
-      ),
-    );
-  }
-
-  String _providerLabel(ShellProviderKind provider, AceStrings strings) {
-    switch (provider) {
-      case ShellProviderKind.wireless:
-        return strings.providerWireless;
-      case ShellProviderKind.shizuku:
-        return strings.providerShizuku;
-      case ShellProviderKind.root:
-        return strings.providerRoot;
-    }
-  }
-
-  String _providerDescription(ShellProviderKind provider, AceStrings strings) {
-    switch (provider) {
-      case ShellProviderKind.wireless:
-        return strings.connectionWirelessDescription;
-      case ShellProviderKind.shizuku:
-        return strings.connectionShizukuDescription;
-      case ShellProviderKind.root:
-        return strings.connectionRootDescription;
-    }
-  }
-
-  List<String> _guideLines(AndroidController controller, AceStrings strings) {
-    final sdkInt = controller.environment?.sdkInt ?? 30;
-    switch (controller.provider) {
-      case ShellProviderKind.wireless:
-        if (sdkInt > 0 && sdkInt < 30) {
-          return <String>[strings.wirelessRequiresAndroid11];
-        }
-        return <String>[
-          strings.wirelessGuideWifi,
-          strings.wirelessGuideDeveloper,
-          strings.wirelessGuideSwitch,
-          strings.wirelessGuidePair,
-          strings.wirelessGuideStart,
-        ];
-      case ShellProviderKind.root:
-        return <String>[
-          strings.rootGuideRoot,
-          strings.rootGuideAllow,
-          strings.rootGuideStart,
-          strings.rootGuideHiding,
-        ];
-      case ShellProviderKind.shizuku:
-        return <String>[
-          strings.shizukuGuideInstall,
-          if (sdkInt >= 30)
-            strings.shizukuGuideStart
-          else
-            strings.shizukuGuideStartAndroid10,
-          strings.shizukuGuideAllow,
-        ];
-    }
-  }
-}
-
-class _ProviderReadiness {
-  const _ProviderReadiness({
-    required this.needsAccess,
-    required this.heading,
-    required this.detail,
-    required this.primaryLabel,
-    required this.onPrimaryPressed,
-  });
-
-  final bool needsAccess;
-  final String heading;
-  final String detail;
-  final String primaryLabel;
-  final VoidCallback? onPrimaryPressed;
-}
-
-class _AceCard extends StatelessWidget {
-  const _AceCard({
-    super.key,
-    required this.child,
-    this.background = AceColors.card,
-    this.borderColor = AceColors.cardEdge,
-  });
-
-  final Widget child;
-  final Color background;
-  final Color borderColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: background,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AceRadius.card),
-        side: BorderSide(color: borderColor),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.all(AceSpace.lg),
-        child: child,
-      ),
-    );
-  }
-}
-
-class _StagePill extends StatelessWidget {
-  const _StagePill({
-    required this.label,
-    required this.background,
-    required this.foreground,
-  });
-
-  final String label;
-  final Color background;
-  final Color foreground;
-
-  @override
-  Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AceSpace.sm,
-          vertical: AceSpace.xxs,
-        ),
-        decoration: BoxDecoration(
-          color: background,
-          borderRadius: BorderRadius.circular(AceRadius.field),
-        ),
-        child: Text(
-          label,
-          style: AceType.label.copyWith(color: foreground),
-        ),
-      ),
-    );
-  }
-}
-
-class _ChoiceTile extends StatelessWidget {
-  const _ChoiceTile({
-    super.key,
-    required this.title,
-    this.subtitle,
-    required this.selected,
-    required this.enabled,
-    required this.onTap,
-  });
-
-  final String title;
-  final String? subtitle;
-  final bool selected;
-  final bool enabled;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final fill = !enabled
-        ? AceColors.disabledFill
-        : selected
-            ? AceColors.confirmRight
-            : AceColors.surface;
-    final foreground = enabled ? AceColors.ink : AceColors.disabledText;
-    final border = selected && enabled ? AceColors.ink : AceColors.cardEdge;
-
-    return Semantics(
-      button: true,
-      selected: selected,
-      enabled: enabled,
-      child: InkWell(
-        onTap: enabled ? onTap : null,
-        borderRadius: BorderRadius.circular(AceRadius.field),
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AceSpace.sm,
-            vertical: AceSpace.sm,
-          ),
-          decoration: BoxDecoration(
-            color: fill,
-            borderRadius: BorderRadius.circular(AceRadius.field),
-            border: Border.all(color: border),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                selected
-                    ? Icons.radio_button_checked
-                    : Icons.radio_button_unchecked,
-                size: 20,
-                color: foreground,
-              ),
-              const SizedBox(width: AceSpace.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: AceType.button.copyWith(color: foreground),
-                    ),
-                    if (subtitle != null && subtitle!.isNotEmpty) ...[
-                      const SizedBox(height: AceSpace.xxs),
-                      Text(
-                        subtitle!,
-                        style: AceType.body.copyWith(
-                          color: enabled
-                              ? AceColors.textMuted
-                              : AceColors.disabledText,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _InlineNotice extends StatelessWidget {
-  const _InlineNotice({
-    required this.text,
-    required this.isError,
-  });
-
-  final String text;
-  final bool isError;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AceSpace.sm),
-      decoration: BoxDecoration(
-        color: isError ? AceColors.errorSurface : AceColors.successSurface,
-        borderRadius: BorderRadius.circular(AceRadius.field),
-        border: Border.all(
-          color: isError ? AceColors.error : AceColors.success,
-        ),
-      ),
-      child: Text(
-        text,
-        style: AceType.body.copyWith(
-          color: isError ? AceColors.error : AceColors.success,
-        ),
       ),
     );
   }

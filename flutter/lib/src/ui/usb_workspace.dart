@@ -4,11 +4,7 @@ import 'package:hokace_bridge/hokace_bridge.dart';
 import '../generated/strings.g.dart';
 import '../generated/tokens.g.dart';
 import '../usb/usb_controller.dart';
-
-const Map<AceLocale, String> _languageLabels = {
-  AceLocale.en: 'English',
-  AceLocale.id: 'Bahasa Indonesia',
-};
+import 'shared/ace_widgets.dart';
 
 class UsbWorkspace extends StatefulWidget {
   const UsbWorkspace({
@@ -92,7 +88,8 @@ class _UsbWorkspaceState extends State<UsbWorkspace> {
       _shownPromptId = prompt.promptId;
       _promptDialogOpen = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || widget.controller.activePrompt?.promptId != prompt.promptId) {
+        if (!mounted ||
+            widget.controller.activePrompt?.promptId != prompt.promptId) {
           _promptDialogOpen = false;
           return;
         }
@@ -104,46 +101,26 @@ class _UsbWorkspaceState extends State<UsbWorkspace> {
   Future<void> _showPromptDialog(UsbPromptRequest prompt) async {
     final strings = widget.strings;
     final isConsent = prompt.kind == BridgePromptKind.setupConsent;
-    final title =
-        isConsent ? strings.reinstallRequiredTitle : strings.downloadGameDataTitle;
-    final body =
-        isConsent ? strings.reinstallRequired : strings.downloadGameData;
-    final confirmLabel =
-        isConsent ? strings.continueAction : strings.downloadsFinished;
+    final title = isConsent
+        ? strings.reinstallRequiredTitle
+        : strings.downloadGameDataTitle;
+    final body = isConsent
+        ? strings.reinstallRequired
+        : strings.downloadGameData;
+    final confirmLabel = isConsent
+        ? strings.continueAction
+        : strings.downloadsFinished;
 
-    final result = await showDialog<bool>(
-      context: context,
+    final result = await showAceConfirmDialog(
+      context,
+      title: title,
+      message: body,
+      confirmLabel: confirmLabel,
+      cancelLabel: isConsent ? strings.cancel : null,
+      destructive: isConsent,
       barrierDismissible: false,
-      builder: (dialogContext) {
+      onDialogContext: (dialogContext) {
         _promptDialogContext = dialogContext;
-        return AlertDialog(
-          backgroundColor: AceColors.cardSolid,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AceRadius.card),
-          ),
-          title: Text(title, style: AceType.heading),
-          content: Text(
-            body,
-            style: AceType.body.copyWith(color: AceColors.textMuted),
-          ),
-          actions: [
-            if (isConsent)
-              OutlinedButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: Text(strings.cancel),
-              ),
-            FilledButton(
-              style: isConsent
-                  ? FilledButton.styleFrom(
-                      backgroundColor: AceColors.error,
-                      foregroundColor: AceColors.onPanel,
-                    )
-                  : null,
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: Text(confirmLabel),
-            ),
-          ],
-        );
       },
     );
 
@@ -155,34 +132,12 @@ class _UsbWorkspaceState extends State<UsbWorkspace> {
   }
 
   Future<void> _confirmRemove(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: AceColors.cardSolid,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AceRadius.card),
-          ),
-          title: Text(
-            widget.strings.removeTheTranslationQuestion,
-            style: AceType.heading,
-          ),
-          content: Text(
-            widget.strings.removeConfirmation,
-            style: AceType.body.copyWith(color: AceColors.textMuted),
-          ),
-          actions: [
-            OutlinedButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: Text(widget.strings.cancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: Text(widget.strings.removeTheTranslation),
-            ),
-          ],
-        );
-      },
+    final confirmed = await showAceConfirmDialog(
+      context,
+      title: widget.strings.removeTheTranslationQuestion,
+      message: widget.strings.removeConfirmation,
+      confirmLabel: widget.strings.removeTheTranslation,
+      cancelLabel: widget.strings.cancel,
     );
     if (confirmed == true) {
       await widget.controller.start(strings: widget.strings, remove: true);
@@ -190,38 +145,13 @@ class _UsbWorkspaceState extends State<UsbWorkspace> {
   }
 
   Future<void> _confirmDiscardMissing(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: AceColors.cardSolid,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AceRadius.card),
-          ),
-          title: Text(
-            widget.strings.abortSavedWorkQuestion,
-            style: AceType.heading,
-          ),
-          content: Text(
-            widget.strings.abortSavedWorkConfirmation,
-            style: AceType.body.copyWith(color: AceColors.textMuted),
-          ),
-          actions: [
-            OutlinedButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: Text(widget.strings.cancel),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: AceColors.error,
-                foregroundColor: AceColors.onPanel,
-              ),
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: Text(widget.strings.abortSavedWork),
-            ),
-          ],
-        );
-      },
+    final confirmed = await showAceConfirmDialog(
+      context,
+      title: widget.strings.abortSavedWorkQuestion,
+      message: widget.strings.abortSavedWorkConfirmation,
+      confirmLabel: widget.strings.abortSavedWork,
+      cancelLabel: widget.strings.cancel,
+      destructive: true,
     );
     if (confirmed == true) {
       await widget.controller.discardMissingRuns();
@@ -268,50 +198,36 @@ class _UsbWorkspaceState extends State<UsbWorkspace> {
           onRemove: () => _confirmRemove(context),
         );
 
-        return LayoutBuilder(
-          builder: (context, constraints) {
-            final wide = constraints.maxWidth >= 740;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (wide)
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(flex: 3, child: statusCard),
-                      const SizedBox(width: AceSpace.sm),
-                      Expanded(flex: 2, child: setupCard),
-                    ],
-                  )
-                else
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      statusCard,
-                      const SizedBox(height: AceSpace.md),
-                      setupCard,
-                    ],
-                  ),
-                if (view.errorText != null) ...[
-                  const SizedBox(height: AceSpace.md),
-                  _UsbErrorCard(
-                    strings: strings,
-                    errorText: view.errorText!,
-                    showSaveLog: view.showErrorSave,
-                    onSaveLog: () => ctrl.saveLog(strings),
-                  ),
-                ],
-                const SizedBox(height: AceSpace.md),
-                _UsbActivityCard(
-                  strings: strings,
-                  logText: ctrl.logText,
-                  showSaveLog: view.showActivitySaveLog,
-                  scrollController: _logScrollController,
-                  onSaveLog: () => ctrl.saveLog(strings),
-                ),
-              ],
-            );
-          },
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AceResponsiveTwoColumn(
+              primary: statusCard,
+              secondary: setupCard,
+              horizontalGap: AceSpace.sm,
+            ),
+            if (view.errorText != null) ...[
+              const SizedBox(height: AceSpace.md),
+              AceErrorCard(
+                title: strings.errorDetails,
+                errorText: view.errorText!,
+                showSaveLog: view.showErrorSave,
+                saveLogLabel: strings.saveLogForHelp,
+                onSaveLog: () => ctrl.saveLog(strings),
+              ),
+            ],
+            const SizedBox(height: AceSpace.md),
+            AceActivityCard(
+              title: strings.patchingActivity,
+              text: ctrl.logText,
+              showSaveLog: view.showActivitySaveLog,
+              saveLogLabel: strings.saveLogForHelp,
+              scrollController: _logScrollController,
+              showScrollbar: true,
+              logBorderRadius: AceRadius.button,
+              onSaveLog: () => ctrl.saveLog(strings),
+            ),
+          ],
         );
       },
     );
@@ -349,127 +265,92 @@ class _UsbStatusCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (badgeBg, badgeFg) = switch (view.tone) {
-      UsbStageTone.success => (AceColors.successSurface, AceColors.success),
-      UsbStageTone.warning => (AceColors.warningSurface, AceColors.warning),
-      UsbStageTone.subtle => (AceColors.surfaceSubtle, AceColors.ink),
+    final tone = switch (view.tone) {
+      UsbStageTone.success => AceTone.success,
+      UsbStageTone.warning => AceTone.warning,
+      UsbStageTone.subtle => AceTone.subtle,
     };
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AceSpace.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (view.stage.isNotEmpty) ...[
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AceSpace.sm,
-                  vertical: AceSpace.xxs,
-                ),
-                decoration: BoxDecoration(
-                  color: badgeBg,
-                  borderRadius: BorderRadius.circular(AceRadius.button),
-                ),
-                child: Text(
-                  view.stage,
-                  style: AceType.label.copyWith(color: badgeFg),
-                ),
-              ),
-              const SizedBox(height: AceSpace.md),
-            ],
-            Text(view.heading, style: AceType.heading),
-            if (view.detail.isNotEmpty) ...[
-              const SizedBox(height: AceSpace.xxs),
-              Text(
-                view.detail,
-                style: AceType.body.copyWith(color: AceColors.textMuted),
-              ),
-            ],
-            if (view.items.isNotEmpty) ...[
-              const SizedBox(height: AceSpace.xs),
-              for (final item in view.items) _CountRow(item: item),
-            ],
-            if (view.note.isNotEmpty) ...[
-              const SizedBox(height: AceSpace.xs),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AceSpace.sm,
-                  vertical: AceSpace.xs,
-                ),
-                decoration: BoxDecoration(
-                  color: AceColors.warningSurface,
-                  borderRadius: BorderRadius.circular(AceRadius.button),
-                ),
-                child: Text(
-                  view.note,
-                  style: AceType.body.copyWith(color: AceColors.warning),
-                ),
-              ),
-            ],
+    return AceSurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (view.stage.isNotEmpty) ...[
+            AceStatusPill(
+              label: view.stage,
+              tone: tone,
+              alignment: Alignment.centerLeft,
+            ),
             const SizedBox(height: AceSpace.md),
-            if (view.showActions) ...[
-              Row(
-                children: [
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: view.buttonEnabled ? onMainAction : null,
-                      child: Text(view.buttonText),
-                    ),
+          ],
+          Text(view.heading, style: AceType.heading),
+          if (view.detail.isNotEmpty) ...[
+            const SizedBox(height: AceSpace.xxs),
+            Text(
+              view.detail,
+              style: AceType.body.copyWith(color: AceColors.textMuted),
+            ),
+          ],
+          if (view.items.isNotEmpty) ...[
+            const SizedBox(height: AceSpace.xs),
+            for (final item in view.items) _CountRow(item: item),
+          ],
+          if (view.note.isNotEmpty) ...[
+            const SizedBox(height: AceSpace.xs),
+            AceNoticeBanner(
+              text: view.note,
+              tone: AceTone.warning,
+              bordered: false,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AceSpace.sm,
+                vertical: AceSpace.xs,
+              ),
+              borderRadius: AceRadius.button,
+              width: double.infinity,
+            ),
+          ],
+          const SizedBox(height: AceSpace.md),
+          if (view.showActions) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: FilledButton(
+                    onPressed: view.buttonEnabled ? onMainAction : null,
+                    child: Text(view.buttonText),
                   ),
-                  if (view.showRecoverySave) ...[
-                    const SizedBox(width: AceSpace.xs),
-                    OutlinedButton(
-                      onPressed: onSaveLog,
-                      child: Text(strings.saveLogForHelp),
-                    ),
-                  ],
+                ),
+                if (view.showRecoverySave) ...[
+                  const SizedBox(width: AceSpace.xs),
+                  OutlinedButton(
+                    onPressed: onSaveLog,
+                    child: Text(strings.saveLogForHelp),
+                  ),
                 ],
-              ),
-              if (view.showDiscardMissing) ...[
-                const SizedBox(height: AceSpace.xs),
-                SizedBox(
-                  width: double.infinity,
-                  child: OutlinedButton(
-                    onPressed: driverBusy ? null : onDiscardMissing,
-                    child: Text(strings.abortSavedWork),
-                  ),
-                ),
               ],
-            ],
-            if (view.showProgress) ...[
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: progressFraction,
-                  minHeight: 8,
-                  color: AceColors.ink,
-                  backgroundColor: AceColors.disabledFill,
-                ),
-              ),
+            ),
+            if (view.showDiscardMissing) ...[
               const SizedBox(height: AceSpace.xs),
-              Text(stepLine, style: AceType.button),
-              if (operationLine.isNotEmpty) ...[
-                const SizedBox(height: AceSpace.xxs),
-                Text(
-                  operationLine,
-                  style: AceType.body.copyWith(color: AceColors.textMuted),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-              const SizedBox(height: AceSpace.md),
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton(
-                  onPressed: stopEnabled ? onStop : null,
-                  child: Text(stopButtonText),
+                  onPressed: driverBusy ? null : onDiscardMissing,
+                  child: Text(strings.abortSavedWork),
                 ),
               ),
             ],
           ],
-        ),
+          if (view.showProgress)
+            AceProgressSection(
+              value: progressFraction,
+              minHeight: 8,
+              clipRadius: 4,
+              primaryLine: stepLine,
+              secondaryLine: operationLine,
+              stopLabel: stopButtonText,
+              stopEnabled: stopEnabled,
+              onStop: onStop,
+            ),
+        ],
       ),
     );
   }
@@ -536,213 +417,79 @@ class _UsbSetupCard extends StatelessWidget {
               ? strings.languageNoteNoClear
               : strings.languageNoteClearFirst);
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AceSpace.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(strings.pcSetup, style: AceType.heading),
-            const SizedBox(height: AceSpace.sm),
-            Text(
-              strings.deviceLabel,
-              style: AceType.label.copyWith(color: AceColors.textMuted),
-            ),
-            const SizedBox(height: AceSpace.xxs),
-            Text(
-              ctrl.deviceStatusText(strings),
-              style: AceType.body.copyWith(
-                color: ctrl.connected ? AceColors.success : AceColors.textMuted,
-              ),
-            ),
-            const SizedBox(height: AceSpace.xs),
-            OutlinedButton(
-              onPressed: (ctrl.busy || ctrl.driverBusy)
-                  ? null
-                  : onInstallDriver,
-              child: Text(strings.usbDriverInstall),
-            ),
-            if (driverText != null && !ctrl.busy) ...[
-              const SizedBox(height: AceSpace.xxs),
-              Text(
-                driverText,
-                style: AceType.body.copyWith(
-                  color: ctrl.driverFailed ? AceColors.error : AceColors.textMuted,
-                ),
-              ),
-            ],
-            const SizedBox(height: AceSpace.sm),
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    strings.pcWorkingFolderLabel,
-                    style: AceType.label.copyWith(color: AceColors.textMuted),
-                  ),
-                ),
-                const SizedBox(width: AceSpace.xs),
-                OutlinedButton(
-                  onPressed: locked ? null : onPickWorkDir,
-                  child: Text(strings.changeFolder),
-                ),
-              ],
-            ),
-            const SizedBox(height: AceSpace.xxs),
-            Container(
-              padding: const EdgeInsets.all(AceSpace.xs),
-              decoration: BoxDecoration(
-                color: AceColors.surface,
-                borderRadius: BorderRadius.circular(AceRadius.button),
-              ),
-              child: Text(ctrl.workDir, style: AceType.body),
-            ),
-            const SizedBox(height: AceSpace.xxs),
-            Text(
-              ctrl.spaceLabelText(strings),
-              style: AceType.body.copyWith(
-                color: blocker.isNotEmpty ? AceColors.error : AceColors.textMuted,
-              ),
-            ),
-            const SizedBox(height: AceSpace.sm),
-            Text(
-              strings.language,
-              style: AceType.label.copyWith(color: AceColors.textMuted),
-            ),
-            const SizedBox(height: AceSpace.xxs),
-            Row(
-              children: [
-                for (final option in [AceLocale.en, AceLocale.id]) ...[
-                  if (option == AceLocale.id) const SizedBox(width: AceSpace.xs),
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: locked ? null : () => onLocaleChanged(option),
-                      style: OutlinedButton.styleFrom(
-                        backgroundColor: locale == option
-                            ? AceColors.panelBottom
-                            : AceColors.surface,
-                        foregroundColor: locale == option
-                            ? AceColors.onPanel
-                            : AceColors.ink,
-                      ),
-                      child: Text(_languageLabels[option]!),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-            const SizedBox(height: AceSpace.xxs),
-            Text(
-              languageNote,
-              style: AceType.body.copyWith(color: AceColors.textMuted),
-            ),
-            if (ctrl.holdsDelta) ...[
-              const SizedBox(height: AceSpace.sm),
-              OutlinedButton(
-                onPressed: locked ? null : onRemove,
-                child: Text(strings.removeTranslation),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _UsbErrorCard extends StatelessWidget {
-  const _UsbErrorCard({
-    required this.strings,
-    required this.errorText,
-    required this.showSaveLog,
-    required this.onSaveLog,
-  });
-
-  final AceStrings strings;
-  final String errorText;
-  final bool showSaveLog;
-  final VoidCallback onSaveLog;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AceSpace.lg),
-      decoration: BoxDecoration(
-        color: AceColors.errorSurface,
-        borderRadius: BorderRadius.circular(AceRadius.card),
-        border: Border.all(color: AceColors.error),
-      ),
+    return AceSurfaceCard(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(strings.errorDetails, style: AceType.heading),
+          Text(strings.pcSetup, style: AceType.heading),
+          const SizedBox(height: AceSpace.sm),
+          Text(
+            strings.deviceLabel,
+            style: AceType.label.copyWith(color: AceColors.textMuted),
+          ),
           const SizedBox(height: AceSpace.xxs),
-          Text(errorText, style: AceType.body),
-          if (showSaveLog) ...[
-            const SizedBox(height: AceSpace.md),
+          Text(
+            ctrl.deviceStatusText(strings),
+            style: AceType.body.copyWith(
+              color: ctrl.connected ? AceColors.success : AceColors.textMuted,
+            ),
+          ),
+          const SizedBox(height: AceSpace.xs),
+          OutlinedButton(
+            onPressed: (ctrl.busy || ctrl.driverBusy) ? null : onInstallDriver,
+            child: Text(strings.usbDriverInstall),
+          ),
+          if (driverText != null && !ctrl.busy) ...[
+            const SizedBox(height: AceSpace.xxs),
+            Text(
+              driverText,
+              style: AceType.body.copyWith(
+                color: ctrl.driverFailed
+                    ? AceColors.error
+                    : AceColors.textMuted,
+              ),
+            ),
+          ],
+          const SizedBox(height: AceSpace.sm),
+          AceFolderField(
+            label: strings.pcWorkingFolderLabel,
+            buttonLabel: strings.changeFolder,
+            pathText: ctrl.workDir,
+            enabled: !locked,
+            onPressed: onPickWorkDir,
+          ),
+          const SizedBox(height: AceSpace.xxs),
+          Text(
+            ctrl.spaceLabelText(strings),
+            style: AceType.body.copyWith(
+              color: blocker.isNotEmpty ? AceColors.error : AceColors.textMuted,
+            ),
+          ),
+          const SizedBox(height: AceSpace.sm),
+          Text(
+            strings.language,
+            style: AceType.label.copyWith(color: AceColors.textMuted),
+          ),
+          const SizedBox(height: AceSpace.xxs),
+          AceLanguageSelector(
+            locale: locale,
+            onLocaleChanged: onLocaleChanged,
+            locked: locked,
+            twoColumnBreakpoint: 320,
+          ),
+          const SizedBox(height: AceSpace.xxs),
+          Text(
+            languageNote,
+            style: AceType.body.copyWith(color: AceColors.textMuted),
+          ),
+          if (ctrl.holdsDelta) ...[
+            const SizedBox(height: AceSpace.sm),
             OutlinedButton(
-              onPressed: onSaveLog,
-              child: Text(strings.saveLogForHelp),
+              onPressed: locked ? null : onRemove,
+              child: Text(strings.removeTranslation),
             ),
           ],
         ],
-      ),
-    );
-  }
-}
-
-class _UsbActivityCard extends StatelessWidget {
-  const _UsbActivityCard({
-    required this.strings,
-    required this.logText,
-    required this.showSaveLog,
-    required this.scrollController,
-    required this.onSaveLog,
-  });
-
-  final AceStrings strings;
-  final String logText;
-  final bool showSaveLog;
-  final ScrollController scrollController;
-  final VoidCallback onSaveLog;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AceSpace.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(strings.patchingActivity, style: AceType.heading),
-                ),
-                if (showSaveLog)
-                  OutlinedButton(
-                    onPressed: onSaveLog,
-                    child: Text(strings.saveLogForHelp),
-                  ),
-              ],
-            ),
-            const SizedBox(height: AceSpace.xs),
-            Container(
-              height: 170,
-              padding: const EdgeInsets.all(AceSpace.sm),
-              decoration: BoxDecoration(
-                color: AceColors.surface,
-                borderRadius: BorderRadius.circular(AceRadius.button),
-              ),
-              child: Scrollbar(
-                controller: scrollController,
-                child: SingleChildScrollView(
-                  controller: scrollController,
-                  child: SelectableText(logText, style: AceType.log),
-                ),
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

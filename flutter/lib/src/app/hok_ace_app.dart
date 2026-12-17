@@ -9,6 +9,7 @@ import '../generated/tokens.g.dart';
 import '../pc/pc_controller.dart';
 import '../platform/windows_host.dart';
 import '../settings/app_settings.dart';
+import '../ui/shared/ace_dialogs.dart';
 import '../ui/status_shell_screen.dart';
 import '../usb/adb_driver.dart';
 import '../usb/usb_controller.dart';
@@ -150,27 +151,11 @@ class _HokAceAppState extends State<HokAceApp> {
         return;
       }
       final strings = AceStrings(_locale);
-      showDialog<void>(
+      showAceMessageDialog(
         context: navContext,
-        builder: (dialogContext) {
-          return AlertDialog(
-            backgroundColor: AceColors.cardSolid,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(AceRadius.card),
-            ),
-            title: Text(strings.pcCloseWaitTitle, style: AceType.heading),
-            content: Text(
-              strings.pcCloseWait,
-              style: AceType.body.copyWith(color: AceColors.textMuted),
-            ),
-            actions: [
-              FilledButton(
-                onPressed: () => Navigator.of(dialogContext).pop(),
-                child: Text(strings.ok),
-              ),
-            ],
-          );
-        },
+        title: strings.pcCloseWaitTitle,
+        message: strings.pcCloseWait,
+        confirmLabel: strings.ok,
       );
       return;
     }

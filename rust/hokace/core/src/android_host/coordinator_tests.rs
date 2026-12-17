@@ -80,6 +80,7 @@ struct FakeEngine {
     builds: AtomicU64,
     during_build: Mutex<Option<Hook>>,
     during_prepare: Mutex<Option<Hook>>,
+    during_preflight: Mutex<Option<Hook>>,
 }
 
 struct Stage<'a> {
@@ -150,6 +151,9 @@ impl Host for Stage<'_> {
 
 impl CoordinatorEngine for FakeEngine {
     fn preflight(&self, _: &Path) -> Result<(), PyError> {
+        if let Some(hook) = self.during_preflight.lock().unwrap().take() {
+            hook();
+        }
         Ok(())
     }
 
@@ -676,6 +680,10 @@ impl World {
         let hook = Box::new(move || send(&signals, signal));
         *self.engine.during_prepare.lock().unwrap() = Some(hook);
     }
+
+    fn during_preflight(&self, hook: impl FnOnce() + Send + 'static) {
+        *self.engine.during_preflight.lock().unwrap() = Some(Box::new(hook));
+    }
 }
 
 fn meta(identity: &ApkIdentity) -> InstalledPackageMeta {
@@ -779,6 +787,48 @@ fn stop_during_the_build_leaves_the_game_unchanged_and_closes_the_action() {
     assert_eq!(world.live(PACKAGE), PRISTINE);
     world.assert_consistent();
     assert!(world.runs().pending().unwrap().is_empty());
+}
+
+#[test]
+fn stop_after_claim_before_the_journal_closes_the_stopped_action() {
+    let world = World::new("coordinator-stop-before-journal");
+    let mut flow = world.flow("en");
+    let FlowStep::Start(prepare) = flow.start(world.now()).unwrap() else {
+        panic!("no preparation request");
+    };
+    assert_eq!(world.serve(&prepare)["status"], "prepared");
+    let FlowStep::Start(patch) = flow.advance(world.now()).unwrap() else {
+        panic!("no patch request");
+    };
+
+    // Stop arrives after dispatch claimed the run, but before it created its session journal.
+    let runs = world.runs();
+    world.during_preflight(move || {
+        let run = runs.pending().unwrap().pop().unwrap();
+        runs.stop(&run.id, &target()).unwrap();
+    });
+    let failed = world.serve(&patch);
+    assert_eq!(failed["status"], "error", "{}", world.trace());
+    assert_eq!(
+        failed["error"],
+        "Patch cancelled; restoring verified originals"
+    );
+    let run = world.run();
+    assert_eq!(run.lifecycle, "claimed");
+    assert!(run.stop_requested);
+    assert!(!world.files.join("sessions").join(&run.session_id).exists());
+    assert_eq!(world.live(PACKAGE), PRISTINE);
+    assert_eq!(world.installed(), world.normal.sha256);
+
+    // Reopening the recovery flow closes the stopped action instead of leaving it stuck.
+    let mut recovery = world.flow("en");
+    assert_eq!(
+        recovery.recover(world.now()).unwrap(),
+        FlowStep::End(FlowEnd::NothingLeftToRecover)
+    );
+    assert!(world.runs().pending().unwrap().is_empty());
+    assert_eq!(world.live(PACKAGE), PRISTINE);
+    assert_eq!(world.installed(), world.normal.sha256);
 }
 
 #[test]
@@ -1086,6 +1136,34 @@ fn root_translates_without_replacing_the_game_app() {
     let calls = world.worker.calls();
     assert!(
         !calls
+            .iter()
+            .any(|call| call.starts_with("replace_game_apk"))
+    );
+}
+
+/// Android may share identical saved APKs with a symlink when hard links are refused.
+#[cfg(unix)]
+#[test]
+fn root_translates_when_the_saved_game_app_is_a_shared_symlink() {
+    let world = World::with_root("coordinator-root-shared");
+    let original = world
+        .files
+        .join("preparations")
+        .join(PREPARATION)
+        .join("original.apk");
+    let retained = world
+        .files
+        .join("recovery")
+        .join(&world.normal.sha256)
+        .join("normal.apk");
+    fs::remove_file(&original).unwrap();
+    std::os::unix::fs::symlink(&retained, &original).unwrap();
+    world.translate("en");
+    assert_eq!(world.result()["root"], true);
+    assert!(
+        !world
+            .worker
+            .calls()
             .iter()
             .any(|call| call.starts_with("replace_game_apk"))
     );

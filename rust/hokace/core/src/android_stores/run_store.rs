@@ -1863,8 +1863,10 @@ impl RunStore {
                         ));
                     }
                 } else if !(run.stop_requested
-                    && matches!(run.lifecycle.as_str(), "authorized" | "prepared"))
+                    && matches!(run.lifecycle.as_str(), "authorized" | "prepared" | "claimed"))
                 {
+                    // Claim happens before the journal directory is created and before any APK or game
+                    // file is changed, so a Stop saved between those two points has nothing to recover.
                     return Err(StoreError::Conflict(
                         "Missing claimed journal needs recovery attention".into(),
                     ));

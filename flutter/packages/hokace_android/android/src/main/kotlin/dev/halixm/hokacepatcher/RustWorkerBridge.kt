@@ -9,6 +9,7 @@ import android.os.RemoteException
 import android.provider.Settings
 import java.io.EOFException
 import java.io.File
+import java.nio.file.Files
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -221,9 +222,34 @@ object RustWorkerBridge {
         if (fd < 0) checkService().copyS2Update(null)
         else ParcelFileDescriptor.fromFd(fd).use { pfd -> checkService().copyS2Update(pfd) }
 
+    /**
+     * The app's private folder, which holds every saved record, canonicalized once: every private
+     * record path is built from it, so Rust's exact canonical comparisons hold. Android may reach the
+     * app's data folder through its own per-user alias (`/data/user/0/<package>` for
+     * `/data/data/<package>`); that alias, at or above the data folder, is the only one trusted.
+     * Every folder from the data folder down to the files folder must be unlinked and resolve to the
+     * same relative path under the canonical data folder.
+     */
+    private fun privateRoot(context: Context): File {
+        val files = context.filesDir.absoluteFile.toPath().normalize()
+        val data = context.dataDir.absoluteFile.toPath().normalize()
+        val canonicalData = context.dataDir.canonicalFile.toPath()
+        val from = listOf(data, canonicalData).firstOrNull { files.startsWith(it) && files != it }
+        checkNotNull(from) { "Private files folder is outside the app data folder" }
+        var current = files
+        while (current != from) {
+            check(!Files.isSymbolicLink(current)) { "Linked private root" }
+            current = checkNotNull(current.parent)
+        }
+        check(!Files.isSymbolicLink(from)) { "Linked app data folder" }
+        val canonical = context.filesDir.canonicalFile
+        check(canonical.toPath() == canonicalData.resolve(from.relativize(files))) { "Private path alias" }
+        return canonical
+    }
+
     /** The app's private folder, which holds every saved record. */
     @JvmStatic
-    fun filesDir(): String = checkContext().filesDir.path
+    fun filesDir(): String = privateRoot(checkContext()).path
 
     @JvmStatic
     fun usableBytes(): Long = checkContext().filesDir.usableSpace

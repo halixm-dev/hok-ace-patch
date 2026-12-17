@@ -43,7 +43,9 @@ use crate::{
         ApkIdentity, EmergencyRestoreStore, FirstSetupJournal, GAME_PACKAGE, PatchPhase,
         PatchRequestStore, PreparedBinding, PristineDeltaStore, RecoveryStore,
         RedownloadConsentRecord, Run, RunStore, SessionJournal, ShellProvider, StoreError, Target,
-        durable_files, policy::validate_game_relative_path, receipts,
+        durable_files,
+        policy::{safe_shared_path, validate_game_relative_path},
+        receipts,
     },
     languages,
 };
@@ -460,13 +462,16 @@ impl<'a> PatchCoordinator<'a> {
             let prepared = self
                 .requests
                 .load_root(run.provider, &binding, |id| self.platform.load_root(id))?;
+            // Sharing identical saved APKs may have replaced the preparation's copy with a symlink to
+            // the retained normal APK; read the link's verified, regular target.
+            let build_apk = safe_shared_path(&self.files_dir, &prepared.apk())?;
             return Ok(CoordinatorApks {
                 plan: RunApks {
                     recovery_id: prepared.installed.sha256.clone(),
                     root: true,
                     access: None,
                 },
-                build_apk: prepared.apk(),
+                build_apk,
                 access_apk: None,
                 installed: Some(prepared.installed),
                 restore_bytes: 0,
