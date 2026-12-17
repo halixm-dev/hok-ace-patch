@@ -216,7 +216,7 @@ with launcher `26111.0.4.30004` and game data `1.12.0.3`. The Wave 2 checkpoint 
 | Unit | State |
 |---|---|
 | Flutter app on the core (Windows and Android) | Planned in [cutover](../.scratch/flutter-cutover/spec.md) tickets 01 and 03, then the workflows in 04 (PC edition), 05 (Windows phone) and 09 (Android). |
-| Android coordinator and stores into the core | Planned in tickets 06 (saved-state fixtures), 07 (stores) and 08 (run state machine). |
+| Android coordinator and stores into the core | Tickets 06 (saved-state fixtures) and 07 (stores) are done. Ticket 08's run state machine is in `hokace-core::android_host` and runs on a desktop fake worker. It prepares and signs the game APKs itself. `hokace-bridge::android_worker` connects it to Android over JNI, and `RustWorkerBridge.runWorker` runs one action; [the app does not call it yet, and a phone run is open](../.scratch/flutter-cutover/issues/08-android-run-state-machine.md). |
 | Kotlin plugin: Shizuku, Binder user service, package installer | Planned in ticket 02. Rust pairing is ticket 10. |
 | Theme, fonts and strings generated from `resources/ui` | Planned in ticket 03. |
 | Lift: make Python-free builds primary; same `applicationId` and key | Release builds in ticket 11, offline parity in 12, live acceptance in 13, then the lift in 14. Both Python apps are fallback downloads for the first Flutter release. |

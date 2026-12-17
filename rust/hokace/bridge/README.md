@@ -29,6 +29,17 @@ pwsh -File tools/ci/check_bridge_codegen.ps1
 
 All bridge calls pass filesystem paths, identifiers, and small JSON strings—never large byte arrays (`Vec<u8>`).
 
+## Android JNI (`android_jni.rs`, `android_worker.rs`, `android_flow.rs`)
+
+`android_worker::AndroidDevice` implements the core's `AndroidWorker`, `PackageMetadataProvider` and `AndroidSystem` by calling static methods of Kotlin's `RustWorkerBridge` through `android_jni::invoke`. These modules build only for Android.
+
+- **Worker entry point:** `RustWorkerBridge.runWorker(request, provider)` runs one action through `android_worker::run` and returns the record saved in `worker-state.json`. It blocks, runs one action at a time, and needs no Dart isolate. `request` is `WorkerAction::to_json` with its `flow`.
+- **Flow entry point:** `RustWorkerBridge.flow(command)` dispatches one JSON command (`status`, `choose`, `start`, `remove`, `recover`, `stop`, `advance`, `resume_storage_wait`, `confirm_first_setup`, `confirm_setup_update`, `opened_game_for_setup`, `launch`, `end`, `reset`) through `android_flow::handle` and returns the tagged `FlowStep` or status JSON. A `start` step's `request` object is ready to pass verbatim to `runWorker`.
+- **Signals:** Stop, a lost worker and the foreground timeout set flags that the running action polls through `take_signal`. They are dropped when a run ends, so a Stop sent just before `runWorker` still counts.
+- **Streams:** `hokace_core::android_host::worker_stream::receive` hands Kotlin the write end of a pipe. Files cross as descriptors, which Kotlin duplicates.
+- **Failures:** `RustWorkerBridge.describeFailure` names the kind, which becomes a `WorkerError`.
+- **Adding a call:** Rust finds methods by name at run time. `RustBridgeContractTest` compares the two sides, so run `:hokace_android:testDebugUnitTest` from `flutter/packages/hokace_android/example/android` after a change.
+
 ## Stop and Close semantics (Windows phone USB)
 
 `windows_run_phone_workflow(job_id, request, sink)` registers a `JobControl` entry in the process-wide `CONTROL_REGISTRY` keyed by `job_id` and removes it on return (including on error or panic):

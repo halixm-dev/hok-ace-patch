@@ -472,7 +472,8 @@ fn evidence(item: &Value) -> Result<(), PyError> {
     }
 }
 
-fn producer(value: &Value) -> Result<(), PyError> {
+/// Refuse a producer identity that does not name every part of the app that built a checkpoint.
+pub fn check_producer(value: &Value) -> Result<(), PyError> {
     let incomplete = || artifact("Complete producer identity is unavailable; reuse disabled");
     let Some(map) = value.as_object() else {
         return Err(incomplete());
@@ -622,7 +623,7 @@ pub fn check_input(value: &Value) -> Result<(), PyError> {
             return Err(artifact(format!("Invalid optional input: {name}")));
         }
     }
-    producer(&value["producer"])?;
+    check_producer(&value["producer"])?;
     canonical_bytes(value)?;
     Ok(())
 }

@@ -587,6 +587,25 @@ mod tests {
     }
 
     #[test]
+    fn a_linked_engine_folder_is_never_stale() {
+        let root = temp_dir("engine-linked");
+        let (now, old) = ("a".repeat(64), root.join("b".repeat(64)));
+        fs::create_dir_all(&old).unwrap();
+        let link = root.join("f".repeat(64));
+        #[cfg(windows)]
+        let made = std::os::windows::fs::symlink_dir(&old, &link).is_ok();
+        #[cfg(unix)]
+        let made = std::os::unix::fs::symlink(&old, &link).is_ok();
+        if made {
+            let stale = stale_engine_folders(&root, &now, &HashSet::new(), &[]).unwrap();
+            assert_eq!(stale, Some(vec![old]));
+        } else {
+            eprintln!("skipped: symbolic links unavailable");
+        }
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
     fn only_unreferenced_earlier_digest_folders_are_stale() {
         let now = "a".repeat(64);
         let old = "b".repeat(64);

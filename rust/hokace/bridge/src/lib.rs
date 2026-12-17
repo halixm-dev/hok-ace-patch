@@ -5,6 +5,14 @@
 #[cfg(target_os = "android")]
 pub mod android_jni;
 
+#[cfg(target_os = "android")]
+#[forbid(unsafe_code)]
+pub mod android_flow;
+
+#[cfg(target_os = "android")]
+#[forbid(unsafe_code)]
+pub mod android_worker;
+
 #[forbid(unsafe_code)]
 pub mod api;
 mod frb_generated;

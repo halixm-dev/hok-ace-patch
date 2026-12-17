@@ -736,11 +736,17 @@ impl<'a> GameFileTransaction<'a> {
         Ok(())
     }
 
+    /// The journal this transaction writes, for records between its file changes.
+    pub fn journal_mut(&mut self) -> &mut SessionJournal {
+        self.journal
+    }
+
     /// Execute guarded rollback of touched package files and Watchdog back to `snapshot/`.
+    /// `before_write` runs before each file and stops the rollback when it fails.
     pub fn rollback(
         &mut self,
         proof: Option<&VerifiedOriginals>,
-        before_write: &mut dyn FnMut(&Path),
+        before_write: &mut dyn FnMut(&mut SessionJournal, &Path) -> Result<(), StoreError>,
     ) -> Result<(), StoreError> {
         let owned_proof;
         let active_proof = match proof {
@@ -784,7 +790,7 @@ impl<'a> GameFileTransaction<'a> {
         for relative in &rollback_paths {
             if let Some(old) = files.get(relative).and_then(Value::as_object) {
                 let source = self.snapshot.join(relative);
-                before_write(&source);
+                before_write(self.journal, &source)?;
                 let sha = old
                     .get("sha256")
                     .and_then(Value::as_str)
@@ -857,7 +863,7 @@ impl<'a> GameFileTransaction<'a> {
                 .clear_session_temp(self.journal.id(), relative)
                 .map_err(|e| StoreError::Integrity(e.to_string()))?;
             let source = self.snapshot.join(relative);
-            before_write(&source);
+            before_write(self.journal, &source)?;
             let sha = files[relative]
                 .get("sha256")
                 .and_then(Value::as_str)
@@ -1010,7 +1016,11 @@ mod tests {
         {
             let mut tx = GameFileTransaction::new(&mut journal, &worker);
             let mut writes = 0;
-            tx.rollback(None, &mut |_| writes += 1).expect("rollback");
+            tx.rollback(None, &mut |_, _| {
+                writes += 1;
+                Ok(())
+            })
+            .expect("rollback");
             assert_eq!(writes, 2); // 1 package + 1 watchdog file
         }
 

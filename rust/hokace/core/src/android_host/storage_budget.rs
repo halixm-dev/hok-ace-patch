@@ -439,6 +439,18 @@ mod tests {
     }
 
     #[test]
+    fn a_shortage_cannot_turn_unresolved_recovery_into_safe_waiting() {
+        let shortage = StorageShortage {
+            phase: "normal restore".to_owned(),
+            required_bytes: 2_000_000_000,
+            available_bytes: 1_000_000_000,
+        };
+        assert_eq!(shortage.result(true)["status"], "recovery_required");
+        assert_eq!(shortage.result(false)["status"], "waiting");
+        assert_eq!(shortage.result(true)["launch_allowed"], false);
+    }
+
+    #[test]
     fn require_available_reclaims_once_and_refuses_if_still_short() {
         let free = std::cell::Cell::new(100_000_000_i64);
         let mut reclaimed = 0;

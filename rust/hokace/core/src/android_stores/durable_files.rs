@@ -25,7 +25,7 @@ fn is_symlink_or_reparse(meta: &fs::Metadata) -> bool {
 }
 
 #[cfg(windows)]
-fn link_count(path: &Path) -> Result<u64, StoreError> {
+pub(crate) fn link_count(path: &Path) -> Result<u64, StoreError> {
     use std::os::windows::fs::OpenOptionsExt;
     let file = OpenOptions::new()
         .access_mode(0)
@@ -35,7 +35,7 @@ fn link_count(path: &Path) -> Result<u64, StoreError> {
 }
 
 #[cfg(unix)]
-fn link_count(path: &Path) -> Result<u64, StoreError> {
+pub(crate) fn link_count(path: &Path) -> Result<u64, StoreError> {
     use std::os::unix::fs::MetadataExt;
     Ok(fs::symlink_metadata(path)?.nlink())
 }

@@ -1,9 +1,22 @@
 package dev.halixm.hokacepatcher
 
 import android.content.Context
+import android.os.Build
+import android.os.DeadObjectException
 import android.os.ParcelFileDescriptor
+import android.os.Process
+import android.os.RemoteException
+import android.provider.Settings
+import java.io.EOFException
+import java.io.File
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * JNI bridge between `libhokace_bridge.so` (Rust) and Kotlin's worker/service layer (trap T10).
@@ -13,6 +26,8 @@ import java.util.concurrent.atomic.AtomicReference
  * over JNI (without round-tripping through Dart), and forwards `onTimeout` / cancel signals to Rust.
  */
 object RustWorkerBridge {
+    private const val NOT_CONNECTED = "Privileged device service is not connected"
+
     private val contextRef = AtomicReference<Context?>(null)
     private val connectionRef = AtomicReference<WorkerDeviceConnection?>(null)
     private val serviceRef = AtomicReference<IPrivilegedDeviceService?>(null)
@@ -144,6 +159,149 @@ object RustWorkerBridge {
             checkService().writeGameFile(session, relative, pfd, length, sha256)
         }
 
+    @JvmStatic
+    fun replaceGameApkFromFd(fd: Int, length: Long): String = ParcelFileDescriptor.fromFd(fd).use { pfd ->
+        checkService().replaceGameApk(pfd, length)
+    }
+
+    @JvmStatic
+    fun validateGameSnapshotFromFd(fd: Int): String = ParcelFileDescriptor.fromFd(fd).use { pfd ->
+        checkService().validateGameSnapshot(pfd)
+    }
+
+    @JvmStatic
+    fun firstSetupGameAbsent(): Boolean = checkService().firstSetupGameAbsent()
+
+    @JvmStatic
+    fun removeGameForFirstSetup(expectedSourceSha256: String) =
+        checkService().removeGameForFirstSetup(expectedSourceSha256)
+
+    @JvmStatic
+    fun installFirstSetupGameFromFd(fd: Int, length: Long): String = ParcelFileDescriptor.fromFd(fd).use { pfd ->
+        checkService().installFirstSetupGame(pfd, length)
+    }
+
+    @JvmStatic
+    fun validateFirstSetupSource(expectedSourceSha256: String) =
+        checkService().validateFirstSetupSource(expectedSourceSha256)
+
+    @JvmStatic
+    fun checkGameProfiles() = checkService().checkGameProfiles()
+
+    /** [sourceFd] is -1 when the original had no such file. */
+    @JvmStatic
+    fun reconcileGameFilesFromFd(
+        session: String,
+        operation: String,
+        relative: String,
+        policyFd: Int,
+        sourceFd: Int,
+        length: Long,
+        sha256: String,
+    ): String = ParcelFileDescriptor.fromFd(policyFd).use { policy ->
+        if (sourceFd < 0) checkService().reconcileGameFiles(session, operation, relative, policy, null, 0, "")
+        else ParcelFileDescriptor.fromFd(sourceFd).use { source ->
+            checkService().reconcileGameFiles(session, operation, relative, policy, source, length, sha256)
+        }
+    }
+
+    /** With [fd] -1, only ask whether the game has a finished S2 download. */
+    @JvmStatic
+    fun copyS2UpdateToFd(fd: Int): Boolean =
+        if (fd < 0) checkService().copyS2Update(null)
+        else ParcelFileDescriptor.fromFd(fd).use { pfd -> checkService().copyS2Update(pfd) }
+
+    /** The app's private folder, which holds every saved record. */
+    @JvmStatic
+    fun filesDir(): String = checkContext().filesDir.path
+
+    @JvmStatic
+    fun usableBytes(): Long = checkContext().filesDir.usableSpace
+
+    /** Local time as the kept delta records it. */
+    @JvmStatic
+    fun localTime(): String =
+        LocalDateTime.now().format(DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss", Locale.ROOT))
+
+    /** This phone as a saved action names it. Only the primary Android user is supported. */
+    @JvmStatic
+    fun deviceId(): String {
+        check(Process.myUid() / 100000 == 0) { "Only the primary Android user is supported" }
+        val id = Settings.Secure.getString(checkContext().contentResolver, Settings.Secure.ANDROID_ID)
+        check(!id.isNullOrBlank()) { "Device identity is unavailable" }
+        return id
+    }
+
+    /** Package, version, signer and debug flag of one APK file, as JSON. Rust measures its bytes. */
+    @JvmStatic
+    fun apkMetadata(path: String): String = ApkMetadata.archive(checkContext(), File(path)).toString()
+
+    /** The same fields for the installed game app. */
+    @JvmStatic
+    fun installedGameMetadata(): String = ApkMetadata.installedGame(checkContext()).toString()
+
+    /** The installed patcher's own files, which identify the producer of a checkpoint. */
+    @JvmStatic
+    fun installedPatcher(): String {
+        val info = checkContext().applicationInfo
+        return JSONObject()
+            .put("base", info.sourceDir)
+            .put("splits", JSONArray(info.splitSourceDirs.orEmpty().toList()))
+            .put("native", info.nativeLibraryDir)
+            .put("abis", JSONArray(Build.SUPPORTED_ABIS.toList()))
+            .toString()
+    }
+
+    @JvmStatic
+    fun copyAssetToFd(name: String, fd: Int) {
+        ParcelFileDescriptor.AutoCloseOutputStream(ParcelFileDescriptor.fromFd(fd)).use { out ->
+            checkContext().assets.open(name).use { it.copyTo(out) }
+        }
+    }
+
+    /**
+     * Class and message of a Java failure, as `<kind>\n<message>`, for Rust's `WorkerError`. The lost kinds
+     * mean the shell provider went away: they say nothing about the game app or its files.
+     */
+    @JvmStatic
+    fun describeFailure(error: Throwable): String {
+        val causes = generateSequence(error) { it.cause }.take(16).toList()
+        val kind = when {
+            causes.any { it is DeadObjectException || it.message == NOT_CONNECTED } -> "disconnected"
+            causes.any { it is RemoteException } -> "remote"
+            causes.any { it is EOFException } -> "eof"
+            causes.any { it is TimeoutException } -> "timeout"
+            else -> "refusal"
+        }
+        val message = causes.firstNotNullOfOrNull { cause -> cause.message?.takeIf { it.isNotBlank() } }
+        return "$kind\n${message ?: error.javaClass.simpleName}"
+    }
+
+    /**
+     * Run one worker request to its end and return the record it saved in `worker-state.json`. It blocks for
+     * minutes: call it off the main thread while [PatchWorkerService] is in the foreground. Throws when another
+     * request is running or the record cannot be saved.
+     *
+     * [request] holds the action's name, its own fields and the `flow` that asked for it. [providerKey] is the
+     * player's provider; a saved Start keeps its own.
+     */
+    @JvmStatic
+    fun runWorker(request: String, providerKey: String): String {
+        check(ensureNativeContext()) { "The Rust library is not loaded" }
+        return nativeRunWorker(request, providerKey)
+    }
+
+    /**
+     * Dispatch one JSON command (`status`, `choose`, `start`, `remove`, `recover`, `stop`, `advance`,
+     * `resume_storage_wait`, `confirm_first_setup`, `confirm_setup_update`, `opened_game_for_setup`,
+     * `launch`, `end`, `reset`) to the Rust `AutomaticFlow` state machine and return its JSON response.
+     */
+    @JvmStatic
+    fun flow(command: String): String {
+        check(ensureNativeContext()) { "The Rust library is not loaded" }
+        return nativeFlow(command)
+    }
+
     /** Push a foreground-service notification update from Rust. */
     @JvmStatic
     fun updateNotification(title: String, text: String, cancelLabel: String?, stopping: Boolean) {
@@ -166,10 +324,19 @@ object RustWorkerBridge {
     }
 
     private fun checkService(): IPrivilegedDeviceService =
-        checkNotNull(serviceRef.get()) { "Privileged device service is not connected" }
+        checkNotNull(serviceRef.get()) { NOT_CONNECTED }
+
+    private fun checkContext(): Context =
+        checkNotNull(contextRef.get()) { "RustWorkerBridge.init(context) not called" }
 
     @JvmStatic
     private external fun nativeInitContext(context: Context)
+
+    @JvmStatic
+    private external fun nativeRunWorker(request: String, providerKey: String): String
+
+    @JvmStatic
+    private external fun nativeFlow(command: String): String
 
     @JvmStatic
     private external fun nativeOnTimeout()

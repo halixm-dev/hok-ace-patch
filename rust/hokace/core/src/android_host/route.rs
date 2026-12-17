@@ -326,7 +326,7 @@ pub struct ReopenEvaluation {
     pub wait: Option<SavedWait>,
 }
 
-fn read_worker_state(files_dir: &Path) -> Result<Option<Value>, StoreError> {
+pub(super) fn read_worker_state(files_dir: &Path) -> Result<Option<Value>, StoreError> {
     let file = files_dir.join("worker-state.json");
     let bak = files_dir.join("worker-state.json.bak");
     if !file.exists() && !bak.exists() {

@@ -9,7 +9,7 @@ use super::error::StoreError;
 use super::policy::{ApkIdentity, is_valid_sha256};
 use super::receipts;
 
-fn set_read_only(path: &Path) -> Result<(), StoreError> {
+pub(crate) fn set_read_only(path: &Path) -> Result<(), StoreError> {
     let mut perms = fs::metadata(path)?.permissions();
     perms.set_readonly(true);
     fs::set_permissions(path, perms)?;

@@ -64,6 +64,21 @@ impl fmt::Display for WorkerError {
 
 impl std::error::Error for WorkerError {}
 
+impl WorkerError {
+    /// Read `RustWorkerBridge.describeFailure`: `<kind>\n<message>`.
+    pub fn from_report(report: &str) -> Self {
+        let (kind, message) = report.split_once('\n').unwrap_or(("", report));
+        let message = message.to_owned();
+        match kind {
+            "disconnected" => Self::Disconnected(message),
+            "remote" => Self::Remote(message),
+            "eof" => Self::Eof(message),
+            "timeout" => Self::Timeout(message),
+            _ => Self::Refusal(message),
+        }
+    }
+}
+
 impl From<io::Error> for WorkerError {
     fn from(err: io::Error) -> Self {
         if err.kind() == io::ErrorKind::UnexpectedEof {
@@ -155,9 +170,14 @@ pub struct FakeWorkerState {
     /// Installed APK file on disk (when `game_installed` is true).
     pub installed_apk: Option<PathBuf>,
     pub installed_meta: Option<InstalledPackageMeta>,
+    /// What `PackageManager` would read from each APK, keyed by its digest. An install of a
+    /// registered APK updates `installed_meta`, as a real install does.
+    pub known_apks: BTreeMap<String, InstalledPackageMeta>,
+    /// The S2 APK the game downloaded, if any.
+    pub s2_update: Option<PathBuf>,
     /// Recorded method invocations for assertions.
     pub calls: Vec<String>,
-    /// Optional forced error on the next matching call prefix.
+    /// Optional forced error on the next call whose record contains this text.
     pub fail_next: Option<(String, WorkerError)>,
     /// Simulated bytes freed by `release_replaced_game_apks`.
     pub replaced_apk_freed_bytes: i64,
@@ -177,6 +197,8 @@ impl FakeAndroidWorker {
                 game_data_root,
                 installed_apk: None,
                 installed_meta: None,
+                known_apks: BTreeMap::new(),
+                s2_update: None,
                 calls: Vec::new(),
                 fail_next: None,
                 replaced_apk_freed_bytes: 0,
@@ -190,12 +212,39 @@ impl FakeAndroidWorker {
         s.installed_meta = Some(meta);
     }
 
+    /// Tell the fake phone what it reads from the APK with this digest once installed.
+    pub fn register_apk(&self, sha256: impl Into<String>, meta: InstalledPackageMeta) {
+        self.state
+            .lock()
+            .expect("lock")
+            .known_apks
+            .insert(sha256.into(), meta);
+    }
+
+    /// Install `source` as the game app: the phone keeps its own copy, next to the game data.
+    fn install_apk(&self, source: &Path, length: u64) -> Result<String, WorkerError> {
+        if fs::metadata(source)?.len() != length {
+            return Err(WorkerError::Refusal("APK length mismatch".to_owned()));
+        }
+        let digest = sha256_file(source).map_err(|e| WorkerError::Io(e.to_string()))?;
+        let mut s = self.state.lock().expect("lock");
+        let installed = s.game_data_root.with_extension(format!("{digest}.apk"));
+        if !installed.is_file() {
+            io::copy(&mut File::open(source)?, &mut File::create(&installed)?)?;
+        }
+        if let Some(meta) = s.known_apks.get(&digest).cloned() {
+            s.installed_meta = Some(meta);
+        }
+        s.installed_apk = Some(installed);
+        Ok(json!({"status": "ok", "bytes": length}).to_string())
+    }
+
     pub fn set_alive(&self, alive: bool) {
         self.state.lock().expect("lock").alive = alive;
     }
 
-    pub fn inject_error(&self, call_prefix: impl Into<String>, error: WorkerError) {
-        self.state.lock().expect("lock").fail_next = Some((call_prefix.into(), error));
+    pub fn inject_error(&self, call: impl Into<String>, error: WorkerError) {
+        self.state.lock().expect("lock").fail_next = Some((call.into(), error));
     }
 
     pub fn calls(&self) -> Vec<String> {
@@ -210,8 +259,8 @@ impl FakeAndroidWorker {
             ));
         }
         s.calls.push(label.clone());
-        if let Some((prefix, _)) = &s.fail_next
-            && label.starts_with(prefix)
+        if let Some((call, _)) = &s.fail_next
+            && label.contains(call)
         {
             let (_, err) = s.fail_next.take().expect("fail_next");
             return Err(err);
@@ -375,15 +424,7 @@ impl AndroidWorker for FakeAndroidWorker {
 
     fn replace_game_apk(&self, source: &Path, length: u64) -> Result<String, WorkerError> {
         self.record_and_check(format!("replace_game_apk:{}", source.display()))?;
-        let actual_len = fs::metadata(source)?.len();
-        if actual_len != length {
-            return Err(WorkerError::Refusal(format!(
-                "APK length mismatch: {actual_len} != {length}"
-            )));
-        }
-        let mut s = self.state.lock().expect("lock");
-        s.installed_apk = Some(source.to_path_buf());
-        Ok(json!({"status": "ok", "bytes": length}).to_string())
+        self.install_apk(source, length)
     }
 
     fn snapshot_game(
@@ -541,13 +582,7 @@ impl AndroidWorker for FakeAndroidWorker {
         length: u64,
     ) -> Result<String, WorkerError> {
         self.record_and_check(format!("install_first_setup_game:{}", source.display()))?;
-        let actual_len = fs::metadata(source)?.len();
-        if actual_len != length {
-            return Err(WorkerError::Refusal("APK length mismatch".to_owned()));
-        }
-        let mut s = self.state.lock().expect("lock");
-        s.installed_apk = Some(source.to_path_buf());
-        Ok(json!({"status": "ok", "bytes": length}).to_string())
+        self.install_apk(source, length)
     }
 
     fn validate_first_setup_source(
@@ -573,7 +608,9 @@ impl AndroidWorker for FakeAndroidWorker {
         let root = self.state.lock().expect("lock").game_data_root.clone();
         let files = Self::collect_live_files(&root)?;
         let total: u64 = files.values().map(|(len, _)| *len).sum();
-        Ok(json!({"bytes": total, "files": files.len()}).to_string())
+        // The same bound `PrivilegedDeviceService.estimateGameSnapshot` measures.
+        let archive = total + files.len() as u64 * 1024 + 16 * 1024 * 1024;
+        Ok(json!({"bytes": total, "files": files.len(), "archive_budget": archive}).to_string())
     }
 
     fn check_game_profiles(&self) -> Result<(), WorkerError> {
@@ -703,9 +740,15 @@ impl AndroidWorker for FakeAndroidWorker {
         Ok(json!({"operation": operation, "relative": relative}).to_string())
     }
 
-    fn copy_s2_update(&self, _destination: Option<&mut dyn Write>) -> Result<bool, WorkerError> {
+    fn copy_s2_update(&self, destination: Option<&mut dyn Write>) -> Result<bool, WorkerError> {
         self.record_and_check("copy_s2_update".to_owned())?;
-        Ok(false)
+        let Some(download) = self.state.lock().expect("lock").s2_update.clone() else {
+            return Ok(false);
+        };
+        if let Some(destination) = destination {
+            io::copy(&mut File::open(download)?, destination)?;
+        }
+        Ok(true)
     }
 }
 
