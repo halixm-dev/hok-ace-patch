@@ -284,7 +284,7 @@ def job_worker(extension: Path, backend: str, game: Path, work: Path, action: st
 def check_jobs(extension: Path, source: Path, executable: Path | None = None) -> None:
     """Compare reports, state and live bytes through a disposable Install/Switch/Restore."""
     from pc_staging_parity import BUILTIN, PLUGINS, PLUGIN_FILES, inventory
-    from catalog_supplement import _data_dir
+    from catalog_supplement import data_dir
 
     with TemporaryDirectory(prefix="hokace-pc-job-") as folder:
         root = Path(folder)
@@ -320,7 +320,7 @@ def check_jobs(extension: Path, source: Path, executable: Path | None = None) ->
                 if backend == "standalone":
                     result = subprocess.run(
                         [str(executable.resolve()), "job", action, str(game), str(pc.BUNDLE),
-                         str(work), str(_data_dir()), pc._version(), language,
+                         str(work), str(data_dir()), pc._version(), language,
                          "quick" if quick else "full"],
                         encoding="utf-8", capture_output=True,
                     )

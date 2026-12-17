@@ -178,8 +178,8 @@ fn run_smoketest_checks(
             passed.push("catalogs".to_owned());
             log.line("ok  catalogs");
         }
-        let supp_path = res_dir.join("catalog_supplement.json");
-        if supp_path.is_file() {
+        let supp_path = res_dir.join("catalog_supplement");
+        if supp_path.is_dir() {
             Supplement::load(&supp_path).map_err(|e| format!("catalog supplement: {e}"))?;
             passed.push("catalog supplement".to_owned());
             log.line("ok  catalog supplement");
@@ -222,7 +222,7 @@ fn selftest(game: &Path, out: &Path, language_code: &str) -> Result<(), String> 
         locate_resources().ok_or_else(|| "could not locate resources directory".to_owned())?;
     let lang = languages::get(language_code).map_err(|e| e.to_string())?;
     let catalog_dir = resources.join(lang.catalog);
-    let supplement = Supplement::load(&resources.join("catalog_supplement.json"))?;
+    let supplement = Supplement::load(&resources.join("catalog_supplement"))?;
     let mut stager = RuntimeStager;
     let built = build_device_patch::build_patch(
         game,
@@ -263,7 +263,7 @@ fn pc_selftest(game: &Path, out: &Path, cycle_assets: &[u64]) -> Result<(), Stri
     let mut log = LogSink::open(&log_path_for(out));
     let resources =
         locate_resources().ok_or_else(|| "could not locate resources directory".to_owned())?;
-    let supplement = resources.join("catalog_supplement.json");
+    let supplement = resources.join("catalog_supplement");
     let work = out.join("work");
     let mut lang_reports = serde_json::Map::new();
     for lang in languages::LANGUAGES {
@@ -327,7 +327,7 @@ fn pc_job(args: &[String]) -> i32 {
                 "could not locate resources directory",
             ))
         })?;
-        let supplement = resources.join("catalog_supplement.json");
+        let supplement = resources.join("catalog_supplement");
         let req = job::Request {
             action,
             game,
