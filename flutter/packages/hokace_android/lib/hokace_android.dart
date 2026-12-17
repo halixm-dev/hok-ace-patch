@@ -150,6 +150,17 @@ class HokAceAndroid {
     return (await _methodChannel.invokeMethod<bool>('initRustContext')) ?? false;
   }
 
+  Future<String> getLanguage() async {
+    final code = await _methodChannel.invokeMethod<String>('getLanguage');
+    return code == 'id' ? 'id' : 'en';
+  }
+
+  Future<void> setLanguage(String language) async {
+    await _methodChannel.invokeMethod<void>('setLanguage', <String, Object?>{
+      'language': language,
+    });
+  }
+
   Future<ShellProviderKind> getProvider() async {
     final key = await _methodChannel.invokeMethod<String>('getProvider');
     return ShellProviderKind.fromKey(key ?? 'wireless');
@@ -398,8 +409,11 @@ class HokAceAndroid {
   }
 
   /// Signal the active Rust worker to stop safely at its next boundary.
-  Future<void> requestWorkerCancel() async {
-    await _methodChannel.invokeMethod<void>('requestWorkerCancel');
+  Future<void> requestWorkerCancel({String? text}) async {
+    await _methodChannel.invokeMethod<void>(
+      'requestWorkerCancel',
+      text == null ? null : <String, Object?>{'text': text},
+    );
   }
 
   /// Read the persisted `worker-state.json` from the app's private files directory, or `null` if absent.

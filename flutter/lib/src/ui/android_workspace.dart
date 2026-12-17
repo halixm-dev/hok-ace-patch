@@ -558,6 +558,13 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
     AceStrings strings,
   ) {
     final plan = controller.savedRun?.redownload;
+    final scopeText = plan == null
+        ? null
+        : strings.redownloadReviewScope(
+            files: '${plan.files}',
+            packages: plan.packages.join(', '),
+            size: _formatBytes(plan.bytes),
+          );
     return _AceCard(
       key: const ValueKey<String>('android-redownload-consent-card'),
       background: AceColors.warningSurface,
@@ -572,14 +579,10 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
           ),
           const SizedBox(height: AceSpace.sm),
           Text(strings.redownloadReviewTitle, style: AceType.heading),
-          if (plan != null) ...[
+          if (scopeText != null) ...[
             const SizedBox(height: AceSpace.xs),
             Text(
-              strings.redownloadReviewScope(
-                files: '${plan.files}',
-                packages: plan.packages.join(', '),
-                size: _formatBytes(plan.bytes),
-              ),
+              scopeText,
               style: AceType.label.copyWith(color: AceColors.ink),
             ),
           ],
@@ -1405,7 +1408,7 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
                   onPressed: controller.pairingBusy || controller.busy
                       ? null
                       : controller.forgetWirelessPairing,
-                  child: Text(strings.pairWirelessDebugging),
+                  child: Text(strings.forgetWirelessPairing),
                 ),
             ],
           ),

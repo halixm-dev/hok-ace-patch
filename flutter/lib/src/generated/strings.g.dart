@@ -181,6 +181,7 @@ class AceStrings {
   String get pairingWrongCode => lookup('pairing_wrong_code');
   String get pairingScreenNotFound => lookup('pairing_screen_not_found');
   String get pairingDidNotFinish => lookup('pairing_did_not_finish');
+  String get forgetWirelessPairing => lookup('forget_wireless_pairing');
   String get s02Working => lookup('02_working');
   String get s02Done => lookup('02_done');
   String get s02NeedsAttention => lookup('02_needs_attention');
@@ -700,6 +701,7 @@ class AceStrings {
     'pairing_wrong_code': {AceLocale.en: 'The code is incorrect. Check the code in Wireless debugging. Then, enter the code again.', AceLocale.id: 'Kode tidak cocok. Periksa kode di Debugging nirkabel. Masukkan kembali kode.'},
     'pairing_screen_not_found': {AceLocale.en: 'The patcher could not find the pairing screen. Keep Pair device with pairing code open. Then, enter the code again.', AceLocale.id: 'Patcher tidak menemukan layar penyambungan. Biarkan layar Sambungkan perangkat dengan kode penyambungan tetap terbuka. Masukkan kembali kode.'},
     'pairing_did_not_finish': {AceLocale.en: 'Pairing did not finish. Keep Pair device with pairing code open. Then, enter the code again.', AceLocale.id: 'Penyambungan belum selesai. Biarkan layar Sambungkan perangkat dengan kode penyambungan tetap terbuka. Masukkan kembali kode.'},
+    'forget_wireless_pairing': {AceLocale.en: 'Forget pairing', AceLocale.id: 'Lupakan penyambungan'},
     '02_working': {AceLocale.en: '02  /  IN PROGRESS', AceLocale.id: '02  /  SEDANG BERJALAN'},
     '02_done': {AceLocale.en: '02  /  DONE', AceLocale.id: '02  /  SELESAI'},
     '02_needs_attention': {AceLocale.en: '02  /  NEEDS ATTENTION', AceLocale.id: '02  /  PERLU PERHATIAN'},

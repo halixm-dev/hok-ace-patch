@@ -364,11 +364,14 @@ object RustWorkerBridge {
         timeoutListener?.invoke()
     }
 
-    /** Called by [PatchWorkerService] when the user taps the notification cancel action. */
+    /** Called by [PatchWorkerService] (notification cancel) or [HokAceAndroidPlugin] (UI stop). */
+    @JvmOverloads
     @JvmStatic
-    fun onCancelRequested() {
+    fun onCancelRequested(notifyListener: Boolean = true) {
         runCatching { nativeOnCancel() }
-        cancelListener?.invoke()
+        if (notifyListener) {
+            cancelListener?.invoke()
+        }
     }
 
     private fun checkService(): IPrivilegedDeviceService =

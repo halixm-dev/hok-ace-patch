@@ -49,7 +49,22 @@ class PatchWorkerService : Service() {
         internal var activeCancelLabel: String? = "Cancel and recover"
 
         @Volatile
+        internal var activeChannelName: String = "Game patch progress"
+
+        @Volatile
         internal var activeStopping: Boolean = false
+
+        @Volatile
+        internal var minProgressIntervalMs: Long = 250L
+
+        @Volatile
+        internal var clockMs: () -> Long = { System.currentTimeMillis() }
+
+        @Volatile
+        internal var lastProgressUpdateMs: Long = 0L
+
+        @Volatile
+        internal var lastNotifiedStopping: Boolean = false
 
         @Volatile
         internal var progressNotificationSink: ((title: String, text: String, cancelLabel: String?, stopping: Boolean) -> Unit)? = null
@@ -77,6 +92,8 @@ class PatchWorkerService : Service() {
                 workerEnqueued.set(false)
                 isWorking = false
                 activeStopping = false
+                lastProgressUpdateMs = 0L
+                lastNotifiedStopping = false
                 runCatching { onCleanup() }
             }
             RustWorkerBridge.onWorkerFinished(record, failure)
@@ -85,19 +102,49 @@ class PatchWorkerService : Service() {
         /**
          * Drive the foreground-service notification directly from Rust `WorkerHost.report` progress
          * lines so updates continue even when the Flutter UI is closed or backgrounded (trap T10).
+         * Uses [NotificationManager.notify] directly (rate-limited) instead of repeated `startService`
+         * calls to stay safe under Android 12+ background-start restrictions.
          */
         fun reportProgress(context: Context?, line: String) {
             val trimmed = line.trim()
             if (trimmed.isEmpty() || !isWorking) return
+            val stoppingNow = activeStopping
+            val now = clockMs()
+            val stoppingChanged = stoppingNow != lastNotifiedStopping
+            if (!stoppingChanged && lastProgressUpdateMs > 0L && now - lastProgressUpdateMs < minProgressIntervalMs) {
+                return
+            }
+            lastProgressUpdateMs = now
+            lastNotifiedStopping = stoppingNow
             val title = activeTitle
-            val cancelLabel = if (activeStopping) null else activeCancelLabel
+            val cancelLabel = if (stoppingNow) null else activeCancelLabel
             val sink = progressNotificationSink
             if (sink != null) {
-                sink(title, trimmed, cancelLabel, activeStopping)
+                sink(title, trimmed, cancelLabel, stoppingNow)
                 return
             }
             if (context != null) {
-                updateNotification(context, title, trimmed, cancelLabel, activeStopping)
+                postNotificationUpdate(context, title, trimmed, cancelLabel, stoppingNow, activeChannelName)
+            }
+        }
+
+        /**
+         * Mark the active foreground notification as stopping (hiding its Cancel action) when Stop
+         * is triggered from the Flutter UI rather than the notification button itself.
+         */
+        fun markStopping(context: Context?, text: String = "Stopping safely") {
+            if (!isWorking) return
+            activeStopping = true
+            lastNotifiedStopping = true
+            lastProgressUpdateMs = clockMs()
+            val title = activeTitle
+            val sink = progressNotificationSink
+            if (sink != null) {
+                sink(title, text, null, true)
+                return
+            }
+            if (context != null) {
+                postNotificationUpdate(context, title, text, null, true, activeChannelName)
             }
         }
 
@@ -120,7 +167,7 @@ class PatchWorkerService : Service() {
         /**
          * Start the foreground service and execute [RustWorkerBridge.runWorker] on the service's
          * own background thread so work survives Flutter UI teardown (trap T10).
-         * Returns `false` if a worker request is already active.
+         * Returns `false` if a worker request is already active or the request is blank.
          */
         fun runWorker(
             context: Context,
@@ -131,8 +178,11 @@ class PatchWorkerService : Service() {
             cancelLabel: String = "Cancel and recover",
             channelName: String = "Game patch progress",
         ): Boolean {
+            if (request.isBlank() || providerKey.isBlank()) return false
             if (!workerBusy.compareAndSet(false, true)) return false
             workerEnqueued.set(true)
+            lastProgressUpdateMs = 0L
+            lastNotifiedStopping = false
             val intent = Intent(context, PatchWorkerService::class.java)
                 .setAction(ACTION_RUN_WORKER)
                 .putExtra(EXTRA_REQUEST, request)
@@ -159,22 +209,95 @@ class PatchWorkerService : Service() {
             stopping: Boolean = false,
         ) {
             if (!isWorking) return
-            val intent = Intent(context, PatchWorkerService::class.java)
-                .setAction(ACTION_UPDATE)
-                .putExtra(EXTRA_TITLE, title)
-                .putExtra(EXTRA_TEXT, text)
-                .putExtra(EXTRA_STOPPING, stopping)
-            if (cancelLabel != null) intent.putExtra(EXTRA_CANCEL_LABEL, cancelLabel)
-            context.startService(intent)
+            if (stopping) {
+                activeStopping = true
+            }
+            activeTitle = title
+            if (cancelLabel != null) {
+                activeCancelLabel = cancelLabel
+            }
+            val effectiveStopping = activeStopping
+            val effectiveCancel = if (effectiveStopping) null else activeCancelLabel
+            lastNotifiedStopping = effectiveStopping
+            lastProgressUpdateMs = clockMs()
+            val sink = progressNotificationSink
+            if (sink != null) {
+                sink(activeTitle, text, effectiveCancel, effectiveStopping)
+                return
+            }
+            postNotificationUpdate(context, activeTitle, text, effectiveCancel, effectiveStopping, activeChannelName)
         }
 
         fun stop(context: Context) {
-            context.startService(Intent(context, PatchWorkerService::class.java).setAction(ACTION_STOP))
+            if (!isWorking) return
+            runCatching {
+                context.startService(Intent(context, PatchWorkerService::class.java).setAction(ACTION_STOP))
+            }
+        }
+
+        internal fun buildNotification(
+            context: Context,
+            title: String,
+            text: String,
+            cancelLabel: String?,
+            stopping: Boolean,
+            channelName: String,
+        ): Notification {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL_ID, channelName, NotificationManager.IMPORTANCE_LOW),
+            )
+            val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: Intent()
+            val open = PendingIntent.getActivity(
+                context,
+                2,
+                launchIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            val builder = Notification.Builder(context, CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.stat_sys_download)
+                .setContentTitle(title)
+                .setContentText(text.take(160))
+                .setContentIntent(open)
+                .setOngoing(true)
+            if (!stopping && !cancelLabel.isNullOrBlank()) {
+                val cancel = PendingIntent.getService(
+                    context,
+                    1,
+                    Intent(context, PatchWorkerService::class.java).setAction(ACTION_CANCEL),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                )
+                builder.addAction(Notification.Action.Builder(null, cancelLabel, cancel).build())
+            }
+            return builder.build()
+        }
+
+        private fun postNotificationUpdate(
+            context: Context,
+            title: String,
+            text: String,
+            cancelLabel: String?,
+            stopping: Boolean,
+            channelName: String,
+        ) {
+            runCatching {
+                val notification = buildNotification(context, title, text, cancelLabel, stopping, channelName)
+                val manager = context.getSystemService(NotificationManager::class.java)
+                manager.notify(NOTIFICATION_ID, notification)
+            }.onFailure {
+                DiagnosticTrace.event("worker", "Foreground notification update skipped: ${it.message}")
+            }
         }
     }
 
     @Volatile
     private var stopping = false
+
+    @Volatile
+    private var inForeground = false
+
+    @Volatile
+    internal var hasActiveTask = false
 
     private var workerExecutor: ExecutorService? = null
 
@@ -195,38 +318,60 @@ class PatchWorkerService : Service() {
                 isWorking = true
                 stopping = false
                 activeStopping = false
+                lastProgressUpdateMs = 0L
+                lastNotifiedStopping = false
                 activeTitle = intent.getStringExtra(EXTRA_TITLE) ?: "HOK ACE Language Patcher"
                 activeCancelLabel = intent.getStringExtra(EXTRA_CANCEL_LABEL) ?: "Cancel and recover"
+                activeChannelName = intent.getStringExtra(EXTRA_CHANNEL_NAME) ?: "Game patch progress"
                 showForeground(
                     title = activeTitle,
                     text = intent.getStringExtra(EXTRA_TEXT) ?: "Starting",
                     cancelLabel = activeCancelLabel,
-                    channelName = intent.getStringExtra(EXTRA_CHANNEL_NAME) ?: "Game patch progress",
+                    channelName = activeChannelName,
                 )
             }
             ACTION_RUN_WORKER -> {
                 val request = intent.getStringExtra(EXTRA_REQUEST)
                 val providerKey = intent.getStringExtra(EXTRA_PROVIDER)
+                val title = intent.getStringExtra(EXTRA_TITLE) ?: "HOK ACE Language Patcher"
+                val text = intent.getStringExtra(EXTRA_TEXT) ?: "Starting"
+                val cancelLabel = intent.getStringExtra(EXTRA_CANCEL_LABEL) ?: "Cancel and recover"
+                val channelName = intent.getStringExtra(EXTRA_CHANNEL_NAME) ?: "Game patch progress"
                 val wasEnqueued = workerEnqueued.getAndSet(false)
                 if (request.isNullOrBlank() || providerKey.isNullOrBlank()) {
                     if (wasEnqueued) workerBusy.set(false)
+                    if (!inForeground) {
+                        // Satisfy startForegroundService() before stopping to avoid Android 8+/12+ FGS crash.
+                        showForeground(title = title, text = text, cancelLabel = null, channelName = channelName)
+                        runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
+                        inForeground = false
+                    }
                     if (!isWorking) stopSelf(startId)
                     return START_NOT_STICKY
                 }
                 if (!wasEnqueued && !workerBusy.compareAndSet(false, true)) {
                     DiagnosticTrace.event("worker", "Ignoring duplicate ACTION_RUN_WORKER while busy")
+                    if (!inForeground) {
+                        showForeground(title = title, text = text, cancelLabel = null, channelName = channelName)
+                        runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
+                        inForeground = false
+                    }
                     return START_NOT_STICKY
                 }
                 isWorking = true
                 stopping = false
                 activeStopping = false
-                activeTitle = intent.getStringExtra(EXTRA_TITLE) ?: "HOK ACE Language Patcher"
-                activeCancelLabel = intent.getStringExtra(EXTRA_CANCEL_LABEL) ?: "Cancel and recover"
+                hasActiveTask = true
+                lastProgressUpdateMs = 0L
+                lastNotifiedStopping = false
+                activeTitle = title
+                activeCancelLabel = cancelLabel
+                activeChannelName = channelName
                 showForeground(
                     title = activeTitle,
-                    text = intent.getStringExtra(EXTRA_TEXT) ?: "Starting",
+                    text = text,
                     cancelLabel = activeCancelLabel,
-                    channelName = intent.getStringExtra(EXTRA_CHANNEL_NAME) ?: "Game patch progress",
+                    channelName = activeChannelName,
                 )
                 val executor = workerExecutor ?: Executors.newSingleThreadExecutor().also { workerExecutor = it }
                 executor.execute {
@@ -236,7 +381,9 @@ class PatchWorkerService : Service() {
                             RustWorkerBridge.runWorker(request, providerKey)
                         },
                         onCleanup = {
+                            hasActiveTask = false
                             stopping = false
+                            inForeground = false
                             runCatching { stopForeground(STOP_FOREGROUND_REMOVE) }
                             stopSelf(startId)
                         },
@@ -256,11 +403,14 @@ class PatchWorkerService : Service() {
                 if (intent.hasExtra(EXTRA_CANCEL_LABEL)) {
                     activeCancelLabel = intent.getStringExtra(EXTRA_CANCEL_LABEL)
                 }
-                showForeground(
+                activeChannelName = intent.getStringExtra(EXTRA_CHANNEL_NAME) ?: activeChannelName
+                postNotificationUpdate(
+                    context = this,
                     title = activeTitle,
                     text = intent.getStringExtra(EXTRA_TEXT) ?: "Working",
-                    cancelLabel = if (stopping) null else activeCancelLabel,
-                    channelName = intent.getStringExtra(EXTRA_CHANNEL_NAME) ?: "Game patch progress",
+                    cancelLabel = if (stopping || activeStopping) null else activeCancelLabel,
+                    stopping = stopping || activeStopping,
+                    channelName = activeChannelName,
                 )
             }
             ACTION_CANCEL -> {
@@ -268,16 +418,20 @@ class PatchWorkerService : Service() {
                     stopSelf(startId)
                     return START_NOT_STICKY
                 }
-                if (!stopping) {
+                if (!stopping && !activeStopping) {
                     stopping = true
                     activeStopping = true
+                    lastNotifiedStopping = true
+                    lastProgressUpdateMs = clockMs()
                     DiagnosticTrace.event("worker", "Foreground notification cancel requested")
-                    RustWorkerBridge.onCancelRequested()
-                    showForeground(
+                    RustWorkerBridge.onCancelRequested(notifyListener = true)
+                    postNotificationUpdate(
+                        context = this,
                         title = intent.getStringExtra(EXTRA_TITLE) ?: activeTitle,
                         text = intent.getStringExtra(EXTRA_TEXT) ?: "Stopping safely",
                         cancelLabel = null,
-                        channelName = intent.getStringExtra(EXTRA_CHANNEL_NAME) ?: "Game patch progress",
+                        stopping = true,
+                        channelName = intent.getStringExtra(EXTRA_CHANNEL_NAME) ?: activeChannelName,
                     )
                 }
             }
@@ -286,6 +440,7 @@ class PatchWorkerService : Service() {
                 isWorking = false
                 stopping = false
                 activeStopping = false
+                inForeground = false
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf(startId)
             }
@@ -301,16 +456,22 @@ class PatchWorkerService : Service() {
         isWorking = false
         stopping = true
         activeStopping = true
+        inForeground = false
         RustWorkerBridge.onServiceTimeout()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf(startId)
     }
 
     override fun onDestroy() {
-        isWorking = false
-        activeStopping = false
-        workerEnqueued.set(false)
-        workerBusy.set(false)
+        inForeground = false
+        if (hasActiveTask) {
+            hasActiveTask = false
+            isWorking = false
+            activeStopping = false
+            if (!workerEnqueued.get()) {
+                workerBusy.set(false)
+            }
+        }
         workerExecutor?.shutdown()
         workerExecutor = null
         DiagnosticTrace.event("worker", "PatchWorkerService destroyed")
@@ -323,32 +484,15 @@ class PatchWorkerService : Service() {
         cancelLabel: String?,
         channelName: String,
     ) {
-        val manager = getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, channelName, NotificationManager.IMPORTANCE_LOW),
+        val notification = buildNotification(
+            context = this,
+            title = title,
+            text = text,
+            cancelLabel = cancelLabel,
+            stopping = stopping || activeStopping,
+            channelName = channelName,
         )
-        val launchIntent = packageManager.getLaunchIntentForPackage(packageName) ?: Intent()
-        val open = PendingIntent.getActivity(
-            this,
-            2,
-            launchIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        val builder = Notification.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle(title)
-            .setContentText(text.take(160))
-            .setContentIntent(open)
-            .setOngoing(true)
-        if (!stopping && !cancelLabel.isNullOrBlank()) {
-            val cancel = PendingIntent.getService(
-                this,
-                1,
-                Intent(this, PatchWorkerService::class.java).setAction(ACTION_CANCEL),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-            )
-            builder.addAction(Notification.Action.Builder(null, cancelLabel, cancel).build())
-        }
-        startForeground(NOTIFICATION_ID, builder.build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        inForeground = true
     }
 }

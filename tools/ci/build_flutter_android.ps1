@@ -98,19 +98,42 @@ if ($env:ANDROID_RELEASE_KEYSTORE) {
 Invoke-Checked $python @('tools/research/check_android_native.py', $apk, '--report', 'artifacts/flutter-android-native-alignment.json')
 Invoke-Checked "$sdk/build-tools/35.0.0/zipalign.exe" @('-c', '-P', '16', '-v', '4', $apk)
 
-# 6. Verify libhokace_bridge.so is present and zero Chaquopy/Python files are packaged.
+# 6. Verify libhokace_bridge.so, engine assets (manifest + EN/ID catalogs + sprites + supplement + stable key),
+#    and zero Chaquopy/Python files are packaged.
 $verifyPy = @"
 import json, sys, zipfile
 apk = sys.argv[1]
 with zipfile.ZipFile(apk) as zf:
-    names = zf.namelist()
-has_bridge = any(n == 'lib/arm64-v8a/libhokace_bridge.so' for n in names)
-if not has_bridge:
-    raise SystemExit('APK is missing lib/arm64-v8a/libhokace_bridge.so')
-bad = [n for n in names if 'chaquopy' in n.lower() or 'libpython' in n.lower() or n.endswith(('.py', '.pyc', '.imy'))]
-if bad:
-    raise SystemExit(f'APK contains unexpected Python/Chaquopy entries: {bad[:10]}')
-print(f'Verified {len(names)} APK entries: libhokace_bridge.so present, 0 Python/Chaquopy entries.')
+    names = set(zf.namelist())
+    required = [
+        'lib/arm64-v8a/libhokace_bridge.so',
+        'assets/engine/manifest.json',
+        'assets/engine/catalog/catalog.json.gz.payload',
+        'assets/engine/catalog_id/catalog.json.gz.payload',
+        'assets/engine/key/cert.der.payload',
+        'assets/engine/key/key.pk8.payload',
+    ]
+    missing = [r for r in required if r not in names]
+    if missing:
+        raise SystemExit(f'APK is missing required files: {missing}')
+    if not any(n.startswith('assets/engine/sprites/') for n in names):
+        raise SystemExit('APK is missing assets/engine/sprites/ payloads')
+    if not any(n.startswith('assets/engine/catalog_supplement/') for n in names):
+        raise SystemExit('APK is missing assets/engine/catalog_supplement/ payloads')
+    manifest = json.loads(zf.read('assets/engine/manifest.json'))
+    if manifest.get('schema') != 1 or not manifest.get('files') or not manifest.get('producer_inputs'):
+        raise SystemExit('APK assets/engine/manifest.json is invalid or empty')
+    bad = [
+        n for n in sorted(names)
+        if any(k in n.lower() for k in ('chaquopy', 'python', 'libpython'))
+        or n.lower().endswith(('.py', '.pyc', '.imy'))
+    ]
+    if bad:
+        raise SystemExit(f'APK contains unexpected Python/Chaquopy entries: {bad[:10]}')
+    print(
+        f'Verified {len(names)} APK entries: libhokace_bridge.so + '
+        f'{len(manifest["files"])} engine manifest files present, 0 Python/Chaquopy entries.'
+    )
 "@
 Invoke-Checked $python @('-c', $verifyPy, $apk)
 

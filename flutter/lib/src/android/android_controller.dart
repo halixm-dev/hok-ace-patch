@@ -13,6 +13,8 @@ abstract interface class AndroidHostClient {
   Stream<AndroidPlatformEvent> get events;
 
   Future<bool> initRustContext();
+  Future<String?> getLanguage();
+  Future<void> setLanguage(String language);
   Future<ShellProviderKind> getProvider();
   Future<void> setProvider(ShellProviderKind provider);
   Future<List<ShellProviderKind>> getAvailableProviders();
@@ -27,7 +29,15 @@ abstract interface class AndroidHostClient {
     String cancelLabel,
     String channelName,
   });
-  Future<void> requestWorkerCancel();
+  Future<void> requestWorkerCancel({String? text});
+  Future<bool> askNotificationPermission();
+  Future<void> postResultNotification({
+    required String title,
+    required String text,
+    bool openGame,
+    String channelName,
+    String openGameLabel,
+  });
   Future<String?> readWorkerState();
   Future<String> readDiagnosticTrace();
   Future<int> getElapsedRealtimeMs();
@@ -62,6 +72,12 @@ class PluginAndroidHostClient implements AndroidHostClient {
 
   @override
   Future<bool> initRustContext() => _plugin.initRustContext();
+
+  @override
+  Future<String?> getLanguage() => _plugin.getLanguage();
+
+  @override
+  Future<void> setLanguage(String language) => _plugin.setLanguage(language);
 
   @override
   Future<ShellProviderKind> getProvider() => _plugin.getProvider();
@@ -103,7 +119,28 @@ class PluginAndroidHostClient implements AndroidHostClient {
       );
 
   @override
-  Future<void> requestWorkerCancel() => _plugin.requestWorkerCancel();
+  Future<void> requestWorkerCancel({String? text}) =>
+      _plugin.requestWorkerCancel(text: text);
+
+  @override
+  Future<bool> askNotificationPermission() =>
+      _plugin.askNotificationPermission();
+
+  @override
+  Future<void> postResultNotification({
+    required String title,
+    required String text,
+    bool openGame = false,
+    String channelName = 'Patch results',
+    String openGameLabel = 'Open game',
+  }) =>
+      _plugin.postResultNotification(
+        title: title,
+        text: text,
+        openGame: openGame,
+        channelName: channelName,
+        openGameLabel: openGameLabel,
+      );
 
   @override
   Future<String?> readWorkerState() => _plugin.readWorkerState();
@@ -194,6 +231,8 @@ class AndroidController extends ChangeNotifier {
   bool _exportBusy = false;
   bool _updateChecking = false;
   bool _ticking = false;
+  bool _dispatching = false;
+  bool _stopInFlight = false;
   String _appVersion = '';
 
   AceLocale _locale = AceLocale.en;
@@ -224,13 +263,19 @@ class AndroidController extends ChangeNotifier {
   bool get pairingBusy => _pairingBusy;
   bool get exportBusy => _exportBusy;
   bool get updateChecking => _updateChecking;
-  bool get busy => _serviceWorking || _flowActive;
+  bool get awaitingUserConfirmation =>
+      _route == AndroidScreenRoute.confirmFirstSetup ||
+      _route == AndroidScreenRoute.confirmSetupUpdate;
+  bool get busy =>
+      _serviceWorking ||
+      _dispatching ||
+      (_flowActive && !awaitingUserConfirmation);
   bool get pendingWork => _reopenState?.pendingWork ?? false;
-  bool get choicesLocked => busy || pendingWork;
+  bool get choicesLocked => busy || pendingWork || _flowActive;
   bool get needsPolling =>
       _rustReady &&
-      (_flowActive ||
-          _serviceWorking ||
+      (_serviceWorking ||
+          (_flowActive && !awaitingUserConfirmation) ||
           _route == AndroidScreenRoute.storageWait);
 
   AceLocale get locale => _locale;
@@ -280,13 +325,15 @@ class AndroidController extends ChangeNotifier {
     }
   }
 
-  /// Initialize Rust context, subscribe to platform events, evaluate saved state,
-  /// publish localized launcher shortcuts, and handle eligible reopen actions.
+  /// Initialize Rust context, restore saved Android language when omitted, subscribe to platform
+  /// events, evaluate saved state, publish localized launcher shortcuts, and handle reopen actions.
   Future<void> initialize({
-    required AceLocale language,
+    AceLocale? language,
     bool autoResume = true,
   }) async {
-    _locale = language;
+    if (language != null) {
+      _locale = language;
+    }
     _eventSub ??= _host.events.listen(
       _handlePlatformEvent,
       onError: (Object _) {},
@@ -295,6 +342,16 @@ class AndroidController extends ChangeNotifier {
     try {
       _rustReady = await _host.initRustContext();
       _appVersion = await _host.getAppVersion();
+      if (language == null) {
+        final savedLanguage = await _host.getLanguage();
+        final restored = AceLocale.fromCode(
+          (savedLanguage != null && savedLanguage.isNotEmpty)
+              ? savedLanguage
+              : 'en',
+        );
+        _locale = restored;
+        _onSyncLocale?.call(restored);
+      }
       _availableProviders = await _host.getAvailableProviders();
       _provider = await _host.getProvider();
       _environment = await _host.getProviderEnvironment();
@@ -337,13 +394,19 @@ class AndroidController extends ChangeNotifier {
     }
   }
 
-  /// Update the UI language, push to Rust `AutomaticFlow` when idle, and republish shortcuts.
+  /// Update the UI language, persist in Android SharedPreferences, push to Rust `AutomaticFlow`
+  /// when idle, and republish shortcuts.
   Future<void> syncLocale(AceLocale next) async {
     if (_locale == next) {
       return;
     }
     _locale = next;
     _onSyncLocale?.call(next);
+    try {
+      await _host.setLanguage(next.code);
+    } catch (_) {
+      // Language persistence is best-effort in hostless widget tests.
+    }
     if (_rustReady && !busy && !pendingWork) {
       await _syncChoicesIfIdle();
     }
@@ -404,6 +467,11 @@ class AndroidController extends ChangeNotifier {
   Future<bool> askForPairingCode() async {
     _pairingError = null;
     final strings = AceStrings(_locale);
+    try {
+      await _host.askNotificationPermission();
+    } catch (_) {
+      // Best-effort on Android 13+; askForPairingCode reports whether notifications are enabled.
+    }
     final posted = await _host.askForPairingCode(
       text: strings.pairingNotificationText,
     );
@@ -509,7 +577,7 @@ class AndroidController extends ChangeNotifier {
   /// Single guarded periodic tick while a flow is active, a worker is running,
   /// or a saved run is waiting on storage space.
   Future<void> tick() async {
-    if (_ticking || !_rustReady || _disposed) {
+    if (_ticking || _dispatching || !_rustReady || _disposed) {
       return;
     }
     _ticking = true;
@@ -519,7 +587,7 @@ class AndroidController extends ChangeNotifier {
       if (_serviceWorking && !working) {
         _serviceWorking = false;
         await advanceFlow();
-      } else if (_flowActive && !working) {
+      } else if (_flowActive && !working && !awaitingUserConfirmation) {
         await advanceFlow();
       } else if (_route == AndroidScreenRoute.storageWait && !working) {
         await resumeStorageWait();
@@ -547,10 +615,24 @@ class AndroidController extends ChangeNotifier {
 
   /// Request safe Stop on the active run/worker and record it in Rust.
   Future<AndroidFlowStep?> requestStop() async {
+    if (_stopInFlight) {
+      return null;
+    }
+    _stopInFlight = true;
     _stopping = true;
     _notify();
-    await _host.requestWorkerCancel();
-    return _dispatchMomentOp('stop');
+    try {
+      try {
+        await _host.requestWorkerCancel(
+          text: AceStrings(_locale).stoppingSafely,
+        );
+      } catch (_) {
+        // Best-effort worker signal; still persist Stop in Rust AutomaticFlow.
+      }
+      return await _dispatchMomentOp('stop');
+    } finally {
+      _stopInFlight = false;
+    }
   }
 
   /// Confirm data-loss consent for First Setup.
@@ -643,18 +725,21 @@ class AndroidController extends ChangeNotifier {
     _lastError = null;
     final runId = _reopenState?.savedRun?.id ?? _reopenState?.decisionId ?? '';
     final planSha = _reopenState?.savedRun?.redownload?.planSha256 ?? '';
-    if (runId.isNotEmpty && planSha.isNotEmpty) {
-      try {
-        await _host.flow(jsonEncode(<String, Object?>{
-          'op': 'approve_redownload',
-          'run': runId,
-          'plan_sha256': planSha,
-        }));
-      } catch (error) {
-        _lastError = error.toString();
-        _notify();
-        return null;
-      }
+    if (runId.isEmpty || planSha.isEmpty) {
+      _lastError = AceStrings(_locale).savedProgressCannotBeReadKeepThe;
+      _notify();
+      return null;
+    }
+    try {
+      await _host.flow(jsonEncode(<String, Object?>{
+        'op': 'approve_redownload',
+        'run': runId,
+        'plan_sha256': planSha,
+      }));
+    } catch (error) {
+      _lastError = error.toString();
+      _notify();
+      return null;
     }
     return startTranslate();
   }
@@ -666,17 +751,20 @@ class AndroidController extends ChangeNotifier {
     }
     _lastError = null;
     final runId = _reopenState?.savedRun?.id ?? _reopenState?.decisionId ?? '';
-    if (runId.isNotEmpty) {
-      try {
-        await _host.flow(jsonEncode(<String, Object?>{
-          'op': 'confirm_redownload_downloads',
-          'run': runId,
-        }));
-      } catch (error) {
-        _lastError = error.toString();
-        _notify();
-        return null;
-      }
+    if (runId.isEmpty) {
+      _lastError = AceStrings(_locale).savedProgressCannotBeReadKeepThe;
+      _notify();
+      return null;
+    }
+    try {
+      await _host.flow(jsonEncode(<String, Object?>{
+        'op': 'confirm_redownload_downloads',
+        'run': runId,
+      }));
+    } catch (error) {
+      _lastError = error.toString();
+      _notify();
+      return null;
     }
     return startTranslate();
   }
@@ -688,17 +776,20 @@ class AndroidController extends ChangeNotifier {
     }
     _lastError = null;
     final runId = _reopenState?.savedRun?.id ?? _reopenState?.decisionId ?? '';
-    if (runId.isNotEmpty) {
-      try {
-        await _host.flow(jsonEncode(<String, Object?>{
-          'op': 'confirm_source_downloads',
-          'run': runId,
-        }));
-      } catch (error) {
-        _lastError = error.toString();
-        _notify();
-        return null;
-      }
+    if (runId.isEmpty) {
+      _lastError = AceStrings(_locale).savedProgressCannotBeReadKeepThe;
+      _notify();
+      return null;
+    }
+    try {
+      await _host.flow(jsonEncode(<String, Object?>{
+        'op': 'confirm_source_downloads',
+        'run': runId,
+      }));
+    } catch (error) {
+      _lastError = error.toString();
+      _notify();
+      return null;
     }
     return startTranslate();
   }
@@ -711,16 +802,19 @@ class AndroidController extends ChangeNotifier {
     _lastError = null;
     final runId = _reopenState?.savedRun?.id ?? _reopenState?.decisionId ?? '';
     final planSha = _reopenState?.savedRun?.redownload?.planSha256 ?? '';
-    if (runId.isNotEmpty && planSha.isNotEmpty) {
-      try {
-        await _host.flow(jsonEncode(<String, Object?>{
-          'op': 'decline_redownload',
-          'run': runId,
-          'plan_sha256': planSha,
-        }));
-      } catch (error) {
-        _lastError = error.toString();
-      }
+    if (runId.isEmpty || planSha.isEmpty) {
+      _lastError = AceStrings(_locale).savedProgressCannotBeReadKeepThe;
+      _notify();
+      return;
+    }
+    try {
+      await _host.flow(jsonEncode(<String, Object?>{
+        'op': 'decline_redownload',
+        'run': runId,
+        'plan_sha256': planSha,
+      }));
+    } catch (error) {
+      _lastError = error.toString();
     }
     await _refreshReopenState();
     _notify();
@@ -1024,6 +1118,7 @@ class AndroidController extends ChangeNotifier {
       return null;
     }
     _lastError = null;
+    _dispatching = true;
     try {
       final elapsedMs = await _host.getElapsedRealtimeMs();
       _serviceWorking = await _host.isPatchServiceWorking();
@@ -1045,12 +1140,13 @@ class AndroidController extends ChangeNotifier {
       _lastStep = step;
       await _handleFlowStep(step);
       await _refreshReopenState();
-      _notify();
       return step;
     } catch (error) {
       _lastError = error.toString();
-      _notify();
       return null;
+    } finally {
+      _dispatching = false;
+      _notify();
     }
   }
 
@@ -1062,6 +1158,11 @@ class AndroidController extends ChangeNotifier {
           return;
         }
         final strings = AceStrings(_locale);
+        try {
+          await _host.askNotificationPermission();
+        } catch (_) {
+          // Best-effort on Android 13+; foreground service still runs if permission is denied.
+        }
         final started = await _host.startWorkerAction(
           requestJson: jsonEncode(request),
           provider: _provider,
@@ -1074,11 +1175,23 @@ class AndroidController extends ChangeNotifier {
           _serviceWorking = true;
           _flowActive = true;
           _route = AndroidScreenRoute.running;
+        } else {
+          _lastError = strings.workCouldNotStartCheckProvider(
+            provider: _providerName(strings),
+          );
         }
       case AndroidFlowStepKind.confirmFirstSetup:
         _route = AndroidScreenRoute.confirmFirstSetup;
       case AndroidFlowStepKind.confirmSetupUpdate:
         _route = AndroidScreenRoute.confirmSetupUpdate;
+      case AndroidFlowStepKind.awaitProvider:
+        final strings = AceStrings(_locale);
+        if (_provider == ShellProviderKind.shizuku &&
+            step.providerState == AndroidProviderState.starting) {
+          unawaited(_host.openShizuku());
+        } else {
+          _lastError = _providerUnavailableMessage(strings);
+        }
       case AndroidFlowStepKind.end:
         _flowActive = false;
         _stopping = false;
@@ -1126,10 +1239,51 @@ class AndroidController extends ChangeNotifier {
               _lastError = recordError;
             }
         }
+        await _postCompletionNotification(step, strings);
       case AndroidFlowStepKind.wait:
-      case AndroidFlowStepKind.awaitProvider:
       case AndroidFlowStepKind.unknown:
         break;
+    }
+  }
+
+  Future<void> _postCompletionNotification(
+    AndroidFlowStep step,
+    AceStrings strings,
+  ) async {
+    try {
+      if (step.endReason == 'result') {
+        final record = step.record ?? _workerRecord;
+        final isRemove = record?.action == 'remove';
+        final isRoot = _provider == ShellProviderKind.root;
+        final title =
+            isRemove ? strings.translationRemoved : strings.translationAdded;
+        final text = isRemove
+            ? (isRoot ? strings.removalVerifiedRoot : strings.removalVerified)
+            : (isRoot
+                ? strings.completedNoCountsRoot
+                : strings.completedNoCounts);
+        await _host.postResultNotification(
+          title: title,
+          text: text,
+          openGame: record?.launchAllowed ?? true,
+          channelName: strings.patchResultsChannel,
+          openGameLabel: strings.openGame,
+        );
+      } else if (step.endReason == 'failed' ||
+          step.endReason == 'provider_lost' ||
+          step.endReason == 'interrupted' ||
+          step.endReason == 'stop_not_closed' ||
+          step.endReason == 'unreadable_progress') {
+        await _host.postResultNotification(
+          title: strings.workStopped,
+          text: strings.workStoppedNotification,
+          openGame: false,
+          channelName: strings.patchResultsChannel,
+          openGameLabel: strings.openGame,
+        );
+      }
+    } catch (_) {
+      // Best-effort completion notification.
     }
   }
 
@@ -1160,10 +1314,18 @@ class AndroidController extends ChangeNotifier {
       case AndroidEventType.shizukuBinder:
         unawaited(refreshState());
       case AndroidEventType.serviceCancel:
+        if (_stopInFlight) {
+          return;
+        }
         _stopping = true;
         _notify();
         if (_rustReady) {
-          unawaited(_dispatchMomentOp('stop'));
+          _stopInFlight = true;
+          unawaited(
+            _dispatchMomentOp('stop').whenComplete(() {
+              _stopInFlight = false;
+            }),
+          );
         }
       case AndroidEventType.serviceTimeout:
       case AndroidEventType.workerLost:

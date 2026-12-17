@@ -1046,6 +1046,14 @@
       "id": "Penyambungan belum selesai. Biarkan layar Sambungkan perangkat dengan kode penyambungan tetap terbuka. Masukkan kembali kode.",
       "draft": true
     },
+    "forget_wireless_pairing": {
+      "platforms": [
+        "android"
+      ],
+      "en": "Forget pairing",
+      "id": "Lupakan penyambungan",
+      "draft": true
+    },
     "02_working": {
       "platforms": [
         "android",

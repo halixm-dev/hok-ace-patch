@@ -13,6 +13,8 @@ class _FakeAndroidHostClient implements AndroidHostClient {
       StreamController<AndroidPlatformEvent>.broadcast();
 
   bool rustReady = true;
+  String savedLanguage = 'en';
+  final List<String> savedLanguageWrites = <String>[];
   ShellProviderKind provider = ShellProviderKind.shizuku;
   List<ShellProviderKind> availableProviders = const <ShellProviderKind>[
     ShellProviderKind.wireless,
@@ -47,7 +49,13 @@ class _FakeAndroidHostClient implements AndroidHostClient {
   final List<Map<String, String>> publishedShortcuts =
       <Map<String, String>>[];
   final List<String> recoveryInstallerIds = <String>[];
+  final List<String?> cancelTexts = <String?>[];
+  final List<Map<String, Object?>> resultNotifications =
+      <Map<String, Object?>>[];
   int cancelCalls = 0;
+  int askNotificationPermissionCalls = 0;
+  int openShizukuCalls = 0;
+  bool startWorkerResult = true;
 
   static Map<String, dynamic> _reopenJson({
     bool active = false,
@@ -95,6 +103,15 @@ class _FakeAndroidHostClient implements AndroidHostClient {
 
   @override
   Future<bool> initRustContext() async => rustReady;
+
+  @override
+  Future<String?> getLanguage() async => savedLanguage;
+
+  @override
+  Future<void> setLanguage(String language) async {
+    savedLanguage = language;
+    savedLanguageWrites.add(language);
+  }
 
   @override
   Future<ShellProviderKind> getProvider() async => provider;
@@ -153,13 +170,39 @@ class _FakeAndroidHostClient implements AndroidHostClient {
       'text': text,
       'cancelLabel': cancelLabel,
     });
-    serviceWorking = true;
+    if (startWorkerResult) {
+      serviceWorking = true;
+    }
+    return startWorkerResult;
+  }
+
+  @override
+  Future<void> requestWorkerCancel({String? text}) async {
+    cancelCalls += 1;
+    cancelTexts.add(text);
+  }
+
+  @override
+  Future<bool> askNotificationPermission() async {
+    askNotificationPermissionCalls += 1;
     return true;
   }
 
   @override
-  Future<void> requestWorkerCancel() async {
-    cancelCalls += 1;
+  Future<void> postResultNotification({
+    required String title,
+    required String text,
+    bool openGame = false,
+    String channelName = 'Patch results',
+    String openGameLabel = 'Open game',
+  }) async {
+    resultNotifications.add(<String, Object?>{
+      'title': title,
+      'text': text,
+      'openGame': openGame,
+      'channelName': channelName,
+      'openGameLabel': openGameLabel,
+    });
   }
 
   @override
@@ -190,7 +233,10 @@ class _FakeAndroidHostClient implements AndroidHostClient {
   }
 
   @override
-  Future<bool> openShizuku() async => true;
+  Future<bool> openShizuku() async {
+    openShizukuCalls += 1;
+    return true;
+  }
 
   @override
   Future<bool> requestShizukuPermission() async => true;
@@ -270,6 +316,28 @@ void main() {
 
       controller.clearPendingShortcut();
       expect(controller.pendingShortcut, isNull);
+    });
+
+    test('restores persisted Android SharedPreferences language on startup when omitted', () async {
+      final host = _FakeAndroidHostClient()..savedLanguage = 'id';
+      AceLocale? syncedLocale;
+      final controller = AndroidController(
+        host: host,
+        onSyncLocale: (locale) => syncedLocale = locale,
+      );
+      addTearDown(() async {
+        controller.dispose();
+        await host.close();
+      });
+
+      await controller.initialize();
+
+      expect(controller.locale, AceLocale.id);
+      expect(syncedLocale, AceLocale.id);
+      final choose = host.flowCalls.lastWhere((c) => c['op'] == 'choose');
+      expect(choose['language'], 'id');
+      const idStrings = AceStrings(AceLocale.id);
+      expect(host.publishedShortcuts.single['start'], idStrings.start);
     });
 
     test('auto-resumes on CONTINUE when provider is ready and starts worker action', () async {
@@ -504,6 +572,8 @@ void main() {
 
       await controller.syncLocale(AceLocale.id);
       expect(controller.locale, AceLocale.id);
+      expect(host.savedLanguage, 'id');
+      expect(host.savedLanguageWrites, <String>['id']);
       expect(host.publishedShortcuts.length, 2);
 
       // Simulate pending work blocking provider switches.
@@ -617,6 +687,111 @@ void main() {
       expect(controller.pendingShortcut, AndroidShortcutAction.exportLog);
       await controller.dispatchPendingShortcut();
       expect(controller.pendingShortcut, isNull);
+    });
+
+    test('First Setup and Setup Update stay interactive while Rust flow is active and pause polling', () async {
+      final host = _FakeAndroidHostClient()
+        ..reopenPayload = _FakeAndroidHostClient._reopenJson(
+          active: true,
+          pendingWork: true,
+        )
+        ..flowResponses['start'] = <String, dynamic>{
+          'step': 'confirm_first_setup',
+          'preparation': 'prep-1',
+          'run': 'run-1',
+        };
+      final controller = AndroidController(host: host);
+      addTearDown(() async {
+        controller.dispose();
+        await host.close();
+      });
+
+      await controller.initialize(language: AceLocale.en, autoResume: false);
+      await controller.startTranslate();
+
+      expect(controller.route, AndroidScreenRoute.confirmFirstSetup);
+      expect(controller.awaitingUserConfirmation, isTrue);
+      expect(controller.busy, isFalse);
+      expect(controller.choicesLocked, isTrue);
+      expect(controller.needsPolling, isFalse);
+
+      final beforeTicks = host.flowCalls.where((c) => c['op'] == 'advance').length;
+      await controller.tick();
+      expect(host.flowCalls.where((c) => c['op'] == 'advance').length, beforeTicks);
+    });
+
+    test('deduplicates Stop, always syncs restored EN locale, posts result notifications, handles awaitProvider, and guards missing redownload IDs', () async {
+      final host = _FakeAndroidHostClient()
+        ..savedLanguage = 'en'
+        ..flowResponses['stop'] = <String, dynamic>{
+          'step': 'wait',
+          'stop_saved': true,
+        }
+        ..flowResponses['start'] = <String, dynamic>{
+          'step': 'await_provider',
+          'provider_state': 'starting',
+        };
+      AceLocale? syncedLocale;
+      final controller = AndroidController(
+        host: host,
+        onSyncLocale: (locale) => syncedLocale = locale,
+      );
+      addTearDown(() async {
+        controller.dispose();
+        await host.close();
+      });
+
+      await controller.initialize(autoResume: false);
+      expect(syncedLocale, AceLocale.en);
+
+      // Missing runId / planSha fails fast without calling startTranslate.
+      final failedApprove = await controller.approveRedownload();
+      expect(failedApprove, isNull);
+      expect(controller.lastError, const AceStrings(AceLocale.en).savedProgressCannotBeReadKeepThe);
+      expect(host.flowCalls.any((c) => c['op'] == 'start'), isFalse);
+
+      // AwaitProvider(starting) opens Shizuku.
+      await controller.startTranslate();
+      expect(host.openShizukuCalls, 1);
+
+      // startWorkerAction requests notification permission and surfaces error when false.
+      host.startWorkerResult = false;
+      host.flowResponses['start'] = <String, dynamic>{
+        'step': 'start',
+        'request': <String, dynamic>{'action': 'prepare', 'run': 'r1', 'flow': 'f1'},
+      };
+      await controller.startTranslate();
+      expect(host.askNotificationPermissionCalls, 1);
+      expect(controller.lastError, isNotNull);
+
+      // FlowEnd::Result posts localized completion notification.
+      host.flowResponses['advance'] = <String, dynamic>{
+        'step': 'end',
+        'end': 'result',
+        'record': <String, dynamic>{
+          'status': 'complete',
+          'action': 'patch',
+          'launch_allowed': true,
+        },
+      };
+      await controller.advanceFlow();
+      expect(host.resultNotifications, hasLength(1));
+      expect(
+        host.resultNotifications.single['title'],
+        const AceStrings(AceLocale.en).translationAdded,
+      );
+      expect(host.resultNotifications.single['openGame'], isTrue);
+
+      // requestStop passes localized text and suppresses concurrent serviceCancel duplicate.
+      final stopFuture = controller.requestStop();
+      host.eventController.add(
+        const AndroidPlatformEvent(type: AndroidEventType.serviceCancel),
+      );
+      await stopFuture;
+      await Future<void>.delayed(Duration.zero);
+      expect(host.cancelCalls, 1);
+      expect(host.cancelTexts.single, const AceStrings(AceLocale.en).stoppingSafely);
+      expect(host.flowCalls.where((c) => c['op'] == 'stop').length, 1);
     });
   });
 }

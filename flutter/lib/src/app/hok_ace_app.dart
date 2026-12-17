@@ -71,6 +71,13 @@ class _HokAceAppState extends State<HokAceApp> {
   );
   late final AndroidController _androidController = AndroidController(
     host: widget.androidHost,
+    onSyncLocale: (locale) {
+      if (_locale != locale && mounted) {
+        setState(() {
+          _locale = locale;
+        });
+      }
+    },
   );
 
   late AceLocale _locale = widget.initialLocale;
@@ -104,6 +111,10 @@ class _HokAceAppState extends State<HokAceApp> {
   }
 
   Future<void> _restoreSettings() async {
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      await _androidController.initialize();
+      return;
+    }
     final snapshot = await _settings.load();
     if (!mounted) {
       return;
@@ -121,9 +132,7 @@ class _HokAceAppState extends State<HokAceApp> {
     if (snapshot.workDir != null) {
       await _pcController.selectWorkDir(snapshot.workDir!);
     }
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      await _androidController.initialize(language: _locale);
-    } else if (defaultTargetPlatform == TargetPlatform.windows) {
+    if (defaultTargetPlatform == TargetPlatform.windows) {
       final hasPending = await _usbController.discoverSavedWork();
       if (_target == AppTarget.phone) {
         _usbController.startUsbPolling();
@@ -192,10 +201,11 @@ class _HokAceAppState extends State<HokAceApp> {
     setState(() {
       _locale = next;
     });
-    _usbController.syncLocale(next);
     if (defaultTargetPlatform == TargetPlatform.android) {
       await _androidController.syncLocale(next);
+      return;
     }
+    _usbController.syncLocale(next);
     await _settings.save(language: next);
   }
 

@@ -16,6 +16,7 @@ class _FakeAndroidHost implements AndroidHostClient {
       StreamController<AndroidPlatformEvent>.broadcast();
 
   bool rustReady = true;
+  String savedLanguage = 'en';
   ShellProviderKind provider = ShellProviderKind.shizuku;
   List<ShellProviderKind> availableProviders = const <ShellProviderKind>[
     ShellProviderKind.wireless,
@@ -105,6 +106,14 @@ class _FakeAndroidHost implements AndroidHostClient {
   Future<bool> initRustContext() async => rustReady;
 
   @override
+  Future<String?> getLanguage() async => savedLanguage;
+
+  @override
+  Future<void> setLanguage(String language) async {
+    savedLanguage = language;
+  }
+
+  @override
   Future<ShellProviderKind> getProvider() async => provider;
 
   @override
@@ -150,9 +159,21 @@ class _FakeAndroidHost implements AndroidHostClient {
   }
 
   @override
-  Future<void> requestWorkerCancel() async {
+  Future<void> requestWorkerCancel({String? text}) async {
     cancelCalls += 1;
   }
+
+  @override
+  Future<bool> askNotificationPermission() async => true;
+
+  @override
+  Future<void> postResultNotification({
+    required String title,
+    required String text,
+    bool openGame = false,
+    String channelName = 'Patch results',
+    String openGameLabel = 'Open game',
+  }) async {}
 
   @override
   Future<String?> readWorkerState() async => workerStateJson;
@@ -458,7 +479,8 @@ void main() {
     expect(find.text(en.pairingDone), findsOneWidget);
     expect(find.text(en.startPatching), findsOneWidget);
 
-    // Forget pairing button appears once paired.
+    // Forget pairing button appears once paired with its dedicated label.
+    expect(find.text(en.forgetWirelessPairing), findsOneWidget);
     await tester.ensureVisible(
       find.byKey(const ValueKey<String>('wireless-forget-pairing-button')),
     );
@@ -497,7 +519,11 @@ void main() {
   testWidgets('gates First Setup consent behind both checkboxes in EN and ID', (
     tester,
   ) async {
-    final host = _FakeAndroidHost();
+    final host = _FakeAndroidHost()
+      ..reopenPayload = _FakeAndroidHost._reopenJson(
+        active: true,
+        pendingWork: true,
+      );
     host.flowResponses['start'] = <String, dynamic>{
       'step': 'confirm_first_setup',
       'preparation': 'prep-42',
@@ -546,19 +572,26 @@ void main() {
 
     await tester.ensureVisible(find.byKey(const ValueKey<String>('setup-confirm-button')));
     await tester.tap(find.byKey(const ValueKey<String>('setup-confirm-button')));
-    await tester.pumpAndSettle();
+    // Transitioning to the running card shows an indeterminate LinearProgressIndicator.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
 
     final confirmCall = host.flowCalls.lastWhere(
       (call) => call['op'] == 'confirm_first_setup',
     );
     expect(confirmCall['preparation'], 'prep-42');
     expect(confirmCall['run'], 'run-99');
+    expect(controller.route, AndroidScreenRoute.running);
   });
 
   testWidgets('handles First Setup download wait Open game and Confirm updates', (
     tester,
   ) async {
-    final host = _FakeAndroidHost();
+    final host = _FakeAndroidHost()
+      ..reopenPayload = _FakeAndroidHost._reopenJson(
+        active: true,
+        pendingWork: true,
+      );
     host.flowResponses['start'] = <String, dynamic>{
       'step': 'confirm_setup_update',
       'setup': 'setup-77',
@@ -601,12 +634,15 @@ void main() {
     await tester.tap(
       find.byKey(const ValueKey<String>('setup-update-confirm-button')),
     );
-    await tester.pumpAndSettle();
+    // Transitioning to the running card shows an indeterminate LinearProgressIndicator.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
 
     final updateCall = host.flowCalls.lastWhere(
       (call) => call['op'] == 'confirm_setup_update',
     );
     expect(updateCall['setup'], 'setup-77');
+    expect(controller.route, AndroidScreenRoute.running);
   });
 
   testWidgets('confirms Remove translation dialog and renders completed result card', (

@@ -12,6 +12,7 @@ import android.os.SystemClock
 import java.util.concurrent.Executors
 import dev.halixm.hokacepatcher.DiagnosticTrace
 import dev.halixm.hokacepatcher.LauncherShortcuts
+import dev.halixm.hokacepatcher.PatchLanguage
 import dev.halixm.hokacepatcher.PatchWorkerService
 import dev.halixm.hokacepatcher.RecoveryInstaller
 import dev.halixm.hokacepatcher.RunNotification
@@ -182,6 +183,20 @@ class HokAceAndroidPlugin :
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "initRustContext" -> result.success(RustWorkerBridge.ensureNativeContext(appContext))
+
+            "getLanguage" -> result.success(PatchLanguage.current(appContext))
+            "setLanguage" -> {
+                val code = call.argument<String>("language")
+                if (code == null || code !in PatchLanguage.choices) {
+                    result.error("INVALID_LANGUAGE", "Unknown language: $code", null)
+                } else {
+                    runCatching { PatchLanguage.set(appContext, code) }
+                        .onSuccess { result.success(null) }
+                        .onFailure { error ->
+                            result.error("LANGUAGE_SAVE_FAILED", error.message ?: "Cannot save language", null)
+                        }
+                }
+            }
 
             "getProvider" -> result.success(ShellProvider.current(appContext).key)
             "setProvider" -> {
@@ -463,7 +478,9 @@ class HokAceAndroidPlugin :
                 }, "hokace-run-worker-call").start()
             }
             "requestWorkerCancel" -> {
-                RustWorkerBridge.onCancelRequested()
+                val text = call.argument<String>("text") ?: "Stopping safely"
+                PatchWorkerService.markStopping(appContext, text)
+                RustWorkerBridge.onCancelRequested(notifyListener = false)
                 result.success(null)
             }
             "readWorkerState" -> {

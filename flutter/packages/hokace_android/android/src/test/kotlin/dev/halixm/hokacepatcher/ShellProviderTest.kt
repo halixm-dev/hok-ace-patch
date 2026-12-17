@@ -31,4 +31,15 @@ class ShellProviderTest {
             WorkerAccess.of(1000)
         }
     }
+
+    @Test
+    fun patchLanguageNormalizesSavedCode() {
+        assertEquals("en", PatchLanguage.of(null))
+        assertEquals("en", PatchLanguage.of("en"))
+        assertEquals("id", PatchLanguage.of("id"))
+        assertEquals("en", PatchLanguage.of("jp"))
+        assertEquals("English", PatchLanguage.name("en"))
+        assertEquals("Bahasa Indonesia", PatchLanguage.name("id"))
+        assertEquals("English", PatchLanguage.name("unknown"))
+    }
 }

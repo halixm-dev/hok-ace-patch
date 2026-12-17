@@ -18,6 +18,8 @@ void main() {
       switch (call.method) {
         case 'initRustContext':
           return true;
+        case 'getLanguage':
+          return 'id';
         case 'getProvider':
           return 'shizuku';
         case 'getAvailableProviders':
@@ -62,6 +64,8 @@ void main() {
           return '/data/user/0/dev.halixm.hokacepatcher/files';
         case 'getAppVersion':
           return '2.1.4.1';
+        case 'askNotificationPermission':
+          return true;
         default:
           return null;
       }
@@ -75,6 +79,14 @@ void main() {
 
   test('provider selection and environment round-trip', () async {
     expect(await plugin.initRustContext(), isTrue);
+    expect(await plugin.getLanguage(), 'id');
+    await plugin.setLanguage('en');
+    expect(
+      calls.last,
+      isA<MethodCall>()
+          .having((c) => c.method, 'method', 'setLanguage')
+          .having((c) => c.arguments, 'arguments', <String, Object?>{'language': 'en'}),
+    );
     expect(await plugin.getProvider(), ShellProviderKind.shizuku);
     await plugin.setProvider(ShellProviderKind.root);
     expect(
@@ -179,7 +191,13 @@ void main() {
       ),
       '{"status":"done","action":"free_space"}',
     );
-    await plugin.requestWorkerCancel();
+    await plugin.requestWorkerCancel(text: 'Stopping safely');
+    expect(await plugin.askNotificationPermission(), isTrue);
+    await plugin.postResultNotification(
+      title: 'Translation added',
+      text: 'Done',
+      openGame: true,
+    );
     expect(await plugin.readWorkerState(), '{"status":"running","action":"prepare"}');
     expect(await plugin.readDiagnosticTrace(), 'trace line 1\n');
     expect(await plugin.getElapsedRealtimeMs(), 123456);
@@ -193,6 +211,8 @@ void main() {
         'startWorkerAction',
         'runWorker',
         'requestWorkerCancel',
+        'askNotificationPermission',
+        'postResultNotification',
         'readWorkerState',
         'readDiagnosticTrace',
         'getElapsedRealtimeMs',
