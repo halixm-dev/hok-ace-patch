@@ -1,11 +1,11 @@
 # Verify offline parity of the Flutter builds
 
-Status: ready-for-agent
+Status: ready-for-human (Slices 1–2 runnable checks and Slice 3 complete 2026-12-17; app-case baseline and `check_s2_lua.py` blocked on missing game-data inputs)
 Blocked by: 05, 09, 11
 
-- [ ] Compare both languages' app-case results and payload hashes from the release builds against the pipeline baselines.
-- [ ] Run the writable PC Install, repeat Install, Switch and Restore on a disposable copy, and the Windows phone fake-ADB fixtures, from the release builds.
-- [ ] Run any research check that this proof needs and that the Python reference still owns. Record the toolchain, game versions and any failure.
+- [ ] Compare both languages' app-case results and payload hashes from the release builds against the pipeline baselines. **Blocked 2026-12-17:** `D:\HOK ACE Patcher Data\update-20261125\{clean-game,normal.apk}` (game data 1.12.0.1) is absent from this host; release `hokace-cli.exe --build-patch` and `pipeline_case.py` are ready. See [evidence](../../../docs/evidence/2026-12-17-offline-parity.md).
+- [x] Run the writable PC Install, repeat Install, Switch and Restore on a disposable copy, and the Windows phone fake-ADB fixtures, from the release builds. **Verified 2026-12-17:** release PC cycle 7 steps + repeat Install + recovery matched Python and restored pristine; APK `assets/engine/` 581 payloads + manifest SHA-256 match `resources/`; phone fake-ADB 9 Flutter scenarios + Python baseline PASS (Install step skipped without mobile `--game` dump); 28 paired checkpoints + 3 Flutter continuations PASS.
+- [x] Run any research check that this proof needs and that the Python reference still owns. Record the toolchain, game versions and any failure. **Verified 2026-12-17:** all repo-owned checks passed except `check_s2_lua.py` (needs missing 2.0.1.2 package 10; 13 assets passed then `AssertionError` on the 2.1.0.1 substitute) and the initial pre-existing `check_bridge_codegen.ps1` drift (fixed by regenerating a comment in `ee2a40f`). See [evidence](../../../docs/evidence/2026-12-17-offline-parity.md).
 
 ## Plan & Slices
 
@@ -27,8 +27,10 @@ Blocked by: 05, 09, 11
 - Verify `artifacts/hok-ace-patch.apk` `assets/engine/` payloads (`catalog`, `catalog_id`, `sprites`, `catalog_supplement`, `key/{cert.der,key.pk8}`) match `resources/` byte-for-byte (with `manifest.json` SHA-256 verification).
 - Run `flutter_pc_six_step.py --release-dir <unpacked-release>` (Install, repeat Install, Switch, Restore, interrupted-job recovery) and `hokace-cli.exe --pc-selftest` against the installed PC game root (read-only source copied to disposable temp dir).
 - Run `flutter_windows_phone_smoke.py --release-dir <unpacked-release>` (5 startup guards, Remove, Stop, Close+recovery, Install, SetupConsent) and `flutter_windows_checkpoints.py --release-dir <unpacked-release>` (28 paired Rust/Python checkpoints + Flutter entry-point continuations).
+- **Status 2026-12-17:** done except the `update-20261125` EN/ID app-case baseline runs (inputs missing). APK engine parity passed (581 payloads + manifest SHA-256); PC cycle passed all 7 steps (incl. repeat Install) + interrupted-job recovery with pristine restore; `--pc-selftest` exit 0 (`ok: true`, both languages scanned read-only; `state: foreign` on the installed 2.1.3.2 copy); phone fake-ADB baseline + 9 Flutter scenarios passed (mobile Install step skipped without `--game` dump); 28 paired checkpoints + 3 Flutter continuation checkpoints passed.
 
 ### Slice 3 — Remaining Python-Owned Research Checks & Evidence Record
 - Run remaining Python-owned reference checks: `check_ui_strings.py`, `check_staging_passes.py`, `check_staging_contract.py`, `check_references.py`, `check_s2_lua.py`, `check_lua_edits.py`, `check_bc7_native.py`, `check_android_native.py` (on `artifacts/hok-ace-patch.apk`), plus `tools/ci/check_bridge_codegen.ps1`, `rust/generators/flutter_ui.py --check`, and `cargo test --manifest-path rust/hokace/Cargo.toml -p hokace-core`.
 - Record toolchain versions, game versions, release artifact SHA-256 hashes, and every pass/skip/failure in a dated file under `docs/evidence/` indexed from `docs/lab-notebook.md`.
 - Check off Ticket 12 items, update Status, and commit cleanly.
+- **Status 2026-12-17:** done; evidence in [`docs/evidence/2026-12-17-offline-parity.md`](../../../docs/evidence/2026-12-17-offline-parity.md), indexed from `docs/lab-notebook.md`. All checks passed except `check_s2_lua.py` (missing 2.0.1.2 package 10). `cargo test -p hokace-core`: 313 passed, 0 failed. Pre-existing FRB generated-comment drift fixed in `ee2a40f`.
