@@ -1,4 +1,4 @@
-//! Headless CLI for `hokace-core` (`--smoketest`, `--selftest`, `--pc-selftest`, `--pc-job`).
+//! Headless CLI for `hokace-core` (`--smoketest`, `--selftest`, `--pc-selftest`, `--pc-job`, `--build-patch`).
 
 use std::env;
 use std::fs::{self, File};
@@ -375,8 +375,166 @@ fn pc_job(args: &[String]) -> i32 {
     if ok { 0 } else { 1 }
 }
 
+/// Parsed arguments for `--build-patch` / `build-patch`.
+#[derive(Debug)]
+struct BuildPatchArgs {
+    game: PathBuf,
+    catalog: PathBuf,
+    work: PathBuf,
+    output: PathBuf,
+    options: Options,
+}
+
+fn take_value<'a>(
+    flag: &str,
+    inline: Option<&'a str>,
+    iter: &mut std::slice::Iter<'a, String>,
+) -> Result<&'a str, String> {
+    if let Some(value) = inline {
+        if value.is_empty() {
+            return Err(format!("missing value for {flag}"));
+        }
+        return Ok(value);
+    }
+    iter.next()
+        .map(String::as_str)
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| format!("missing value for {flag}"))
+}
+
+fn parse_build_patch_args(args: &[String]) -> Result<BuildPatchArgs, String> {
+    let mut game: Option<PathBuf> = None;
+    let mut catalog: Option<PathBuf> = None;
+    let mut work: Option<PathBuf> = None;
+    let mut output: Option<PathBuf> = None;
+    let mut options = Options::default();
+    let mut cycle_selectors: Vec<String> = Vec::new();
+
+    let mut iter = args.iter();
+    while let Some(arg) = iter.next() {
+        let (flag, inline) = match arg.split_once('=') {
+            Some((k, v)) if k.starts_with("--") => (k, Some(v)),
+            _ => (arg.as_str(), None),
+        };
+        match flag {
+            "--runtime" => {
+                // Accepted for CLI parity with tools/build_device_patch.py; Rust has no Python runtime.
+                let _ = take_value(flag, inline, &mut iter)?;
+            }
+            "--game" => {
+                game = Some(PathBuf::from(take_value(flag, inline, &mut iter)?));
+            }
+            "--catalog" => {
+                catalog = Some(PathBuf::from(take_value(flag, inline, &mut iter)?));
+            }
+            "--work" => {
+                work = Some(PathBuf::from(take_value(flag, inline, &mut iter)?));
+            }
+            "--output" => {
+                output = Some(PathBuf::from(take_value(flag, inline, &mut iter)?));
+            }
+            "--apk" => {
+                options.apk = Some(PathBuf::from(take_value(flag, inline, &mut iter)?));
+            }
+            "--builder" => {
+                options.builder_dir = Some(PathBuf::from(take_value(flag, inline, &mut iter)?));
+            }
+            "--cycle-asset" => {
+                cycle_selectors.push(take_value(flag, inline, &mut iter)?.to_owned());
+            }
+            "--fit-only" => {
+                if inline.is_some() {
+                    return Err("--fit-only does not accept a value".to_owned());
+                }
+                options.fit_only_mode = true;
+            }
+            other => return Err(format!("unknown option for --build-patch: {other}")),
+        }
+    }
+
+    if !cycle_selectors.is_empty() {
+        let joined = cycle_selectors.join(",");
+        options.cycle_assets = extra_text::resolve_candidates(&joined)
+            .map_err(|err| format!("invalid --cycle-asset {joined:?}: {err}"))?;
+    }
+
+    Ok(BuildPatchArgs {
+        game: game.ok_or_else(|| "missing required option --game <path>".to_owned())?,
+        catalog: catalog.ok_or_else(|| "missing required option --catalog <path>".to_owned())?,
+        work: work.ok_or_else(|| "missing required option --work <path>".to_owned())?,
+        output: output.ok_or_else(|| "missing required option --output <path>".to_owned())?,
+        options,
+    })
+}
+
+fn resolve_supplement_dir(
+    catalog_dir: &Path,
+    located_resources: Option<PathBuf>,
+) -> Result<PathBuf, String> {
+    if let Some(sibling) = catalog_dir.parent().map(|p| p.join("catalog_supplement"))
+        && sibling.is_dir()
+    {
+        return Ok(sibling);
+    }
+    if let Some(from_res) = located_resources.map(|r| r.join("catalog_supplement"))
+        && from_res.is_dir()
+    {
+        return Ok(from_res);
+    }
+    Err(format!(
+        "could not locate catalog_supplement next to {} or in resources directory",
+        catalog_dir.display()
+    ))
+}
+
+fn build_patch_cli(args: &[String]) -> ExitCode {
+    let parsed = match parse_build_patch_args(args) {
+        Ok(parsed) => parsed,
+        Err(err) => {
+            eprintln!("build-patch argument error: {err}");
+            return ExitCode::from(2);
+        }
+    };
+    let supp_dir = match resolve_supplement_dir(&parsed.catalog, locate_resources()) {
+        Ok(dir) => dir,
+        Err(err) => {
+            eprintln!("build-patch failed: {err}");
+            return ExitCode::from(1);
+        }
+    };
+    let supplement = match Supplement::load(&supp_dir) {
+        Ok(s) => s,
+        Err(err) => {
+            eprintln!("build-patch failed: {err}");
+            return ExitCode::from(1);
+        }
+    };
+    let mut stager = RuntimeStager;
+    match build_device_patch::build_patch(
+        &parsed.game,
+        &parsed.catalog,
+        &parsed.work,
+        &parsed.output,
+        &parsed.options,
+        &supplement,
+        &mut stager,
+        &mut |line| println!("{line}"),
+    ) {
+        Ok(_) => ExitCode::SUCCESS,
+        Err(err) => {
+            eprintln!("build-patch failed: {err}");
+            ExitCode::from(1)
+        }
+    }
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
+    if let Some(first) = args.first()
+        && (first == "--build-patch" || first == "build-patch")
+    {
+        return build_patch_cli(&args[1..]);
+    }
     if args.len() == 2 && args[0] == "--smoketest" {
         return match smoketest(Path::new(&args[1])) {
             Ok(()) => ExitCode::SUCCESS,
@@ -427,7 +585,7 @@ fn main() -> ExitCode {
     }
 
     eprintln!(
-        "Usage:\n  hokace-cli --smoketest <out-dir>\n  hokace-cli --selftest <game> <out-dir> [language]\n  hokace-cli --pc-selftest <game> <out-dir> [--cycle-asset <hash>]\n  hokace-cli --pc-job <action> <game> <work> <answer.json> <language> [--quick-status | --cycle-asset <hash>]"
+        "Usage:\n  hokace-cli --build-patch --game <dir> --catalog <dir> --work <dir> --output <dir> [--runtime <dir>] [--apk <path>] [--builder <dir>] [--fit-only] [--cycle-asset <hash>]...\n  hokace-cli --smoketest <out-dir>\n  hokace-cli --selftest <game> <out-dir> [language]\n  hokace-cli --pc-selftest <game> <out-dir> [--cycle-asset <hash>]\n  hokace-cli --pc-job <action> <game> <work> <answer.json> <language> [--quick-status | --cycle-asset <hash>]"
     );
     ExitCode::from(2)
 }
@@ -443,6 +601,91 @@ mod tests {
             .expect("clock")
             .as_nanos();
         env::temp_dir().join(format!("hokace-cli-{name}-{}-{nanos}", std::process::id()))
+    }
+
+    #[test]
+    fn parse_build_patch_accepts_all_flags_and_equals_form() {
+        let mut candidates = extra_text::TABLES.candidate_assets.iter().map(|(h, _)| *h);
+        let first = candidates.next().expect("at least one candidate asset");
+        let second = candidates.next().expect("at least two candidate assets");
+        let first_hex = format!("{first:X}");
+        let second_hex = format!("{second:x}");
+        let combined = format!("{first_hex},{second_hex}");
+
+        let args: Vec<String> = [
+            "--runtime",
+            "C:\\nonexistent\\python\\runtime",
+            "--game=C:\\game",
+            "--catalog",
+            "C:\\catalog",
+            "--work=C:\\work",
+            "--output",
+            "C:\\out",
+            "--apk=C:\\app.apk",
+            "--builder",
+            "C:\\builder",
+            "--fit-only",
+            "--cycle-asset",
+            first_hex.as_str(),
+            "--cycle-asset",
+            combined.as_str(),
+        ]
+        .into_iter()
+        .map(str::to_owned)
+        .collect();
+
+        let parsed = parse_build_patch_args(&args).expect("args should parse");
+        assert_eq!(parsed.game, PathBuf::from("C:\\game"));
+        assert_eq!(parsed.catalog, PathBuf::from("C:\\catalog"));
+        assert_eq!(parsed.work, PathBuf::from("C:\\work"));
+        assert_eq!(parsed.output, PathBuf::from("C:\\out"));
+        assert_eq!(parsed.options.apk, Some(PathBuf::from("C:\\app.apk")));
+        assert_eq!(
+            parsed.options.builder_dir,
+            Some(PathBuf::from("C:\\builder"))
+        );
+        assert!(parsed.options.fit_only_mode);
+        let expected =
+            extra_text::resolve_candidates(&format!("{first_hex},{combined}")).expect("resolve");
+        assert_eq!(parsed.options.cycle_assets, expected);
+    }
+
+    #[test]
+    fn parse_build_patch_rejects_unknown_and_missing_flags() {
+        let unknown: Vec<String> = ["--bogus", "1"].into_iter().map(str::to_owned).collect();
+        assert!(parse_build_patch_args(&unknown).is_err());
+
+        let missing_output: Vec<String> = ["--game", "g", "--catalog", "c", "--work", "w"]
+            .into_iter()
+            .map(str::to_owned)
+            .collect();
+        assert!(parse_build_patch_args(&missing_output).is_err());
+
+        let missing_value: Vec<String> = ["--game"].into_iter().map(str::to_owned).collect();
+        assert!(parse_build_patch_args(&missing_value).is_err());
+    }
+
+    #[test]
+    fn resolve_supplement_prefers_catalog_sibling() {
+        let root = unique_temp_dir("supp");
+        let catalog = root.join("catalog");
+        let sibling_supp = root.join("catalog_supplement");
+        let fallback_res = root.join("fallback");
+        let fallback_supp = fallback_res.join("catalog_supplement");
+        fs::create_dir_all(&catalog).expect("mkdir catalog");
+        fs::create_dir_all(&sibling_supp).expect("mkdir sibling");
+        fs::create_dir_all(&fallback_supp).expect("mkdir fallback");
+
+        let found = resolve_supplement_dir(&catalog, Some(fallback_res.clone()))
+            .expect("sibling supplement should resolve");
+        assert_eq!(found, sibling_supp);
+
+        fs::remove_dir_all(&sibling_supp).expect("remove sibling");
+        let found_fallback = resolve_supplement_dir(&catalog, Some(fallback_res))
+            .expect("fallback supplement should resolve");
+        assert_eq!(found_fallback, fallback_supp);
+
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]

@@ -6,7 +6,7 @@ size and SHA-256 plus the staging summary, and compares two such manifests. The 
 prime copies under ``--work``, so ``compare`` reads that folder as ``<work>`` on both sides.
 
     .venv\\Scripts\\python.exe rust\\harness\\pipeline_case.py run --lang en --game <dump> --apk <apk>
-        --work <dir> --out <dir> --manifest rust\\app-cases\\pipeline\\en.json [--command <exe> ...]
+        --work <dir> --out <dir> --manifest rust\\app-cases\\pipeline\\en.json [--command <release>\\hokace-cli.exe --build-patch]
     .venv\\Scripts\\python.exe rust\\harness\\pipeline_case.py compare <a.json> <b.json>
 
 Without ``--command`` the run is the Python pipeline (``tools/build_device_patch.py``); with it, the
@@ -116,7 +116,7 @@ def main() -> int:
     go.add_argument("--work", type=pathlib.Path, required=True)
     go.add_argument("--out", type=pathlib.Path, required=True)
     go.add_argument("--manifest", type=pathlib.Path, required=True)
-    go.add_argument("--command", nargs="+", help="the pipeline to run in place of the Python one")
+    go.add_argument("--command", nargs=argparse.REMAINDER, help="the pipeline to run in place of the Python one")
     same = sub.add_parser("compare")
     same.add_argument("left", type=pathlib.Path)
     same.add_argument("right", type=pathlib.Path)

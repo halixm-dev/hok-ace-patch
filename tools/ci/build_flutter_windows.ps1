@@ -107,14 +107,68 @@ foreach ($dll in $vcDllNames) {
     Write-Host "Staged VC++ runtime DLL: $dll (from $found)"
 }
 
+# 4.5. Stage self-contained runtime resources, VERSION, and third-party notices.
+foreach ($staleDir in @((Join-Path $releaseDir 'resources'), (Join-Path $releaseDir 'notices'))) {
+    if (Test-Path -LiteralPath $staleDir) {
+        Remove-Item -LiteralPath $staleDir -Recurse -Force
+    }
+}
+
+if (-not (Test-Path -LiteralPath 'VERSION')) { throw 'Missing VERSION file' }
+Copy-Item -LiteralPath 'VERSION' -Destination (Join-Path $releaseDir 'VERSION') -Force
+
+$resOut = Join-Path $releaseDir 'resources'
+New-Item -ItemType Directory -Force $resOut | Out-Null
+foreach ($sub in @('adb', 'catalog', 'catalog_id', 'sprites', 'catalog_supplement')) {
+    $srcSub = Join-Path 'resources' $sub
+    if (-not (Test-Path -LiteralPath $srcSub)) { throw "Missing required resource directory: $srcSub" }
+    Copy-Item -LiteralPath $srcSub -Destination (Join-Path $resOut $sub) -Recurse -Force
+}
+
+$keyOut = Join-Path $resOut 'key'
+New-Item -ItemType Directory -Force $keyOut | Out-Null
+foreach ($keyFile in @('cert.der', 'key.pk8')) {
+    $srcKey = Join-Path 'resources/key' $keyFile
+    if (-not (Test-Path -LiteralPath $srcKey)) { throw "Missing required key file: $srcKey" }
+    Copy-Item -LiteralPath $srcKey -Destination (Join-Path $keyOut $keyFile) -Force
+}
+
+$noticesMap = @(
+    @{ Src = 'android/native/licenses/GPL-3.0.txt'; Dst = 'GPL-3.0.txt' },
+    @{ Src = 'rust/hokace/oodle/NOTICE.md'; Dst = 'hok_codecs/NOTICE.md' },
+    @{ Src = 'rust/hokace/codecs/src/bc7/rustbcx/LICENSE'; Dst = 'rustbcx/LICENSE' },
+    @{ Src = 'rust/hokace/codecs/src/bc7/rustbcx/NOTICE'; Dst = 'rustbcx/NOTICE' },
+    @{ Src = 'rust/hokace/codecs/src/bc7/rustbcx/LICENSE-bc7enc_rdo.txt'; Dst = 'rustbcx/LICENSE-bc7enc_rdo.txt' }
+)
+$noticesOut = Join-Path $releaseDir 'notices'
+foreach ($item in $noticesMap) {
+    if (-not (Test-Path -LiteralPath $item.Src)) { throw "Missing required notice file: $($item.Src)" }
+    $dstPath = Join-Path $noticesOut $item.Dst
+    $dstParent = Split-Path -Parent $dstPath
+    New-Item -ItemType Directory -Force $dstParent | Out-Null
+    Copy-Item -LiteralPath $item.Src -Destination $dstPath -Force
+}
+
 # 5. Run hokace-cli.exe --smoketest against a temporary directory and verify ok: true.
 $smokeDir = Join-Path ([IO.Path]::GetTempPath()) ("hokace-smoke-" + [Guid]::NewGuid().ToString('N'))
 try {
+    New-Item -ItemType Directory -Force $smokeDir | Out-Null
     $stagedCli = (Resolve-Path (Join-Path $releaseDir 'hokace-cli.exe')).Path
-    Invoke-Checked $stagedCli @('--smoketest', $smokeDir)
+    $hadResEnv = Test-Path Env:HOKACE_RESOURCES_DIR
+    $prevResEnv = if ($hadResEnv) { $env:HOKACE_RESOURCES_DIR } else { $null }
+    if ($hadResEnv) { Remove-Item Env:HOKACE_RESOURCES_DIR }
+    Push-Location $smokeDir
+    try {
+        Invoke-Checked $stagedCli @('--smoketest', $smokeDir)
+    } finally {
+        Pop-Location
+        if ($hadResEnv) { $env:HOKACE_RESOURCES_DIR = $prevResEnv }
+    }
     $report = Get-Content (Join-Path $smokeDir 'smoketest.json') -Raw | ConvertFrom-Json
     $report.passed | ForEach-Object { Write-Host "  ok  $_" }
     if (-not $report.ok) { throw 'hokace-cli --smoketest reported ok=false' }
+    if ($report.passed -notcontains 'catalogs') { throw "hokace-cli --smoketest missing 'catalogs' check" }
+    if ($report.passed -notcontains 'catalog supplement') { throw "hokace-cli --smoketest missing 'catalog supplement' check" }
 } finally {
     Remove-Item -LiteralPath $smokeDir -Recurse -Force -ErrorAction SilentlyContinue
     Remove-Item -LiteralPath "$smokeDir.log" -Force -ErrorAction SilentlyContinue
@@ -129,6 +183,77 @@ try {
     $zipPath = Join-Path $root 'artifacts/hok-ace-patch-windows-x64.zip'
     if (Test-Path $zipPath) { Remove-Item -LiteralPath $zipPath -Force }
     Compress-Archive -Path $bundleDir -DestinationPath $zipPath -CompressionLevel Optimal
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zip = [System.IO.Compression.ZipFile]::OpenRead($zipPath)
+    try {
+        $bundlePrefix = 'HOK ACE Language Patcher/'
+        $entries = New-Object 'System.Collections.Generic.List[string]'
+        foreach ($entry in $zip.Entries) {
+            $norm = $entry.FullName -replace '\\', '/'
+            if ($norm.StartsWith($bundlePrefix)) {
+                $norm = $norm.Substring($bundlePrefix.Length)
+            }
+            if ($norm) { [void]$entries.Add($norm) }
+        }
+        $entrySet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+        foreach ($e in $entries) { [void]$entrySet.Add($e) }
+        $required = @(
+            'hokace_bridge.dll',
+            'hokace-cli.exe',
+            'msvcp140.dll',
+            'vcruntime140.dll',
+            'vcruntime140_1.dll',
+            'VERSION',
+            'resources/adb/adb.exe',
+            'resources/adb/AdbWinApi.dll',
+            'resources/adb/AdbWinUsbApi.dll',
+            'resources/catalog/catalog.json.gz',
+            'resources/catalog_id/catalog.json.gz',
+            'resources/catalog_supplement/texts.json',
+            'resources/catalog_supplement/leaderboards.json',
+            'resources/key/cert.der',
+            'resources/key/key.pk8',
+            'notices/GPL-3.0.txt',
+            'notices/hok_codecs/NOTICE.md',
+            'notices/rustbcx/LICENSE',
+            'notices/rustbcx/NOTICE',
+            'notices/rustbcx/LICENSE-bc7enc_rdo.txt'
+        )
+        $missing = @($required | Where-Object { -not $entrySet.Contains($_) })
+        if ($missing.Count -gt 0) {
+            throw "Windows zip missing required entries: $($missing -join ', ')"
+        }
+        $hasSprites = @($entries | Where-Object { $_.StartsWith('resources/sprites/') -and -not $_.EndsWith('/') }).Count -gt 0
+        if (-not $hasSprites) {
+            throw 'Windows zip missing resources/sprites/ entries'
+        }
+        $forbidden = New-Object 'System.Collections.Generic.List[string]'
+        $badNameRe = '(?i)(python|pyinstaller|chaquopy|__pycache__|base_library\.zip)'
+        $badExtRe = '(?i)\.(py|pyc|pyd|imy)$'
+        foreach ($e in $entries) {
+            $leaf = Split-Path -Leaf $e
+            $ignoreCase = [System.StringComparison]::OrdinalIgnoreCase
+            if ($e.StartsWith('resources/runtime/', $ignoreCase) -or $e.StartsWith('resources/qtsvfs/', $ignoreCase) -or $leaf -eq 'hok-ace-english.jks') {
+                [void]$forbidden.Add($e)
+                continue
+            }
+            $segments = $e -split '/'
+            $badSeg = $false
+            foreach ($seg in $segments) {
+                if ($seg -match $badNameRe) { $badSeg = $true; break }
+            }
+            if ($badSeg -or ($e -match $badExtRe)) {
+                [void]$forbidden.Add($e)
+            }
+        }
+        if ($forbidden.Count -gt 0) {
+            $sample = ($forbidden | Select-Object -First 20) -join ', '
+            throw "Windows zip contains forbidden entries ($($forbidden.Count)): $sample"
+        }
+        Write-Host "Verified $($entries.Count) Windows zip entries: all required resources/notices present, 0 forbidden/Python entries."
+    } finally {
+        $zip.Dispose()
+    }
 } finally {
     Remove-Item -LiteralPath $stageParent -Recurse -Force -ErrorAction SilentlyContinue
 }

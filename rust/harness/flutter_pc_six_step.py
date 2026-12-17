@@ -55,11 +55,30 @@ def main() -> int:
         default=ROOT / "build" / "native" / "hok_codecs.pyd",
         help="Compiled hok_codecs extension for the Python reference run",
     )
+    parser.add_argument(
+        "--release-dir",
+        type=Path,
+        default=None,
+        help="Optional unpacked Windows release folder containing hokace_bridge.dll and resources/",
+    )
     args = parser.parse_args()
 
     source = args.source.resolve()
     originals = args.originals.resolve() if args.originals is not None else None
     extension = args.extension.resolve()
+    extra_env: dict[str, str] = {}
+    if args.release_dir is not None:
+        rd = args.release_dir.resolve()
+        dll = rd / "hokace_bridge.dll"
+        res = rd / "resources"
+        if not dll.is_file():
+            raise SystemExit(f"Release dir missing hokace_bridge.dll: {dll}")
+        if not res.is_dir():
+            raise SystemExit(f"Release dir missing resources/: {res}")
+        extra_env = {
+            "HOKACE_BRIDGE_DLL": str(dll),
+            "HOK_PC_FIXTURE_RESOURCES": str(res),
+        }
     smoke_script = ROOT / "rust" / "harness" / "pc_workflow_smoke.py"
 
     with TemporaryDirectory(prefix="hokace-flutter-pc-6step-") as folder:
@@ -72,10 +91,12 @@ def main() -> int:
         fl_work.mkdir(parents=True)
 
         pristine = _hashes(fl_game)
+        installed_en_hashes: dict[Path, str] | None = None
         steps = (
             ("status", "en", True, pc.NOT_INSTALLED),
             ("install", "en", False, pc.INSTALLED),
             ("status", "en", True, pc.INSTALLED),
+            ("install", "en", False, pc.INSTALLED),
             ("install", "id", False, pc.INSTALLED),
             ("status", "id", True, pc.INSTALLED),
             ("restore", "id", False, pc.NOT_INSTALLED),
@@ -115,6 +136,7 @@ def main() -> int:
                 "HOK_PC_FIXTURE_GAME": str(fl_game),
                 "HOK_PC_FIXTURE_WORK": str(fl_work),
                 "HOK_PC_FIXTURE_OUT": str(fl_out),
+                **extra_env,
             }
             subprocess.run(
                 ["flutter.bat", "test", "-r", "expanded", "test/pc_six_step_fixture_test.dart"],
@@ -138,6 +160,12 @@ def main() -> int:
             py_hashes = _hashes(py_game)
             assert fl_hashes == py_hashes, f"step {idx} ({action} {language}) game file hashes differ"
             assert fl_hashes[Path("LocalFileList.json")] == pristine[Path("LocalFileList.json")]
+            if idx == 2:
+                installed_en_hashes = fl_hashes
+            elif idx == 4:
+                assert fl_hashes == installed_en_hashes, (
+                    "repeat install en changed game file hashes"
+                )
             print(f"flutter step {idx} {action} {language}: report, logs, state and game hashes match Python")
 
         assert _hashes(fl_game) == pristine, "Flutter Restore did not return fixture to pristine hashes"
@@ -164,6 +192,7 @@ def main() -> int:
         rec_env = {
             **os.environ,
             "HOK_PC_FIXTURE_MODE": "recovery",
+            **extra_env,
             "HOK_PC_FIXTURE_GAME": str(fl_game),
             "HOK_PC_FIXTURE_WORK": str(fl_work),
         }
@@ -175,7 +204,10 @@ def main() -> int:
         )
         assert live.read_bytes() == b"original"
         assert not backup.exists()
-        print("OK: all 6 steps matched Python reference, restored to pristine hashes, and pending recovery passed")
+        print(
+            f"OK: all {len(steps)} steps (including repeat Install) matched Python reference, "
+            "restored to pristine hashes, and pending recovery passed"
+        )
     return 0
 
 

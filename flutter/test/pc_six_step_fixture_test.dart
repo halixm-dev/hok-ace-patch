@@ -59,11 +59,22 @@ class _FixtureSettings implements AppSettingsStore {
 AppEnvironment _fixtureEnv(String workPath) {
   final repoRoot = Directory.current.parent.path;
   final sep = Platform.pathSeparator;
-  final version = File('$repoRoot${sep}VERSION').readAsStringSync().trim();
+  final envResources = Platform.environment['HOK_PC_FIXTURE_RESOURCES'];
+  final useEnv = envResources != null && envResources.isNotEmpty;
+  final resourcesDir = useEnv ? envResources : '$repoRoot${sep}resources';
+  final supplementDir = '$resourcesDir${sep}catalog_supplement';
+  final releaseVersionFile = useEnv
+      ? File('${Directory(envResources).parent.path}${sep}VERSION')
+      : null;
+  final versionFile =
+      (releaseVersionFile != null && releaseVersionFile.existsSync())
+      ? releaseVersionFile
+      : File('$repoRoot${sep}VERSION');
+  final version = versionFile.readAsStringSync().trim();
   return AppEnvironment(
     defaultWorkDir: workPath,
-    resourcesDir: '$repoRoot${sep}resources',
-    supplementDir: '$repoRoot${sep}resources${sep}catalog_supplement',
+    resourcesDir: resourcesDir,
+    supplementDir: supplementDir,
     appVersion: version,
   );
 }

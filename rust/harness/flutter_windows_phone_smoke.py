@@ -32,6 +32,7 @@ def _run_flutter_smoke(
     *,
     phone_dir: Path | None = None,
     connect_once: Path | None = None,
+    bridge_dll: Path | None = None,
 ) -> dict[str, object]:
     with tempfile.NamedTemporaryFile(
         mode="w",
@@ -54,6 +55,8 @@ def _run_flutter_smoke(
             env["HOKACE_FIXTURE_PHONE"] = str(phone_dir)
         if connect_once is not None:
             env["HOKACE_FIXTURE_CONNECT_ONCE"] = str(connect_once)
+        if bridge_dll is not None:
+            env["HOKACE_BRIDGE_DLL"] = str(bridge_dll)
         subprocess.run(
             ["flutter.bat", "test", "test/windows_phone_smoke_test.dart"],
             cwd=FLUTTER_DIR,
@@ -66,7 +69,12 @@ def _run_flutter_smoke(
         out_path.unlink(missing_ok=True)
 
 
-def main(extension: Path, game: Path | None, originals: Path | None) -> None:
+def main(
+    extension: Path,
+    game: Path | None,
+    originals: Path | None,
+    release_dir: Path | None = None,
+) -> None:
     sys.path.insert(0, str(ROOT / "app"))
     sys.path.insert(0, str(ROOT / "tools" / "research"))
     sys.path.insert(0, str(ROOT / "rust" / "harness"))
@@ -82,6 +90,30 @@ def main(extension: Path, game: Path | None, originals: Path | None) -> None:
     with tempfile.TemporaryDirectory(prefix="fwp-") as temporary:
         base = Path(temporary)
         resources_dir = ROOT / "resources"
+        bridge_dll: Path | None = None
+        if release_dir is not None:
+            rd = release_dir.resolve()
+            dll = rd / "hokace_bridge.dll"
+            res = rd / "resources"
+            if not dll.is_file():
+                raise SystemExit(f"Release dir missing hokace_bridge.dll: {dll}")
+            if not res.is_dir():
+                raise SystemExit(f"Release dir missing resources/: {res}")
+            bridge_dll = dll
+            resources_dir = res
+
+        def run_smoke(
+            config: dict[str, object],
+            *,
+            phone_dir: Path | None = None,
+            connect_once: Path | None = None,
+        ) -> dict[str, object]:
+            return _run_flutter_smoke(
+                config,
+                phone_dir=phone_dir,
+                connect_once=connect_once,
+                bridge_dll=bridge_dll,
+            )
         bundle = build_fake_adb(base)
         adb_exe = bundle / "adb" / "adb.exe"
 
@@ -141,7 +173,7 @@ def main(extension: Path, game: Path | None, originals: Path | None) -> None:
         g1_work = base / "g1-work"
         g1_work.mkdir()
         g1_state = base / "g1-state"
-        res1 = _run_flutter_smoke(
+        res1 = run_smoke(
             {
                 "mode": "run",
                 "state_dir": str(g1_state),
@@ -157,7 +189,7 @@ def main(extension: Path, game: Path | None, originals: Path | None) -> None:
         print("Flutter Guard 1 (empty recoveryOnly): PASS")
 
         # 3. Guard 2: Low disk space before claiming fresh run -> error_work_dir_full (0.1).
-        res2 = _run_flutter_smoke(
+        res2 = run_smoke(
             {
                 "mode": "run",
                 "state_dir": str(g1_state),
@@ -176,7 +208,7 @@ def main(extension: Path, game: Path | None, originals: Path | None) -> None:
         pending = g1_work / "sessions" / "legacy" / "delta.pending.bin"
         pending.parent.mkdir(parents=True)
         pending.write_bytes(b"legacy pending data")
-        res3 = _run_flutter_smoke(
+        res3 = run_smoke(
             {
                 "mode": "run",
                 "state_dir": str(g1_state),
@@ -198,7 +230,7 @@ def main(extension: Path, game: Path | None, originals: Path | None) -> None:
             owner.authorize("remove", "en")
             owner.stop()
             before = store.load(g1_work)
-            res4 = _run_flutter_smoke(
+            res4 = run_smoke(
                 {
                     "mode": "run",
                     "state_dir": str(g1_state),
@@ -219,7 +251,7 @@ def main(extension: Path, game: Path | None, originals: Path | None) -> None:
         g5_store = patcher_core.RunStore(g5_state)
         with g5_store.claim(g5_work, target) as owner:
             owner.authorize("translate", "en")
-        res5 = _run_flutter_smoke(
+        res5 = run_smoke(
             {
                 "mode": "run",
                 "state_dir": str(g5_state),
@@ -276,7 +308,7 @@ def main(extension: Path, game: Path | None, originals: Path | None) -> None:
 
         # 7. Remove uninterrupted.
         w_rem, p_rem, s_rem = setup_phone_case("fl-rem", remove=True)
-        res_rem = _run_flutter_smoke(
+        res_rem = run_smoke(
             {
                 "mode": "run",
                 "state_dir": str(s_rem),
@@ -305,7 +337,7 @@ def main(extension: Path, game: Path | None, originals: Path | None) -> None:
 
         # 8. Remove + Stop safely.
         w_stop, p_stop, s_stop = setup_phone_case("fl-stop", remove=True)
-        res_stop = _run_flutter_smoke(
+        res_stop = run_smoke(
             {
                 "mode": "run",
                 "state_dir": str(s_stop),
@@ -331,7 +363,7 @@ def main(extension: Path, game: Path | None, originals: Path | None) -> None:
 
         # 9. Remove + Close, then recover after simulated restart.
         w_close, p_close, s_close = setup_phone_case("fl-close", remove=True)
-        res_close = _run_flutter_smoke(
+        res_close = run_smoke(
             {
                 "mode": "close_then_recover",
                 "state_dir": str(s_close),
@@ -358,7 +390,7 @@ def main(extension: Path, game: Path | None, originals: Path | None) -> None:
         # 10. Install (package 1) when a mobile package 1 dump is available.
         if effective_game is not None:
             w_inst, p_inst, s_inst = setup_phone_case("fl-inst", remove=False)
-            res_inst = _run_flutter_smoke(
+            res_inst = run_smoke(
                 {
                     "mode": "run",
                     "state_dir": str(s_inst),
@@ -381,7 +413,7 @@ def main(extension: Path, game: Path | None, originals: Path | None) -> None:
 
         # 11. Operator prompt: SetupConsent declined -> cancels cleanly.
         w_decl, p_decl, s_decl = setup_phone_case("fl-consent-decline", remove=False, official=True)
-        res_decl = _run_flutter_smoke(
+        res_decl = run_smoke(
             {
                 "mode": "run",
                 "state_dir": str(s_decl),
@@ -414,5 +446,11 @@ if __name__ == "__main__":
         default=None,
         help="optional pristine Package/builtin root supplying 1/1.db and 1/1_0.db",
     )
+    parser.add_argument(
+        "--release-dir",
+        type=Path,
+        default=None,
+        help="optional unpacked Windows release folder containing hokace_bridge.dll and resources/",
+    )
     args = parser.parse_args()
-    main(args.extension, args.game, args.originals)
+    main(args.extension, args.game, args.originals, args.release_dir)

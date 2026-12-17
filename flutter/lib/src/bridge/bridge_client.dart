@@ -91,6 +91,13 @@ class LiveBridgeClient implements BridgeClient {
       return ExternalLibrary.open('libhokace_bridge.so');
     }
     if (Platform.isWindows) {
+      final envDll = Platform.environment['HOKACE_BRIDGE_DLL'];
+      if (envDll != null && envDll.isNotEmpty) {
+        if (!File(envDll).existsSync()) {
+          throw StateError('HOKACE_BRIDGE_DLL not found: $envDll');
+        }
+        return ExternalLibrary.open(envDll);
+      }
       final exeDir = File(Platform.resolvedExecutable).parent.path;
       final bundled = '$exeDir${Platform.pathSeparator}hokace_bridge.dll';
       if (File(bundled).existsSync()) {

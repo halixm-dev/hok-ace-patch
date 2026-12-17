@@ -22,6 +22,7 @@ def _run_flutter_checkpoint(
     config: dict[str, object],
     *,
     phone_dir: Path,
+    bridge_dll: Path | None = None,
 ) -> dict[str, object]:
     with tempfile.NamedTemporaryFile(
         mode="w",
@@ -41,6 +42,8 @@ def _run_flutter_checkpoint(
             "HOKACE_FIXTURE_PHONE": str(phone_dir),
             "PYTHONPATH": os.pathsep.join((str(ROOT / "app"), str(ROOT / "tools"))),
         }
+        if bridge_dll is not None:
+            env["HOKACE_BRIDGE_DLL"] = str(bridge_dll)
         subprocess.run(
             ["flutter.bat", "test", "test/windows_phone_smoke_test.dart"],
             cwd=FLUTTER_DIR,
@@ -257,7 +260,7 @@ def _seed_checkpoint_case(
         owner.close()
 
 
-def main(binary: Path) -> None:
+def main(binary: Path, release_dir: Path | None = None) -> None:
     # 1. Run all 28 paired Rust-vs-Python checkpoint scenarios on shared hokace-core.
     subprocess.run(
         [
@@ -287,6 +290,28 @@ def main(binary: Path) -> None:
     with tempfile.TemporaryDirectory(prefix="fckpt-") as temporary:
         base = Path(temporary).resolve()
         resources_dir = ROOT / "resources"
+        bridge_dll: Path | None = None
+        if release_dir is not None:
+            rd = release_dir.resolve()
+            dll = rd / "hokace_bridge.dll"
+            res = rd / "resources"
+            if not dll.is_file():
+                raise SystemExit(f"Release dir missing hokace_bridge.dll: {dll}")
+            if not res.is_dir():
+                raise SystemExit(f"Release dir missing resources/: {res}")
+            bridge_dll = dll
+            resources_dir = res
+
+        def run_checkpoint(
+            config: dict[str, object],
+            *,
+            phone_dir: Path,
+        ) -> dict[str, object]:
+            return _run_flutter_checkpoint(
+                config,
+                phone_dir=phone_dir,
+                bridge_dll=bridge_dll,
+            )
         bundle = build_fake_adb(base)
         adb_exe = bundle / "adb" / "adb.exe"
 
@@ -314,7 +339,7 @@ def main(binary: Path) -> None:
             official=True,
             stage=False,
         )
-        res_off = _run_flutter_checkpoint(
+        res_off = run_checkpoint(
             {
                 "mode": "recover",
                 "state_dir": str(s_off),
@@ -343,7 +368,7 @@ def main(binary: Path) -> None:
             stage=False,
             stop_requested=True,
         )
-        res_stop_off = _run_flutter_checkpoint(
+        res_stop_off = run_checkpoint(
             {
                 "mode": "recover",
                 "state_dir": str(s_stop_off),
@@ -374,7 +399,7 @@ def main(binary: Path) -> None:
             stop_requested=True,
             missing_installed_apk=True,
         )
-        res_unk = _run_flutter_checkpoint(
+        res_unk = run_checkpoint(
             {
                 "mode": "recover",
                 "state_dir": str(s_unk),
@@ -400,5 +425,11 @@ if __name__ == "__main__":
         type=Path,
         help="Path to compiled check_windows_checkpoints.exe",
     )
+    parser.add_argument(
+        "--release-dir",
+        type=Path,
+        default=None,
+        help="Optional unpacked Windows release folder containing hokace_bridge.dll and resources/",
+    )
     args = parser.parse_args()
-    main(args.binary)
+    main(args.binary, args.release_dir)
