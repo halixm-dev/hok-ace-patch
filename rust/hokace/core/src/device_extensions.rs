@@ -20,7 +20,7 @@ use crate::scan::{self, Package, PyError, Slot};
 pub const NATIVE_CHUNK_SIZE: u64 = 307_200;
 
 /// Each card dictionary's measured native chunk keys (chunk hash1 by chunk index).
-pub const NATIVE_CHUNK_KEYS: [(u64, &[u64]); 11] = [
+pub const NATIVE_CHUNK_KEYS: [(u64, &[u64]); 14] = [
     (
         0xC059EA43719099F1,
         &[0x15A33357ECBFA5CC, 0x29157589AC92F155],
@@ -32,6 +32,28 @@ pub const NATIVE_CHUNK_KEYS: [(u64, &[u64]); 11] = [
     (
         0xA336359CD92A858E,
         &[0xEEDD3A39A715583D, 0x3703FE65783D648C, 0x7636E7F15BF9A4FA],
+    ),
+    (
+        0x35BD8168FDC2341A,
+        &[
+            0x04FEB226B0FE5C21,
+            0x87225F5F894478E7,
+            0x5F4EB4A220C6901F,
+            0x1649460F4600EF49,
+        ],
+    ),
+    (
+        0xB91D26C481D7BB36,
+        &[
+            0xCB9F55D176911B14,
+            0x5226FA92F2F4493E,
+            0x47161E54AA8A00CC,
+            0x8AC5578A4A4E053C,
+        ],
+    ),
+    (
+        0x698442F23DAD9CE0,
+        &[0x29FBB481389EB63F, 0xF67A31E3794EECBC],
     ),
     (
         0x666DC40230B31A30,

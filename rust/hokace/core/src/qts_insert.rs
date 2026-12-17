@@ -8,6 +8,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
 
+use crate::device_extensions::{NATIVE_CHUNK_SIZE, native_keys, native_slots};
 use crate::qts_relocate::{Shard, chunk_size_for, read_raw};
 use crate::scan::{self, Package, PyError, Slot};
 
@@ -89,14 +90,33 @@ pub fn add_assets(
             .entries
             .get(file_hash)
             .ok_or_else(|| PyError::new("KeyError", file_hash.to_string()))?;
-        let slots = source_slots
+        let original = source_slots
             .get(file_hash)
             .ok_or_else(|| PyError::new("KeyError", file_hash.to_string()))?;
-        let chunk_size = chunk_size_for(
+        let mut chunk_size = chunk_size_for(
             raw.len() as u64,
             entry.chunk_size.into(),
-            slots.len() as u64,
+            original.len() as u64,
         )?;
+        let mut measured = None;
+        if native_keys(*file_hash).is_some()
+            && raw.len() as u64 > NATIVE_CHUNK_SIZE * original.len() as u64
+        {
+            let Some(templates) =
+                native_slots(*file_hash, entry.compression, original, raw.len() as u64)
+            else {
+                refused.push(format!("{file_hash:016X}"));
+                continue;
+            };
+            measured = Some(
+                templates
+                    .into_iter()
+                    .map(|(chunk_id, (shard_path, slot))| (chunk_id, Slot { shard_path, slot }))
+                    .collect::<BTreeMap<u32, Slot>>(),
+            );
+            chunk_size = Some(NATIVE_CHUNK_SIZE);
+        }
+        let slots = measured.as_ref().unwrap_or(original);
         let mut encoded = Vec::new();
         if let Some(chunk_size) = chunk_size {
             for (chunk_id, piece) in raw.chunks(chunk_size as usize).enumerate() {

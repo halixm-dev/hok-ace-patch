@@ -438,6 +438,159 @@ fn test_restore_assets_and_rejects_bad_token(root: &Path) -> CheckResult<()> {
     }
 }
 
+fn test_native_card_dictionary_keys_and_write_assets(root: &Path) -> CheckResult<()> {
+    for (hash, keys) in [
+        (
+            0x35BD8168FDC2341Au64,
+            &[
+                0x04FEB226B0FE5C21u64,
+                0x87225F5F894478E7,
+                0x5F4EB4A220C6901F,
+                0x1649460F4600EF49,
+            ][..],
+        ),
+        (
+            0xB91D26C481D7BB36,
+            &[
+                0xCB9F55D176911B14,
+                0x5226FA92F2F4493E,
+                0x47161E54AA8A00CC,
+                0x8AC5578A4A4E053C,
+            ][..],
+        ),
+        (
+            0x698442F23DAD9CE0,
+            &[0x29FBB481389EB63F, 0xF67A31E3794EECBC][..],
+        ),
+    ] {
+        require(
+            device_extensions::native_keys(hash) == Some(keys),
+            format!("missing or wrong native chunk keys for {hash:016X}"),
+        )?;
+    }
+    require(
+        device_extensions::NATIVE_CHUNK_KEYS.len() == 14,
+        format!(
+            "expected 14 native chunk key tables, got {}",
+            device_extensions::NATIVE_CHUNK_KEYS.len()
+        ),
+    )?;
+
+    let pkg_dir = root.join("native_write").join("1");
+    let file_hash = 0x698442F23DAD9CE0u64;
+    let source_raw = vec![0u8; 307_200];
+    build_synthetic_package(
+        &pkg_dir,
+        "1",
+        &[(file_hash, 0x29FBB481389EB63F, 1, &source_raw)],
+    )?;
+    let grown = vec![b'x'; 307_205];
+    let (written, refused) =
+        device_extensions::write_assets(&pkg_dir, &[(file_hash, grown.clone())])?;
+    require(
+        written == vec![format!("{file_hash:016X}")] && refused.is_empty(),
+        format!(
+            "unexpected native write_assets result: written={written:?}, refused={refused:?}"
+        ),
+    )?;
+    let reopened = Package::open(&pkg_dir)?;
+    let slots = scan::build_slot_map(&reopened, &mut Vec::new())?;
+    require(
+        read_raw(&reopened, &slots, file_hash)?.as_deref() == Some(grown.as_slice()),
+        "native write_assets read-back mismatch",
+    )?;
+    let entry = reopened
+        .entries
+        .get(&file_hash)
+        .ok_or("missing native write_assets entry")?;
+    require(
+        u64::from(entry.chunk_size) == device_extensions::NATIVE_CHUNK_SIZE,
+        format!(
+            "expected native chunk_size=307200, got {}",
+            entry.chunk_size
+        ),
+    )?;
+    let keys: Vec<u64> = slots
+        .get(&file_hash)
+        .ok_or("missing native write_assets slots")?
+        .values()
+        .map(|slot| slot.slot.hash1)
+        .collect();
+    require(
+        keys == vec![0x29FBB481389EB63F, 0xF67A31E3794EECBC],
+        format!("unexpected native write_assets slot keys: {keys:?}"),
+    )
+}
+
+fn test_native_card_dictionary_chunks_via_qts_insert(root: &Path) -> CheckResult<()> {
+    let target_dir = root.join("native_insert_target").join("1");
+    let source_dir = root.join("native_insert_source").join("1");
+    let existing_hash = 0x1000_0000_0000_0003u64;
+    let existing_raw = b"existing native payload ".repeat(3);
+    let prime_hash = 0x698442F23DAD9CE0u64;
+    let source_raw = vec![0u8; 307_200];
+    let grown = vec![b'y'; 307_210];
+    build_synthetic_package(
+        &target_dir,
+        "1",
+        &[(existing_hash, 0x1111_2222, 1, &existing_raw)],
+    )?;
+    build_synthetic_package(
+        &source_dir,
+        "1",
+        &[(prime_hash, 0x29FBB481389EB63F, 1, &source_raw)],
+    )?;
+
+    let source = Package::open(&source_dir)?;
+    let source_slots = scan::build_slot_map(&source, &mut Vec::new())?;
+    let mut logs = Vec::new();
+    let written = qts_insert::add_assets(
+        "1",
+        &target_dir,
+        &[(prime_hash, grown.clone())],
+        &source,
+        Some(&source_slots),
+        &mut |line| logs.push(line),
+    )?;
+    require(
+        written == vec![format!("{prime_hash:016X}")],
+        format!("unexpected native add_assets result: {written:?}"),
+    )?;
+
+    let reopened = Package::open(&target_dir)?;
+    let reopened_slots = scan::build_slot_map(&reopened, &mut Vec::new())?;
+    require(
+        read_raw(&reopened, &reopened_slots, existing_hash)?.as_deref()
+            == Some(existing_raw.as_slice()),
+        "existing asset read-back mismatch after native append",
+    )?;
+    require(
+        read_raw(&reopened, &reopened_slots, prime_hash)?.as_deref() == Some(grown.as_slice()),
+        "native appended asset read-back mismatch",
+    )?;
+    let entry = reopened
+        .entries
+        .get(&prime_hash)
+        .ok_or("missing appended native entry")?;
+    require(
+        u64::from(entry.chunk_size) == device_extensions::NATIVE_CHUNK_SIZE,
+        format!(
+            "expected native appended chunk_size=307200, got {}",
+            entry.chunk_size
+        ),
+    )?;
+    let keys: Vec<u64> = reopened_slots
+        .get(&prime_hash)
+        .ok_or("missing appended native slots")?
+        .values()
+        .map(|slot| slot.slot.hash1)
+        .collect();
+    require(
+        keys == vec![0x29FBB481389EB63F, 0xF67A31E3794EECBC],
+        format!("unexpected native appended slot keys: {keys:?}"),
+    )
+}
+
 pub fn run() -> CheckResult<u8> {
     let scratch = Scratch::new()?;
     test_active_btree_leaf_scans(&scratch.0)?;
@@ -445,7 +598,9 @@ pub fn run() -> CheckResult<u8> {
     test_relocate_lz4_collision_via_write_assets(&scratch.0)?;
     test_append_lz4_collision_via_qts_insert(&scratch.0)?;
     test_restore_assets_and_rejects_bad_token(&scratch.0)?;
-    println!("check_package_mutation: 5/5 check groups passed");
+    test_native_card_dictionary_keys_and_write_assets(&scratch.0)?;
+    test_native_card_dictionary_chunks_via_qts_insert(&scratch.0)?;
+    println!("check_package_mutation: 7/7 check groups passed");
     Ok(0)
 }
 
