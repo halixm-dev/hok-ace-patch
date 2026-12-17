@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import '../android/android_controller.dart';
 import '../bridge/bridge_client.dart';
 import '../generated/strings.g.dart';
 import '../generated/tokens.g.dart';
@@ -20,6 +21,7 @@ class HokAceApp extends StatefulWidget {
     this.settings,
     this.environment,
     this.usbDriverInstaller,
+    this.androidHost,
     this.initialLocale = AceLocale.en,
     this.initialTarget,
   });
@@ -29,6 +31,7 @@ class HokAceApp extends StatefulWidget {
   final AppSettingsStore? settings;
   final AppEnvironment? environment;
   final AdbDriverInstaller? usbDriverInstaller;
+  final AndroidHostClient? androidHost;
   final AceLocale initialLocale;
   final AppTarget? initialTarget;
 
@@ -65,6 +68,9 @@ class _HokAceAppState extends State<HokAceApp> {
       }
     },
     onCheckExternalBusy: () => _pcController.busy,
+  );
+  late final AndroidController _androidController = AndroidController(
+    host: widget.androidHost,
   );
 
   late AceLocale _locale = widget.initialLocale;
@@ -115,7 +121,9 @@ class _HokAceAppState extends State<HokAceApp> {
     if (snapshot.workDir != null) {
       await _pcController.selectWorkDir(snapshot.workDir!);
     }
-    if (defaultTargetPlatform == TargetPlatform.windows) {
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      await _androidController.initialize(language: _locale);
+    } else if (defaultTargetPlatform == TargetPlatform.windows) {
       final hasPending = await _usbController.discoverSavedWork();
       if (_target == AppTarget.phone) {
         _usbController.startUsbPolling();
@@ -169,7 +177,9 @@ class _HokAceAppState extends State<HokAceApp> {
         _pcController.busy ||
         _usbController.busy ||
         _usbController.pendingWork ||
-        _usbController.driverBusy) {
+        _usbController.driverBusy ||
+        _androidController.busy ||
+        _androidController.pendingWork) {
       return;
     }
     if (defaultTargetPlatform == TargetPlatform.windows &&
@@ -183,6 +193,9 @@ class _HokAceAppState extends State<HokAceApp> {
       _locale = next;
     });
     _usbController.syncLocale(next);
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      await _androidController.syncLocale(next);
+    }
     await _settings.save(language: next);
   }
 
@@ -222,6 +235,7 @@ class _HokAceAppState extends State<HokAceApp> {
     _usbController.removeListener(_syncPreventClose);
     _pcController.dispose();
     _usbController.dispose();
+    _androidController.dispose();
     super.dispose();
   }
 
@@ -245,6 +259,7 @@ class _HokAceAppState extends State<HokAceApp> {
         onTargetChanged: _setTarget,
         pcController: _pcController,
         usbController: _usbController,
+        androidController: _androidController,
       ),
     );
   }

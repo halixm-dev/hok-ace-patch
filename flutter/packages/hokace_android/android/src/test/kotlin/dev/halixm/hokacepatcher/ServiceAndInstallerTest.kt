@@ -12,19 +12,32 @@ class ServiceAndInstallerTest {
         var timedOut = false
         var cancelled = false
         var lost = false
+        val progress = mutableListOf<String>()
+        var finishedRecord: String? = null
+        var finishedError: String? = null
         RustWorkerBridge.setEventListeners(
             onTimeout = { timedOut = true },
             onCancel = { cancelled = true },
             onWorkerLost = { lost = true },
+            onProgress = { line -> progress.add(line) },
+            onWorkerFinished = { record, error ->
+                finishedRecord = record
+                finishedError = error
+            },
         )
         try {
             RustWorkerBridge.onServiceTimeout()
             RustWorkerBridge.onCancelRequested()
+            RustWorkerBridge.onWorkerProgress("Copying game APK")
+            RustWorkerBridge.onWorkerFinished("""{"status":"done"}""", null)
             assertTrue(timedOut)
             assertTrue(cancelled)
             assertFalse(lost)
+            assertEquals(listOf("Copying game APK"), progress)
+            assertEquals("""{"status":"done"}""", finishedRecord)
+            assertEquals(null, finishedError)
         } finally {
-            RustWorkerBridge.setEventListeners(null, null, null)
+            RustWorkerBridge.setEventListeners(null, null, null, null, null)
         }
     }
 
@@ -41,6 +54,72 @@ class ServiceAndInstallerTest {
         } finally {
             PatchWorkerService.isWorking = false
             RustWorkerBridge.setEventListeners(null, null, null)
+        }
+    }
+
+    @Test
+    fun rustProgressUpdatesForegroundNotificationWhileWorkingAndHidesCancelWhenStopping() {
+        val updates = mutableListOf<String>()
+        PatchWorkerService.isWorking = true
+        PatchWorkerService.activeTitle = "HOK ACE"
+        PatchWorkerService.activeCancelLabel = "Stop safely"
+        PatchWorkerService.activeStopping = false
+        PatchWorkerService.progressNotificationSink = { title, text, cancelLabel, stopping ->
+            updates.add("$title|$text|${cancelLabel ?: "NONE"}|$stopping")
+        }
+        try {
+            RustWorkerBridge.onWorkerProgress("   ")
+            RustWorkerBridge.onWorkerProgress("Step 1 of 4 · Preparing")
+            PatchWorkerService.activeStopping = true
+            RustWorkerBridge.onWorkerProgress("Stopping safely")
+            PatchWorkerService.isWorking = false
+            RustWorkerBridge.onWorkerProgress("Ignored after stop")
+            assertEquals(
+                listOf(
+                    "HOK ACE|Step 1 of 4 · Preparing|Stop safely|false",
+                    "HOK ACE|Stopping safely|NONE|true",
+                ),
+                updates,
+            )
+        } finally {
+            PatchWorkerService.progressNotificationSink = null
+            PatchWorkerService.isWorking = false
+            PatchWorkerService.activeStopping = false
+            PatchWorkerService.activeTitle = "HOK ACE Language Patcher"
+            PatchWorkerService.activeCancelLabel = "Cancel and recover"
+        }
+    }
+
+    @Test
+    fun workerTaskClearsWorkingAndBusyFlagsBeforeNotifyingFinished() {
+        var sawWorkingInCallback: Boolean? = null
+        var sawBusyInCallback: Boolean? = null
+        var receivedRecord: String? = null
+        var cleanedUp = false
+        PatchWorkerService.isWorking = true
+        PatchWorkerService.workerBusy.set(true)
+        PatchWorkerService.workerEnqueued.set(true)
+        RustWorkerBridge.setEventListeners(
+            onWorkerFinished = { record, _ ->
+                sawWorkingInCallback = PatchWorkerService.isWorking
+                sawBusyInCallback = PatchWorkerService.workerBusy.get()
+                receivedRecord = record
+            },
+        )
+        try {
+            PatchWorkerService.executeWorkerTask(
+                task = { """{"status":"complete"}""" },
+                onCleanup = { cleanedUp = true },
+            )
+            assertTrue(cleanedUp)
+            assertEquals(false, sawWorkingInCallback)
+            assertEquals(false, sawBusyInCallback)
+            assertEquals("""{"status":"complete"}""", receivedRecord)
+        } finally {
+            PatchWorkerService.isWorking = false
+            PatchWorkerService.workerBusy.set(false)
+            PatchWorkerService.workerEnqueued.set(false)
+            RustWorkerBridge.setEventListeners(null, null, null, null, null)
         }
     }
 

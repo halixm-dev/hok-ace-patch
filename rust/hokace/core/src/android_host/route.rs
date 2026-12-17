@@ -317,6 +317,55 @@ impl RecoveryMaterial {
     }
 }
 
+/// Returns the 64-hex SHA-256 recovery APK identity for emergency or retained normal APK reinstall.
+///
+/// Prefers a pending emergency restore's `normal` SHA-256; otherwise (for non-root providers) picks
+/// the most recently modified verified `<sha256>/normal.apk` under `files_dir/recovery/`.
+pub fn latest_recovery_apk_id(files_dir: &Path, root: bool) -> Result<Option<String>, StoreError> {
+    if let Some(emergency) = EmergencyRestoreStore::new(files_dir.to_path_buf())
+        .snapshot()?
+        .filter(|r| r.status == EmergencyRestoreStatus::VerificationPending)
+        && is_valid_sha256(&emergency.normal)
+    {
+        return Ok(Some(emergency.normal));
+    }
+    if root {
+        return Ok(None);
+    }
+    let recovery_dir = files_dir.join("recovery");
+    if !recovery_dir.is_dir() {
+        return Ok(None);
+    }
+    let mut best: Option<(std::time::SystemTime, String)> = None;
+    for entry in std::fs::read_dir(&recovery_dir)?.filter_map(Result::ok) {
+        if !entry.file_type().is_ok_and(|ft| ft.is_dir()) {
+            continue;
+        }
+        let Some(name) = entry.file_name().to_str().map(str::to_owned) else {
+            continue;
+        };
+        if !is_valid_sha256(&name) {
+            continue;
+        }
+        let apk = entry.path().join("normal.apk");
+        let Ok(meta) = std::fs::metadata(&apk) else {
+            continue;
+        };
+        if !meta.is_file() {
+            continue;
+        }
+        let modified = meta.modified().unwrap_or(std::time::UNIX_EPOCH);
+        let replace = match &best {
+            None => true,
+            Some((best_time, best_name)) => (modified, &name) > (*best_time, best_name),
+        };
+        if replace {
+            best = Some((modified, name));
+        }
+    }
+    Ok(best.map(|(_, id)| id))
+}
+
 /// Combined reopen evaluation matching Kotlin's `MainActivity` + `AutomaticRoute` + `StopCard`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReopenEvaluation {

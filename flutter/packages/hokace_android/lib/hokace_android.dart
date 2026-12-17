@@ -72,6 +72,9 @@ enum AndroidEventType {
   serviceTimeout,
   serviceCancel,
   workerLost,
+  workerProgress,
+  workerFinished,
+  launchShortcut,
   unknown,
 }
 
@@ -80,6 +83,10 @@ class AndroidPlatformEvent {
     required this.type,
     this.granted,
     this.alive,
+    this.line,
+    this.record,
+    this.error,
+    this.action,
   });
 
   factory AndroidPlatformEvent.fromMap(Map<Object?, Object?> raw) {
@@ -90,18 +97,29 @@ class AndroidPlatformEvent {
       'service_timeout' => AndroidEventType.serviceTimeout,
       'service_cancel' => AndroidEventType.serviceCancel,
       'worker_lost' => AndroidEventType.workerLost,
+      'worker_progress' => AndroidEventType.workerProgress,
+      'worker_finished' => AndroidEventType.workerFinished,
+      'launch_shortcut' => AndroidEventType.launchShortcut,
       _ => AndroidEventType.unknown,
     };
     return AndroidPlatformEvent(
       type: type,
       granted: raw['granted'] as bool?,
       alive: raw['alive'] as bool?,
+      line: raw['line'] as String?,
+      record: raw['record'] as String?,
+      error: raw['error'] as String?,
+      action: raw['action'] as String?,
     );
   }
 
   final AndroidEventType type;
   final bool? granted;
   final bool? alive;
+  final String? line;
+  final String? record;
+  final String? error;
+  final String? action;
 }
 
 /// Typed Dart wrapper around the `hokace_android` platform plugin.
@@ -333,5 +351,79 @@ class HokAceAndroid {
 
   Future<void> closeWorker() async {
     await _methodChannel.invokeMethod<void>('closeWorker');
+  }
+
+  /// Dispatch one JSON command to the Rust `AutomaticFlow` state machine and return its JSON response.
+  Future<String> flow(String commandJson) async {
+    final response = await _methodChannel.invokeMethod<String>('flow', <String, Object?>{
+      'command': commandJson,
+    });
+    return response ?? '';
+  }
+
+  /// Start the foreground service and execute a Rust worker action on the service's own thread
+  /// so work continues even if the Flutter UI closes (trap T10).
+  ///
+  /// Progress lines arrive on [events] as [AndroidEventType.workerProgress] and completion as
+  /// [AndroidEventType.workerFinished]. Returns `false` if another worker action is already running.
+  Future<bool> startWorkerAction({
+    required String requestJson,
+    required ShellProviderKind provider,
+    String title = 'HOK ACE Language Patcher',
+    String text = 'Starting',
+    String cancelLabel = 'Cancel and recover',
+    String channelName = 'Game patch progress',
+  }) async {
+    return (await _methodChannel.invokeMethod<bool>('startWorkerAction', <String, Object?>{
+          'request': requestJson,
+          'provider': provider.key,
+          'title': title,
+          'text': text,
+          'cancelLabel': cancelLabel,
+          'channelName': channelName,
+        })) ??
+        false;
+  }
+
+  /// Run one Rust worker request directly on a background thread and return the saved `worker-state.json`.
+  Future<String> runWorker({
+    required String requestJson,
+    required ShellProviderKind provider,
+  }) async {
+    final record = await _methodChannel.invokeMethod<String>('runWorker', <String, Object?>{
+      'request': requestJson,
+      'provider': provider.key,
+    });
+    return record ?? '';
+  }
+
+  /// Signal the active Rust worker to stop safely at its next boundary.
+  Future<void> requestWorkerCancel() async {
+    await _methodChannel.invokeMethod<void>('requestWorkerCancel');
+  }
+
+  /// Read the persisted `worker-state.json` from the app's private files directory, or `null` if absent.
+  Future<String?> readWorkerState() async {
+    return _methodChannel.invokeMethod<String>('readWorkerState');
+  }
+
+  /// Read rotated + active diagnostic trace logs (`trace.log.1` + `trace.log`).
+  Future<String> readDiagnosticTrace() async {
+    return (await _methodChannel.invokeMethod<String>('readDiagnosticTrace')) ?? '';
+  }
+
+  /// Monotonic elapsed realtime in milliseconds (`SystemClock.elapsedRealtime`) for `AutomaticFlow` moments.
+  Future<int> getElapsedRealtimeMs() async {
+    return (await _methodChannel.invokeMethod<int>('getElapsedRealtimeMs')) ?? 0;
+  }
+
+  /// App-private files directory path (`context.filesDir.path`).
+  Future<String> getFilesDir() async {
+    return (await _methodChannel.invokeMethod<String>('getFilesDir')) ?? '';
+  }
+
+  /// Installed Android package `versionName`, or empty if unavailable.
+  Future<String> getAppVersion() async {
+    return (await _methodChannel.invokeMethod<String>('getAppVersion')) ?? '';
   }
 }

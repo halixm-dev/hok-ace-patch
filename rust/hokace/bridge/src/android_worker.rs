@@ -21,7 +21,9 @@ use hokace_core::{
 };
 use serde_json::Value;
 
-use crate::android_jni::{Arg, clear_signals, close_worker, invoke, open_worker, take_signal};
+use crate::android_jni::{
+    Arg, clear_signals, close_worker, invoke, open_worker, report_progress, take_signal,
+};
 
 /// Held by the action that runs. The engine keeps its decisions for the next one.
 static ENGINE: LazyLock<Mutex<NativeEngine>> = LazyLock::new(Mutex::default);
@@ -78,8 +80,9 @@ pub fn run(request: &str, provider: &str) -> Result<String, String> {
         provider,
         connect: &|provider| open_worker(provider.key()).map(drop),
         signal: &take_signal,
-        // The saved record carries every line; the app writes the notification from it.
-        report: &|_| {},
+        report: &|line| {
+            let _ = report_progress(line);
+        },
     };
     run_worker(&host, &request)
         .map(|record| record.to_string())

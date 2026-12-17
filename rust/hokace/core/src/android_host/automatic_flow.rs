@@ -921,6 +921,34 @@ pub fn dispatch_flow(
         *state = FlowState::default();
         return Ok(status_json(&state.choices, false, false));
     }
+    if op == "parse_update" {
+        let installed = value["installed"]
+            .as_str()
+            .filter(|text| !text.is_empty())
+            .ok_or_else(invalid)?;
+        let body = value["body"].as_str().ok_or_else(invalid)?;
+        let parsed = super::update_checker::parse(installed, body);
+        let outcome = if parsed.apk.is_some() {
+            "available"
+        } else {
+            match parsed.message.as_str() {
+                "You have the latest patcher version." => "up_to_date",
+                "Your patcher version is newer than the latest release." => "newer_installed",
+                "A newer release has no downloadable Android APK yet. Try again later." => "no_apk",
+                _ => "invalid",
+            }
+        };
+        return Ok(json!({
+            "available": parsed.apk.is_some(),
+            "outcome": outcome,
+            "message": parsed.message,
+            "changelog": parsed.changelog,
+            "latest_version": parsed.apk.as_ref().map(|a| a.version.as_str()),
+            "download_url": parsed.apk.as_ref().map(|a| a.download_url.as_str()),
+            "bytes": parsed.apk.as_ref().map(|a| a.bytes),
+            "sha256": parsed.apk.as_ref().and_then(|a| a.sha256.as_deref()),
+        }));
+    }
     let runs = RunStore::new(&files_dir).map_err(|error| error.to_string())?;
     let mut flow = AutomaticFlow::from_state(files_dir, runs, platform, state.clone())
         .map_err(|error| error.to_string())?;
@@ -933,6 +961,55 @@ pub fn dispatch_flow(
     };
     let response = match op {
         "status" => status_json(&flow.choices, flow.active(), flow.stopping()),
+        "reopen" => {
+            let evaluation =
+                route::evaluate_saved_state(&flow.files_dir, None).map_err(|e| e.to_string())?;
+            let is_root = flow.choices.provider == ShellProvider::Root;
+            let recovery = route::RecoveryMaterial::read(&flow.files_dir, is_root)
+                .map_err(|e| e.to_string())?;
+            let recovery_apk_id = route::latest_recovery_apk_id(&flow.files_dir, is_root)
+                .map_err(|e| e.to_string())?;
+            let saved_run = flow.saved_run().map_err(|e| e.to_string())?.map(|run| {
+                json!({
+                    "id": run.id,
+                    "action": run.action,
+                    "lifecycle": run.lifecycle,
+                    "source_downloads": run.source_downloads,
+                    "redownload": run.redownload.as_ref().map(|rd| json!({
+                        "plan_id": rd.plan_id,
+                        "plan_sha256": rd.plan_sha256,
+                        "files": rd.files,
+                        "packages": rd.packages,
+                        "bytes": rd.bytes,
+                        "state": rd.state.as_str(),
+                        "needs_answer": rd.needs_answer(),
+                    })),
+                })
+            });
+            let worker_state = read_worker_state(&flow.files_dir).ok().flatten();
+            json!({
+                "active": flow.active(),
+                "stopping": flow.stopping(),
+                "language": flow.choices.language,
+                "provider": flow.choices.provider.key(),
+                "launch": evaluation.launch.as_str(),
+                "decision": {
+                    "step": evaluation.decision.step.as_str(),
+                    "id": evaluation.decision.id,
+                },
+                "pending_work": evaluation.pending_work,
+                "wait": evaluation.wait.map(|w| w.as_str()),
+                "recovery_material": {
+                    "patch": recovery.patch,
+                    "setup": recovery.setup,
+                    "saved_apk": recovery.saved_apk,
+                    "any": recovery.any(),
+                },
+                "recovery_apk_id": recovery_apk_id,
+                "saved_run": saved_run,
+                "worker_state": worker_state,
+            })
+        }
         "choose" => {
             let language = text("language")?.to_owned();
             let provider_key = text("provider")?;
@@ -985,6 +1062,30 @@ pub fn dispatch_flow(
             .confirm_setup_update(text("setup")?, moment()?)
             .map_err(|error| error.to_string())?
             .to_json(),
+        "approve_redownload" => {
+            flow.runs
+                .approve_redownload(text("run")?, &flow.target, text("plan_sha256")?)
+                .map_err(|error| error.to_string())?;
+            status_json(&flow.choices, flow.active(), flow.stopping())
+        }
+        "decline_redownload" => {
+            flow.runs
+                .decline_redownload(text("run")?, &flow.target, text("plan_sha256")?)
+                .map_err(|error| error.to_string())?;
+            status_json(&flow.choices, flow.active(), flow.stopping())
+        }
+        "confirm_redownload_downloads" => {
+            flow.runs
+                .confirm_redownload_downloads(text("run")?, &flow.target)
+                .map_err(|error| error.to_string())?;
+            status_json(&flow.choices, flow.active(), flow.stopping())
+        }
+        "confirm_source_downloads" => {
+            flow.runs
+                .confirm_source_downloads(text("run")?, &flow.target)
+                .map_err(|error| error.to_string())?;
+            status_json(&flow.choices, flow.active(), flow.stopping())
+        }
         "launch" => {
             let action = WorkerAction::from_json(&value["action"]).ok_or_else(invalid)?;
             flow.launch(action, moment()?)
@@ -1179,6 +1280,225 @@ mod tests {
         assert_eq!(
             FlowStep::End(FlowEnd::Failed(json!({"status": "error"}))).to_json(),
             json!({"step": "end", "end": "failed", "record": {"status": "error"}})
+        );
+    }
+
+    #[test]
+    fn flow_dispatch_reopen_reports_saved_state_and_recovery_material() {
+        let files = temp_dir("flow-reopen");
+        let platform = StubPlatform;
+        let mut state = FlowState::default();
+
+        let reopened =
+            dispatch_flow(files.clone(), &platform, &mut state, r#"{"op":"reopen"}"#)
+                .expect("reopen");
+        assert_eq!(reopened["active"], false);
+        assert_eq!(reopened["stopping"], false);
+        assert_eq!(reopened["launch"], "NONE");
+        assert_eq!(reopened["decision"]["step"], "PREPARE");
+        assert_eq!(reopened["decision"]["id"], Value::Null);
+        assert_eq!(reopened["pending_work"], false);
+        assert_eq!(reopened["wait"], Value::Null);
+        assert_eq!(reopened["recovery_material"]["any"], false);
+        assert_eq!(reopened["worker_state"], Value::Null);
+
+        let _ = dispatch_flow(
+            files.clone(),
+            &platform,
+            &mut state,
+            r#"{"op":"start","moment":{"provider":"ready","worker_running":false,"elapsed_ms":100}}"#,
+        )
+        .expect("start");
+        let after_start =
+            dispatch_flow(files.clone(), &platform, &mut state, r#"{"op":"reopen"}"#)
+                .expect("reopen 2");
+        assert_eq!(after_start["active"], true);
+        // A freshly authorized run has not written a session/setup/emergency journal yet.
+        assert_eq!(after_start["pending_work"], false);
+        assert_eq!(after_start["launch"], "NONE");
+        assert_eq!(after_start["decision"]["step"], "PREPARE");
+        assert!(after_start["decision"]["id"].as_str().is_some());
+
+        let _ = dispatch_flow(
+            files.clone(),
+            &platform,
+            &mut state,
+            r#"{"op":"stop","moment":{"provider":"ready","worker_running":true,"elapsed_ms":200}}"#,
+        )
+        .expect("stop");
+        let after_stop =
+            dispatch_flow(files, &platform, &mut state, r#"{"op":"reopen"}"#).expect("reopen 3");
+        assert_eq!(after_stop["stopping"], true);
+        assert_eq!(after_stop["launch"], "STOP");
+        assert_eq!(after_stop["decision"]["step"], "RESOLVE_STOPPED");
+        assert_eq!(after_stop["decision"]["id"], after_start["decision"]["id"]);
+    }
+
+    #[test]
+    fn flow_dispatch_parse_update_and_reopen_recovery_apk_id() {
+        let files = temp_dir("flow-update-recovery");
+        let platform = StubPlatform;
+        let mut state = FlowState::default();
+
+        // Parse newer Android release via Rust update_checker rules.
+        let body = r###"{"tag_name":"android-v2.2.0.0","draft":false,"prerelease":false,"body":"## Fixes\n- Fast","assets":[{"name":"hok-ace-patch.apk","state":"uploaded","size":1024,"browser_download_url":"https://github.com/halixm-dev/hok-ace-patch/releases/download/android-v2.2.0.0/hok-ace-patch.apk"}]}"###;
+        let newer = dispatch_flow(
+            files.clone(),
+            &platform,
+            &mut state,
+            &json!({"op": "parse_update", "installed": "2.1.4.1", "body": body}).to_string(),
+        )
+        .expect("parse newer");
+        assert_eq!(newer["available"], true);
+        assert_eq!(newer["outcome"], "available");
+        assert_eq!(newer["latest_version"], "2.2.0.0");
+        assert!(newer["changelog"].as_str().unwrap().contains("• Fast"));
+
+        let same = dispatch_flow(
+            files.clone(),
+            &platform,
+            &mut state,
+            &json!({"op": "parse_update", "installed": "2.2.0.0", "body": body}).to_string(),
+        )
+        .expect("parse same");
+        assert_eq!(same["available"], false);
+        assert_eq!(same["outcome"], "up_to_date");
+
+        // Retained 64-hex recovery APK is surfaced in reopen for non-root and omitted for root.
+        let sha = "a".repeat(64);
+        let recovery_dir = files.join("recovery").join(&sha);
+        std::fs::create_dir_all(&recovery_dir).expect("mkdir recovery");
+        std::fs::write(recovery_dir.join("normal.apk"), b"apk").expect("write normal.apk");
+
+        let reopened =
+            dispatch_flow(files.clone(), &platform, &mut state, r#"{"op":"reopen"}"#)
+                .expect("reopen shizuku");
+        assert_eq!(reopened["recovery_material"]["saved_apk"], true);
+        assert_eq!(reopened["recovery_apk_id"], sha);
+
+        let _ = dispatch_flow(
+            files.clone(),
+            &platform,
+            &mut state,
+            r#"{"op":"choose","language":"en","provider":"root"}"#,
+        )
+        .expect("choose root");
+        let reopened_root =
+            dispatch_flow(files, &platform, &mut state, r#"{"op":"reopen"}"#)
+                .expect("reopen root");
+        assert_eq!(reopened_root["recovery_apk_id"], Value::Null);
+    }
+
+    #[test]
+    fn flow_dispatch_records_source_downloads_and_redownload_consent() {
+        let files = temp_dir("flow-redownload-ops");
+        let platform = StubPlatform;
+        let mut state = FlowState::default();
+        let runs = RunStore::new(&files).expect("run store");
+        let target = platform.local_target().expect("target");
+        let run = runs
+            .start("translate", "en", ShellProvider::Shizuku, &target, &target, false)
+            .expect("start run");
+        let sha = "b".repeat(64);
+        let plan_sha = "c".repeat(64);
+        runs.coordinator(|| {
+            runs.require_source_downloads(&run.id, &target, &sha)?;
+            Ok(())
+        })
+        .expect("require source downloads");
+
+        let before = dispatch_flow(files.clone(), &platform, &mut state, r#"{"op":"reopen"}"#)
+            .expect("reopen before");
+        assert_eq!(before["wait"], "SOURCE_DOWNLOADS");
+        assert_eq!(before["saved_run"]["id"], run.id);
+        assert_eq!(before["saved_run"]["source_downloads"], "required");
+
+        let _ = dispatch_flow(
+            files.clone(),
+            &platform,
+            &mut state,
+            &json!({"op": "confirm_source_downloads", "run": run.id}).to_string(),
+        )
+        .expect("confirm source downloads");
+        let after_sd = dispatch_flow(files.clone(), &platform, &mut state, r#"{"op":"reopen"}"#)
+            .expect("reopen after sd");
+        assert_eq!(after_sd["wait"], Value::Null);
+        assert_eq!(after_sd["saved_run"]["source_downloads"], "confirmed");
+
+        // Propose a re-download plan (with loop guard bypassed via 2 prior delete attempts so it awaits consent),
+        // then decline and approve through dispatch_flow.
+        let plan_id = "11111111-1111-4111-8111-111111111111";
+        let binding = json!({
+            "id": "22222222-2222-4222-8222-222222222222",
+            "receipt_sha256": sha,
+            "root": false,
+            "source": {"bytes": 1, "sha256": sha, "package": GAME_PACKAGE, "version_code": 1, "version_name": "1.0", "certificate_sha256": sha, "debuggable": false},
+            "normal": {"bytes": 1, "sha256": sha, "package": GAME_PACKAGE, "version_code": 1, "version_name": "1.0", "certificate_sha256": sha, "debuggable": false},
+            "access": {"bytes": 1, "sha256": sha, "package": GAME_PACKAGE, "version_code": 1, "version_name": "1.0", "certificate_sha256": sha, "debuggable": true}
+        });
+        runs.coordinator(|| {
+            runs.bind(&run.id, &target, binding)?;
+            runs.claim(&run.id, &target, "translate", ShellProvider::Shizuku)?;
+            runs.propose_redownload(
+                &run.id,
+                &target,
+                plan_id,
+                &plan_sha,
+                2,
+                vec!["15".to_owned()],
+                4096,
+                false,
+            )?;
+            Ok(())
+        })
+        .expect("propose redownload");
+
+        let waiting = dispatch_flow(files.clone(), &platform, &mut state, r#"{"op":"reopen"}"#)
+            .expect("reopen awaiting consent");
+        assert_eq!(waiting["wait"], "REDOWNLOAD_ANSWER");
+        assert_eq!(waiting["saved_run"]["redownload"]["plan_sha256"], plan_sha);
+        assert_eq!(waiting["saved_run"]["redownload"]["needs_answer"], true);
+
+        let _ = dispatch_flow(
+            files.clone(),
+            &platform,
+            &mut state,
+            &json!({"op": "decline_redownload", "run": run.id, "plan_sha256": plan_sha}).to_string(),
+        )
+        .expect("decline redownload");
+        assert_eq!(
+            runs.load(&run.id).unwrap().redownload.unwrap().state,
+            RedownloadState::Declined
+        );
+
+        let _ = dispatch_flow(
+            files.clone(),
+            &platform,
+            &mut state,
+            &json!({"op": "approve_redownload", "run": run.id, "plan_sha256": plan_sha}).to_string(),
+        )
+        .expect("approve redownload");
+        assert_eq!(
+            runs.load(&run.id).unwrap().redownload.unwrap().state,
+            RedownloadState::Approved
+        );
+
+        runs.coordinator(|| {
+            runs.redownload_progress(&run.id, &target, &plan_sha, RedownloadState::Deleting)?;
+            runs.redownload_progress(&run.id, &target, &plan_sha, RedownloadState::Deleted)?;
+            Ok(())
+        })
+        .expect("mark deleted");
+        let _ = dispatch_flow(
+            files,
+            &platform,
+            &mut state,
+            &json!({"op": "confirm_redownload_downloads", "run": run.id}).to_string(),
+        )
+        .expect("confirm redownload downloads");
+        assert_eq!(
+            runs.load(&run.id).unwrap().redownload.unwrap().state,
+            RedownloadState::DownloadsConfirmed
         );
     }
 }

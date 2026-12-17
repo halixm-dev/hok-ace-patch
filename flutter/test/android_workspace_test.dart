@@ -1,0 +1,892 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hokace_android/hokace_android.dart';
+
+import 'package:hokace_patcher/src/android/android_controller.dart';
+import 'package:hokace_patcher/src/android/android_models.dart';
+import 'package:hokace_patcher/src/generated/strings.g.dart';
+import 'package:hokace_patcher/src/generated/tokens.g.dart';
+import 'package:hokace_patcher/src/ui/android_workspace.dart';
+
+class _FakeAndroidHost implements AndroidHostClient {
+  final StreamController<AndroidPlatformEvent> eventController =
+      StreamController<AndroidPlatformEvent>.broadcast();
+
+  bool rustReady = true;
+  ShellProviderKind provider = ShellProviderKind.shizuku;
+  List<ShellProviderKind> availableProviders = const <ShellProviderKind>[
+    ShellProviderKind.wireless,
+    ShellProviderKind.shizuku,
+    ShellProviderKind.root,
+  ];
+  ProviderEnvironment environment = const ProviderEnvironment(
+    sdkInt: 35,
+    release: '15',
+    manufacturer: 'Xiaomi',
+    model: 'Redmi Note 9 Pro',
+    shizukuInstalled: true,
+    shizukuAlive: true,
+    shizukuPermission: true,
+    shizukuUid: 2000,
+    wifiConnected: true,
+    wirelessPaired: false,
+    wirelessSwitchedOn: false,
+  );
+  bool serviceWorking = false;
+  bool pairResult = true;
+  bool openGameResult = true;
+  bool askPairingCodeResult = true;
+
+  Map<String, dynamic> reopenPayload = _reopenJson();
+  final Map<String, Map<String, dynamic>> flowResponses =
+      <String, Map<String, dynamic>>{};
+
+  final List<Map<String, dynamic>> flowCalls = <Map<String, dynamic>>[];
+  final List<String> pairedCodes = <String>[];
+  final List<String> recoveryInstallerIds = <String>[];
+  final List<String> openedUrls = <String>[];
+  final List<Map<String, String>> exportedLogs = <Map<String, String>>[];
+  String diagnosticTrace = '2026-12-17 trace line';
+  String? workerStateJson = '{"status":"ok","action":"patch"}';
+  int openShizukuCalls = 0;
+  int requestShizukuCalls = 0;
+  int openWirelessSettingsCalls = 0;
+  int askForPairingCodeCalls = 0;
+  int forgetWirelessPairingCalls = 0;
+  int openGameCalls = 0;
+  int cancelCalls = 0;
+  String appVersion = '2.1.4.1';
+
+  static Map<String, dynamic> _reopenJson({
+    bool active = false,
+    bool stopping = false,
+    String language = 'en',
+    String provider = 'shizuku',
+    String launch = 'NONE',
+    String step = 'PREPARE',
+    String? id,
+    bool pendingWork = false,
+    String? wait,
+    bool recoveryPatch = false,
+    bool recoverySetup = false,
+    bool recoveryApk = false,
+    String? recoveryApkId,
+    Map<String, dynamic>? savedRun,
+    Map<String, dynamic>? workerState,
+  }) {
+    return <String, dynamic>{
+      'active': active,
+      'stopping': stopping,
+      'language': language,
+      'provider': provider,
+      'launch': launch,
+      'decision': <String, dynamic>{'step': step, 'id': id},
+      'pending_work': pendingWork,
+      'wait': wait,
+      'recovery_material': <String, dynamic>{
+        'patch': recoveryPatch,
+        'setup': recoverySetup,
+        'saved_apk': recoveryApk,
+        'any': recoveryPatch || recoverySetup || recoveryApk,
+      },
+      'recovery_apk_id': recoveryApkId,
+      'saved_run': savedRun,
+      'worker_state': workerState,
+    };
+  }
+
+  @override
+  Stream<AndroidPlatformEvent> get events => eventController.stream;
+
+  @override
+  Future<bool> initRustContext() async => rustReady;
+
+  @override
+  Future<ShellProviderKind> getProvider() async => provider;
+
+  @override
+  Future<void> setProvider(ShellProviderKind next) async {
+    provider = next;
+  }
+
+  @override
+  Future<List<ShellProviderKind>> getAvailableProviders() async =>
+      availableProviders;
+
+  @override
+  Future<ProviderEnvironment> getProviderEnvironment() async => environment;
+
+  @override
+  Future<bool> isPatchServiceWorking() async => serviceWorking;
+
+  @override
+  Future<String> flow(String commandJson) async {
+    final decoded = jsonDecode(commandJson) as Map<String, dynamic>;
+    flowCalls.add(decoded);
+    final op = decoded['op'] as String? ?? '';
+    if (op == 'reopen') {
+      return jsonEncode(reopenPayload);
+    }
+    if (flowResponses.containsKey(op)) {
+      return jsonEncode(flowResponses[op]);
+    }
+    return jsonEncode(<String, dynamic>{'step': 'wait'});
+  }
+
+  @override
+  Future<bool> startWorkerAction({
+    required String requestJson,
+    required ShellProviderKind provider,
+    String title = '',
+    String text = '',
+    String cancelLabel = '',
+    String channelName = '',
+  }) async {
+    serviceWorking = true;
+    return true;
+  }
+
+  @override
+  Future<void> requestWorkerCancel() async {
+    cancelCalls += 1;
+  }
+
+  @override
+  Future<String?> readWorkerState() async => workerStateJson;
+
+  @override
+  Future<String> readDiagnosticTrace() async => diagnosticTrace;
+
+  @override
+  Future<int> getElapsedRealtimeMs() async => 1000;
+
+  @override
+  Future<String> getAppVersion() async => appVersion;
+
+  @override
+  Future<bool> publishShortcuts({
+    Map<String, String> labels = const <String, String>{},
+  }) async =>
+      true;
+
+  @override
+  Future<String?> consumeLaunchShortcutAction() async => null;
+
+  @override
+  Future<bool> openShizuku() async {
+    openShizukuCalls += 1;
+    return true;
+  }
+
+  @override
+  Future<bool> requestShizukuPermission() async {
+    requestShizukuCalls += 1;
+    return true;
+  }
+
+  @override
+  Future<bool> openWirelessSettings() async {
+    openWirelessSettingsCalls += 1;
+    return true;
+  }
+
+  @override
+  Future<bool> askForPairingCode({String? text}) async {
+    askForPairingCodeCalls += 1;
+    return askPairingCodeResult;
+  }
+
+  @override
+  Future<bool> pairWireless(String code) async {
+    pairedCodes.add(code);
+    if (pairResult) {
+      environment = ProviderEnvironment(
+        sdkInt: environment.sdkInt,
+        release: environment.release,
+        manufacturer: environment.manufacturer,
+        model: environment.model,
+        shizukuInstalled: environment.shizukuInstalled,
+        shizukuAlive: environment.shizukuAlive,
+        shizukuPermission: environment.shizukuPermission,
+        shizukuUid: environment.shizukuUid,
+        wifiConnected: environment.wifiConnected,
+        wirelessPaired: true,
+        wirelessSwitchedOn: true,
+      );
+    }
+    return pairResult;
+  }
+
+  @override
+  Future<void> forgetWirelessPairing() async {
+    forgetWirelessPairingCalls += 1;
+    environment = ProviderEnvironment(
+      sdkInt: environment.sdkInt,
+      release: environment.release,
+      manufacturer: environment.manufacturer,
+      model: environment.model,
+      shizukuInstalled: environment.shizukuInstalled,
+      shizukuAlive: environment.shizukuAlive,
+      shizukuPermission: environment.shizukuPermission,
+      shizukuUid: environment.shizukuUid,
+      wifiConnected: environment.wifiConnected,
+      wirelessPaired: false,
+      wirelessSwitchedOn: environment.wirelessSwitchedOn,
+    );
+  }
+
+  @override
+  Future<bool> openRecoveryApkInstaller(String recoveryId) async {
+    recoveryInstallerIds.add(recoveryId);
+    return true;
+  }
+
+  @override
+  Future<bool> openUpdateApkInstaller(String fileName) async => true;
+
+  @override
+  Future<bool> openGame() async {
+    openGameCalls += 1;
+    return openGameResult;
+  }
+
+  @override
+  Future<bool> openUrl(String url) async {
+    openedUrls.add(url);
+    return true;
+  }
+
+  @override
+  Future<bool> exportLogDocument({
+    required String fileName,
+    required String content,
+  }) async {
+    exportedLogs.add(<String, String>{
+      'fileName': fileName,
+      'content': content,
+    });
+    return true;
+  }
+
+  Future<void> dispose() => eventController.close();
+}
+
+class _Harness extends StatefulWidget {
+  const _Harness({
+    required this.controller,
+    this.initialLocale = AceLocale.en,
+  });
+
+  final AndroidController controller;
+  final AceLocale initialLocale;
+
+  @override
+  State<_Harness> createState() => _HarnessState();
+}
+
+class _HarnessState extends State<_Harness> {
+  late AceLocale _locale = widget.initialLocale;
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      theme: aceTheme(),
+      home: Scaffold(
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.all(AceSpace.md),
+          child: AndroidWorkspace(
+            controller: widget.controller,
+            strings: AceStrings(_locale),
+            locale: _locale,
+            onLocaleChanged: (next) async {
+              setState(() => _locale = next);
+              await widget.controller.syncLocale(next);
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+void main() {
+  testWidgets('renders provider picker in EN and ID and toggles guides', (
+    tester,
+  ) async {
+    final host = _FakeAndroidHost();
+    addTearDown(host.dispose);
+    final controller = AndroidController(host: host);
+    addTearDown(controller.dispose);
+    await controller.initialize(language: AceLocale.en);
+
+    await tester.pumpWidget(_Harness(controller: controller));
+    await tester.pumpAndSettle();
+
+    const en = AceStrings(AceLocale.en);
+    const id = AceStrings(AceLocale.id);
+
+    expect(find.text(en.connectionMethod), findsOneWidget);
+    expect(find.text(en.providerWireless), findsOneWidget);
+    expect(find.text(en.providerShizuku), findsOneWidget);
+    expect(find.text(en.providerRoot), findsOneWidget);
+    expect(find.text(en.startPatching), findsOneWidget);
+
+    // Toggle Shizuku guide on.
+    await tester.ensureVisible(find.byKey(const ValueKey<String>('android-guide-toggle')));
+    await tester.tap(find.byKey(const ValueKey<String>('android-guide-toggle')));
+    await tester.pumpAndSettle();
+    expect(find.text(en.shizukuGuideInstall), findsOneWidget);
+
+    // Switch to Root and verify Root guide updates.
+    await tester.ensureVisible(find.byKey(const ValueKey<String>('android-provider-root')));
+    await tester.tap(find.byKey(const ValueKey<String>('android-provider-root')));
+    await tester.pumpAndSettle();
+    expect(controller.provider, ShellProviderKind.root);
+    expect(find.text(en.rootGuideRoot), findsOneWidget);
+
+    // Switch locale to Bahasa Indonesia.
+    await tester.ensureVisible(find.byKey(const ValueKey<String>('android-language-id')));
+    await tester.tap(find.byKey(const ValueKey<String>('android-language-id')));
+    await tester.pumpAndSettle();
+    expect(find.text(id.connectionMethod), findsOneWidget);
+    expect(find.text(id.providerRoot), findsOneWidget);
+    expect(find.text(id.rootGuideRoot), findsOneWidget);
+  });
+
+  testWidgets('shows Shizuku readiness actions for missing, stopped, and unauthorized states', (
+    tester,
+  ) async {
+    final host = _FakeAndroidHost()
+      ..provider = ShellProviderKind.shizuku
+      ..environment = const ProviderEnvironment(
+        sdkInt: 35,
+        release: '15',
+        manufacturer: 'Xiaomi',
+        model: 'Redmi Note 9 Pro',
+        shizukuInstalled: false,
+        shizukuAlive: false,
+        shizukuPermission: false,
+        shizukuUid: -1,
+        wifiConnected: true,
+        wirelessPaired: false,
+        wirelessSwitchedOn: false,
+      );
+    addTearDown(host.dispose);
+    final controller = AndroidController(host: host);
+    addTearDown(controller.dispose);
+    await controller.initialize(language: AceLocale.en);
+
+    await tester.pumpWidget(_Harness(controller: controller));
+    await tester.pumpAndSettle();
+
+    const en = AceStrings(AceLocale.en);
+    expect(find.text(en.installShizuku), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey<String>('android-primary-action-button')));
+    await tester.pumpAndSettle();
+    expect(host.openShizukuCalls, 1);
+
+    // Installed + alive, but permission not granted yet.
+    host.environment = const ProviderEnvironment(
+      sdkInt: 35,
+      release: '15',
+      manufacturer: 'Xiaomi',
+      model: 'Redmi Note 9 Pro',
+      shizukuInstalled: true,
+      shizukuAlive: true,
+      shizukuPermission: false,
+      shizukuUid: 2000,
+      wifiConnected: true,
+      wirelessPaired: false,
+      wirelessSwitchedOn: false,
+    );
+    await controller.refreshState();
+    await tester.pumpAndSettle();
+
+    expect(find.text(en.authorizeShizuku), findsNWidgets(2));
+    await tester.tap(find.byKey(const ValueKey<String>('android-primary-action-button')));
+    await tester.pumpAndSettle();
+    expect(host.requestShizukuCalls, 1);
+  });
+
+  testWidgets('validates 6-digit Wireless pairing code and submits pairing', (
+    tester,
+  ) async {
+    final host = _FakeAndroidHost()
+      ..provider = ShellProviderKind.wireless;
+    addTearDown(host.dispose);
+    final controller = AndroidController(host: host);
+    addTearDown(controller.dispose);
+    await controller.initialize(language: AceLocale.en);
+
+    await tester.pumpWidget(_Harness(controller: controller));
+    await tester.pumpAndSettle();
+
+    const en = AceStrings(AceLocale.en);
+    expect(find.byKey(const ValueKey<String>('wireless-pairing-panel')), findsOneWidget);
+
+    // Short code shows localized 6-digit validation error without calling host.
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('wireless-pairing-code-field')),
+      '123',
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey<String>('wireless-pair-submit-button')));
+    await tester.tap(find.byKey(const ValueKey<String>('wireless-pair-submit-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text(en.pairingNotSixDigits), findsOneWidget);
+    expect(host.pairedCodes, isEmpty);
+
+    // Ask for pairing code via notification.
+    await tester.ensureVisible(find.byKey(const ValueKey<String>('wireless-ask-code-button')));
+    await tester.tap(find.byKey(const ValueKey<String>('wireless-ask-code-button')));
+    await tester.pumpAndSettle();
+    expect(host.askForPairingCodeCalls, 1);
+
+    // Valid 6-digit code pairs and transitions status to Ready.
+    await tester.enterText(
+      find.byKey(const ValueKey<String>('wireless-pairing-code-field')),
+      '654321',
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey<String>('wireless-pair-submit-button')));
+    await tester.tap(find.byKey(const ValueKey<String>('wireless-pair-submit-button')));
+    await tester.pumpAndSettle();
+
+    expect(host.pairedCodes, <String>['654321']);
+    expect(find.text(en.pairingDone), findsOneWidget);
+    expect(find.text(en.startPatching), findsOneWidget);
+
+    // Forget pairing button appears once paired.
+    await tester.ensureVisible(
+      find.byKey(const ValueKey<String>('wireless-forget-pairing-button')),
+    );
+    await tester.tap(
+      find.byKey(const ValueKey<String>('wireless-forget-pairing-button')),
+    );
+    await tester.pumpAndSettle();
+    expect(host.forgetWirelessPairingCalls, 1);
+  });
+
+  testWidgets('locks language and provider choices while saved work is pending', (
+    tester,
+  ) async {
+    final host = _FakeAndroidHost()
+      ..reopenPayload = _FakeAndroidHost._reopenJson(
+        pendingWork: true,
+        step: 'RECOVER_PATCH',
+      );
+    addTearDown(host.dispose);
+    final controller = AndroidController(host: host);
+    addTearDown(controller.dispose);
+    await controller.initialize(language: AceLocale.en, autoResume: false);
+
+    await tester.pumpWidget(_Harness(controller: controller));
+    await tester.pumpAndSettle();
+
+    const en = AceStrings(AceLocale.en);
+    expect(find.text(en.choicesLocked), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const ValueKey<String>('android-provider-root')));
+    await tester.tap(find.byKey(const ValueKey<String>('android-provider-root')));
+    await tester.pumpAndSettle();
+    expect(controller.provider, ShellProviderKind.shizuku);
+  });
+
+  testWidgets('gates First Setup consent behind both checkboxes in EN and ID', (
+    tester,
+  ) async {
+    final host = _FakeAndroidHost();
+    host.flowResponses['start'] = <String, dynamic>{
+      'step': 'confirm_first_setup',
+      'preparation': 'prep-42',
+      'run': 'run-99',
+    };
+    host.flowResponses['confirm_first_setup'] = <String, dynamic>{
+      'step': 'wait',
+    };
+    addTearDown(host.dispose);
+    final controller = AndroidController(host: host);
+    addTearDown(controller.dispose);
+    await controller.initialize(language: AceLocale.id);
+    await controller.startTranslate();
+
+    await tester.pumpWidget(
+      _Harness(controller: controller, initialLocale: AceLocale.id),
+    );
+    await tester.pumpAndSettle();
+
+    const id = AceStrings(AceLocale.id);
+    expect(find.text(id.firstSetupDeletesLocalGameData), findsOneWidget);
+
+    FilledButton confirmButton() => tester.widget<FilledButton>(
+          find.byKey(const ValueKey<String>('setup-confirm-button')),
+        );
+
+    expect(confirmButton().onPressed, isNull);
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey<String>('setup-data-loss-checkbox')),
+    );
+    await tester.tap(
+      find.byKey(const ValueKey<String>('setup-data-loss-checkbox')),
+    );
+    await tester.pumpAndSettle();
+    expect(confirmButton().onPressed, isNull);
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey<String>('setup-scan-login-checkbox')),
+    );
+    await tester.tap(
+      find.byKey(const ValueKey<String>('setup-scan-login-checkbox')),
+    );
+    await tester.pumpAndSettle();
+    expect(confirmButton().onPressed, isNotNull);
+
+    await tester.ensureVisible(find.byKey(const ValueKey<String>('setup-confirm-button')));
+    await tester.tap(find.byKey(const ValueKey<String>('setup-confirm-button')));
+    await tester.pumpAndSettle();
+
+    final confirmCall = host.flowCalls.lastWhere(
+      (call) => call['op'] == 'confirm_first_setup',
+    );
+    expect(confirmCall['preparation'], 'prep-42');
+    expect(confirmCall['run'], 'run-99');
+  });
+
+  testWidgets('handles First Setup download wait Open game and Confirm updates', (
+    tester,
+  ) async {
+    final host = _FakeAndroidHost();
+    host.flowResponses['start'] = <String, dynamic>{
+      'step': 'confirm_setup_update',
+      'setup': 'setup-77',
+    };
+    host.flowResponses['confirm_setup_update'] = <String, dynamic>{
+      'step': 'wait',
+    };
+    addTearDown(host.dispose);
+    final controller = AndroidController(host: host);
+    addTearDown(controller.dispose);
+    await controller.initialize(language: AceLocale.en);
+    await controller.startTranslate();
+
+    await tester.pumpWidget(_Harness(controller: controller));
+    await tester.pumpAndSettle();
+
+    const en = AceStrings(AceLocale.en);
+    expect(find.text(en.finishGameSetup), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey<String>('setup-open-game-button')));
+    await tester.pumpAndSettle();
+    expect(host.openGameCalls, 1);
+    expect(
+      host.flowCalls.any((call) => call['op'] == 'opened_game_for_setup'),
+      isTrue,
+    );
+
+    FilledButton updateButton() => tester.widget<FilledButton>(
+          find.byKey(const ValueKey<String>('setup-update-confirm-button')),
+        );
+    expect(updateButton().onPressed, isNull);
+
+    await tester.tap(find.byKey(const ValueKey<String>('setup-update-checkbox')));
+    await tester.pumpAndSettle();
+    expect(updateButton().onPressed, isNotNull);
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey<String>('setup-update-confirm-button')),
+    );
+    await tester.tap(
+      find.byKey(const ValueKey<String>('setup-update-confirm-button')),
+    );
+    await tester.pumpAndSettle();
+
+    final updateCall = host.flowCalls.lastWhere(
+      (call) => call['op'] == 'confirm_setup_update',
+    );
+    expect(updateCall['setup'], 'setup-77');
+  });
+
+  testWidgets('confirms Remove translation dialog and renders completed result card', (
+    tester,
+  ) async {
+    final host = _FakeAndroidHost();
+    host.flowResponses['remove'] = <String, dynamic>{
+      'step': 'end',
+      'end': 'result',
+      'record': <String, dynamic>{
+        'status': 'done',
+        'action': 'remove',
+        'launch_allowed': true,
+      },
+    };
+    addTearDown(host.dispose);
+    final controller = AndroidController(host: host);
+    addTearDown(controller.dispose);
+    await controller.initialize(language: AceLocale.en);
+
+    await tester.pumpWidget(_Harness(controller: controller));
+    await tester.pumpAndSettle();
+
+    const en = AceStrings(AceLocale.en);
+    await tester.tap(find.byKey(const ValueKey<String>('android-remove-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text(en.removeConfirmation), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey<String>('remove-dialog-confirm')));
+    await tester.pumpAndSettle();
+
+    expect(host.flowCalls.any((c) => c['op'] == 'remove'), isTrue);
+    expect(find.byKey(const ValueKey<String>('android-result-card')), findsOneWidget);
+    expect(find.text(en.translationRemoved), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('android-result-open-game-button')),
+    );
+    await tester.pumpAndSettle();
+    expect(host.openGameCalls, 1);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('android-result-start-another-button')),
+    );
+    await tester.pumpAndSettle();
+    expect(host.flowCalls.any((c) => c['op'] == 'end'), isTrue);
+  });
+
+  testWidgets('renders StopCard, storage wait, and re-download consent/wait routes', (
+    tester,
+  ) async {
+    final host = _FakeAndroidHost()
+      ..reopenPayload = _FakeAndroidHost._reopenJson(
+        pendingWork: true,
+        wait: 'STORAGE',
+        recoveryPatch: true,
+      );
+    addTearDown(host.dispose);
+    final controller = AndroidController(host: host);
+    addTearDown(controller.dispose);
+    await controller.initialize(language: AceLocale.en, autoResume: false);
+
+    await tester.pumpWidget(_Harness(controller: controller));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey<String>('android-storage-wait-card')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey<String>('android-recovery-card')),
+      findsOneWidget,
+    );
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('android-storage-free-button')),
+    );
+    await tester.pumpAndSettle();
+    final launchCall = host.flowCalls.lastWhere((c) => c['op'] == 'launch');
+    expect((launchCall['action'] as Map<String, dynamic>)['action'], 'free_space');
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('android-storage-retry-button')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      host.flowCalls.any((c) => c['op'] == 'resume_storage_wait'),
+      isTrue,
+    );
+
+    // Switch to re-download consent route.
+    final planSha = 'c' * 64;
+    host.reopenPayload = _FakeAndroidHost._reopenJson(
+      pendingWork: true,
+      wait: 'REDOWNLOAD_ANSWER',
+      savedRun: <String, dynamic>{
+        'id': 'run-1',
+        'action': 'translate',
+        'lifecycle': 'claimed',
+        'redownload': <String, dynamic>{
+          'plan_id': 'plan-1',
+          'plan_sha256': planSha,
+          'files': 3,
+          'packages': <String>['15'],
+          'bytes': 2097152,
+          'state': 'awaiting_consent',
+          'needs_answer': true,
+        },
+      },
+    );
+    await controller.refreshState();
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey<String>('android-redownload-consent-card')),
+      findsOneWidget,
+    );
+    expect(find.textContaining('2.0 MB'), findsOneWidget);
+    await tester.ensureVisible(
+      find.byKey(const ValueKey<String>('android-redownload-approve-button')),
+    );
+    await tester.tap(
+      find.byKey(const ValueKey<String>('android-redownload-approve-button')),
+    );
+    await tester.pumpAndSettle();
+    expect(host.flowCalls.any((c) => c['op'] == 'approve_redownload'), isTrue);
+    expect(host.flowCalls.any((c) => c['op'] == 'start'), isTrue);
+
+    // Switch to re-download download-wait route.
+    host.reopenPayload = _FakeAndroidHost._reopenJson(
+      pendingWork: true,
+      wait: 'REDOWNLOAD_DOWNLOAD',
+      savedRun: <String, dynamic>{
+        'id': 'run-1',
+        'action': 'translate',
+        'lifecycle': 'claimed',
+      },
+    );
+    await controller.refreshState();
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey<String>('android-redownload-wait-card')),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey<String>('android-redownload-open-game-button')),
+    );
+    await tester.tap(
+      find.byKey(const ValueKey<String>('android-redownload-open-game-button')),
+    );
+    await tester.pumpAndSettle();
+    expect(host.openGameCalls, 1);
+
+    // Switch to source-downloads wait route (distinct from First Setup update).
+    host.reopenPayload = _FakeAndroidHost._reopenJson(
+      pendingWork: true,
+      wait: 'SOURCE_DOWNLOADS',
+      savedRun: <String, dynamic>{
+        'id': 'run-1',
+        'action': 'translate',
+        'lifecycle': 'authorized',
+        'source_downloads': 'required',
+      },
+    );
+    await controller.refreshState();
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey<String>('android-source-downloads-card')),
+      findsOneWidget,
+    );
+    await tester.ensureVisible(
+      find.byKey(const ValueKey<String>('android-source-downloads-confirm-button')),
+    );
+    await tester.tap(
+      find.byKey(const ValueKey<String>('android-source-downloads-confirm-button')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      host.flowCalls.any((c) => c['op'] == 'confirm_source_downloads'),
+      isTrue,
+    );
+  });
+
+  testWidgets('handles emergency restore, SAF log export, free space dialog, and update prompt', (
+    tester,
+  ) async {
+    final recoverySha = 'a' * 64;
+    final host = _FakeAndroidHost()
+      ..reopenPayload = _FakeAndroidHost._reopenJson(
+        pendingWork: true,
+        step: 'VERIFY',
+        id: 'emerg-uuid-1',
+        recoveryApk: true,
+        recoveryApkId: recoverySha,
+      );
+    addTearDown(host.dispose);
+    final controller = AndroidController(
+      host: host,
+      onCheckUpdate: (_) async => const AndroidUpdateInfo(
+        available: true,
+        latestVersion: '1.12.0.0',
+        changelog: '- Faster Android patching',
+        downloadUrl: 'https://github.com/halixm-dev/hok-ace-patch/releases/download/v1.12.0.0/app.apk',
+        message: 'A newer patcher version is available.',
+      ),
+    );
+    addTearDown(controller.dispose);
+    await controller.initialize(language: AceLocale.en, autoResume: false);
+
+    await tester.pumpWidget(_Harness(controller: controller));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey<String>('android-emergency-restore-card')),
+      findsOneWidget,
+    );
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('android-emergency-reinstall-button')),
+    );
+    await tester.pumpAndSettle();
+    expect(host.recoveryInstallerIds, <String>[recoverySha]);
+
+    // Tools row Free up space shows confirmation dialog with saved APK opt-in.
+    await tester.tap(
+      find.byKey(const ValueKey<String>('android-free-space-button')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('free-space-remove-apks-checkbox')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('free-space-dialog-confirm')),
+    );
+    await tester.pumpAndSettle();
+    final freeSpaceCall = host.flowCalls.lastWhere((c) => c['op'] == 'launch');
+    expect(
+      (freeSpaceCall['action'] as Map<String, dynamic>)['remove_saved_apks'],
+      isTrue,
+    );
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('android-emergency-verify-button')),
+    );
+    await tester.pumpAndSettle();
+    expect(host.flowCalls.any((c) => c['op'] == 'recover'), isTrue);
+
+    // Export diagnostic log via SAF.
+    await tester.tap(
+      find.byKey(const ValueKey<String>('android-export-log-button')),
+    );
+    await tester.pumpAndSettle();
+    expect(host.exportedLogs, hasLength(1));
+    expect(host.exportedLogs.single['content'], contains('2026-12-17 trace line'));
+    expect(host.exportedLogs.single['content'], contains('worker-state.json'));
+
+    // Check for updates and trigger download URL.
+    await tester.tap(
+      find.byKey(const ValueKey<String>('android-check-updates-button')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('android-update-card')), findsOneWidget);
+    expect(find.textContaining('1.12.0.0'), findsOneWidget);
+    expect(find.text('- Faster Android patching'), findsOneWidget);
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('android-download-update-button')),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      host.openedUrls,
+      <String>[
+        'https://github.com/halixm-dev/hok-ace-patch/releases/download/v1.12.0.0/app.apk',
+      ],
+    );
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('android-dismiss-update-button')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('android-update-card')), findsNothing);
+  });
+}

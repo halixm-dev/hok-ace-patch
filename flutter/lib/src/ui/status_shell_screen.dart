@@ -1,12 +1,14 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../android/android_controller.dart';
 import '../bridge/bridge_client.dart';
 import '../generated/strings.g.dart';
 import '../generated/tokens.g.dart';
 import '../pc/pc_controller.dart';
 import '../settings/app_settings.dart';
 import '../usb/usb_controller.dart';
+import 'android_workspace.dart';
 import 'pc_workspace.dart';
 import 'usb_workspace.dart';
 
@@ -26,6 +28,7 @@ class StatusShellScreen extends StatefulWidget {
     this.onTargetChanged,
     this.pcController,
     this.usbController,
+    this.androidController,
   });
 
   final BridgeClient bridge;
@@ -36,6 +39,7 @@ class StatusShellScreen extends StatefulWidget {
   final ValueChanged<AppTarget>? onTargetChanged;
   final PcController? pcController;
   final UsbController? usbController;
+  final AndroidController? androidController;
 
   @override
   State<StatusShellScreen> createState() => _StatusShellScreenState();
@@ -132,76 +136,120 @@ class _StatusShellScreenState extends State<StatusShellScreen> {
                     ),
                   ),
                 )
-              : FutureBuilder<BridgeStatus>(
-                  future: _statusFuture,
-                  builder: (context, snapshot) {
-                    final status = snapshot.data;
-                    final loading =
-                        snapshot.connectionState == ConnectionState.waiting;
-                    return LayoutBuilder(
-                      builder: (context, constraints) {
-                        final wide = constraints.maxWidth >= 740;
-                        final statusCard = _StatusCard(
-                          strings: widget.strings,
-                          status: status,
-                          loading: loading,
-                          onRefresh: _refresh,
-                        );
-                        final languageCard = _LanguageCard(
-                          strings: widget.strings,
-                          locale: widget.locale,
-                          onLocaleChanged: widget.onLocaleChanged,
-                        );
-
-                        return SingleChildScrollView(
-                          padding: const EdgeInsets.all(AceSpace.md),
-                          child: Center(
-                            child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 1040),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  _Masthead(
-                                    strings: widget.strings,
-                                    coreVersion: status?.coreVersion ?? '...',
-                                    showTargetSwitch: showTargetSwitch,
-                                    target: widget.target,
-                                    targetLocked:
-                                        widget.pcController?.busy ?? false,
-                                    onTargetChanged: widget.onTargetChanged,
-                                  ),
-                                  const SizedBox(height: AceSpace.md),
-                                  if (wide)
-                                    Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Expanded(flex: 3, child: statusCard),
-                                        const SizedBox(width: AceSpace.md),
-                                        Expanded(flex: 2, child: languageCard),
-                                      ],
-                                    )
-                                  else
-                                    Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                        statusCard,
-                                        const SizedBox(height: AceSpace.md),
-                                        languageCard,
-                                      ],
+              : isAndroid && widget.androidController != null
+                  ? ListenableBuilder(
+                      listenable: widget.androidController!,
+                      builder: (context, _) {
+                        if (widget.androidController!.rustReady) {
+                          return SingleChildScrollView(
+                            padding: const EdgeInsets.all(AceSpace.md),
+                            child: Center(
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 720),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    _Masthead(
+                                      strings: widget.strings,
+                                      coreVersion: widget
+                                              .androidController!
+                                              .appVersion
+                                              .isNotEmpty
+                                          ? widget.androidController!.appVersion
+                                          : (widget.pcController?.environment
+                                                  .appVersion ??
+                                              '...'),
+                                      showTargetSwitch: false,
+                                      target: widget.target,
+                                      targetLocked: false,
                                     ),
-                                ],
+                                    const SizedBox(height: AceSpace.md),
+                                    AndroidWorkspace(
+                                      controller: widget.androidController!,
+                                      strings: widget.strings,
+                                      locale: widget.locale,
+                                      onLocaleChanged: widget.onLocaleChanged,
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
-                        );
+                          );
+                        }
+                        return _buildFallbackShell(showTargetSwitch);
                       },
-                    );
-                  },
-                ),
+                    )
+                  : _buildFallbackShell(showTargetSwitch),
         ),
       ),
+    );
+  }
+
+  Widget _buildFallbackShell(bool showTargetSwitch) {
+    return FutureBuilder<BridgeStatus>(
+      future: _statusFuture,
+      builder: (context, snapshot) {
+        final status = snapshot.data;
+        final loading = snapshot.connectionState == ConnectionState.waiting;
+        return LayoutBuilder(
+          builder: (context, constraints) {
+            final wide = constraints.maxWidth >= 740;
+            final statusCard = _StatusCard(
+              strings: widget.strings,
+              status: status,
+              loading: loading,
+              onRefresh: _refresh,
+            );
+            final languageCard = _LanguageCard(
+              strings: widget.strings,
+              locale: widget.locale,
+              onLocaleChanged: widget.onLocaleChanged,
+            );
+
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(AceSpace.md),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1040),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _Masthead(
+                        strings: widget.strings,
+                        coreVersion: status?.coreVersion ?? '...',
+                        showTargetSwitch: showTargetSwitch,
+                        target: widget.target,
+                        targetLocked: widget.pcController?.busy ?? false,
+                        onTargetChanged: widget.onTargetChanged,
+                      ),
+                      const SizedBox(height: AceSpace.md),
+                      if (wide)
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(flex: 3, child: statusCard),
+                            const SizedBox(width: AceSpace.md),
+                            Expanded(flex: 2, child: languageCard),
+                          ],
+                        )
+                      else
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            statusCard,
+                            const SizedBox(height: AceSpace.md),
+                            languageCard,
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 }

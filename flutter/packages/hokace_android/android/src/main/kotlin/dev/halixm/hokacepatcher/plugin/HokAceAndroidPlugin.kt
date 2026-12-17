@@ -8,6 +8,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import java.util.concurrent.Executors
 import dev.halixm.hokacepatcher.DiagnosticTrace
 import dev.halixm.hokacepatcher.LauncherShortcuts
 import dev.halixm.hokacepatcher.PatchWorkerService
@@ -39,7 +41,8 @@ class HokAceAndroidPlugin :
     MethodChannel.MethodCallHandler,
     EventChannel.StreamHandler,
     PluginRegistry.ActivityResultListener,
-    PluginRegistry.RequestPermissionsResultListener {
+    PluginRegistry.RequestPermissionsResultListener,
+    PluginRegistry.NewIntentListener {
 
     private companion object {
         const val METHOD_CHANNEL = "dev.halixm.hokacepatcher/android"
@@ -53,6 +56,9 @@ class HokAceAndroidPlugin :
     private lateinit var methodChannel: MethodChannel
     private lateinit var eventChannel: EventChannel
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val flowExecutor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "hokace-flow-call")
+    }
 
     private var activityBinding: ActivityPluginBinding? = null
     private var eventSink: EventChannel.EventSink? = null
@@ -87,6 +93,18 @@ class HokAceAndroidPlugin :
             onTimeout = { emitEvent(mapOf("type" to "service_timeout")) },
             onCancel = { emitEvent(mapOf("type" to "service_cancel")) },
             onWorkerLost = { emitEvent(mapOf("type" to "worker_lost")) },
+            onProgress = { line ->
+                emitEvent(mapOf("type" to "worker_progress", "line" to line))
+            },
+            onWorkerFinished = { record, error ->
+                emitEvent(
+                    mapOf(
+                        "type" to "worker_finished",
+                        "record" to record,
+                        "error" to error,
+                    ),
+                )
+            },
         )
         methodChannel = MethodChannel(binding.binaryMessenger, METHOD_CHANNEL).also {
             it.setMethodCallHandler(this)
@@ -104,7 +122,8 @@ class HokAceAndroidPlugin :
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         methodChannel.setMethodCallHandler(null)
         eventChannel.setStreamHandler(null)
-        RustWorkerBridge.setEventListeners(null, null, null)
+        RustWorkerBridge.setEventListeners(null, null, null, null, null)
+        flowExecutor.shutdown()
         runCatching {
             Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener)
             Shizuku.removeBinderReceivedListener(shizukuBinderReceivedListener)
@@ -116,6 +135,7 @@ class HokAceAndroidPlugin :
         activityBinding = binding
         binding.addActivityResultListener(this)
         binding.addRequestPermissionsResultListener(this)
+        binding.addOnNewIntentListener(this)
         pendingShortcutAction = LauncherShortcuts.action(binding.activity.intent)
     }
 
@@ -135,8 +155,16 @@ class HokAceAndroidPlugin :
         activityBinding?.let {
             it.removeActivityResultListener(this)
             it.removeRequestPermissionsResultListener(this)
+            it.removeOnNewIntentListener(this)
         }
         activityBinding = null
+    }
+
+    override fun onNewIntent(intent: Intent): Boolean {
+        val shortcut = LauncherShortcuts.action(intent) ?: return false
+        pendingShortcutAction = shortcut
+        emitEvent(mapOf("type" to "launch_shortcut", "action" to shortcut))
+        return false
     }
 
     override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
@@ -375,6 +403,88 @@ class HokAceAndroidPlugin :
             "closeWorker" -> {
                 RustWorkerBridge.closeWorker()
                 result.success(null)
+            }
+
+            "flow" -> {
+                val command = call.argument<String>("command")
+                if (command.isNullOrBlank()) {
+                    result.error("INVALID_FLOW_COMMAND", "Flow command is required", null)
+                    return
+                }
+                flowExecutor.execute {
+                    runCatching { RustWorkerBridge.flow(command) }
+                        .onSuccess { response -> mainHandler.post { result.success(response) } }
+                        .onFailure { error ->
+                            DiagnosticTrace.error("flow", "RustWorkerBridge.flow failed", error)
+                            mainHandler.post {
+                                result.error("FLOW_FAILED", error.message ?: error.javaClass.simpleName, null)
+                            }
+                        }
+                }
+            }
+            "startWorkerAction" -> {
+                val request = call.argument<String>("request")
+                val provider = call.argument<String>("provider")
+                if (request.isNullOrBlank() || provider.isNullOrBlank()) {
+                    result.error("INVALID_WORKER_REQUEST", "Worker request and provider are required", null)
+                    return
+                }
+                val title = call.argument<String>("title") ?: "HOK ACE Language Patcher"
+                val text = call.argument<String>("text") ?: "Starting"
+                val cancelLabel = call.argument<String>("cancelLabel") ?: "Cancel and recover"
+                val channelName = call.argument<String>("channelName") ?: "Game patch progress"
+                val started = PatchWorkerService.runWorker(
+                    context = appContext,
+                    request = request,
+                    providerKey = provider,
+                    title = title,
+                    text = text,
+                    cancelLabel = cancelLabel,
+                    channelName = channelName,
+                )
+                result.success(started)
+            }
+            "runWorker" -> {
+                val request = call.argument<String>("request")
+                val provider = call.argument<String>("provider")
+                if (request.isNullOrBlank() || provider.isNullOrBlank()) {
+                    result.error("INVALID_WORKER_REQUEST", "Worker request and provider are required", null)
+                    return
+                }
+                Thread({
+                    runCatching { RustWorkerBridge.runWorker(request, provider) }
+                        .onSuccess { record -> mainHandler.post { result.success(record) } }
+                        .onFailure { error ->
+                            DiagnosticTrace.error("worker", "RustWorkerBridge.runWorker failed", error)
+                            mainHandler.post {
+                                result.error("WORKER_FAILED", error.message ?: error.javaClass.simpleName, null)
+                            }
+                        }
+                }, "hokace-run-worker-call").start()
+            }
+            "requestWorkerCancel" -> {
+                RustWorkerBridge.onCancelRequested()
+                result.success(null)
+            }
+            "readWorkerState" -> {
+                flowExecutor.execute {
+                    val state = runCatching { RustWorkerBridge.readWorkerState() }.getOrNull()
+                    mainHandler.post { result.success(state) }
+                }
+            }
+            "readDiagnosticTrace" -> {
+                flowExecutor.execute {
+                    val trace = runCatching { RustWorkerBridge.readDiagnosticTrace() }.getOrDefault("")
+                    mainHandler.post { result.success(trace) }
+                }
+            }
+            "getElapsedRealtimeMs" -> result.success(SystemClock.elapsedRealtime())
+            "getFilesDir" -> result.success(appContext.filesDir.path)
+            "getAppVersion" -> {
+                val version = runCatching {
+                    appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName
+                }.getOrNull().orEmpty()
+                result.success(version)
             }
 
             else -> result.notImplemented()

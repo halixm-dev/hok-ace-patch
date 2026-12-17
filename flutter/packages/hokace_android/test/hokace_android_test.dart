@@ -46,6 +46,22 @@ void main() {
           return true;
         case 'consumeLaunchShortcutAction':
           return 'start';
+        case 'flow':
+          return '{"active":false,"stopping":false,"language":"en","provider":"shizuku"}';
+        case 'startWorkerAction':
+          return true;
+        case 'runWorker':
+          return '{"status":"done","action":"free_space"}';
+        case 'readWorkerState':
+          return '{"status":"running","action":"prepare"}';
+        case 'readDiagnosticTrace':
+          return 'trace line 1\n';
+        case 'getElapsedRealtimeMs':
+          return 123456;
+        case 'getFilesDir':
+          return '/data/user/0/dev.halixm.hokacepatcher/files';
+        case 'getAppVersion':
+          return '2.1.4.1';
         default:
           return null;
       }
@@ -120,5 +136,69 @@ void main() {
       'type': 'service_timeout',
     });
     expect(timeout.type, AndroidEventType.serviceTimeout);
+
+    final progress = AndroidPlatformEvent.fromMap(<String, Object?>{
+      'type': 'worker_progress',
+      'line': 'Preparing verified recovery material',
+    });
+    expect(progress.type, AndroidEventType.workerProgress);
+    expect(progress.line, 'Preparing verified recovery material');
+
+    final finished = AndroidPlatformEvent.fromMap(<String, Object?>{
+      'type': 'worker_finished',
+      'record': '{"status":"done"}',
+      'error': null,
+    });
+    expect(finished.type, AndroidEventType.workerFinished);
+    expect(finished.record, '{"status":"done"}');
+    expect(finished.error, isNull);
+
+    final shortcut = AndroidPlatformEvent.fromMap(<String, Object?>{
+      'type': 'launch_shortcut',
+      'action': 'check_update',
+    });
+    expect(shortcut.type, AndroidEventType.launchShortcut);
+    expect(shortcut.action, 'check_update');
+  });
+
+  test('flow, worker action, cancel, and host inspection invoke expected methods', () async {
+    expect(await plugin.flow('{"op":"status"}'), contains('"provider":"shizuku"'));
+    expect(
+      await plugin.startWorkerAction(
+        requestJson: '{"action":"free_space","flow":"f1"}',
+        provider: ShellProviderKind.root,
+        title: 'Working',
+        text: 'Freeing space',
+      ),
+      isTrue,
+    );
+    expect(
+      await plugin.runWorker(
+        requestJson: '{"action":"free_space","flow":"f1"}',
+        provider: ShellProviderKind.shizuku,
+      ),
+      '{"status":"done","action":"free_space"}',
+    );
+    await plugin.requestWorkerCancel();
+    expect(await plugin.readWorkerState(), '{"status":"running","action":"prepare"}');
+    expect(await plugin.readDiagnosticTrace(), 'trace line 1\n');
+    expect(await plugin.getElapsedRealtimeMs(), 123456);
+    expect(await plugin.getFilesDir(), '/data/user/0/dev.halixm.hokacepatcher/files');
+    expect(await plugin.getAppVersion(), '2.1.4.1');
+
+    expect(
+      calls.map((c) => c.method).toList(),
+      <String>[
+        'flow',
+        'startWorkerAction',
+        'runWorker',
+        'requestWorkerCancel',
+        'readWorkerState',
+        'readDiagnosticTrace',
+        'getElapsedRealtimeMs',
+        'getFilesDir',
+        'getAppVersion',
+      ],
+    );
   });
 }

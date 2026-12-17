@@ -205,6 +205,11 @@ pub fn update_notification(
     )
 }
 
+/// Streams one progress/log line from a running Rust worker action to `RustWorkerBridge`.
+pub fn report_progress(line: &str) -> Result<(), WorkerError> {
+    invoke("onWorkerProgress", &[Arg::Text(line)])
+}
+
 #[unsafe(no_mangle)]
 pub extern "system" fn JNI_OnLoad(vm: JavaVM, _reserved: *mut c_void) -> jint {
     let _ = JAVA_VM.set(vm);

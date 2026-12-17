@@ -42,6 +42,12 @@ object RustWorkerBridge {
     @Volatile
     private var lostListener: (() -> Unit)? = null
 
+    @Volatile
+    private var progressListener: ((String) -> Unit)? = null
+
+    @Volatile
+    private var finishedListener: ((String?, String?) -> Unit)? = null
+
     /** Remember [context] and initialize Rust `ndk-context` if `libhokace_bridge.so` is available. */
     @JvmStatic
     fun init(context: Context): Boolean {
@@ -59,10 +65,14 @@ object RustWorkerBridge {
         onTimeout: (() -> Unit)? = null,
         onCancel: (() -> Unit)? = null,
         onWorkerLost: (() -> Unit)? = null,
+        onProgress: ((String) -> Unit)? = null,
+        onWorkerFinished: ((record: String?, error: String?) -> Unit)? = null,
     ) {
         timeoutListener = onTimeout
         cancelListener = onCancel
         lostListener = onWorkerLost
+        progressListener = onProgress
+        finishedListener = onWorkerFinished
     }
 
     /** Called by Rust or Kotlin to ensure `ndk-context` has been initialized with the application Context. */
@@ -307,6 +317,44 @@ object RustWorkerBridge {
     fun updateNotification(title: String, text: String, cancelLabel: String?, stopping: Boolean) {
         val context = contextRef.get() ?: return
         PatchWorkerService.updateNotification(context, title, text, cancelLabel, stopping)
+    }
+
+    /** Called by Rust on each worker progress/log line. */
+    @JvmStatic
+    fun onWorkerProgress(line: String) {
+        runCatching { DiagnosticTrace.event("worker", line) }
+        runCatching { PatchWorkerService.reportProgress(contextRef.get(), line) }
+        progressListener?.invoke(line)
+    }
+
+    /** Called by [PatchWorkerService] when a background `runWorker` request finishes or fails. */
+    @JvmStatic
+    fun onWorkerFinished(record: String?, error: String?) {
+        finishedListener?.invoke(record, error)
+    }
+
+    /** Read the latest persisted `worker-state.json` from the app's private files directory, or null if absent. */
+    @JvmStatic
+    fun readWorkerState(): String? {
+        val file = File(checkContext().filesDir, "worker-state.json")
+        if (!file.isFile) return null
+        return runCatching { file.readText(Charsets.UTF_8) }.getOrNull()
+    }
+
+    /** Read rotated + active diagnostic trace logs (`trace.log.1` + `trace.log`) for log export. */
+    @JvmStatic
+    fun readDiagnosticTrace(): String {
+        val dir = checkContext().filesDir
+        return buildString {
+            val previous = File(dir, DiagnosticTrace.PREVIOUS)
+            if (previous.isFile) {
+                runCatching { append(previous.readText(Charsets.UTF_8)) }
+            }
+            val current = File(dir, DiagnosticTrace.FILE)
+            if (current.isFile) {
+                runCatching { append(current.readText(Charsets.UTF_8)) }
+            }
+        }
     }
 
     /** Called by [PatchWorkerService.onTimeout] to signal Rust to save its checkpoint (trap T11). */
