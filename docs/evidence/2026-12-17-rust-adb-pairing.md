@@ -61,10 +61,11 @@ cargo run --manifest-path rust\hokace\Cargo.toml -p hokace-adb --example adb_pai
 
 Verification on 2026-12-17:
 
-- `cargo test --manifest-path rust/hokace/Cargo.toml -p hokace-adb -p hokace-adb-jni`: `hokace-adb` 17 passed and `hokace-adb-jni` 2 passed, 0 failed; `cargo clippy -p hokace-adb-jni --tests` finished with no warnings.
+- `cargo test --manifest-path rust/hokace/Cargo.toml -p hokace-adb -p hokace-adb-jni`: `hokace-adb` 18 passed and `hokace-adb-jni` 2 passed, 0 failed; `cargo clippy -p hokace-adb-jni -p hokace-adb --tests` finished with no warnings.
 - Legacy `android/gradlew.bat -p android --no-daemon :app:testDebugUnitTest` and plugin `:hokace_android:testDebugUnitTest`: `BUILD SUCCESSFUL`.
 - Legacy `:app:assembleDebug` and `:app:lintDebug`: `BUILD SUCCESSFUL`. Debug APK contains `lib/arm64-v8a/libhokace_adb_rs.so` and no `libhokace_adb.so`; `tools/research/check_android_native.py` inspected 89 native libraries with 0 lacking 16 KiB ELF alignment and `zipalign -c -P 16 4` passed.
-- `tools/ci/build_flutter_android.ps1` (arm64-v8a release, R8): `Verified 662 APK entries: libhokace_bridge.so + 581 engine manifest files present, 0 Python/Chaquopy entries`; 5 native libraries, all 16 KiB aligned; ZIP alignment passed; APK output SHA-256 `c8d08f34fd65854f988f054d729429186f3083a509bd7f2a54c52c9c933e2a8c` (debug-signed because `ANDROID_RELEASE_KEYSTORE` is unset). R8 mapping and dex inspection confirm `AdbPairingRust` and its `nativePair` method keep their names and signature.
+- `tools/ci/build_flutter_android.ps1` (arm64-v8a release, R8): `Verified 662 APK entries: libhokace_bridge.so + libhokace_adb_rs.so + 581 engine manifest files present, 0 Python/Chaquopy entries`; 5 native libraries, all 16 KiB aligned; ZIP alignment passed; APK output SHA-256 `8b543aeb06b95a4a76c78f25852d31761df829a1fa3a723d6956d97f8cc7b696` (debug-signed because `ANDROID_RELEASE_KEYSTORE` is unset). R8 mapping and dex inspection confirm `AdbPairingRust` and its `nativePair` method keep their names and signature.
+- Review follow-up: `build_adb_jni.py` and `build_flutter_android.ps1` now run `cargo --locked` from `rust/hokace` so the pinned toolchain and `.cargo/config.toml` 16 KiB linker flags apply; `flutter-android.yml` installs the pinned Rust toolchain (and drops the unused CMake SDK component); `build_android.ps1` asserts the legacy APK contains `libhokace_adb_rs.so` and not `libhokace_adb.so`; `AdbKey::load` serializes first-time key generation within the process and uses unique temp files. Both build scripts were re-run successfully after these fixes.
 - `tools/research/check_references.py`: `all references resolve`.
 
 ## Limits and follow-up

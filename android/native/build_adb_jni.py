@@ -31,17 +31,18 @@ def main() -> None:
         [
             "cargo",
             "build",
-            "--manifest-path",
-            str(ROOT / "rust/hokace/Cargo.toml"),
-            "-p",
-            "hokace-adb-jni",
+            "--locked",
             "--release",
             "--target",
             TARGET,
+            "-p",
+            "hokace-adb-jni",
         ],
         check=True,
         env=env,
-        cwd=ROOT,
+        # From the workspace folder, so rustup and cargo pick up rust-toolchain.toml
+        # and .cargo/config.toml (the 16 KiB page-size linker flags).
+        cwd=ROOT / "rust/hokace",
     )
     binary = ROOT / "rust/hokace/target" / TARGET / "release" / "libhokace_adb_rs.so"
     if not binary.is_file():

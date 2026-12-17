@@ -37,11 +37,19 @@ jobs:
           cache: true
       - name: Install Android SDK components
         run: |
-          & "$env:ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager.bat" 'platforms;android-35' 'build-tools;35.0.0' 'ndk;28.2.13676358' 'cmake;3.22.1'
+          & "$env:ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager.bat" 'platforms;android-35' 'build-tools;35.0.0' 'ndk;28.2.13676358'
           if ($LASTEXITCODE -ne 0) { throw 'Android SDK installation failed' }
-      - name: Install Rust target and FRB codegen
+      - name: Install Rust toolchain, target and FRB codegen
         run: |
-          rustup target add aarch64-linux-android
+          Push-Location rust/hokace
+          try {
+            rustup toolchain install
+            if ($LASTEXITCODE -ne 0) { throw 'the pinned Rust toolchain failed to install' }
+            rustup target add aarch64-linux-android
+            if ($LASTEXITCODE -ne 0) { throw 'the Android Rust target failed to install' }
+          } finally {
+            Pop-Location
+          }
           cargo install flutter_rust_bridge_codegen --version 2.13.0 --locked
       - name: Check FRB codegen and generated Flutter UI
         run: |

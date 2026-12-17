@@ -16,7 +16,12 @@ use sha2::Sha256;
 use std::fs;
 use std::io;
 use std::path::Path;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicU64, Ordering};
 use thiserror::Error;
+
+static LOAD_LOCK: Mutex<()> = Mutex::new(());
+static PARTIAL_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 
 /// Key name shown in Android's Wireless debugging paired devices list.
 pub const DEFAULT_NAME: &str = "hokace-patcher";
@@ -63,6 +68,11 @@ impl AdbKey {
     pub fn load(directory: &Path) -> Result<Self, KeyError> {
         use rsa::pkcs8::DecodePrivateKey as _;
 
+        // Serialize first-time generation so overlapping pairing threads in one process
+        // (Android inline replies) share the key that ends up on disk.
+        let _guard = LOAD_LOCK
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         let path = directory.join(FILE_NAME);
         if path.is_file()
             && let Ok(bytes) = fs::read(&path)
@@ -73,13 +83,22 @@ impl AdbKey {
 
         let key = Self::generate()?;
         fs::create_dir_all(directory)?;
-        let partial = directory.join(format!("{FILE_NAME}.new"));
+        let partial = directory.join(format!(
+            "{FILE_NAME}.{}.{}.new",
+            std::process::id(),
+            PARTIAL_SEQUENCE.fetch_add(1, Ordering::Relaxed)
+        ));
         fs::write(&partial, &key.pkcs8_der)?;
-        // Windows `fs::rename` fails if the destination exists (e.g., a corrupt `adbkey.pk8`).
+        // On Windows `fs::rename` fails if the destination exists (e.g., a corrupt `adbkey.pk8`).
+        // On Unix it replaces the destination atomically.
+        #[cfg(windows)]
         if path.exists() {
             fs::remove_file(&path)?;
         }
-        fs::rename(&partial, &path)?;
+        if let Err(error) = fs::rename(&partial, &path) {
+            let _ = fs::remove_file(&partial);
+            return Err(error.into());
+        }
         Ok(key)
     }
 
@@ -341,6 +360,31 @@ mod tests {
         assert_ne!(replaced.public_key().n(), first.public_key().n());
         let reloaded = AdbKey::load(&dir).expect("reload replaced key");
         assert_eq!(replaced.public_key().n(), reloaded.public_key().n());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn concurrent_loads_share_one_key() {
+        let dir =
+            std::env::temp_dir().join(format!("hokace_adb_key_concurrent_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let handles: Vec<_> = (0..4)
+            .map(|_| {
+                let dir = dir.clone();
+                std::thread::spawn(move || {
+                    AdbKey::load(&dir)
+                        .expect("concurrent load")
+                        .to_certificate_der()
+                })
+            })
+            .collect();
+        let certs: Vec<_> = handles
+            .into_iter()
+            .map(|handle| handle.join().expect("join"))
+            .collect();
+        assert!(certs.windows(2).all(|pair| pair[0] == pair[1]));
+        let reloaded = AdbKey::load(&dir).expect("reload");
+        assert_eq!(reloaded.to_certificate_der(), certs[0]);
         let _ = fs::remove_dir_all(&dir);
     }
 }

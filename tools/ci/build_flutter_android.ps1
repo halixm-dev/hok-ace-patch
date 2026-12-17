@@ -37,8 +37,9 @@ New-Item -ItemType Directory -Force artifacts | Out-Null
 # 1. Verify generated Flutter UI tokens/strings/fonts are up to date.
 Invoke-Checked $python @('rust/generators/flutter_ui.py', '--check')
 
-# 2. Cross-compile hokace-bridge for aarch64-linux-android with NDK r28 (16 KiB aligned via .cargo/config.toml)
-#    and stage into jniLibs/arm64-v8a so Gradle packages libhokace_bridge.so into the APK.
+# 2. Cross-compile hokace-bridge and hokace-adb-jni for aarch64-linux-android with NDK r28 (16 KiB aligned via
+#    rust/hokace/.cargo/config.toml, running from rust/hokace so rustup uses its pinned toolchain) and stage
+#    both into jniLibs/arm64-v8a so Gradle packages them into the APK.
 $ndkBin = Join-Path $ndk 'toolchains/llvm/prebuilt/windows-x86_64/bin'
 $linker = Join-Path $ndkBin 'aarch64-linux-android29-clang.cmd'
 $ar = Join-Path $ndkBin 'llvm-ar.exe'
@@ -47,22 +48,24 @@ if (-not (Test-Path $linker)) { throw "NDK clang linker not found at $linker" }
 $prevLinker = $env:CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER
 $prevCc = $env:CC_aarch64_linux_android
 $prevAr = $env:AR_aarch64_linux_android
+Push-Location (Join-Path $root 'rust/hokace')
 try {
     $env:CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER = $linker
     $env:CC_aarch64_linux_android = $linker
     $env:AR_aarch64_linux_android = $ar
     Invoke-Checked 'cargo' @(
         'build',
-        '--manifest-path', 'rust/hokace/Cargo.toml',
         '-p', 'hokace-bridge',
         '-p', 'hokace-adb-jni',
         '--release',
+        '--locked',
         '--target', 'aarch64-linux-android'
     )
 } finally {
     $env:CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER = $prevLinker
     $env:CC_aarch64_linux_android = $prevCc
     $env:AR_aarch64_linux_android = $prevAr
+    Pop-Location
 }
 
 $bridgeSo = 'rust/hokace/target/aarch64-linux-android/release/libhokace_bridge.so'
@@ -102,7 +105,7 @@ if ($env:ANDROID_RELEASE_KEYSTORE) {
 Invoke-Checked $python @('tools/research/check_android_native.py', $apk, '--report', 'artifacts/flutter-android-native-alignment.json')
 Invoke-Checked "$sdk/build-tools/35.0.0/zipalign.exe" @('-c', '-P', '16', '-v', '4', $apk)
 
-# 6. Verify libhokace_bridge.so, engine assets (manifest + EN/ID catalogs + sprites + supplement + stable key),
+# 6. Verify libhokace_bridge.so + libhokace_adb_rs.so, engine assets (manifest + EN/ID catalogs + sprites + supplement + stable key),
 #    and zero Chaquopy/Python files are packaged.
 $verifyPy = @"
 import json, sys, zipfile
@@ -138,7 +141,7 @@ with zipfile.ZipFile(apk) as zf:
     if bad:
         raise SystemExit(f'APK contains unexpected Python/Chaquopy entries: {bad[:10]}')
     print(
-        f'Verified {len(names)} APK entries: libhokace_bridge.so + '
+        f'Verified {len(names)} APK entries: libhokace_bridge.so + libhokace_adb_rs.so + '
         f'{len(manifest["files"])} engine manifest files present, 0 Python/Chaquopy entries.'
     )
 "@
