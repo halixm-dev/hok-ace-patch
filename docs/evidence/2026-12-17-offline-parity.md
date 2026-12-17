@@ -39,7 +39,7 @@ The Windows package stages `VERSION`, `resources/{adb,catalog,catalog_id,sprites
 
 ### App-case pipeline baselines — FAIL (blocked on missing inputs)
 
-`rust/app-cases/pipeline/{en,id}.json` are tied to game data 1.12.0.1 revision 0 from `D:\HOK ACE Patcher Data\update-20261125` (`clean-game` + `normal.apk`). Both paths are absent from this host; searches on `C:`, `D:` and `G:` found no `update-20261125`, `clean-game` or `normal.apk`. `D:\WXQ` is the newer PC edition (`2.1.3.2`), and the two `artifacts/dump-*/installed.apk` files are identical 2.x APKs with no matching clean-game dump, so none can match the 1.12.0.1 baselines. Per the Slice 2 plan the cross-version substitute was not run against the baselines (it would fail with no parity signal). Commands to run once the inputs are restored:
+`rust/app-cases/pipeline/{en,id}.json` are tied to game data 1.12.0.1 revision 0 from `D:\HOK ACE Patcher Data\update-20261125` (`clean-game` + `normal.apk`). Both paths are absent from this host; searches on `C:`, `D:` and `G:` found no `update-20261125`, `clean-game` or `normal.apk`. `D:\WXQ` is the newer PC edition (`2.1.3.2`), and the two `artifacts/dump-*/installed.apk` files are identical 2.x APKs with no 1.12.0.1 clean-game dump, so none can match the 1.12.0.1 baselines. Per the Slice 2 plan the cross-version substitute was not run against the baselines (it would fail with no parity signal). Commands to run once the inputs are restored:
 
 ```powershell
 .venv\Scripts\python.exe rust\harness\pipeline_case.py run --lang en `

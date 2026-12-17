@@ -588,6 +588,32 @@ fn test_native_card_dictionary_chunks_via_qts_insert(root: &Path) -> CheckResult
     require(
         keys == vec![0x29FBB481389EB63F, 0xF67A31E3794EECBC],
         format!("unexpected native appended slot keys: {keys:?}"),
+    )?;
+
+    let mut refused_logs = Vec::new();
+    let refused_written = qts_insert::add_assets(
+        "1",
+        &target_dir,
+        &[(prime_hash, vec![b'z'; 614_405])],
+        &source,
+        Some(&source_slots),
+        &mut |line| refused_logs.push(line),
+    )?;
+    require(
+        refused_written.is_empty()
+            && refused_logs
+                == vec![format!(
+                    "package 1: 0 translated assets added from the APK; 1 could not be encoded and stay in Chinese ({prime_hash:016X})"
+                )],
+        format!(
+            "unexpected native refusal result: written={refused_written:?}, logs={refused_logs:?}"
+        ),
+    )?;
+    let still = Package::open(&target_dir)?;
+    let still_slots = scan::build_slot_map(&still, &mut Vec::new())?;
+    require(
+        read_raw(&still, &still_slots, prime_hash)?.as_deref() == Some(grown.as_slice()),
+        "native appended asset changed after refused oversized append",
     )
 }
 
