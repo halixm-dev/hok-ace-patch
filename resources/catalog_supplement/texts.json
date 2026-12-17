@@ -35696,5 +35696,770 @@
         "Dibuka setiap hari pukul 18:00-24:00."
       ]
     }
+  },
+  {
+    "note": "Game data 2.1.0.1: Ultimate Decree timing, Capsule Carnival, Nao Nao's Party achievements, team win messages, Champion Support, random predictions, and reworded card and skill effects.",
+    "texts": {
+      "比赛开始时，嬴律获得1张<color=#ffffff><b>战略决策</b></color>。使用后在第一次<color=#ffffff><b>至高决策</b></color>生效时，可以再获得1张。": [
+        "At the start of the match, Ying Lu gains 1 <color=#ffffff><b>Strategic Decree</b></color>. After using it, gain another one the first time an <color=#ffffff><b>Ultimate Decree</b></color> takes effect.",
+        "Di awal pertandingan, Ying Lu mendapat 1 <color=#ffffff><b>Strategic Decree</b></color>. Setelah digunakan, dapatkan satu lagi saat <color=#ffffff><b>Ultimate Decree</b></color> pertama kali berlaku."
+      ],
+      "战斗开始时，己方的<color=#FFE897>╉先知、╉因缘、╉往生图腾</color>无敌，持续10秒。": [
+        "At the start of battle, your <color=#FFE897>╉Seer, ╉Destiny, and ╉Afterlife Totems</color> are invincible for 10s.",
+        "Di awal pertempuran, <color=#FFE897>╉Seer, ╉Destiny, dan ╉Afterlife Totem</color> milikmu tak terkalahkan selama 10 dtk."
+      ],
+      "第3/7/11/15回合，获得1张秘技牌<b>至高决策</b>。": [
+        "On Rounds 3/7/11/15, gain 1 <b>Ultimate Decree</b> Secret Technique card.",
+        "Pada Ronde 3/7/11/15, dapatkan 1 kartu Secret Technique <b>Ultimate Decree</b>."
+      ],
+      "小牌复出计划": [
+        "Low-Tier Comeback Plan",
+        "Rencana Kembalinya Tier Rendah"
+      ],
+      "造成法术伤害并灼烧": [
+        "Deals magic damage and applies Burn",
+        "Memberikan magic damage dan menerapkan Burn"
+      ],
+      "消耗所有存款，获得一张极速成长，指定一名英雄等级+{740007dengji:0}等级。（每1存款获得3等级）": [
+        "Spend all savings to gain a Rapid Growth card that grants a chosen hero +{740007dengji:0} levels. (3 levels per 1 saved.)",
+        "Habiskan semua tabungan untuk mendapat kartu Pertumbuhan Cepat yang memberi hero pilihan +{740007dengji:0} level. (3 level per 1 tabungan.)"
+      ],
+      "嬴律从4个至高决策中选择1个，在下个回合开始时颁布，对全场所有玩家生效，持续3个回合。": [
+        "Ying Lu chooses 1 of 4 Ultimate Decrees. It is enacted at the start of the next Round and affects all players for 3 Rounds.",
+        "Ying Lu memilih 1 dari 4 Ultimate Decree. Decree diberlakukan di awal Ronde berikutnya dan memengaruhi semua pemain selama 3 Ronde."
+      ],
+      "指定1名<color=#FFE897>非神性【建木】英雄</color>，将其移除并转化为【幻形法器】。若目标已觉醒，则转化为【幻形法器 · 觉醒】（仅【建木】英雄可穿戴）。": [
+        "Remove 1 chosen <color=#FFE897>non-Divinity The First Lands hero</color> and turn them into a Shapeshifting Artifact. If the hero was Awakened, they become a Shapeshifting Artifact · Awakening instead (only The First Lands heroes can equip it).",
+        "Singkirkan 1 <color=#FFE897>hero The First Lands non-Divinity</color> pilihan dan ubah menjadi Artifact Pengubah Wujud. Jika hero tersebut sudah Awakening, ubah menjadi Artifact Pengubah Wujud · Awakening (hanya bisa dipakai hero The First Lands)."
+      ],
+      "获得1张<color=#FFE897>古币</color>。所有古币<color=#FFE897>只能对非【河洛】英雄主动使用</color>：随机变成其他同阶非【河洛】英雄，等级额外+7。": [
+        "Gain 1 <color=#FFE897>Ancient Coin</color>. All Ancient Coins <color=#FFE897>can only be used on non-Central Plains heroes</color>: randomly transform the target into another non-Central Plains hero of the same Tier with +7 extra levels.",
+        "Dapatkan 1 <color=#FFE897>Ancient Coin</color>. Semua Ancient Coin <color=#FFE897>hanya bisa digunakan pada hero non-Central Plains</color>: ubah target secara acak menjadi hero non-Central Plains lain dengan Tier yang sama dan +7 level tambahan."
+      ],
+      "你的英雄每<a href=13><color=#ffffff>╦<b>合成</b></color></a>3次，自身等级+6并随机获得1张高阶战术牌。": [
+        "Every 3 times your heroes <a href=13><color=#ffffff>╦<b>Combine</b></color></a>, gain +6 levels and 1 random high-tier Tactics Card.",
+        "Setiap 3 kali hero-mu <a href=13><color=#ffffff>╦<b>Combine</b></color></a>, dapatkan +6 level dan 1 Tactics Card tier tinggi acak."
+      ],
+      "<a href=18><color=#ffffff>╟<b>神性</b></color></a>\n每当你对女娲使用效果牌时，获得3层【女娲神力】和1法术攻击力。": [
+        "<a href=18><color=#ffffff>╟<b>Divinity</b></color></a>\nWhenever you use an Effect Card on Nuwa, gain 3 stacks of [Nuwa's Divine Power] and 1 Magic Attack.",
+        "<a href=18><color=#ffffff>╟<b>Divinity</b></color></a>\nSetiap kali kamu memakai Effect Card pada Nuwa, dapatkan 3 stack [Kekuatan Ilahi Nuwa] dan 1 Magic Attack."
+      ],
+      "<a href=18><color=#ffffff>╟<b>神性</b></color></a>\n每当你对女娲使用效果牌时，获得6层【女娲神力】和2法术攻击力。": [
+        "<a href=18><color=#ffffff>╟<b>Divinity</b></color></a>\nWhenever you use an Effect Card on Nuwa, gain 6 stacks of [Nuwa's Divine Power] and 2 Magic Attack.",
+        "<a href=18><color=#ffffff>╟<b>Divinity</b></color></a>\nSetiap kali kamu memakai Effect Card pada Nuwa, dapatkan 6 stack [Kekuatan Ilahi Nuwa] dan 2 Magic Attack."
+      ],
+      "指定1名英雄等级+{7400075dengji:0}。": [
+        "Choose 1 hero to gain +{7400075dengji:0} levels.",
+        "Pilih 1 hero untuk mendapat +{7400075dengji:0} level."
+      ],
+      "喵星空间站7天限时卡": [
+        "Meow Star Space Station 7-Day Trial Card",
+        "Kartu Trial 7 Hari Meow Star Space Station"
+      ],
+      "获得棋盘【喵星空间站】7天限时体验。": [
+        "Get a 7-day trial of the [Meow Star Space Station] Board.",
+        "Dapatkan trial 7 hari Board [Meow Star Space Station]."
+      ],
+      "<color=#98cbff>一、超级周末专属特权</color>\n<color=#FFFFFF>超级周末开启！活动期间将开启以下特权：全棋手限时免费体验；每日前3局组队亲密度加成；每日首胜额外加分。</color>\n\n<color=#98cbff>二、特权具体说明</color>\n<color=#FFFFFF>1. 全棋手限时免费体验\n活动期间，全棋手均可限免使用。玩家选择棋手时处于活动时间内，本局即可享受全棋手限免特权。\n\n2. 每日前3局组队亲密度加成\n活动期间，所有段位的玩家与好友组队，每天与每位不同好友共同完成的前3局对局，可获得亲密度翻倍加成：排位模式每局额外增加6点，匹配或娱乐模式每局额外增加4点。\n玩家完成对局结算时处于活动时间内，本局即可享受该特权。若已达到本周亲密度获取上限，则无法获得额外亲密度。\n\n3. 首胜额外加分\n活动期间，每日首胜加分从增加段位分10分提高到20分（玩家通过有分同享共享队友排名并获得段位分时，也视为满足首胜条件）玩家完成对局结算时处于活动时间内，本局即可享受该特权。</color>": [
+        "<color=#98cbff>1. Exclusive Super Weekend Perks</color>\n<color=#FFFFFF>Enjoy free Chessplayer trials, bonus Intimacy for your first 3 games in a party each day, and bonus points for your first win each day.</color>\n\n<color=#98cbff>2. Perk Details</color>\n<color=#FFFFFF>1. Free Chessplayer trials\nAll Chessplayers are free to try during the event. The perk applies if you select your Chessplayer during the event.\n\n2. Intimacy bonus for the first 3 party games each day\nPlayers of any rank get double Intimacy for their first 3 games with each friend per day: 6 bonus points per ranked game and 4 per matchmade or casual game.\nThe game must settle during the event. Once you hit your weekly Intimacy cap, no more bonus Intimacy is awarded.\n\n3. Bigger bonus for the first ranked win each day\nYour first ranked win each day grants 20 rank points instead of 10. Gaining rank points by sharing a teammate's placement through Shared Score also counts as a first win. The game must settle during the event.</color>",
+        "<color=#98cbff>1. Bonus Eksklusif Super Weekend</color>\n<color=#FFFFFF>Nikmati uji coba Chessplayer gratis, bonus Intimacy untuk 3 pertandingan tim pertama setiap hari, dan poin tambahan untuk kemenangan pertama setiap hari.</color>\n\n<color=#98cbff>2. Detail Bonus</color>\n<color=#FFFFFF>1. Uji coba Chessplayer gratis\nSemua Chessplayer bisa dicoba gratis selama event. Bonus berlaku jika kamu memilih Chessplayer saat event aktif.\n\n2. Bonus Intimacy untuk 3 pertandingan tim pertama setiap hari\nPemain dari semua peringkat mendapat Intimacy dua kali lipat untuk 3 pertandingan pertama bersama setiap teman per hari: tambahan 6 poin per pertandingan ranked dan 4 per pertandingan matchmaking atau santai.\nHasil pertandingan harus direkap saat event aktif. Setelah batas Intimacy mingguan tercapai, bonus Intimacy tidak diberikan lagi.\n\n3. Bonus lebih besar untuk kemenangan ranked pertama setiap hari\nKemenangan ranked pertama setiap hari memberi 20 poin peringkat, bukan 10. Mendapat poin peringkat dengan berbagi peringkat rekan tim lewat Shared Score juga dihitung sebagai kemenangan pertama. Hasil pertandingan harus direkap saat event aktif.</color>"
+      ],
+      "<color=#98cbff>一、活动规则</color>\n<color=#FFFFFF>1、棋手竞猜每周和王牌对决每日均有免费竞猜和免费支持的次数，不要错过赢取钻石的机会哦。</color>": [
+        "<color=#98cbff>I. Event Rules</color>\n<color=#FFFFFF>1. Chessplayer Predictions offer free picks every week, and Ace Duel offers free picks and support every day. Don't miss your chance to win Diamonds.</color>",
+        "<color=#98cbff>I. Aturan Event</color>\n<color=#FFFFFF>1. Prediksi Chessplayer menyediakan tebakan gratis setiap minggu, dan Ace Duel menyediakan tebakan serta dukungan gratis setiap hari. Jangan lewatkan kesempatan memenangkan Diamond.</color>"
+      ],
+      "派对全通": [
+        "Party All-Clear",
+        "Semua Pesta Tuntas"
+      ],
+      "大河派对": [
+        "Riverlands Party",
+        "Riverlands Party"
+      ],
+      "至高决策「管理进修」将在你的下个回合开始时生效。": [
+        "The Ultimate Decree [Management Training] takes effect at the start of your next Round.",
+        "Ultimate Decree [Pelatihan Manajemen] berlaku di awal Ronde-mu berikutnya."
+      ],
+      "资本杠杆·待生效": [
+        "Capital Leverage · Pending",
+        "Capital Leverage · Menunggu"
+      ],
+      "获得1张<color=#FFE897>古币</color>。所有古币牌<color=#FFE897>只能对非【河洛】英雄主动使用</color>：随机变成其他同阶非【河洛】英雄，等级额外+7。": [
+        "Gain 1 <color=#FFE897>Ancient Coin</color>. All Ancient Coin cards <color=#FFE897>can only be used on non-Central Plains heroes</color>: randomly transform the target into another non-Central Plains hero of the same Tier with +7 extra levels.",
+        "Dapatkan 1 <color=#FFE897>Ancient Coin</color>. Semua kartu Ancient Coin <color=#FFE897>hanya bisa digunakan pada hero non-Central Plains</color>: ubah target secara acak menjadi hero non-Central Plains lain dengan Tier yang sama dan +7 level tambahan."
+      ],
+      "至高决策「猎头挖角」将在你的下个回合开始时生效。": [
+        "The Ultimate Decree [Headhunter Poaching] takes effect at the start of your next Round.",
+        "Ultimate Decree [Headhunter Membajak] berlaku di awal Ronde-mu berikutnya."
+      ],
+      "至高决策「战略性收缩」将在你的下个回合开始时生效。": [
+        "The Ultimate Decree [Strategic Retreat] takes effect at the start of your next Round.",
+        "Ultimate Decree [Strategic Retreat] berlaku di awal Ronde-mu berikutnya."
+      ],
+      "协同增效·待生效": [
+        "Synergy · Pending",
+        "Sinergi · Menunggu"
+      ],
+      "基层强化·待生效": [
+        "Base Reinforcement · Pending",
+        "Penguatan Dasar · Menunggu"
+      ],
+      "至高决策「首购激励」将在你的下个回合开始时生效。": [
+        "The Ultimate Decree [First Purchase Incentive] takes effect at the start of your next Round.",
+        "Ultimate Decree [Insentif Pembelian Pertama] berlaku di awal Ronde-mu berikutnya."
+      ],
+      "资产清算·待生效": [
+        "Asset Liquidation · Pending",
+        "Asset Liquidation · Menunggu"
+      ],
+      "至高决策「分红」将在你的下个回合开始时生效。": [
+        "The Ultimate Decree [Dividend] takes effect at the start of your next Round.",
+        "Ultimate Decree [Dividen] berlaku di awal Ronde-mu berikutnya."
+      ],
+      "至高决策「短期企划」将在你的下个回合开始时生效。": [
+        "The Ultimate Decree [Short-Term Plan] takes effect at the start of your next Round.",
+        "Ultimate Decree [Rencana Jangka Pendek] berlaku di awal Ronde-mu berikutnya."
+      ],
+      "至高决策「资产清算」将在你的下个回合开始时生效。": [
+        "The Ultimate Decree [Asset Liquidation] takes effect at the start of your next Round.",
+        "Ultimate Decree [Asset Liquidation] berlaku di awal Ronde-mu berikutnya."
+      ],
+      "至高决策「胜场激励」将在你的下个回合开始时生效。": [
+        "The Ultimate Decree [Victory Incentive] takes effect at the start of your next Round.",
+        "Ultimate Decree [Insentif Kemenangan] berlaku di awal Ronde-mu berikutnya."
+      ],
+      "胜场激励·待生效": [
+        "Victory Incentive · Pending",
+        "Insentif Kemenangan · Menunggu"
+      ],
+      "至高决策「精英计划」将在你的下个回合开始时生效。": [
+        "The Ultimate Decree [Elite Plan] takes effect at the start of your next Round.",
+        "Ultimate Decree [Elite Plan] berlaku di awal Ronde-mu berikutnya."
+      ],
+      "至高决策「协同增效」将在你的下个回合开始时生效。": [
+        "The Ultimate Decree [Synergy] takes effect at the start of your next Round.",
+        "Ultimate Decree [Sinergi] berlaku di awal Ronde-mu berikutnya."
+      ],
+      "至高决策「股权激励」将在你的下个回合开始时生效。": [
+        "The Ultimate Decree [Equity Incentive] takes effect at the start of your next Round.",
+        "Ultimate Decree [Equity Incentive] berlaku di awal Ronde-mu berikutnya."
+      ],
+      "战略性收缩·待生效": [
+        "Strategic Retreat · Pending",
+        "Strategic Retreat · Menunggu"
+      ],
+      "至高决策「资本杠杆」将在你的下个回合开始时生效。": [
+        "The Ultimate Decree [Capital Leverage] takes effect at the start of your next Round.",
+        "Ultimate Decree [Capital Leverage] berlaku di awal Ronde-mu berikutnya."
+      ],
+      "短期企划·待生效": [
+        "Short-Term Plan · Pending",
+        "Rencana Jangka Pendek · Menunggu"
+      ],
+      "投资回报·待生效": [
+        "Investment Return · Pending",
+        "Imbal Hasil Investasi · Menunggu"
+      ],
+      "精英计划·待生效": [
+        "Elite Plan · Pending",
+        "Elite Plan · Menunggu"
+      ],
+      "第3/7/11/15回合，获得1张秘技牌<color=#FFE897>至高决策</color>。\n<color=#FFE897>至高决策</color>：嬴律从4个至高决策中选择1个颁布，对全场所有玩家生效，持续3个回合。": [
+        "On Rounds 3/7/11/15, gain 1 Secret Technique card: <color=#FFE897>Ultimate Decree</color>.\n<color=#FFE897>Ultimate Decree</color>: Ying Lu chooses 1 of 4 Ultimate Decrees to enact, affecting all players for 3 Rounds.",
+        "Pada Ronde 3/7/11/15, dapatkan 1 kartu Secret Technique: <color=#FFE897>Ultimate Decree</color>.\n<color=#FFE897>Ultimate Decree</color>: Ying Lu memilih 1 dari 4 Ultimate Decree untuk diberlakukan, memengaruhi semua pemain selama 3 Ronde."
+      ],
+      "至高决策「投资回报」将在你的下个回合开始时生效。": [
+        "The Ultimate Decree [Investment Return] takes effect at the start of your next Round.",
+        "Ultimate Decree [Imbal Hasil Investasi] berlaku di awal Ronde-mu berikutnya."
+      ],
+      "猎头挖角·待生效": [
+        "Headhunter Poaching · Pending",
+        "Headhunter Membajak · Menunggu"
+      ],
+      "首购激励·待生效": [
+        "First Purchase Incentive · Pending",
+        "Insentif Pembelian Pertama · Menunggu"
+      ],
+      "分红·待生效": [
+        "Dividend · Pending",
+        "Dividen · Menunggu"
+      ],
+      "股权激励·待生效": [
+        "Equity Incentive · Pending",
+        "Equity Incentive · Menunggu"
+      ],
+      "人才储备·待生效": [
+        "Talent Reserve · Pending",
+        "Talent Reserve · Menunggu"
+      ],
+      "管理进修·待生效": [
+        "Management Training · Pending",
+        "Pelatihan Manajemen · Menunggu"
+      ],
+      "至高决策「基层强化」将在你的下个回合开始时生效。": [
+        "The Ultimate Decree [Base Reinforcement] takes effect at the start of your next Round.",
+        "Ultimate Decree [Penguatan Dasar] berlaku di awal Ronde-mu berikutnya."
+      ],
+      "至高决策「人才储备」将在你的下个回合开始时生效。": [
+        "The Ultimate Decree [Talent Reserve] takes effect at the start of your next Round.",
+        "Ultimate Decree [Talent Reserve] berlaku di awal Ronde-mu berikutnya."
+      ],
+      "根据顺子获得奖励：123→【金刚不坏】；234→【新生力量】；345→【神明垂佑】；456→【灵感爆发】。": [
+        "Get Rewards based on the Straight: 123→[Indestructible]; 234→[New Force]; 345→[Divine Blessing]; 456→[Inspiration Burst].",
+        "Dapatkan Hadiah berdasarkan Straight: 123→[Indestructible]; 234→[New Force]; 345→[Divine Blessing]; 456→[Inspiration Burst]."
+      ],
+      "草根狂潮(云中神君)": [
+        "Grassroots Frenzy (Cirrus)",
+        "Grassroots Frenzy (Cirrus)"
+      ],
+      "选择任意棋手，都能获得扭蛋狂欢效果。": [
+        "Choose any Chessplayer to gain a Capsule Carnival effect.",
+        "Pilih Chessplayer mana pun untuk mendapat efek Karnaval Kapsul."
+      ],
+      "扭蛋狂欢对局中，即使排名后几名，也不会扣除排位分。": [
+        "In Capsule Carnival matches, you won't lose rank points even if you place near the bottom.",
+        "Dalam pertandingan Karnaval Kapsul, poin rank tidak berkurang meski kamu berada di peringkat bawah."
+      ],
+      "排位保护": [
+        "Rank Protection",
+        "Perlindungan Rank"
+      ],
+      "排位赛有低概率出现扭蛋狂欢对局，随机触发一种扭蛋狂欢效果，为对局带来有趣的变化。": [
+        "Ranked matches have a low chance to become Capsule Carnival matches. A random Capsule Carnival effect triggers and adds a fun twist to the match.",
+        "Pertandingan Ranked punya peluang kecil menjadi pertandingan Karnaval Kapsul. Satu efek Karnaval Kapsul acak akan terpicu dan membuat pertandingan lebih seru."
+      ],
+      "狂欢触发": [
+        "Carnival Triggered",
+        "Karnaval Terpicu"
+      ],
+      "回合开始时，如果能量刚好为0，则获得扭蛋牌。": [
+        "At the start of a Round, gain a Gacha Card if your Energy is exactly 0.",
+        "Di awal Ronde, dapatkan Gacha Card jika Energy-mu tepat 0."
+      ],
+      "领取小万工作室奖励": [
+        "Claim Wan's Studio Rewards",
+        "Klaim Hadiah Studio Wan"
+      ],
+      "前往小万工作室": [
+        "Go to Wan's Studio",
+        "Ke Studio Wan"
+      ],
+      "王者之路领奖": [
+        "Claim Path of Kings Rewards",
+        "Klaim Hadiah Path of Kings"
+      ],
+      "喵星空间站默认音乐": [
+        "Meow Star Space Station Default Music",
+        "Musik Default Meow Star Space Station"
+      ],
+      "Loopy盲盒": [
+        "Loopy Blind Box",
+        "Loopy Blind Box"
+      ],
+      "王昭君在密集敌人处施放冰爆，对范围内敌人造成<color=#d487e4>[0]点法术伤害</color><color=#d487e4>（[1]+[2]%法术攻击力）</color>，使其3秒内攻速和移速降低20%，并施加1层冰霜。": [
+        "Wang Zhaojun casts an Ice Blast at a dense enemy cluster, dealing <color=#d487e4>[0] Magic Damage</color><color=#d487e4> ([1]+[2]% Magic Attack)</color> to enemies in range, reducing their Attack Speed and Movement Speed by 20% for 3s, and applying 1 Frost stack.",
+        "Wang Zhaojun melepas Ice Blast di titik musuh terpadat, memberi <color=#d487e4>[0] Magic Damage</color><color=#d487e4> ([1]+[2]% Magic Attack)</color> ke musuh dalam jangkauan, mengurangi Attack Speed dan Movement Speed mereka 20% selama 3 dtk, dan menerapkan 1 lapis Frost."
+      ],
+      "<color=#ffffffbf>被动：</color>开战后每2秒根据场上敌人携带的灼烧效果获得同等层数的护盾效果，每层提供<color=#9ff5d0>[180010p1q5/100]%最大生命值</color>的护盾，至多8层。\n<color=#ffffffbf>主动：</color>哪吒使用火焰三尖枪打击邻格敌人，造成<color=#dfa15e>[180100p1q1]+[180100p1q2/100]%物理攻击力的物理伤害</color>并施加灼烧。": [
+        "<color=#ffffffbf>Passive:</color> After Start Battle, every 2s gains a Shield Effect with stacks equal to the Burn Effect stacks carried by enemies on the field; each stack provides a Shield of <color=#9ff5d0>[180010p1q5/100]% Max HP</color>, up to 8 stacks.\n<color=#ffffffbf>Active:</color> Nezha strikes adjacent enemies with the Flaming Tri-Point Spear, dealing <color=#dfa15e>[180100p1q1]+[180100p1q2/100]% Physical Attack Physical Damage</color> and applying Burn.",
+        "<color=#ffffffbf>Pasif:</color> Setelah Mulai Battle, tiap 2 dtk mendapat Efek Shield dengan lapis sama dengan lapis Efek Burn yang dibawa musuh di arena; tiap lapis memberi Shield sebesar <color=#9ff5d0>[180010p1q5/100]% Max HP</color>, maksimal 8 lapis.\n<color=#ffffffbf>Aktif:</color> Nezha menghantam musuh petak bersebelahan dengan Tombak Tiga Ujung Berapi, memberi <color=#dfa15e>[180100p1q1]+[180100p1q2/100]% Physical Attack Physical Damage</color> dan menerapkan Burn."
+      ],
+      "王昭君在场时，冰霜只需2层即可冻结。王昭君的技能对冻结的敌人额外造成<color=#d487e4>[0]点法术伤害</color><color=#d487e4>（[1]+[2]%法术攻击力）</color>": [
+        "While Wang Zhaojun is on the field, Frost Freezes with only 2 stacks. Wang Zhaojun's Skills deal extra <color=#d487e4>[0] Magic Damage</color><color=#d487e4> ([1]+[2]% Magic Attack)</color> to Frozen enemies",
+        "Saat Wang Zhaojun ada di arena, Frost cukup 2 lapis untuk Membekukan. Skill Wang Zhaojun memberi <color=#d487e4>[0] Magic Damage</color><color=#d487e4> ([1]+[2]% Magic Attack)</color> ekstra ke musuh Beku"
+      ],
+      "每当场上累计3个敌人被冻结时，王昭君立刻施放技能进入凛冬已至状态，在最后1个被冻结的敌人处生成1阵半径为1格的暴风雪，暴风雪每0.5秒造成<color=#d487e4>[0]点法术伤害</color><color=#d487e4>（[1]+[2]%法术攻击力）</color>，持续4秒。凛冬已至持续时间内，任意敌人被冻结时，王昭君均会对其施放1阵新的暴风雪。暴风雪在凛冬已至期间不会停止": [
+        "Whenever a cumulative 3 enemies on the field are Frozen, Wang Zhaojun immediately casts a Skill to Enter Winter Is Coming Status, Generating 1 blizzard with a 1-tile radius at the last Frozen enemy; the blizzard deals <color=#d487e4>[0] Magic Damage</color><color=#d487e4> ([1]+[2]% Magic Attack)</color> every 0.5s for 4s. During Winter Is Coming, whenever any enemy is Frozen, Wang Zhaojun casts 1 new blizzard on them. Blizzards do not stop during Winter Is Coming.",
+        "Setiap kali total 3 musuh di arena Beku, Wang Zhaojun langsung melepas Skill untuk Masuk Status Winter Is Coming, Membuat 1 badai salju dengan radius 1 petak di musuh Beku terakhir; badai salju memberi <color=#d487e4>[0] Magic Damage</color><color=#d487e4> ([1]+[2]% Magic Attack)</color> tiap 0,5 dtk selama 4 dtk. Selama Winter Is Coming, saat musuh mana pun Beku, Wang Zhaojun melepas 1 badai salju baru ke mereka. Badai salju tidak berhenti selama Winter Is Coming."
+      ],
+      "战斗开始时，如果所剩能量刚好为0，则获得扭蛋牌。": [
+        "At the start of battle, gain a Gacha Card if you have exactly 0 Energy left.",
+        "Di awal pertempuran, dapatkan Gacha Card jika sisa Energy-mu tepat 0."
+      ],
+      "<color=#FFE897>加时赛</color>! 英雄攻速+20%, 生命恢复-85%！": [
+        "<color=#FFE897>Overtime</color>! Hero Attack Speed +20%, HP Regen -85%!",
+        "<color=#FFE897>Overtime</color>! Attack Speed Hero +20%, HP Regen -85%!"
+      ],
+      "【阵容思路】：围绕金蝉构筑草根狂潮阵容，利用草根专属拍品强化1～3阶英雄，再按英雄定位补充输出、前排或辅助。\n【拍卖建议】：拍卖时选择草根狂潮、频繁施法、法术攻击相关的天赋、装备。\n【关键拍品】：招兵买马、众志成城、齐心协力、聚沙成塔、出类拔萃、究极虹吸、飙！！！": [
+        "Lineup: Build Grassroots Frenzy around Jin Chan. Use its exclusive auction picks to strengthen tier 1–3 heroes. Fill out the lineup with damage dealers, tanks, or supports as needed.\nAuction: Pick talents and equipment for Grassroots Frenzy, frequent casting, and Magic Attack.\nKey picks: Recruit Troops, United We Stand, United Effort, Accumulated Might, Standout, Ultimate Siphon, Zoom!!!.",
+        "Lineup: Bangun Grassroots Frenzy dengan Jin Chan. Pilih item lelang eksklusifnya untuk memperkuat hero tier 1–3. Isi lineup dengan penyerang, tank, atau support sesuai kebutuhan.\nLelang: Pilih talenta dan perlengkapan untuk Grassroots Frenzy, penggunaan skill yang sering, dan Magic Attack.\nPilihan utama: Recruit Troops, United We Stand, United Effort, Accumulated Might, Standout, Ultimate Siphon, Wuss!!!."
+      ],
+      "【阵容思路】：围绕盘古、女娲构筑建木阵容，将高属性英雄布置在二者左右，利用属性继承与君荣成长。\n【拍卖建议】：拍卖时选择同阵营、属性成长、防御增益相关的天赋、装备。\n【关键拍品】：来才、众生奉神、脱胎换骨、神临一堂、神木分辉、神躯不灭、持之以恒": [
+        "Lineup: Build a First Lands lineup with Pangu and Nuwa. Place high-stat heroes beside them to benefit from stat inheritance and Royal Favor growth.\nAuction: Pick talents and equipment for same-faction bonuses, stat growth, and defensive boosts.\nKey picks: Talent, Reverence for the Gods, Reborn, Gathering of Gods, Shared Divine Radiance, Undying Divine Body, Perseverance.",
+        "Lineup: Bangun lineup The First Lands dengan Pangu dan Nuwa. Tempatkan hero beratribut tinggi di sisi mereka untuk memanfaatkan pewarisan atribut dan pertumbuhan Royal Favor.\nLelang: Pilih talenta dan perlengkapan untuk bonus sefaksi, kenaikan atribut, dan bonus pertahanan.\nPilihan utama: Talent, Penghormatan Dewa, Lahir Kembali, Pertemuan Para Dewa, Cahaya Ilahi Bersama, Raga Ilahi Abadi, Ketekunan."
+      ],
+      "【阵容思路】：围绕女娲、盘古构筑建木阵容，将高属性英雄布置在二者左右，利用属性继承与君荣成长。\n【拍卖建议】：拍卖时选择同阵营、属性成长、法术攻击相关的天赋、装备。\n【关键拍品】：来才、众生奉神、脱胎换骨、神临一堂、神木分辉、究极虹吸、触底反弹": [
+        "Lineup: Build a First Lands lineup with Nuwa and Pangu. Place high-stat heroes beside them to benefit from stat inheritance and Royal Favor growth.\nAuction: Pick talents and equipment for same-faction bonuses, stat growth, and Magic Attack.\nKey picks: Talent, Reverence for the Gods, Reborn, Gathering of Gods, Shared Divine Radiance, Ultimate Siphon, Bounce Back.",
+        "Lineup: Bangun lineup The First Lands dengan Nuwa dan Pangu. Tempatkan hero beratribut tinggi di sisi mereka untuk memanfaatkan pewarisan atribut dan pertumbuhan Royal Favor.\nLelang: Pilih talenta dan perlengkapan untuk bonus sefaksi, kenaikan atribut, dan Magic Attack.\nPilihan utama: Talent, Penghormatan Dewa, Lahir Kembali, Pertemuan Para Dewa, Cahaya Ilahi Bersama, Ultimate Siphon, Bangkit dari Dasar."
+      ],
+      "【阵容思路】：围绕海月构筑无阵营阵容，通过持续获得无阵营英雄牌灵活补充前排与输出，并利用无阵营英雄数量获得全体属性成长。\n【拍卖建议】：拍卖时选择无阵营、等级成长、通用属性增益相关的天赋、装备。\n【关键拍品】：游侠茶馆、众望所归、枕戈待旦、无中生有、无冕之王、余威、奇门遁甲": [
+        "Lineup: Build an unaffiliated lineup around Haya. Keep collecting unaffiliated hero cards to fill damage and frontline roles. Fielding more of these heroes raises the whole team's stats.\nAuction: Pick talents and equipment for unaffiliated heroes, level growth, and general stat bonuses.\nKey picks: Ranger Teahouse, Public Acclaim, Ready for Battle, Something from Nothing, Uncrowned King, Lingering Might, Mystic Arts.",
+        "Lineup: Bangun lineup tanpa faksi dengan Haya. Terus kumpulkan kartu hero tanpa faksi untuk mengisi posisi penyerang dan baris depan. Menempatkan lebih banyak hero ini meningkatkan atribut seluruh tim.\nLelang: Pilih talenta dan perlengkapan untuk hero tanpa faksi, kenaikan level, dan bonus atribut umum.\nPilihan utama: Ranger Teahouse, Public Acclaim, Siap Bertempur, Something from Nothing, Uncrowned King, Sisa Kekuatan, Mystic Arts."
+      ],
+      "【阵容思路】：围绕伽罗构筑无阵营阵容，通过持续获得无阵营英雄牌灵活补充前排与输出，并利用无阵营英雄数量获得全体属性成长。\n【拍卖建议】：拍卖时选择无阵营、物理攻击、攻击速度、暴击相关的天赋、装备。\n【关键拍品】：游侠茶馆、众望所归、枕戈待旦、无中生有、无冕之王、余威、奇门遁甲": [
+        "Lineup: Build an unaffiliated lineup around Garo. Keep collecting unaffiliated hero cards to fill damage and frontline roles. Fielding more of these heroes raises the whole team's stats.\nAuction: Pick talents and equipment for unaffiliated heroes, Physical Attack, Attack Speed, and Critical Hits.\nKey picks: Ranger Teahouse, Public Acclaim, Ready for Battle, Something from Nothing, Uncrowned King, Lingering Might, Mystic Arts.",
+        "Lineup: Bangun lineup tanpa faksi dengan Garo. Terus kumpulkan kartu hero tanpa faksi untuk mengisi posisi penyerang dan baris depan. Menempatkan lebih banyak hero ini meningkatkan atribut seluruh tim.\nLelang: Pilih talenta dan perlengkapan untuk hero tanpa faksi, Physical Attack, Attack Speed, dan serangan kritis.\nPilihan utama: Ranger Teahouse, Public Acclaim, Siap Bertempur, Something from Nothing, Uncrowned King, Sisa Kekuatan, Mystic Arts."
+      ],
+      "【阵容思路】：围绕太乙真人构筑建木阵容，搭配盘古、女娲等建木英雄积累君荣。\n【拍卖建议】：拍卖时选择同阵营、防御增益、等级成长相关的天赋、装备。\n【关键拍品】：来才、众生奉神、脱胎换骨、神临一堂、神木分辉、神躯不灭、持之以恒": [
+        "Lineup: Build a First Lands lineup around Taiyi Zhenren. Add Pangu, Nuwa, and other First Lands heroes to build up Royal Favor.\nAuction: Pick talents and equipment for same-faction bonuses, defense, and level growth.\nKey picks: Talent, Reverence for the Gods, Reborn, Gathering of Gods, Shared Divine Radiance, Undying Divine Body, Perseverance.",
+        "Lineup: Bangun lineup The First Lands dengan Taiyi Zhenren. Tambahkan Pangu, Nuwa, dan hero The First Lands lain untuk mengumpulkan Royal Favor.\nLelang: Pilih talenta dan perlengkapan untuk bonus sefaksi, pertahanan, dan kenaikan level.\nPilihan utama: Talent, Penghormatan Dewa, Lahir Kembali, Pertemuan Para Dewa, Cahaya Ilahi Bersama, Raga Ilahi Abadi, Ketekunan."
+      ],
+      "【阵容思路】：围绕杨玉环构筑无阵营阵容，通过持续获得无阵营英雄牌灵活搭配输出、前排与辅助单位，并利用无阵营英雄数量获得全体属性成长。\n【拍卖建议】：拍卖时选择无阵营、等级成长、通用属性增益相关的天赋、装备。\n【关键拍品】：游侠茶馆、众望所归、枕戈待旦、无中生有、无冕之王、余威、奇门遁甲": [
+        "Lineup: Build an unaffiliated lineup around Yuhuan. Keep collecting unaffiliated hero cards for damage, frontline, and support roles. Fielding more unaffiliated heroes raises the whole team's stats.\nAuction: Pick talents and equipment for unaffiliated heroes, level growth, and general stat bonuses.\nKey picks: Ranger Teahouse, Public Acclaim, Ready for Battle, Something from Nothing, Uncrowned King, Lingering Might, Mystic Arts.",
+        "Lineup: Bangun lineup tanpa faksi dengan Yuhuan. Terus kumpulkan kartu hero tanpa faksi untuk mengisi posisi penyerang, baris depan, dan support. Menempatkan lebih banyak hero tanpa faksi meningkatkan atribut seluruh tim.\nLelang: Pilih talenta dan perlengkapan untuk hero tanpa faksi, kenaikan level, dan bonus atribut umum.\nPilihan utama: Ranger Teahouse, Public Acclaim, Siap Bertempur, Something from Nothing, Uncrowned King, Sisa Kekuatan, Mystic Arts."
+      ],
+      "【阵容思路】：围绕暃构筑无阵营阵容，通过持续获得无阵营英雄牌灵活补充前排与输出，并利用无阵营英雄数量获得全体属性成长。\n【拍卖建议】：拍卖时选择无阵营、撕裂、物理攻击相关的天赋、装备。\n【关键拍品】：游侠茶馆、众望所归、枕戈待旦、无中生有、无冕之王、余威、奇门遁甲": [
+        "Lineup: Build an unaffiliated lineup around Fei. Keep collecting unaffiliated hero cards to fill damage and frontline roles. Fielding more of these heroes raises the whole team's stats.\nAuction: Pick talents and equipment for unaffiliated heroes, Rend, and Physical Attack.\nKey picks: Ranger Teahouse, Public Acclaim, Ready for Battle, Something from Nothing, Uncrowned King, Lingering Might, Mystic Arts.",
+        "Lineup: Bangun lineup tanpa faksi dengan Fei. Terus kumpulkan kartu hero tanpa faksi untuk mengisi posisi penyerang dan baris depan. Menempatkan lebih banyak hero ini meningkatkan atribut seluruh tim.\nLelang: Pilih talenta dan perlengkapan untuk hero tanpa faksi, Rend, dan Physical Attack.\nPilihan utama: Ranger Teahouse, Public Acclaim, Siap Bertempur, Something from Nothing, Uncrowned King, Sisa Kekuatan, Mystic Arts."
+      ],
+      "每人基础得分与本队排名\n最高的队员一致": [
+        "Each player's base score matches that of the\nhighest-placing member of the team",
+        "Skor dasar setiap pemain sama dengan\nanggota tim yang meraih posisi tertinggi"
+      ],
+      "老夫子、廉颇的卡牌效果触发后，英雄退场后重新上阵可再次触发卡牌效果。": [
+        "After Master Fuzi or Lian Po's Card Effect triggers, redeploying the Hero after they leave the field can Trigger the Card Effect again.",
+        "Setelah efek Kartu Master Fuzi atau Lian Po aktif, men-deploy ulang Hero setelah mereka meninggalkan arena dapat memicu efek Kartu lagi."
+      ],
+      "<color=#ffffffbf>被动：</color>开战后每2秒根据场上敌人携带的灼烧效果获得同等层数的护盾效果，每层提供<color=#9ff5d0>3%最大生命值</color>的护盾，至多8层。\n<color=#ffffffbf>主动：</color>哪吒使用火焰三尖枪打击邻格敌人，造成100+75%物理攻击力的物理伤害并施加灼烧。": [
+        "<color=#ffffffbf>Passive:</color> After Start Battle, every 2s gains a Shield Effect with stacks equal to the Burn Effect stacks carried by enemies on the field; each stack provides a Shield of <color=#9ff5d0>3% Max HP</color>, up to 8 stacks.\n<color=#ffffffbf>Active:</color> Nezha strikes adjacent enemies with the Flaming Tri-Point Spear, dealing 100+75% Physical Attack Physical Damage and applying Burn.",
+        "<color=#ffffffbf>Pasif:</color> Setelah Mulai Battle, tiap 2 dtk mendapat Efek Shield dengan lapis sama dengan lapis Efek Burn yang dibawa musuh di arena; tiap lapis memberi Shield sebesar <color=#9ff5d0>3% Max HP</color>, maksimal 8 lapis.\n<color=#ffffffbf>Aktif:</color> Nezha menghantam musuh petak bersebelahan dengan Tombak Tiga Ujung Berapi, memberi 100+75% Physical Attack Physical Damage dan menerapkan Burn."
+      ],
+      "提升己方的灼烧效果伤害，期间共造成30+120%哪吒物理攻击力的物理伤害": [
+        "Increases Own side's Burn Effect Damage; over its duration, it deals a total of 30+120% of Nezha's Physical Attack as Physical Damage",
+        "Meningkatkan Damage Efek Burn Pihak sendiri; selama durasinya, total memberi 30+120% Physical Attack Nezha sebagai Physical Damage"
+      ],
+      "恢复效果提升至100+200%法术攻击力，击飞并眩晕延长至2秒": [
+        "Healing increases to 100 + 200% Magic Attack. Knock-up and Stun duration increases to 2 seconds.",
+        "Pemulihan naik menjadi 100 + 200% Magic Attack. Durasi Knock Up dan Stun naik menjadi 2 detik."
+      ],
+      "技能伤害和恢复效果均提升至100+100%法术攻击力": [
+        "Skill damage and healing increase to 100 + 100% Magic Attack.",
+        "Damage skill dan pemulihan naik menjadi 100 + 100% Magic Attack."
+      ],
+      "技能伤害和恢复效果均提升至100+120%法术攻击力，并对敌人造成击飞并眩晕1秒": [
+        "Skill damage and healing increase to 100 + 120% Magic Attack. Hit enemies are knocked up and Stunned for 1 second.",
+        "Damage skill dan pemulihan naik menjadi 100 + 120% Magic Attack. Musuh yang terkena terangkat dan terkena Stun selama 1 detik."
+      ],
+      "技能伤害提升至100+120%物理攻击力": [
+        "Skill damage increases to 100 + 120% Physical Attack.",
+        "Damage skill naik menjadi 100 + 120% Physical Attack."
+      ],
+      "桑启使用萤火之力，对前方敌人造成<color=#d487e4>100+50%法术攻击力的法术伤害</color>，并恢复场上生命值百分比最低的友方英雄<color=#9ff5d0>100+50%法术攻击力的生命值</color>。": [
+        "Sang Qi calls on fireflies to deal <color=#d487e4>100+50% Magic Attack magic damage</color> to enemies in front and heal the allied hero with the lowest HP percentage for <color=#9ff5d0>100+50% Magic Attack</color>.",
+        "Sang Qi memanggil kunang-kunang untuk memberi <color=#d487e4>100+50% Magic Attack damage magis</color> kepada musuh di depan dan memulihkan <color=#9ff5d0>HP sebesar 100+50% Magic Attack</color> untuk hero sekutu dengan persentase HP terendah."
+      ],
+      "<color=#ffffffbf>被动：</color>女娲获得等同当前等级的女娲神力。\n<color=#ffffffbf>主动：</color>女娲向密集敌人施放纯净能量，造成<color=#d487e4>100+100%法术攻击力的法术伤害</color>。": [
+        "<color=#ffffffbf>Passive:</color> Nuwa obtains Nuwa's divine power equal to her Current Level.\n<color=#ffffffbf>Active:</color> Nuwa casts pure energy at a dense enemy cluster, dealing <color=#d487e4>100+100% Magic Attack Magic Damage</color>.",
+        "<color=#ffffffbf>Pasif:</color> Nuwa mendapat kekuatan ilahi Nuwa sebesar Level Saat Ini.\n<color=#ffffffbf>Aktif:</color> Nuwa melepas energi murni ke titik musuh terpadat, memberi <color=#d487e4>100+100% Magic Attack Magic Damage</color>."
+      ],
+      "第3/7/11/15回合": [
+        "Rounds 3/7/11/15",
+        "Ronde 3/7/11/15"
+      ],
+      "每场战斗开始时，如果所剩<color=#98cbff>能量为0</color>，则随机获得扭蛋牌。": [
+        "At the start of each battle, gain a random Gacha Card if you have <color=#98cbff>0 Energy</color> left.",
+        "Di awal setiap pertempuran, dapatkan Gacha Card acak jika sisa <color=#98cbff>Energy-mu 0</color>."
+      ],
+      "6、点击段位图标，可以查看该账号的具体排位数据。": [
+        "6. Tap the rank icon to view this account's ranked stats.",
+        "6. Ketuk ikon rank untuk melihat data ranked akun ini."
+      ],
+      "解锁全阵营后，开局将禁用2个阵营": [
+        "Once all factions are unlocked, 2 factions are banned at the start of each match",
+        "Setelah semua faksi terbuka, 2 faksi akan dilarang di awal pertandingan"
+      ],
+      "活动期间，每日首胜加分从增加段位分10分提高到20分（玩家通过有分同享共享队友排名并获得段位分时，也视为满足首胜条件）玩家完成对局结算时处于活动时间内，本局即可享受该特权。": [
+        "Your first ranked win each day grants 20 rank points instead of 10. Gaining rank points by sharing a teammate's placement through Shared Score also counts as a first win. The game must settle during the event.",
+        "Kemenangan ranked pertama setiap hari memberi 20 poin peringkat, bukan 10. Mendapat poin peringkat dengan berbagi peringkat rekan tim lewat Shared Score juga dihitung sebagai kemenangan pertama. Hasil pertandingan harus direkap saat event aktif."
+      ],
+      "排位首胜额外加分": [
+        "Bonus points for your first ranked win",
+        "Poin tambahan untuk kemenangan ranked pertama"
+      ],
+      "回家": [
+        "Go Home",
+        "Pulang"
+      ],
+      "自选": [
+        "Custom",
+        "Pilih Sendiri"
+      ],
+      "给队友加油助威吧": [
+        "Cheer your teammates on!",
+        "Beri semangat untuk rekan timmu!"
+      ],
+      "狠心离开": [
+        "Leave Anyway",
+        "Tetap Keluar"
+      ],
+      "鼓励助威": [
+        "Cheer On",
+        "Beri Semangat"
+      ],
+      "添加数量": [
+        "Add Quantity",
+        "Tambah Jumlah"
+      ],
+      "与我相关": [
+        "Related to Me",
+        "Terkait Saya"
+      ],
+      "本局冠军支持已结算，感谢参与": [
+        "Champion Support for this match has been settled. Thanks for taking part!",
+        "Champion Support pertandingan ini sudah direkap. Terima kasih sudah ikut!"
+      ],
+      "恭喜您，本局冠军支持获得盈利": [
+        "Congratulations! Your Champion Support made a profit this match.",
+        "Selamat! Champion Support-mu menghasilkan profit di pertandingan ini."
+      ],
+      "恭喜您夺得本场冠军！全场最强！": [
+        "Congratulations on 1st place! You're the best in the match!",
+        "Selamat atas posisi ke-1! Kamu yang terkuat di pertandingan ini!"
+      ],
+      "恭喜您夺得本场亚军！锋芒逼人！": [
+        "Congratulations on 2nd place! What a fierce performance!",
+        "Selamat atas posisi ke-2! Permainanmu tajam sekali!"
+      ],
+      "恭喜您夺得本场季军！稳扎稳打！": [
+        "Congratulations on 3rd place! Steady and solid!",
+        "Selamat atas posisi ke-3! Stabil dan solid!"
+      ],
+      "很遗憾您在本场对决中未能取胜，下次加油~": [
+        "You didn't win this duel. Better luck next time!",
+        "Kamu belum menang di duel ini. Semangat untuk berikutnya!"
+      ],
+      "已在当前频道": [
+        "You're already in this channel.",
+        "Kamu sudah berada di channel ini."
+      ],
+      "玩家{0}加入了房间": [
+        "Player {0} joined the room",
+        "Pemain {0} bergabung ke room"
+      ],
+      "玩家{0}离开了房间": [
+        "Player {0} left the room",
+        "Pemain {0} keluar dari room"
+      ],
+      "请先完成高校认证。": [
+        "Complete Student Verification first.",
+        "Selesaikan Verifikasi Mahasiswa terlebih dahulu."
+      ],
+      "使用数量：": [
+        "Quantity to Use:",
+        "Jumlah Digunakan:"
+      ],
+      "重新随机": [
+        "Reroll",
+        "Acak Ulang"
+      ],
+      "个人竞猜次数": [
+        "My Prediction Count",
+        "Jumlah Prediksi Saya"
+      ],
+      "活动已结束，请退出刷新重试": [
+        "The event has ended. Exit, refresh, and try again.",
+        "Event sudah berakhir. Keluar, perbarui, lalu coba lagi."
+      ],
+      "活动不在生效时间，请退出刷新重试": [
+        "The event isn't active right now. Exit, refresh, and try again.",
+        "Event sedang tidak aktif. Keluar, perbarui, lalu coba lagi."
+      ],
+      "队友仍在奋战，一起有分同享": [
+        "Your teammates are still fighting. Earn a Shared Score together!",
+        "Rekan timmu masih bertarung. Raih Shared Score bersama!"
+      ],
+      "当前王中王账号赛季数据": [
+        "Season data for this King of Kings account",
+        "Data season akun King of Kings ini"
+      ],
+      "每日首胜额外加{0}分": [
+        "First Win of the Day: +{0} bonus points",
+        "Kemenangan Pertama Harian: +{0} poin bonus"
+      ],
+      "场均排名{0}": [
+        "Average Placement {0}",
+        "Rata-rata Peringkat {0}"
+      ],
+      "最高段位表现": [
+        "Highest Rank Reached",
+        "Rank Tertinggi yang Dicapai"
+      ],
+      "夺冠率{0}%": [
+        "First Place Rate {0}%",
+        "Persentase Juara {0}%"
+      ],
+      "竞猜次数：": [
+        "Prediction Count:",
+        "Jumlah Prediksi:"
+      ],
+      "累积获得{0}": [
+        "Total earned: {0}",
+        "Total diperoleh: {0}"
+      ],
+      "随机组合": [
+        "Random Combos",
+        "Kombinasi Acak"
+      ],
+      "随机组合数：": [
+        "Random Combos:",
+        "Jumlah Kombinasi Acak:"
+      ],
+      "切换为手动选择": [
+        "Switch to Manual Selection",
+        "Ganti ke Pilihan Manual"
+      ],
+      "切换为随机选择": [
+        "Switch to Random Selection",
+        "Ganti ke Pilihan Acak"
+      ],
+      "共{0}组": [
+        "Combos: {0}",
+        "Kombinasi: {0}"
+      ],
+      "请选择随机组合数": [
+        "Choose the number of random combos",
+        "Pilih jumlah kombinasi acak"
+      ],
+      "本局有{0}及以上玩家，建木阵营已启用": [
+        "This match has players ranked {0} or higher, so The First Lands faction is enabled",
+        "Ada pemain rank {0} ke atas di pertandingan ini, jadi faksi The First Lands aktif"
+      ],
+      "{0}段位解锁建木阵营": [
+        "Reach {0} to unlock The First Lands faction",
+        "Capai {0} untuk membuka faksi The First Lands"
+      ],
+      "能量可用至-15。回合结束时根据负能量玩家数获得能量。": [
+        "Energy can reach -15. At the end of a Round, gain Energy based on how many players have negative Energy.",
+        "Energy bisa mencapai -15. Di akhir Ronde, dapatkan Energy sesuai jumlah pemain dengan Energy negatif."
+      ],
+      "能量可用至-15。回合结束时若能量为正，获得能量。": [
+        "Energy can reach -15. If your Energy is positive at the end of a Round, gain Energy.",
+        "Energy bisa mencapai -15. Jika Energy-mu positif di akhir Ronde, dapatkan Energy."
+      ],
+      "购买数量：": [
+        "Purchase Quantity:",
+        "Jumlah Pembelian:"
+      ],
+      "未参与当期活动，下期请不要错过": [
+        "You didn't take part in this event. Don't miss the next one!",
+        "Kamu tidak ikut event ini. Jangan lewatkan yang berikutnya!"
+      ],
+      "本次登录不接受此人邀请": [
+        "Decline this player's invites until you log in again",
+        "Tolak undangan pemain ini sampai login berikutnya"
+      ],
+      "当前未扣分，无法使用积分保护卡": [
+        "You haven't lost any points, so you can't use a Rank Protection Card",
+        "Poinmu tidak berkurang, jadi Rank Protection Card tidak bisa digunakan"
+      ],
+      "购买积分保护卡": [
+        "Buy Rank Protection Card",
+        "Beli Rank Protection Card"
+      ],
+      "关闭王中王组队后，将无法加入王中王队伍、挑战者队伍获得有分同享效果；单人挑战的胜利额外加分、失败不扣分也将不再生效。": [
+        "If you turn off King of Kings teaming, you can't join King of Kings or Challenger Teams to get a Shared Score. Extra points for solo wins and no point loss on solo defeats will also stop.",
+        "Jika tim King of Kings dinonaktifkan, kamu tidak bisa bergabung ke tim King of Kings atau Tim Penantang untuk mendapat Shared Score. Poin tambahan saat menang solo dan perlindungan poin saat kalah solo juga tidak berlaku lagi."
+      ],
+      "点击展开，可切换玩家操作": [
+        "Tap to expand and switch player actions",
+        "Ketuk untuk membuka dan mengganti aksi pemain"
+      ],
+      "队友带你夺得冠军！向ta致谢吧！": [
+        "Your teammate led you to 1st place! Send them your thanks!",
+        "Rekan timmu membawamu jadi juara! Ucapkan terima kasih!"
+      ],
+      "队友带你获得胜利！向ta致谢吧！": [
+        "Your teammate led you to victory! Send them your thanks!",
+        "Rekan timmu membawamu menang! Ucapkan terima kasih!"
+      ],
+      "今日首次带队友夺冠，享受胜利喜悦！": [
+        "1st time today leading your team to 1st place. Enjoy the victory!",
+        "Ke-1 kalinya hari ini membawa tim jadi juara. Nikmati kemenangannya!"
+      ],
+      "今日第2次带队友夺冠，状态十分火热！": [
+        "2nd time today leading your team to 1st place. You're on fire!",
+        "Ke-2 kalinya hari ini membawa tim jadi juara. Kamu lagi panas!"
+      ],
+      "今日第3次带队友夺冠，根本停不下来！": [
+        "3rd time today leading your team to 1st place. There's no stopping you!",
+        "Ke-3 kalinya hari ini membawa tim jadi juara. Kamu tak bisa dihentikan!"
+      ],
+      "今日第4次带队友夺冠，赢得毫不讲理！": [
+        "4th time today leading your team to 1st place. That's just unfair!",
+        "Ke-4 kalinya hari ini membawa tim jadi juara. Menangnya kelewatan!"
+      ],
+      "今日第5次带队友夺冠，这波已经起飞！": [
+        "5th time today leading your team to 1st place. You're flying high!",
+        "Ke-5 kalinya hari ini membawa tim jadi juara. Kamu sedang terbang tinggi!"
+      ],
+      "今日第6次带队友夺冠，六到飞起谁懂！": [
+        "6th time today leading your team to 1st place. Simply unreal!",
+        "Ke-6 kalinya hari ini membawa tim jadi juara. Benar-benar luar biasa!"
+      ],
+      "今日第7次带队友夺冠，决赛圈你说了算！": [
+        "7th time today leading your team to 1st place. You rule the finals!",
+        "Ke-7 kalinya hari ini membawa tim jadi juara. Kamu penguasa babak final!"
+      ],
+      "今日第8次带队友夺冠，排面直接拉满！": [
+        "8th time today leading your team to 1st place. Pure style!",
+        "Ke-8 kalinya hari ini membawa tim jadi juara. Gayamu maksimal!"
+      ],
+      "今日第9次带队友夺冠，封神只差一步！": [
+        "9th time today leading your team to 1st place. One step from legend!",
+        "Ke-9 kalinya hari ini membawa tim jadi juara. Selangkah lagi jadi legenda!"
+      ],
+      "今日第{0}次带队友夺冠，天花板就是你！": [
+        "Times you led your team to 1st place today: {0}. You are the ceiling!",
+        "Hari ini membawa tim jadi juara: {0} kali. Kamulah puncaknya!"
+      ],
+      "今日首次带队友获胜，稳稳拿到分数！": [
+        "1st time today leading your team to a win. Points safely secured!",
+        "Ke-1 kalinya hari ini membawa tim menang. Poin aman di tangan!"
+      ],
+      "今日第2次带队友获胜，状态相当可以！": [
+        "2nd time today leading your team to a win. You're in great form!",
+        "Ke-2 kalinya hari ini membawa tim menang. Performamu bagus!"
+      ],
+      "今日第3次带队友获胜，节奏对上了！": [
+        "3rd time today leading your team to a win. You've found your rhythm!",
+        "Ke-3 kalinya hari ini membawa tim menang. Ritmemu sudah pas!"
+      ],
+      "今日第4次带队友获胜，赢得挺轻松！": [
+        "4th time today leading your team to a win. That looked easy!",
+        "Ke-4 kalinya hari ini membawa tim menang. Menangnya santai!"
+      ],
+      "今日第{0}次带队友获胜，这波赢得漂亮！": [
+        "Times you led your team to a win today: {0}. Beautifully done!",
+        "Hari ini membawa tim menang: {0} kali. Permainan yang cantik!"
+      ],
+      "您带领队伍获得第{0}名，队友获得{1}基础得分": [
+        "You led your team to No. {0}. Your teammates earned {1} base points",
+        "Kamu membawa tim ke posisi {0}. Rekan timmu mendapat {1} skor dasar"
+      ],
+      "单场最高赢取": [
+        "Most Won in One Match",
+        "Perolehan Tertinggi per Pertandingan"
+      ],
+      "赢取总数": [
+        "Total Won",
+        "Total Perolehan"
+      ],
+      "前往页面保存管家二维码截图，扫码添加时需备注页面中获得的二维码": [
+        "Go to the page and save a screenshot of the concierge's QR code. When you scan it to add them, include the QR code from the page in your note",
+        "Buka halaman dan simpan screenshot kode QR concierge. Saat memindainya untuk menambahkan, sertakan kode QR dari halaman itu di catatan"
+      ],
+      "若提示添加人数过多，请保存页面次日再试": [
+        "If you see a notice that too many people have been added, save the page and try again the next day",
+        "Jika muncul pesan terlalu banyak orang ditambahkan, simpan halaman ini dan coba lagi besok"
+      ],
+      "恭喜您已解锁超核玩家资格，添加管家小霜开启超核权益": [
+        "Congratulations! You've unlocked Super Core Player status. Add concierge Xiaoshuang to activate your perks",
+        "Selamat! Status Pemain Super Core sudah terbuka. Tambahkan concierge Xiaoshuang untuk mengaktifkan keuntunganmu"
+      ],
+      "添加企业微信服务号享专属福利": [
+        "Add the WeCom service account for exclusive perks",
+        "Tambahkan akun layanan WeCom untuk bonus eksklusif"
+      ],
+      "服务号": [
+        "Service Account",
+        "Akun Layanan"
+      ],
+      "分享失败，超过视频最大分享限制，建议<50mb": [
+        "Share failed. The video is over the size limit. Keep it under 50 MB",
+        "Gagal membagikan. Video melebihi batas ukuran. Gunakan video di bawah 50 MB"
+      ],
+      "雾面之下": [
+        "Beneath the Haze",
+        "Di Balik Kabut"
+      ],
+      "漫无目的": [
+        "Aimless",
+        "Tanpa Arah"
+      ],
+      "霓虹褪色时": [
+        "When Neon Fades",
+        "Saat Neon Memudar"
+      ],
+      "午夜的铬色": [
+        "Midnight Chrome",
+        "Krom Tengah Malam"
+      ],
+      "失神": [
+        "Lost in a Daze",
+        "Terhanyut"
+      ],
+      "余兴": [
+        "Lingering Mood",
+        "Sisa Suasana"
+      ],
+      "冷焰": [
+        "Cold Flame",
+        "Api Dingin"
+      ],
+      "游离态": [
+        "Adrift",
+        "Terombang-ambing"
+      ],
+      "喵呜一声，烦恼清零": [
+        "One meow and your worries are gone",
+        "Sekali meong, semua beban hilang"
+      ],
+      "窗外寒风正紧，被窝里却暖融融的。\n昭君的冬日睡衣，当然要厚实柔软。绒绒的触感把风雪隔在门外，也把她轻轻裹进一场暖梦里。\n冬夜需要恰到好处的暖意。今晚，就穿着它安心睡个好觉吧。": [
+        "A cold wind blows outside, but it's cozy under the covers.\nZhaojun's winter pajamas have to be thick and soft, of course. Their fluffy touch keeps the snowstorm out and gently wraps her in a warm dream.\nWinter nights need just the right warmth. Tonight, put them on and sleep well.",
+        "Angin dingin bertiup di luar, tapi di balik selimut terasa hangat.\nPiama musim dingin Zhaojun tentu harus tebal dan lembut. Bulunya yang halus menahan badai salju di luar dan membungkusnya dalam mimpi hangat.\nMalam musim dingin butuh kehangatan yang pas. Malam ini, kenakan piama ini dan tidurlah dengan nyenyak."
+      ],
+      "任一棋手最高战力达到1000点": [
+        "Reach 1000 peak Combat Power with any Chessplayer",
+        "Capai puncak Combat Power 1000 dengan Chessplayer mana pun"
+      ],
+      "使用棋手【常小娥】，在万象大赛或巅峰赛的最后一回合中，上阵300级及以上的英雄【司空震】、【宫本武藏】、【海月】并最终夺冠": [
+        "Using Chessplayer Chang Xiao'e, Deploy Sikong Zhen, Musashi Miyamoto, and Haya at Level 300+ in the final Round of the ACE Tournament or Peak Tournament and win the Championship.",
+        "Dengan Chessplayer Chang Xiao'e, Deploy Sikong Zhen, Musashi Miyamoto, dan Haya di Level 300+ pada Ronde terakhir ACE Tournament atau Turnamen Puncak dan jadilah Juara."
+      ],
+      "在【闹闹派对】中，最终上阵至少5名【河洛】英雄并夺冠。": [
+        "Win 1st place in Nao Nao's Party with at least 5 Central Plains heroes in your final lineup.",
+        "Jadilah juara di Pesta Nao Nao dengan minimal 5 hero Central Plains di lineup akhirmu."
+      ],
+      "使用棋手【姜导】，封神英雄【最初的神职者·姜子牙】并在最后一回合中仅上阵【最初的神职者·姜子牙】夺冠": [
+        "Using Chessplayer Director Jiang, raise First Divine Priest · Jiang Ziya to godhood and win 1st place with only that hero deployed in the final Round.",
+        "Dengan Chessplayer Director Jiang, angkat Pendeta Ilahi Pertama · Jiang Ziya menjadi dewa dan jadilah juara dengan hanya hero itu yang di-deploy pada Ronde terakhir."
+      ],
+      "任一棋手最高战力达到10000点": [
+        "Reach 10000 peak Combat Power with any Chessplayer",
+        "Capai puncak Combat Power 10000 dengan Chessplayer mana pun"
+      ],
+      "在【闹闹派对】中，最终上阵至少5名【建木】英雄并夺冠。": [
+        "Win 1st place in Nao Nao's Party with at least 5 The First Lands heroes in your final lineup.",
+        "Jadilah juara di Pesta Nao Nao dengan minimal 5 hero The First Lands di lineup akhirmu."
+      ],
+      "任一棋手最高战力达到5000点": [
+        "Reach 5000 peak Combat Power with any Chessplayer",
+        "Capai puncak Combat Power 5000 dengan Chessplayer mana pun"
+      ],
+      "经纬星河": [
+        "Threads of the Galaxy",
+        "Benang-Benang Galaksi"
+      ],
+      "棋手挑战·弈星": [
+        "Chessplayer Challenge · Yixing",
+        "Tantangan Chessplayer · Yixing"
+      ],
+      "在王者之路的棋手挑战中，完成一次弈星的金阶挑战": [
+        "Complete one Gold Chessplayer Challenge for Yixing in Path of Kings.",
+        "Selesaikan satu Tantangan Chessplayer level Emas untuk Yixing di Path of Kings."
+      ],
+      "完成【闹闹派对】相关的所有成就": [
+        "Complete all achievements related to Nao Nao's Party.",
+        "Selesaikan semua achievement terkait Pesta Nao Nao."
+      ],
+      "在【闹闹派对】中，最终上阵至少5名【大河流域】英雄并夺冠。": [
+        "Win 1st place in Nao Nao's Party with at least 5 Riverlands heroes in your final lineup.",
+        "Jadilah juara di Pesta Nao Nao dengan minimal 5 hero Riverlands di lineup akhirmu."
+      ],
+      "集齐锦绣星河1个棋盘、1张名片、1个传送特效、1个头像框、1个聊天气泡和2个表情": [
+        "Collect the Starry Brocade set: 1 Board, 1 Nameplate, 1 Teleport Effect, 1 Avatar Frame, 1 Chat Bubble and 2 Emotes",
+        "Kumpulkan set Starry Brocade: 1 Board, 1 Nameplate, 1 Efek Teleportasi, 1 Bingkai Avatar, 1 Chat Bubble, dan 2 Emote"
+      ]
+    }
   }
 ]

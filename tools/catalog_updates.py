@@ -114,6 +114,11 @@ S2_PRIME_TEXT_TABLES = (
 )
 S2_OVERRIDE_LINEUP_TEXT_TABLE = "EC965FAABDD109D8"
 
+# New in package 1's override layer with game data 2.1.0.1 (2026-12-17), absent from prime and from the
+# 2.0.2.4 override: an unambiguous localization table of two rows, both already in the string map
+# (力量觉醒, 复生).
+DATA_2_1_0_1_TEXT_TABLES = ("6CDFBF8FB6396D7D",)
+
 # Measured in both layers of package 1 on 2026-10-17 (game data 1.6.0.1).
 YAO_ROWS: tuple[tuple[str, tuple[str, str]], ...] = (
     ("23C9A9DEBB3BF40C", ("#FCC727E86456E964#", "#FCC762A70B7CDE1F#")),
@@ -141,10 +146,11 @@ CARD_OPERATE_TARGET = "<color=#ffffff>{0}</color> <color=#FFFFFFB2>{1}</color>"
 
 
 def admit_tables(data: dict) -> int:
-    """List the measured copies, successors and S2 text tables in the catalog."""
+    """List the measured copies, successors and later text tables in the catalog."""
     known = data.setdefault("table_hashes", [])
     measured = (*MODE_TABLE_COPIES, *SEASON_TABLE_SUCCESSORS,
-                *S2_PRIME_TEXT_TABLES, S2_OVERRIDE_LINEUP_TEXT_TABLE)
+                *S2_PRIME_TEXT_TABLES, S2_OVERRIDE_LINEUP_TEXT_TABLE,
+                *DATA_2_1_0_1_TEXT_TABLES)
     added = [file_hash for file_hash in measured if file_hash not in known]
     known.extend(added)
     return len(added)

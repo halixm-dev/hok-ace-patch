@@ -133,3 +133,31 @@ Indonesian: the daily 18:00-24:00 opening-hours note (`每日18-24点开启。`)
 
 One ambiguous override asset (`4B15FC0D7596513F`) stays refused. The census checks catalogued
 tables only. Screen checks of the new string are pending.
+
+## 2026-12-17. Game data 2.1.0.1
+
+The in-game label is `V 2.1.1`. The census reads package `1` of 2.1.0.1 revision 0 from the Android
+patcher's snapshot on the Redmi Note 9 Pro, saved after the game's update and before that run wrote
+anything, with the phone's APK: 98 catalogued override tables and 546 prime-only tables. Against the
+catalogs and supplement as of 2.1.4.1, it found **190 missing sources in 1,069 rows**, identical in
+English and Indonesian: Ultimate Decree timing and its pending labels, Capsule Carnival rules,
+Nao Nao's Party achievements, team win messages, Champion Support, random predictions, and reworded
+card and skill effects. The supplement now adds all 190 in both languages.
+
+The update also adds one two-row text table, `6CDFBF8FB6396D7D`, that neither the catalog nor
+game data 2.0.2.4 holds. `catalog_updates.DATA_2_1_0_1_TEXT_TABLES` admits it; both of its strings already had
+translations.
+
+| Package `1` check | English | Indonesian |
+|---|---:|---:|
+| Missing sources before | 190 (1,069 rows) | 190 (1,069 rows) |
+| Missing sources after the supplement | 0 | 0 |
+| Chinese rows left in the staged bytes (645 tables) | 0 | 0 |
+| Allowed Official recommendation lineups missing | 0 | 0 |
+
+Offline builds of packages `1`, `10`, `15`, `19`, `20`, `21` and `1050016095` completed in both
+languages with no text, graphics or append refusals. Nine catalog textures stay skipped, the same as
+on S2 data: the lobby atlas `C9F49510F2F67402` and eight in package `1050016095`. The snapshot's
+package `19` already held this patcher's artwork, so its texture count says nothing about coverage. One
+ambiguous override asset (`4B15FC0D7596513F`) stays refused. Screen checks of the new strings are
+pending.

@@ -47,6 +47,10 @@ Note that `packages/1/1.info` and `NewVersionInfo.json` carry a 4-part data vers
 > While the in-game label is `V 2.0.x`, keep the second segment at `1` (`2.1.<DataVersion>.<X>`,
 > e.g. `2.1.4.1` for `V 2.0.4`) until the in-game label catches up (`V 2.1.5+`, `V 2.2.x`, or
 > `V 3.0.x`).
+>
+> The label reached `V 2.1.1` (data `2.1.0.1`) below that floor: `2.1.1.1` would sort under the
+> released `2.1.4.1`. While the label is `V 2.1.1` to `V 2.1.4`, increase only `X` from `2.1.4.1`
+> (`2.1.4.2` is the first patch for `V 2.1.1`).
 
 Increase `X` with each patch release, and reset it to `1` when the in-game version changes:
 
