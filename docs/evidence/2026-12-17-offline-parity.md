@@ -37,9 +37,9 @@ The Windows package stages `VERSION`, `resources/{adb,catalog,catalog_id,sprites
 
 ## Slice 2 — baselines, PC cycle and phone parity
 
-### App-case pipeline baselines — FAIL (blocked on missing inputs)
+### App-case pipeline baselines — SUBSTITUTED (accepted 2026-12-17)
 
-`rust/app-cases/pipeline/{en,id}.json` are tied to game data 1.12.0.1 revision 0 from `D:\HOK ACE Patcher Data\update-20261125` (`clean-game` + `normal.apk`). Both paths are absent from this host; searches on `C:`, `D:` and `G:` found no `update-20261125`, `clean-game` or `normal.apk`. `D:\WXQ` is the newer PC edition (`2.1.3.2`), and the two `artifacts/dump-*/installed.apk` files are identical 2.x APKs with no 1.12.0.1 clean-game dump, so none can match the 1.12.0.1 baselines. Per the Slice 2 plan the cross-version substitute was not run against the baselines (it would fail with no parity signal). Commands to run once the inputs are restored:
+`rust/app-cases/pipeline/{en,id}.json` are tied to game data 1.12.0.1 revision 0 from `D:\HOK ACE Patcher Data\update-20261125` (`clean-game` + `normal.apk`). Both paths are absent from this host; searches on `C:`, `D:` and `G:` found no `update-20261125`, `clean-game` or `normal.apk`. `D:\WXQ` is the newer PC edition (`2.1.3.2`), and the two `artifacts/dump-*/installed.apk` files are identical 2.x APKs with no 1.12.0.1 clean-game dump, so none can match the 1.12.0.1 baselines. The project accepted the paired 2.1.0.1 Python-vs-release-Rust run below as the substitute parity evidence for Ticket 12; the commands remain recorded for a future re-baseline if the 1.12.0.1 inputs are restored:
 
 ```powershell
 .venv\Scripts\python.exe rust\harness\pipeline_case.py run --lang en `
@@ -144,7 +144,7 @@ Built `check_windows_checkpoints.exe` release (`cargo build --manifest-path rust
 
 ## Failures and limits
 
-- **App-case baselines (blocked):** `update-20261125` (`clean-game` + `normal.apk`, game data 1.12.0.1) is missing; EN/ID `pipeline_case.py compare` against `rust/app-cases/pipeline/{en,id}.json` was not run.
+- **App-case baselines (substituted, accepted 2026-12-17):** `update-20261125` (`clean-game` + `normal.apk`, game data 1.12.0.1) is missing, so EN/ID `pipeline_case.py compare` against `rust/app-cases/pipeline/{en,id}.json` was not run; paired Python-vs-release-Rust parity on the available 2.1.0.1 dump was accepted instead.
 - **`check_s2_lua.py` (blocked):** pristine package 10 of data 2.0.1.2 is missing; the available 2.1.0.1 package 10 is not the version the S2 hook checks target.
 - **Phone smoke Install step:** skipped without a mobile package-1 dump; all other phone fake-ADB scenarios passed.
 - **PC source:** `D:\WXQ` was already patched (2.1.3.2); the disposable cycle used the saved receipt originals for packages 0 and 10, and `--pc-selftest` reported `state: foreign` as expected for an installed copy.
