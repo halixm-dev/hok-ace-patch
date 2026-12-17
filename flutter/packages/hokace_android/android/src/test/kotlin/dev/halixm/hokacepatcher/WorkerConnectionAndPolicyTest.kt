@@ -6,7 +6,6 @@ import org.json.JSONObject
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -43,18 +42,6 @@ class WorkerConnectionAndPolicyTest {
         assertThrows(IOException::class.java) {
             AdbMessage.read(DataInputStream(ByteArrayInputStream(corrupted)))
         }
-    }
-
-    @Test
-    fun pairingCipherEncryptsAndRejectsTamperedPayload() {
-        val material = ByteArray(32) { it.toByte() }
-        val alice = PairingCipher(material)
-        val bob = PairingCipher(material)
-        val plain = "hello-adb".toByteArray()
-        val sealed = alice.encrypt(plain)
-        assertArrayEquals(plain, bob.decrypt(sealed))
-        sealed[sealed.lastIndex] = (sealed.last().toInt() xor 0x01).toByte()
-        assertNull(bob.decrypt(sealed))
     }
 
     @Test

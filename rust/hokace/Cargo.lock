@@ -935,6 +935,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "hokace-adb-jni"
+version = "0.1.0"
+dependencies = [
+ "hokace-adb",
+ "jni",
+]
+
+[[package]]
 name = "hokace-astcenc"
 version = "0.1.0"
 dependencies = [

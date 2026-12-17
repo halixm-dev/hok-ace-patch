@@ -24,15 +24,7 @@ android {
 
     buildFeatures {
         aidl = true
-        prefab = true
         buildConfig = true
-    }
-
-    externalNativeBuild {
-        cmake {
-            path = file("src/main/cpp/CMakeLists.txt")
-            version = "3.22.1"
-        }
     }
 }
 
@@ -46,7 +38,6 @@ dependencies {
     implementation("dev.rikka.shizuku:api:13.1.5")
     implementation("dev.rikka.shizuku:provider:13.1.5")
     implementation("org.conscrypt:conscrypt-android:2.7.0")
-    implementation("io.github.vvb2060.ndk:boringssl:20250114")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20180813")

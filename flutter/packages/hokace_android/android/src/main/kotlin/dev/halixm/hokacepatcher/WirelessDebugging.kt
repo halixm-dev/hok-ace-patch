@@ -120,7 +120,7 @@ object WirelessDebugging {
             val port = AdbMdns.find(context, AdbMdns.PAIRING, PAIRING_SEARCH_MS)
                 ?: throw IOException("No pairing service")
             DiagnosticTrace.event("adb", "Pairing with wireless debugging on port $port")
-            AdbPairingClient(LOCALHOST, port, trimmed, AdbKey.load(keyDirectory(context))).pair()
+            AdbPairingRust.pair(LOCALHOST, port, trimmed, keyDirectory(context).path)
             preferences(context).edit().putBoolean(PAIRED, true).commit()
             DiagnosticTrace.event("adb", "Paired with wireless debugging")
             null

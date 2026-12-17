@@ -188,12 +188,13 @@ android {
         buildTypes.getByName("release") { signingConfig = signingConfigs.getByName("privateRelease") }
     }
     // Without the variables, debug builds use this PC's SDK debug key and release builds stay unsigned.
-    buildFeatures { aidl = true; buildConfig = true; prefab = true }
-    // The wireless debugging provider's SPAKE2 step, against the BoringSSL prefab below.
-    externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.22.1" } }
+    buildFeatures { aidl = true; buildConfig = true }
+    // Wireless debugging uses Rust (hokace-adb-jni) for pairing and Conscrypt for TLS 1.3.
+
     // The runtime contains Python packages such as _backends; AAPT's default skips these directories.
     androidResources { ignoreAssetsPattern = "" }
     sourceSets.getByName("main").assets.srcDir(engineAssets)
+    sourceSets.getByName("main").jniLibs.srcDir(rootProject.file("wheels/adb-jni"))
     if (nativeEngineHost) sourceSets.getByName("main").jniLibs.srcDir(nativeEngineLibs)
     sourceSets.getByName("main").res.srcDir(uiResources)
     sourceSets.getByName("main").resources.srcDir(uiClassResources)
@@ -249,9 +250,9 @@ dependencies {
     testImplementation("org.json:json:20180813")
     implementation("dev.rikka.shizuku:api:13.1.5")
     implementation("dev.rikka.shizuku:provider:13.1.5")
-    // Wireless debugging: TLS with the key export ADB pairing binds to, and BoringSSL's SPAKE2.
+    // Wireless debugging: Conscrypt provides TLS 1.3 for post-pairing AdbClient connections; pairing runs in Rust (hokace-adb-jni).
     implementation("org.conscrypt:conscrypt-android:2.7.0")
-    implementation("io.github.vvb2060.ndk:boringssl:20250114")
+
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
 }

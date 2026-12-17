@@ -55,6 +55,7 @@ try {
         'build',
         '--manifest-path', 'rust/hokace/Cargo.toml',
         '-p', 'hokace-bridge',
+        '-p', 'hokace-adb-jni',
         '--release',
         '--target', 'aarch64-linux-android'
     )
@@ -66,9 +67,12 @@ try {
 
 $bridgeSo = 'rust/hokace/target/aarch64-linux-android/release/libhokace_bridge.so'
 if (-not (Test-Path $bridgeSo)) { throw "Built bridge library missing: $bridgeSo" }
+$adbSo = 'rust/hokace/target/aarch64-linux-android/release/libhokace_adb_rs.so'
+if (-not (Test-Path $adbSo)) { throw "Built ADB pairing library missing: $adbSo" }
 $jniDir = 'flutter/android/app/src/main/jniLibs/arm64-v8a'
 New-Item -ItemType Directory -Force $jniDir | Out-Null
 Copy-Item -LiteralPath $bridgeSo -Destination (Join-Path $jniDir 'libhokace_bridge.so') -Force
+Copy-Item -LiteralPath $adbSo -Destination (Join-Path $jniDir 'libhokace_adb_rs.so') -Force
 
 # 3. Build arm64-only release APK (never --split-per-abi, trap T5).
 Push-Location 'flutter'
@@ -107,6 +111,7 @@ with zipfile.ZipFile(apk) as zf:
     names = set(zf.namelist())
     required = [
         'lib/arm64-v8a/libhokace_bridge.so',
+        'lib/arm64-v8a/libhokace_adb_rs.so',
         'assets/engine/manifest.json',
         'assets/engine/catalog/catalog.json.gz.payload',
         'assets/engine/catalog_id/catalog.json.gz.payload',
@@ -116,6 +121,8 @@ with zipfile.ZipFile(apk) as zf:
     missing = [r for r in required if r not in names]
     if missing:
         raise SystemExit(f'APK is missing required files: {missing}')
+    if 'lib/arm64-v8a/libhokace_adb.so' in names:
+        raise SystemExit('APK unexpectedly contains legacy libhokace_adb.so')
     if not any(n.startswith('assets/engine/sprites/') for n in names):
         raise SystemExit('APK is missing assets/engine/sprites/ payloads')
     if not any(n.startswith('assets/engine/catalog_supplement/') for n in names):

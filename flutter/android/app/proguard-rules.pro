@@ -11,5 +11,5 @@
 -keep class dev.halixm.hokacepatcher.AppUpdateApkProvider { *; }
 -keep class dev.halixm.hokacepatcher.PatchWorkerService { *; }
 -keep class dev.halixm.hokacepatcher.WirelessDebugging$PairingReceiver { *; }
--keep class dev.halixm.hokacepatcher.AdbSpake2 { *; }
+-keep class dev.halixm.hokacepatcher.AdbPairingRust { *; }
 -keep class dev.halixm.hokacepatcher.RustWorkerBridge { *; }

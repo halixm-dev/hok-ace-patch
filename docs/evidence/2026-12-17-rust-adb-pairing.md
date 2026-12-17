@@ -52,8 +52,22 @@ cargo run --manifest-path rust\hokace\Cargo.toml -p hokace-adb --example adb_pai
 - Phone logcat: `Pairing server started on port 38401` → `[server]: Starting adbwifi tls handshake` → `[server]: Handshake succeeded.`
 - The Wireless debugging screen showed `hokace-patcher` under `PAIRED DEVICES`.
 
+## Result - Android pairing swap and C++ removal
+
+- Added `rust/hokace/adb-jni` (`hokace-adb-jni`, cdylib `libhokace_adb_rs.so`) with the panic-safe JNI entry point `AdbPairingRust.nativePair(host, port, code, keyDir)`. It loads/creates the shared `adbkey.pk8` through `hokace-adb` and maps results to `ok`, `wrong_code`, `connect`, or `error: ...`.
+- Both Android apps now pair through Kotlin `AdbPairingRust.pair` in `WirelessDebugging.pair`: the Flutter plugin and the legacy fallback app. The `AdbPairingClient`, `PairingCipher`, and `AdbSpake2` classes were removed from both `AdbPairing.kt` copies; `AdbKey` remains for post-pairing TLS 1.3 connections via Conscrypt.
+- Deleted `android/app/src/main/cpp/` and `flutter/packages/hokace_android/android/src/main/cpp/`; removed the `prefab`/CMake/BoringSSL configuration from both Gradle builds; updated R8/consumer keep rules, `android/native/THIRD_PARTY.md`, and the wireless-debugging license notice and its provenance hash.
+- `android/native/build_adb_jni.py` cross-builds and 16 KiB-alignment-checks the library for `tools/ci/build_android.ps1` and `tools/ci/install_debug.ps1` (staged under `android/wheels/adb-jni`). `tools/ci/build_flutter_android.ps1` builds it with `hokace-bridge`, stages it into the Flutter app's `jniLibs`, requires `lib/arm64-v8a/libhokace_adb_rs.so`, and rejects a legacy `lib/arm64-v8a/libhokace_adb.so`.
+
+Verification on 2026-12-17:
+
+- `cargo test --manifest-path rust/hokace/Cargo.toml -p hokace-adb -p hokace-adb-jni`: `hokace-adb` 17 passed and `hokace-adb-jni` 2 passed, 0 failed; `cargo clippy -p hokace-adb-jni --tests` finished with no warnings.
+- Legacy `android/gradlew.bat -p android --no-daemon :app:testDebugUnitTest` and plugin `:hokace_android:testDebugUnitTest`: `BUILD SUCCESSFUL`.
+- Legacy `:app:assembleDebug` and `:app:lintDebug`: `BUILD SUCCESSFUL`. Debug APK contains `lib/arm64-v8a/libhokace_adb_rs.so` and no `libhokace_adb.so`; `tools/research/check_android_native.py` inspected 89 native libraries with 0 lacking 16 KiB ELF alignment and `zipalign -c -P 16 4` passed.
+- `tools/ci/build_flutter_android.ps1` (arm64-v8a release, R8): `Verified 662 APK entries: libhokace_bridge.so + 581 engine manifest files present, 0 Python/Chaquopy entries`; 5 native libraries, all 16 KiB aligned; ZIP alignment passed; APK output SHA-256 `c8d08f34fd65854f988f054d729429186f3083a509bd7f2a54c52c9c933e2a8c` (debug-signed because `ANDROID_RELEASE_KEYSTORE` is unset). R8 mapping and dex inspection confirm `AdbPairingRust` and its `nativePair` method keep their names and signature.
+- `tools/research/check_references.py`: `all references resolve`.
+
 ## Limits and follow-up
 
-- Two physical phones have now paired successfully against real `adbd` (Android 15 and Android 12/MIUI 14), satisfying the two-phone checklist item.
-- Only the Rust pairing client was exercised; the Android plugin still calls its existing C++/Conscrypt pairing path and `android/app/src/main/cpp` plus the Flutter plugin `flutter/packages/hokace_android/android/src/main/cpp/adb_pairing.cpp` are still present. The plugin swap/C++ removal remains open.
+- Two physical phones have now paired successfully against real `adbd` (Android 15 and Android 12/MIUI 14), satisfying the two-phone checklist item. Those device runs exercised the same `hokace-adb` pairing code through the standalone example; the swapped Android UI pairing path itself has only been build/test-verified here and still needs an on-device run during the Ticket 13 live gate.
 - Test key directories are disposable under `D:\tmp\ticket10-adb-key*`; no game or patcher data on the phones was modified.

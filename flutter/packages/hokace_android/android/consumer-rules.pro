@@ -15,7 +15,7 @@
 -keep class dev.halixm.hokacepatcher.PatchWorkerService { *; }
 -keep class dev.halixm.hokacepatcher.WirelessDebugging$PairingReceiver { *; }
 
-# JNI targets called from libhokace_adb.so and libhokace_bridge.so.
--keep class dev.halixm.hokacepatcher.AdbSpake2 { *; }
+# JNI targets called from libhokace_adb_rs.so and libhokace_bridge.so.
+-keep class dev.halixm.hokacepatcher.AdbPairingRust { *; }
 -keep class dev.halixm.hokacepatcher.RustWorkerBridge { *; }
 -keep class dev.halixm.hokacepatcher.plugin.HokAceAndroidPlugin { *; }
