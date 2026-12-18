@@ -3,7 +3,8 @@
 ## Report
 
 The patcher checks for updates when the home screen opens. A newer APK adds a gold badge to
-the top-right menu and changes its entry to **Update available**. Startup failures stay quiet.
+the top-right menu, changes its entry to **Update available**, and highlights that menu text in
+the warning color. Startup failures stay quiet.
 The menu and launcher shortcut still support a manual check. Checks and downloads use a
 separate executor. The in-app download shows progress and can be cancelled.
 

@@ -52,8 +52,10 @@ class AceStrings {
   String get downloadUpdate => lookup('download_update');
   String get overflowMenu => lookup('overflow_menu');
   String get overflowMenuUpdateAvailable => lookup('overflow_menu_update_available');
-  String get helpReportIssues => lookup('help_report_issues');
+  String get reportToDiscord => lookup('report_to_discord');
   String get helpLinkUnavailable => lookup('help_link_unavailable');
+  String get githubSource => lookup('github_source');
+  String get sourceLinkUnavailable => lookup('source_link_unavailable');
   String get updateAvailable => lookup('update_available');
   String get downloadingUpdate => lookup('downloading_update');
   String get verifyingUpdate => lookup('verifying_update');
@@ -492,6 +494,8 @@ class AceStrings {
   String get pcUpdateAvailable => lookup('pc_update_available');
   String get pcUpdateTranslation => lookup('pc_update_translation');
   String get pcUpdateDetail => lookup('pc_update_detail');
+  String get pcStateInstalling => lookup('pc_state_installing');
+  String get pcStateRemoving => lookup('pc_state_removing');
   String get pcStateWorking => lookup('pc_state_working');
   String get pcResume => lookup('pc_resume');
   String get pcResumeDetail => lookup('pc_resume_detail');
@@ -559,6 +563,12 @@ class AceStrings {
   String get usbWaitingHeading => lookup('usb_waiting_heading');
   String get usbReadyHeading => lookup('usb_ready_heading');
   String get usbRunningHint => lookup('usb_running_hint');
+  String get statusReady => lookup('status_ready');
+  String get statusNeedsAccess => lookup('status_needs_access');
+  String get statusWorking => lookup('status_working');
+  String get statusDone => lookup('status_done');
+  String get statusNeedsAttention => lookup('status_needs_attention');
+  String communityPatcherVersion({required String version}) => lookup('community_patcher_version', {'version': version});
 
   static const Map<String, Map<AceLocale, String>> _table = {
     'patcher_version': {AceLocale.en: 'Patcher version', AceLocale.id: 'Versi patcher'},
@@ -572,8 +582,10 @@ class AceStrings {
     'download_update': {AceLocale.en: 'Download and install', AceLocale.id: 'Unduh dan instal'},
     'overflow_menu': {AceLocale.en: 'More options', AceLocale.id: 'Opsi lainnya'},
     'overflow_menu_update_available': {AceLocale.en: 'More options, update available', AceLocale.id: 'Opsi lainnya, pembaruan tersedia'},
-    'help_report_issues': {AceLocale.en: 'Help and issue reports', AceLocale.id: 'Bantuan & laporkan masalah'},
+    'report_to_discord': {AceLocale.en: 'Report to Discord', AceLocale.id: 'Laporkan ke Discord'},
     'help_link_unavailable': {AceLocale.en: 'Install a browser or Discord to open the help link.', AceLocale.id: 'Instal browser atau Discord untuk membuka tautan bantuan.'},
+    'github_source': {AceLocale.en: 'GitHub source', AceLocale.id: 'Sumber GitHub'},
+    'source_link_unavailable': {AceLocale.en: 'Install a browser to open the GitHub link.', AceLocale.id: 'Instal browser untuk membuka tautan GitHub.'},
     'update_available': {AceLocale.en: 'Update available', AceLocale.id: 'Pembaruan tersedia'},
     'downloading_update': {AceLocale.en: 'Downloading update…', AceLocale.id: 'Mengunduh pembaruan…'},
     'verifying_update': {AceLocale.en: 'Verifying update…', AceLocale.id: 'Memverifikasi pembaruan…'},
@@ -1012,6 +1024,8 @@ class AceStrings {
     'pc_update_available': {AceLocale.en: 'Translation update available', AceLocale.id: 'Pembaruan terjemahan tersedia'},
     'pc_update_translation': {AceLocale.en: 'Update translation', AceLocale.id: 'Perbarui terjemahan'},
     'pc_update_detail': {AceLocale.en: 'Close the game. Close the launcher. Then, install the translation that comes with this patcher.', AceLocale.id: 'Tutup game. Tutup launcher. Pasang terjemahan yang disertakan dengan patcher ini.'},
+    'pc_state_installing': {AceLocale.en: 'Installing…', AceLocale.id: 'Memasang…'},
+    'pc_state_removing': {AceLocale.en: 'Removing…', AceLocale.id: 'Menghapus…'},
     'pc_state_working': {AceLocale.en: 'Working…', AceLocale.id: 'Sedang bekerja…'},
     'pc_resume': {AceLocale.en: 'Recover and install', AceLocale.id: 'Pulihkan dan pasang'},
     'pc_resume_detail': {AceLocale.en: 'The previous operation did not finish. Restore the original files. Then, try the installation again.', AceLocale.id: 'Proses sebelumnya belum selesai. Pulihkan file asli. Coba pasang kembali.'},
@@ -1079,5 +1093,11 @@ class AceStrings {
     'usb_waiting_heading': {AceLocale.en: 'Connect your phone over USB', AceLocale.id: 'Sambungkan ponsel lewat USB'},
     'usb_ready_heading': {AceLocale.en: 'Ready to patch over USB', AceLocale.id: 'Siap menerjemahkan lewat USB'},
     'usb_running_hint': {AceLocale.en: 'Keep the phone unlocked. Keep the USB cable connected.', AceLocale.id: 'Jaga ponsel tetap terbuka dan kabel USB tetap terpasang.'},
+    'status_ready': {AceLocale.en: 'Ready', AceLocale.id: 'Siap'},
+    'status_needs_access': {AceLocale.en: 'Needs access', AceLocale.id: 'Perlu akses'},
+    'status_working': {AceLocale.en: 'In progress', AceLocale.id: 'Sedang berjalan'},
+    'status_done': {AceLocale.en: 'Done', AceLocale.id: 'Selesai'},
+    'status_needs_attention': {AceLocale.en: 'Needs attention', AceLocale.id: 'Perlu perhatian'},
+    'community_patcher_version': {AceLocale.en: 'COMMUNITY PATCHER · V{version}', AceLocale.id: 'PATCHER KOMUNITAS · V{version}'},
   };
 }

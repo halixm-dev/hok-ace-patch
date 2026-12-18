@@ -328,7 +328,7 @@ class InterfaceProbeTest {
                 assertTrue(menu.performIdentifierAction(menu.getItem(1).itemId, 0))
                 assertTrue(menu.performIdentifierAction(menu.getItem(2).itemId, 0))
                 val help = menu.findItem(5)
-                assertEquals(UiText.text(activity, "Help and issue reports"), help.title)
+                assertEquals(UiText.text(activity, "Report to Discord"), help.title)
                 assertTrue(menu.performIdentifierAction(help.itemId, 0))
                 assertEquals(listOf("free_space", "check_update", "open_support"), taps)
                 home.working(true)

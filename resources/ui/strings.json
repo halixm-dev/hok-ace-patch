@@ -83,16 +83,28 @@
       "en": "More options, update available",
       "id": "Opsi lainnya, pembaruan tersedia"
     },
-    "help_report_issues": {
+    "report_to_discord": {
       "platforms": ["android"],
-      "en": "Help and issue reports",
-      "id": "Bantuan & laporkan masalah",
+      "en": "Report to Discord",
+      "id": "Laporkan ke Discord",
       "draft": true
     },
     "help_link_unavailable": {
       "platforms": ["android"],
       "en": "Install a browser or Discord to open the help link.",
       "id": "Instal browser atau Discord untuk membuka tautan bantuan.",
+      "draft": true
+    },
+    "github_source": {
+      "platforms": ["android"],
+      "en": "GitHub source",
+      "id": "Sumber GitHub",
+      "draft": true
+    },
+    "source_link_unavailable": {
+      "platforms": ["android"],
+      "en": "Install a browser to open the GitHub link.",
+      "id": "Instal browser untuk membuka tautan GitHub.",
       "draft": true
     },
     "update_available": {
@@ -3445,6 +3457,22 @@
       "id": "Tutup game. Tutup launcher. Pasang terjemahan yang disertakan dengan patcher ini.",
       "draft": true
     },
+    "pc_state_installing": {
+      "platforms": [
+        "windows"
+      ],
+      "en": "Installing…",
+      "id": "Memasang…",
+      "draft": true
+    },
+    "pc_state_removing": {
+      "platforms": [
+        "windows"
+      ],
+      "en": "Removing…",
+      "id": "Menghapus…",
+      "draft": true
+    },
     "pc_state_working": {
       "platforms": [
         "windows"
@@ -3938,6 +3966,54 @@
       ],
       "en": "Keep the phone unlocked. Keep the USB cable connected.",
       "id": "Jaga ponsel tetap terbuka dan kabel USB tetap terpasang."
+    },
+    "status_ready": {
+      "platforms": [
+        "android",
+        "windows"
+      ],
+      "en": "Ready",
+      "id": "Siap"
+    },
+    "status_needs_access": {
+      "platforms": [
+        "android",
+        "windows"
+      ],
+      "en": "Needs access",
+      "id": "Perlu akses"
+    },
+    "status_working": {
+      "platforms": [
+        "android",
+        "windows"
+      ],
+      "en": "In progress",
+      "id": "Sedang berjalan"
+    },
+    "status_done": {
+      "platforms": [
+        "android",
+        "windows"
+      ],
+      "en": "Done",
+      "id": "Selesai"
+    },
+    "status_needs_attention": {
+      "platforms": [
+        "android",
+        "windows"
+      ],
+      "en": "Needs attention",
+      "id": "Perlu perhatian"
+    },
+    "community_patcher_version": {
+      "platforms": [
+        "android",
+        "windows"
+      ],
+      "en": "COMMUNITY PATCHER · V{version}",
+      "id": "PATCHER KOMUNITAS · V{version}"
     }
   }
 }

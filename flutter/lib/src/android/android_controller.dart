@@ -7,6 +7,10 @@ import 'package:hokace_android/hokace_android.dart';
 
 import '../generated/strings.g.dart';
 import 'android_models.dart';
+import 'android_view_model.dart';
+
+const String discordSupportUrl = 'https://discord.gg/GczA2RfVg';
+const String githubSourceUrl = 'https://github.com/halixm-dev/hok-ace-patch';
 
 /// Injectable seam over [HokAceAndroid] for [AndroidController] unit tests.
 abstract interface class AndroidHostClient {
@@ -876,6 +880,38 @@ class AndroidController extends ChangeNotifier {
     return false;
   }
 
+  /// Open the community Discord support invite in a browser or Discord app.
+  Future<bool> openDiscordSupport() async {
+    _lastError = null;
+    var opened = false;
+    try {
+      opened = await _host.openUrl(discordSupportUrl);
+    } catch (_) {
+      opened = false;
+    }
+    if (!opened) {
+      _lastError = AceStrings(_locale).helpLinkUnavailable;
+    }
+    _notify();
+    return opened;
+  }
+
+  /// Open the patcher GitHub source repository in a browser.
+  Future<bool> openGitHubSource() async {
+    _lastError = null;
+    var opened = false;
+    try {
+      opened = await _host.openUrl(githubSourceUrl);
+    } catch (_) {
+      opened = false;
+    }
+    if (!opened) {
+      _lastError = AceStrings(_locale).sourceLinkUnavailable;
+    }
+    _notify();
+    return opened;
+  }
+
   /// Dismiss the update prompt card.
   void clearUpdateInfo() {
     if (_updateInfo == null) {
@@ -1136,7 +1172,7 @@ class AndroidController extends ChangeNotifier {
           requestJson: jsonEncode(request),
           provider: _provider,
           title: strings.communityPatcherHokAce,
-          text: strings.s03Working,
+          text: androidStagePillLabel(strings.s03Working),
           cancelLabel: strings.stopSafely,
         );
         if (started) {

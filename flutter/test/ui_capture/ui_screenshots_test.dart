@@ -1156,6 +1156,43 @@ void main() {
       );
     });
 
+    testWidgets('android_overflow_menu_update_available_en', (tester) async {
+      final host = CaptureAndroidHost();
+      final controller = AndroidController(
+        host: host,
+        onCheckUpdate: (_) async => const AndroidUpdateInfo(
+          available: true,
+          latestVersion: '2.2.0.0',
+          changelog: '- Faster Android patching\n- Improved wireless pairing',
+          downloadUrl:
+              'https://github.com/halixm-dev/hok-ace-patch/releases/download/v2.2.0.0/app.apk',
+          message: 'A newer patcher version is available.',
+        ),
+      );
+      await runAndroidScenario(
+        tester,
+        id: 'android_overflow_menu_update_available_en',
+        title: 'Android — Overflow menu with update available',
+        description: 'Overflow menu showing Report to Discord, GitHub source, and warning-colored Update available.',
+        locale: AceLocale.en,
+        routeState: 'overflow_menu_update_available',
+        host: host,
+        controllerOverride: controller,
+        beforePump: (c) async {
+          await c.initialize(language: AceLocale.en, autoResume: false);
+          await c.checkForUpdates();
+        },
+        act: (t) async {
+          final menu = find.byKey(
+            const ValueKey<String>('android-overflow-menu-button'),
+          );
+          await t.tap(menu);
+          await t.pump();
+          await t.pump(const Duration(milliseconds: 250));
+        },
+      );
+    });
+
     testWidgets('android_update_available_en', (tester) async {
       final host = CaptureAndroidHost();
       final controller = AndroidController(

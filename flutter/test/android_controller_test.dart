@@ -49,6 +49,7 @@ class _FakeAndroidHostClient implements AndroidHostClient {
   final List<Map<String, String>> publishedShortcuts =
       <Map<String, String>>[];
   final List<String> recoveryInstallerIds = <String>[];
+  final List<String> openedUrls = <String>[];
   final List<String?> cancelTexts = <String?>[];
   final List<Map<String, Object?>> resultNotifications =
       <Map<String, Object?>>[];
@@ -56,6 +57,8 @@ class _FakeAndroidHostClient implements AndroidHostClient {
   int askNotificationPermissionCalls = 0;
   int openShizukuCalls = 0;
   bool startWorkerResult = true;
+  bool openUrlResult = true;
+  Object? openUrlError;
 
   static Map<String, dynamic> _reopenJson({
     bool active = false,
@@ -273,7 +276,13 @@ class _FakeAndroidHostClient implements AndroidHostClient {
   Future<bool> openGame() async => true;
 
   @override
-  Future<bool> openUrl(String url) async => true;
+  Future<bool> openUrl(String url) async {
+    openedUrls.add(url);
+    if (openUrlError != null) {
+      throw openUrlError!;
+    }
+    return openUrlResult;
+  }
 
   @override
   Future<bool> exportLogDocument({
@@ -374,8 +383,37 @@ void main() {
       expect(host.flowCalls.any((c) => c['op'] == 'start'), isTrue);
       expect(host.startedWorkerActions, hasLength(1));
       expect(host.startedWorkerActions.single['provider'], ShellProviderKind.shizuku);
+      expect(host.startedWorkerActions.single['text'], 'IN PROGRESS');
       expect(controller.serviceWorking, isTrue);
       expect(controller.route, AndroidScreenRoute.running);
+    });
+
+    test('openDiscordSupport and openGitHubSource open URLs and surface localized failures', () async {
+      final host = _FakeAndroidHostClient();
+      final controller = AndroidController(host: host);
+      addTearDown(() async {
+        controller.dispose();
+        await host.close();
+      });
+
+      await controller.initialize(language: AceLocale.en, autoResume: false);
+      expect(await controller.openDiscordSupport(), isTrue);
+      expect(await controller.openGitHubSource(), isTrue);
+      expect(host.openedUrls, <String>[discordSupportUrl, githubSourceUrl]);
+      expect(controller.lastError, isNull);
+
+      host.openUrlResult = false;
+      expect(await controller.openDiscordSupport(), isFalse);
+      expect(controller.lastError, const AceStrings(AceLocale.en).helpLinkUnavailable);
+      expect(await controller.openGitHubSource(), isFalse);
+      expect(controller.lastError, const AceStrings(AceLocale.en).sourceLinkUnavailable);
+
+      await controller.syncLocale(AceLocale.id);
+      host.openUrlError = StateError('no browser');
+      expect(await controller.openDiscordSupport(), isFalse);
+      expect(controller.lastError, const AceStrings(AceLocale.id).helpLinkUnavailable);
+      expect(await controller.openGitHubSource(), isFalse);
+      expect(controller.lastError, const AceStrings(AceLocale.id).sourceLinkUnavailable);
     });
 
     test('auto-stops on STOP launch action', () async {
