@@ -75,7 +75,13 @@ pub fn stage_and_apply<'a, T: FileTransport>(
     }
     Ok((
         summary,
-        apply_checkpoint(owner, transport, session, &root, &keep, remove, info)?,
+        {
+            host.apply_start();
+            let transaction =
+                apply_checkpoint(owner, transport, session, &root, &keep, remove, info)?;
+            host.apply_done();
+            transaction
+        },
     ))
 }
 
@@ -237,6 +243,9 @@ pub trait BuildHost {
     fn progress(&mut self, line: &str) -> Result<(), PyError>;
     fn log(&mut self, line: &str);
     fn done(&mut self, detail: &str);
+
+    fn apply_start(&mut self) {}
+    fn apply_done(&mut self) {}
 }
 
 pub fn build_translation(

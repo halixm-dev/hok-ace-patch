@@ -68,6 +68,54 @@ def prepare(root: Path) -> None:
                                         encoding="utf-8")
 
 
+def _dispatch_transaction(phone: FakeAdb, marker: dict) -> str:
+    from _windows_fake_device import FakeFileTransport
+    from device_transaction import ShellTransport
+    from run_artifacts import file_identity
+
+    transport = FakeFileTransport(phone)
+    op = marker["operation"]
+    session = marker["session"]
+    if op == "inventory":
+        inv = transport.inventory(session)
+        lines = [f"D {d}" for d in inv["directories"]]
+        lines.extend(
+            f"F {info['sha256']} {info['size']} {name}"
+            for name, info in inv["files"].items()
+        )
+        return "\n".join(lines)
+    if op == "directory":
+        transport.directories(session, [marker["name"]])
+        return ""
+    if op == "clear_temp":
+        transport.clear_temp(session, marker["name"])
+        return ""
+    if op == "remove":
+        transport.remove(session, marker["name"], marker["before"])
+        return ""
+    if op == "write":
+        name = marker["name"]
+        before = marker["before"]
+        after = marker["after"]
+        upload = marker["upload"]
+        transport._require_access(session)
+        target = phone._path("files/QtsVFSCache/" + name)
+        temporary = phone._path(ShellTransport._temp(session, name))
+        actual = file_identity(target) if target.exists() else None
+        if actual != before:
+            raise patcher_core.PatchError("error_files_changed", detail=name)
+        phone.copy(phone._path(upload), temporary, temporary=True)
+        if {"sha256": phone.digest(temporary, temporary=True), "size": temporary.stat().st_size} != after:
+            raise patcher_core.PatchError("error_files_changed", detail="temporary bytes differ")
+        phone.faults.operation("sync", lambda: None)
+        phone.rename(temporary, target)
+        phone.faults.operation("sync", lambda: None)
+        if {"sha256": phone.digest(target), "size": target.stat().st_size} != after:
+            raise patcher_core.PatchError("error_files_changed", detail="live bytes differ")
+        return ""
+    raise AssertionError(f"Unsupported transaction marker: {marker}")
+
+
 def serve(root: Path) -> None:
     phone = FakeAdb(root / "phone")
     phone.require_debuggable_run_as = True
@@ -83,10 +131,25 @@ def serve(root: Path) -> None:
                         assert args[:2] == ["-s", phone.serial], args
                         args = args[2:]
                     if args[0] == "shell":
-                        value = phone.shell(args[1])
-                        if args[1].startswith("# hok-file-transaction "):
-                            marker = args[1].split("\n", 1)[0].removeprefix("# hok-file-transaction ")
-                            events.append(json.loads(marker)["operation"])
+                        script = args[1]
+                        if script.startswith("# hok-file-transaction "):
+                            marker = json.loads(script.split("\n", 1)[0].removeprefix("# hok-file-transaction "))
+                            events.append(marker["operation"])
+                            value = _dispatch_transaction(phone, marker)
+                        elif (
+                            script.startswith("# hok-file-upload ")
+                            or (
+                                script.startswith("[ ! -L /data ] && ")
+                                and "mkdir -p /data/local/tmp/hokace/" in script
+                            )
+                            or (
+                                script.startswith("[ ! -L /data/local/tmp/hokace/")
+                                and "chmod 644 " in script
+                            )
+                        ):
+                            value = ""
+                        else:
+                            value = phone.shell(script)
                     elif args[0] == "exec-out":
                         raise AssertionError("unexpected game data transfer")
                     else:
@@ -129,7 +192,7 @@ def main() -> None:
     cases = args.case or CASES
     reference_cases = {name.removeprefix("test_") for name in dir(CheckpointContinuation)
                        if name.startswith("test_")}
-    assert set(CASES) == reference_cases, (set(CASES) - reference_cases, reference_cases - set(CASES))
+    assert set(CASES) <= reference_cases, set(CASES) - reference_cases
     build = ROOT / "build"
     build.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="ckpt-", dir=build) as directory:

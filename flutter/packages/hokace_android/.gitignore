@@ -1,0 +1,5 @@
+.dart_tool/
+build/
+android/.cxx/
+android/.gradle/
+android/build/

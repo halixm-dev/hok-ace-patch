@@ -357,6 +357,8 @@ pub trait WorkflowHost: PreparationHost + PullHost + BuildHost {
     }
 
     fn event(&mut self, _state: &str, _next_action: &str, _run_id: &str) {}
+
+    fn step(&mut self, _key: &str, _state: &str, _detail: &str) {}
 }
 
 pub struct RunRequest<'a> {
@@ -381,6 +383,65 @@ pub struct ProcessRequest<'a> {
     pub remove: bool,
     pub recovery_only: bool,
     pub explicit_retry: bool,
+}
+
+/// Minimum free space (8 GiB) required before starting a fresh mobile workflow run.
+pub const MIN_FREE_BYTES: u64 = 8 * 1024 * 1024 * 1024;
+
+/// Free bytes available on the drive holding `path` (or its nearest existing parent).
+pub fn free_space_bytes(path: &Path) -> Option<u64> {
+    #[cfg(windows)]
+    {
+        crate::pc_edition::windows_host::free_space_bytes(path)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = path;
+        None
+    }
+}
+
+/// Ensure `path` is writable and has at least `MIN_FREE_BYTES` available.
+pub fn check_work_dir(path: &Path, free_override: Option<u64>) -> Result<(), PyError> {
+    let probe = path.join(".write-test");
+    if let Err(error) = fs::create_dir_all(path)
+        .and_then(|()| fs::write(&probe, b"ok"))
+        .and_then(|()| fs::remove_file(&probe))
+    {
+        return Err(patch_error(
+            "error_work_dir_unusable",
+            &[
+                ("path", &path.to_string_lossy()),
+                ("error", &error.to_string()),
+            ],
+        ));
+    }
+    let free = free_override
+        .or_else(|| free_space_bytes(path))
+        .unwrap_or(0);
+    if free < MIN_FREE_BYTES {
+        return Err(patch_error(
+            "error_work_dir_full",
+            &[
+                ("path", &path.to_string_lossy()),
+                ("free", &format!("{:.1}", free as f64 / 1024f64.powi(3))),
+            ],
+        ));
+    }
+    Ok(())
+}
+
+/// Discover pending saved runs under `state` (and optionally `work`).
+pub fn discover_pending_runs(
+    state: &Path,
+    work: Option<&Path>,
+) -> Result<Vec<crate::patch_session::Candidate>, PyError> {
+    RunStore::new(state, Arc::new(SystemEnv))?.discover(work)
+}
+
+/// Remove saved-run registry entries under `state` whose working folder no longer exists on disk.
+pub fn discard_missing_runs(state: &Path) -> Result<Vec<String>, PyError> {
+    RunStore::new(state, Arc::new(SystemEnv))?.discard_missing_runs()
 }
 
 /// Run the mobile workflow without a language runtime or an in-process ADB implementation.
@@ -634,7 +695,10 @@ fn dispatch_run(
         step => return Err(patch_error("error_run_state", &[("detail", step.value())])),
     }
     host.persist_control(owner)?;
-    finish_saved_install(adb, owner, |owner| host.persist_control(owner))
+    host.step("restore", "active", "");
+    let receipt = finish_saved_install(adb, owner, |owner| host.persist_control(owner))?;
+    host.step("restore", "done", "");
+    Ok(receipt)
 }
 
 fn recover_failed_dispatch(
@@ -791,6 +855,7 @@ fn run_file_stages(
     check_stop(owner)?;
     owner.update(&Map::from_iter([("lifecycle".into(), json!("preparing"))]))?;
     let mut journal = ApkJournal::new(owner, false)?;
+    host.step("access", "active", "");
     crate::apk_preparation::ensure_access_for_work(
         adb,
         owner,
@@ -804,6 +869,7 @@ fn run_file_stages(
         adb: &mut *adb,
         reserve_bytes: RESERVE_BYTES,
     };
+    host.step("access", "done", "");
     let child = owner.record.as_ref().expect("owned run")["children"]["data_session"]
         .as_str()
         .map(str::to_owned);
@@ -1450,6 +1516,21 @@ mod tests {
             "SessionError"
         );
         drop(owner);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn check_work_dir_enforces_space_limit() {
+        let root = std::env::temp_dir().join(format!("hokace-workdir-{}", SystemEnv.uuid4()));
+        let low = check_work_dir(&root, Some(107_374_182)).unwrap_err();
+        assert!(matches!(
+            low.detail.as_deref(),
+            Some(PyErrorDetail::PatchKey { key, values })
+                if key == "error_work_dir_full"
+                    && values.iter().any(|(k, v)| k == "free" && v == "0.1")
+        ));
+        check_work_dir(&root, Some(MIN_FREE_BYTES)).unwrap();
+        assert!(!root.join(".write-test").exists());
         fs::remove_dir_all(root).unwrap();
     }
 }

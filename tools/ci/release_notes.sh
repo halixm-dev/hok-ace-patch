@@ -25,7 +25,7 @@ cat <<EOF
 Before publishing:
 - Rewrite each line under What's new for players: what changed, and what they now see or do.
   Drop lines players will not notice.
-- Review android/native/THIRD_PARTY.md.
+- Review legacy android/native/THIRD_PARTY.md while fallback downloads are attached.
 -->
 
 ## What's new
@@ -38,13 +38,23 @@ ${changes}
 
 **[Download hok-ace-patch.apk](${download}/hok-ace-patch.apk)**
 
-Install on an ARM64 device running Android 11 or newer, with Wireless debugging, Shizuku, or root. Install over ${version:-the previous version} to keep your translation and saved files.
+Primary Flutter app (ARM64). Install on Android 10+ with Shizuku or root, or Android 11+ with Wireless debugging. The existing app's in-app update installs this Flutter build in place; installing over ${version:-the previous version} keeps your translation and saved files.
 
 ### Windows
 
 **[Download hok-ace-patch-windows-x64.exe](${download}/hok-ace-patch-windows-x64.exe)**
 
-For the PC game, finish the game update, close the game and launcher, then select **PC** and your language. Select **Android USB** to patch a connected phone.
+Primary Flutter app in one portable exe. Run it directly; it unpacks its runtime to \`%LOCALAPPDATA%\\HOK ACE Language Patcher\\app\` on first launch. For the PC game, finish the game update, close the game and launcher, then select **PC** and your language. Select **Android USB** to patch a connected phone.
+
+## Previous apps (fallback)
+
+Attached beside this first Flutter release in case you need the earlier Kotlin or Python app:
+
+- **[hok-ace-patch-legacy-android.apk](${download}/hok-ace-patch-legacy-android.apk)** (previous Android app)
+- **[hok-ace-patch-legacy-windows-x64.exe](${download}/hok-ace-patch-legacy-windows-x64.exe)** (previous Windows exe)
+- **[hok-ace-patch-codec-sources.zip](${download}/hok-ace-patch-codec-sources.zip)** (legacy Android codec sources)
+
+Finish or remove active patching work before switching back. On Android, install the legacy APK over the Flutter app with \`adb install -r -d hok-ace-patch-legacy-android.apk\`, or uninstall the Flutter app first (uninstalling clears patcher-saved data).
 
 Check your download against [SHA256SUMS](${download}/SHA256SUMS).
 EOF

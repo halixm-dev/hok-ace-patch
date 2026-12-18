@@ -41,9 +41,9 @@
     "url": "https://raw.githubusercontent.com/RikkaApps/Shizuku-API/a27f6e4151ba7b39965ca47edb2bf0aeed7102e5/LICENSE"
   },
   "Wireless-debugging-NOTICES.txt": {
-    "bytes": 1318,
-    "origin": "Written for this repo: Shizuku manager ADB client (ported), Conscrypt 2.7.0, BoringSSL prefab 20250114",
-    "scope": "Attribution and modification notice; Apache-2.0 text is Apache-2.0.txt; BoringSSL's own LICENSE text remains open",
-    "sha256": "2fe0dbdd5bb557cea9fc8705443a8342bd7e8e9e6ec2f48b421d8b0eb9196ec5"
+    "bytes": 1059,
+    "origin": "Written for this repo: Shizuku manager ADB client (ported), Conscrypt 2.7.0, Rust hokace-adb pairing",
+    "scope": "Attribution and modification notice; Apache-2.0 text is Apache-2.0.txt; Conscrypt's bundled BoringSSL notice remains open",
+    "sha256": "e31ce659b170bc17fac8083476b7e6380e016abcf23accc6aca587c6338bf403"
   }
 }

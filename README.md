@@ -9,20 +9,21 @@ known gaps; each run reports what it applied and skipped.
 
 | You want to patch | Use |
 |---|---|
-| The game on an Android phone | Windows app, phone connected by USB: [steps below](#patch-a-phone-from-windows) |
-| The PC edition on this computer | Windows app: [steps below](#patch-the-pc-edition) |
-| The game on the phone itself | Android app (Android 10+ on ARM64), a development build pending device acceptance: [Android guide](android/README.md) |
+| The game on an Android phone | Flutter Windows app (`hok-ace-patch-windows-x64.exe`), phone connected by USB: [steps below](#patch-a-phone-from-windows) |
+| The PC edition on this computer | Flutter Windows app (`hok-ace-patch-windows-x64.exe`): [steps below](#patch-the-pc-edition) |
+| The game on the phone itself | Flutter Android app (`hok-ace-patch.apk`, Android 10+ on ARM64; Shizuku/root on Android 10+, Wireless debugging on Android 11+): [Flutter guide](flutter/README.md) |
 
 ## Patch a phone from Windows
 
 1. Install the game, let its in-game download finish at the login screen, then close it.
 2. In the phone's Developer options, turn on **USB debugging**. Connect the phone by USB and tap
    **Allow** on its debugging prompt.
-3. Open `dist\HOK ACE Language Patcher.exe`, or [run from source](#develop). If the phone does not
-   appear in **Android USB** mode, click **Install Universal ADB Driver** under **Setup**, then
-   reconnect the phone.
+3. Run the single-file portable exe `hok-ace-patch-windows-x64.exe` (it unpacks its runtime to
+   `%LOCALAPPDATA%\HOK ACE Language Patcher\app` on first launch), or [run from source](#develop). If
+   the phone does not appear in **Android USB** mode, click **Install Universal ADB Driver** under
+   **Setup**, then reconnect the phone.
 4. Under **Setup**, choose the translation and a **WORKING FOLDER** with at least 8 GB free (default:
-   `HOK ACE Patcher Data` beside the exe).
+   `HOK ACE Patcher Data` inside `%LOCALAPPDATA%\HOK ACE Language Patcher\app`).
 5. Click **Start** and follow the prompts. Keep the game closed until the patch finishes.
 6. Open the game and log in with **Scan to login**. Direct WeChat/QQ login breaks once the APK is
    re-signed. With **Root**, the patcher installs no APK, so direct login keeps working.
@@ -30,7 +31,7 @@ known gaps; each run reports what it applied and skipped.
 ## Patch the PC edition
 
 1. Let the launcher finish any update, then close the game and the launcher.
-2. Open the Windows app and choose **PC**. In **Setup**, choose the translation and a working folder
+2. Run `hok-ace-patch-windows-x64.exe` and choose **PC**. In **Setup**, choose the translation and a working folder
    on a drive with about 10 GB free.
 3. If the game folder is not found, click **Choose folder** and pick the folder that holds `WXQ.exe`.
 4. Click **Install** and keep the window open until the job finishes. Then start the game from its
@@ -50,6 +51,12 @@ if the files are mixed. See the [PC edition record](docs/features/pc-edition.md)
   official app back.
 - **After a game update:** run the patcher again. It restores or re-downloads files the update
   changed; see [asset restore](docs/features/asset-restore.md).
+
+## Fallback to previous apps
+
+The first Flutter release also attaches the previous Kotlin Android app (`hok-ace-patch-legacy-android.apk`), the previous PyInstaller Windows app (`hok-ace-patch-legacy-windows-x64.exe`), and `hok-ace-patch-codec-sources.zip` as fallback downloads. Existing Kotlin Android installs update in place to the Flutter `hok-ace-patch.apk` through their in-app updater; the legacy APK below is only for switching back manually. Finish or remove active patching work before switching back.
+
+On Android, install the legacy APK over the Flutter app with `adb install -r -d hok-ace-patch-legacy-android.apk`, or uninstall the Flutter app first (uninstalling clears patcher-saved data). See the [Flutter cutover record](docs/features/flutter-cutover.md) and the [legacy Android guide](android/README.md).
 
 ## Troubleshooting
 
@@ -87,20 +94,26 @@ stages the translation, then reinstalls the normal APK. See the
 
 ## Develop
 
-Use **Python 3.12**. From the repository root in Command Prompt:
+The primary Windows and Android apps are built with **Flutter** and the **Rust** core (`rust/hokace/`). **Python 3.12** stays in the repository as the reference implementation, verification harness, and legacy fallback toolchain. From the repository root:
 
 | Command | Does |
 |---|---|
-| `setup.bat` | Creates `.venv` and installs dependencies (set `PYTHON` if `py -3.12` is missing) |
-| `run.bat` | Runs the Windows app from source |
-| `build.bat` | Builds `dist\HOK ACE Language Patcher.exe` (needs [Rust](https://rustup.rs) for the native modules) |
+| `tools\ci\build_flutter_windows.ps1` | Builds, smoke-tests, and packages the primary Flutter Windows single-file portable exe (`artifacts/hok-ace-patch-windows-x64.exe`, plus its portable zip bundle) |
+| `tools\ci\build_flutter_android.ps1` | Builds, aligns, and verifies the primary Flutter Android APK (`artifacts/hok-ace-patch.apk`) |
+| `flutter run` / `flutter test` | Runs or tests the Flutter UI shell from `flutter/` |
+| `.venv\Scripts\python.exe rust\generators\flutter_ui.py --check` | Verifies generated Flutter theme, strings, and branding assets |
+| `tools\ci\check_bridge_codegen.ps1` | Verifies `flutter_rust_bridge` generated bindings are current |
+| `setup.bat` | Creates Python 3.12 `.venv` for reference checks, generators, and legacy fallback (set `PYTHON` if `py -3.12` is missing) |
+| `run.bat` | Runs the legacy Python/tkinter Windows app from source (reference/fallback) |
+| `build.bat` | Builds the legacy PyInstaller Windows exe `dist\HOK ACE Language Patcher.exe` (fallback; needs [Rust](https://rustup.rs) for the native modules) |
 
 | To | Read |
 |---|---|
 | Build, use native modules and runtime switches, or work on the Rust port | [Build from source](docs/runbooks/build-from-source.md) |
 | Check a change offline or on a device | [Verify changes](docs/runbooks/verify-changes.md) |
 | Cut a release or set the patch version | [Release](docs/runbooks/release.md) |
-| Build the Android app | [Android guide](android/README.md#build-on-windows) |
+| Build the Flutter app (Windows or Android) | [Flutter guide](flutter/README.md) |
+| Build the legacy Kotlin Android fallback app | [Android guide](android/README.md#build-on-windows) |
 | Find the right code, rules or docs for a task | [Agent instructions](AGENTS.md), [workspace map](CONTEXT.md), [project docs](docs/CONTEXT.md) |
 | Learn project terms and decisions | [Glossary](GLOSSARY.md), [decisions](docs/adr/) |
 | Find a resource folder | [Shared resources](resources/CONTEXT.md#layout) |

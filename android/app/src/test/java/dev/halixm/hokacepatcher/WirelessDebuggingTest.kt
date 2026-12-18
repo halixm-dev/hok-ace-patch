@@ -17,7 +17,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The wireless debugging provider's ported ADB client: wire format, key, pairing cipher and shell line. */
+/** The wireless debugging provider's ported ADB client: wire format, key, and shell line. */
 class WirelessDebuggingTest {
     private fun hex(value: String) = value.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
 
@@ -78,33 +78,6 @@ class WirelessDebuggingTest {
         val first = AdbKey.load(directory)
         assertTrue(AdbKey.exists(directory))
         assertEquals(first.publicKey, AdbKey.load(directory).publicKey)
-    }
-
-    @Test fun hkdfMatchesRfc5869() {
-        assertArrayEquals(hex("3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865"),
-            PairingCipher.hkdf(ByteArray(22) { 0x0b }, hex("000102030405060708090a0b0c"), hex("f0f1f2f3f4f5f6f7f8f9"), 42))
-        assertArrayEquals(hex("8da4e775a563c18f715f802a063c5a31b8a11f5c5ee1879ec3454e5f3c738d2d9d201395faa4b61a96c8"),
-            PairingCipher.hkdf(ByteArray(22) { 0x0b }, null, ByteArray(0), 42))
-    }
-
-    @Test fun eachDirectionCountsItsOwnNoncesAndAWrongCodeDoesNotDecrypt() {
-        assertArrayEquals(hex("010000000000000000000000"), PairingCipher.nonce(1))
-        val ours = PairingCipher(ByteArray(64) { 7 })
-        val theirs = PairingCipher(ByteArray(64) { 7 })
-        val first = ours.encrypt("one".toByteArray())
-        val second = ours.encrypt("two".toByteArray())
-        assertNotEquals(first.toList(), second.toList())
-        assertArrayEquals("one".toByteArray(), theirs.decrypt(first))
-        assertArrayEquals("two".toByteArray(), theirs.decrypt(second))
-        assertNull(PairingCipher(ByteArray(64) { 8 }).decrypt(ours.encrypt("three".toByteArray())))
-    }
-
-    @Test fun peerInfoIsTypeZeroThenTheKeyZeroFilled() {
-        val info = AdbPairingClient.peerInfo(key.adbPublicKey)
-        assertEquals(8192, info.size)
-        assertEquals(0.toByte(), info[0])
-        assertArrayEquals(key.adbPublicKey, info.copyOfRange(1, 1 + key.adbPublicKey.size))
-        assertEquals(0.toByte(), info[8191])
     }
 
     @Test fun theShellLineQuotesEveryArgument() {

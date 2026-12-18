@@ -95,6 +95,54 @@ def fake_adb(args: list[str]) -> None:
         }
         if script in replies:
             print(replies[script])
+        elif script.startswith(f"run-as {PACKAGE} sh -c "):
+            import re as _re
+            import shlex as _shlex
+
+            outer = _shlex.split(script)[-1]
+            # _locked ends with: exec /system/bin/sh -c <body> 9>&9
+            body = _shlex.split(outer)[-2]
+            if body.startswith("cd files/QtsVFSCache || exit 1;"):
+                for path in sorted(layer.rglob("*")):
+                    name = path.relative_to(layer).as_posix()
+                    if path.is_dir():
+                        print(f"D {name}")
+                    else:
+                        info = identity(path)
+                        print(f"F {info['sha256']} {info['size']} {name}")
+            elif " && mv -f " in body:
+                m = _re.search(r"cp (/data/local/tmp/hokace/\S+) \S+ && .*? && mv -f \S+ files/QtsVFSCache/(\S+)", body)
+                assert m is not None, body
+                upload_path, rel_name = m.group(1), m.group(2)
+                assert rel_name in {
+                    PACKAGE_FILE, "packages/1/1.db", SHARD_FILE, "Watchdog/state",
+                }, rel_name
+                upload = phone / Path(upload_path).name
+                target = layer / rel_name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(upload, target)
+                info = identity(target)
+                with (phone / "mutations").open("a", encoding="utf-8") as trace:
+                    trace.write(f"write {info['sha256']}\n")
+            elif " && rm -f files/QtsVFSCache/" in body and ".tmp" not in body:
+                m = _re.search(r"&& rm -f files/QtsVFSCache/(\S+)", body)
+                assert m is not None, body
+                rel_name = m.group(1)
+                assert rel_name == "Watchdog/state", rel_name
+                target = layer / rel_name
+                target.unlink()
+                with (phone / "mutations").open("a", encoding="utf-8") as trace:
+                    trace.write("remove Watchdog/state\n")
+            elif " && rm -f files/QtsVFSCache/" in body and ".tmp" in body:
+                pass
+            elif "mkdir -p files/QtsVFSCache/" in body:
+                m = _re.search(r"mkdir -p files/QtsVFSCache/(\S+)", body)
+                assert m is not None, body
+                (layer / m.group(1)).mkdir(parents=True, exist_ok=True)
+            else:
+                raise AssertionError(f"Unexpected locked shell body: {body}")
+        elif script.startswith("[ ! -L /data ] && ") and "mkdir -p /data/local/tmp/hokace/" in script:
+            pass
         elif script.startswith("# hok-file-transaction "):
             marker = json.loads(script.splitlines()[0].removeprefix("# hok-file-transaction "))
             operation = marker["operation"]

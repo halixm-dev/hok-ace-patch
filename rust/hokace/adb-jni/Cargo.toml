@@ -1,0 +1,23 @@
+[package]
+name = "hokace-adb-jni"
+version = "0.1.0"
+description = "Android JNI wrapper for hokace-adb wireless debugging pairing"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+name = "hokace_adb_rs"
+crate-type = ["cdylib"]
+
+[dependencies]
+hokace-adb = { path = "../adb" }
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21.1"
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }

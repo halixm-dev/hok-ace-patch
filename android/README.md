@@ -1,5 +1,7 @@
 # HOK ACE Language Patcher for Android
 
+> **Legacy fallback:** `android/` is the legacy Kotlin/Chaquopy Android app, retained as a first-release fallback download and reference implementation. For the primary Flutter Android app, see [`flutter/README.md`](../flutter/README.md) and the [Flutter cutover record](../docs/features/flutter-cutover.md).
+
 Launcher name: **HOK ACE Language Patcher**. Application ID: `dev.halixm.hokacepatcher`.
 The attached foreground artwork is packaged unchanged, inset 15% for adaptive-mask headroom;
 its background is white (`#FFFFFF`). The home screen no longer has the Test version badge.
@@ -26,8 +28,8 @@ stay unchanged for diagnosis. A run reads it once when it starts and records it 
 is locked while work is in progress. The engine carries `catalog/` and `catalog_id/` side by side,
 because the Indonesian catalog reads the English catalog edits it does not re-draw.
 The top-right three-dot menu holds **Technical tools**, **Free up space**, **Check for updates**,
-and **Remove translation** when the original game files are backed up. Choose **Help & report
-issues** to open the [patcher Discord invite](https://discord.gg/GczA2RfVg).
+and **Remove translation** when the original game files are backed up. Choose **Report to
+Discord** to open the [patcher Discord invite](https://discord.gg/GczA2RfVg).
 The app checks for a newer patcher on launch. A gold dot marks **Update available**. Open it
 to read the release notes under **What's new**. Tap **Download and install** after finishing
 patching or recovery. The patcher downloads the

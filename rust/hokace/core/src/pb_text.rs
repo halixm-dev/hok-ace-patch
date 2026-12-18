@@ -5,7 +5,9 @@
 //! nested parse that fails is dropped, but the strings it offered `translate` before failing were
 //! offered, so `collect` keeps them, as Python's does.
 
-use crate::resource_tokens::NotMessage;
+pub use crate::resource_tokens::NotMessage;
+
+const MAX_DEPTH: u32 = 16;
 
 /// `CJK`: `[㐀-鿿豈-﫿]`.
 pub fn is_cjk(c: char) -> bool {
@@ -39,10 +41,11 @@ fn as_text(value: &[u8]) -> Option<&str> {
 
 pub type Translate<'a> = &'a mut dyn FnMut(&str) -> Option<String>;
 
-/// `rewrite`: (message with translated strings, number of strings replaced).
-pub fn rewrite(
+/// `walk_strings`: (message with matching strings transformed, number of strings replaced).
+pub fn walk_strings(
     data: &[u8],
-    translate: Translate<'_>,
+    predicate: &mut dyn FnMut(&str) -> bool,
+    transform: Translate<'_>,
     depth: u32,
 ) -> Result<(Vec<u8>, u64), NotMessage> {
     let len = data.len() as u128;
@@ -77,16 +80,18 @@ pub fn rewrite(
                 let raw = &data[start..end as usize];
                 let mut value = raw.to_vec();
                 match as_text(raw) {
-                    Some(text) if text.chars().any(is_cjk) => {
-                        if let Some(replacement) = translate(text)
+                    Some(text) if predicate(text) => {
+                        if let Some(replacement) = transform(text)
                             && replacement != text
                         {
                             value = replacement.into_bytes();
                             changed += 1;
                         }
                     }
-                    None if depth < 16 && !raw.is_empty() => {
-                        if let Ok((nested, count)) = rewrite(raw, translate, depth + 1) {
+                    None if depth < MAX_DEPTH && !raw.is_empty() => {
+                        if let Ok((nested, count)) =
+                            walk_strings(raw, predicate, transform, depth + 1)
+                        {
                             value = nested;
                             changed += count;
                         }
@@ -104,6 +109,15 @@ pub fn rewrite(
         pos = end as usize;
     }
     Ok((out, changed))
+}
+
+/// `rewrite`: (message with translated strings, number of strings replaced).
+pub fn rewrite(
+    data: &[u8],
+    translate: Translate<'_>,
+    depth: u32,
+) -> Result<(Vec<u8>, u64), NotMessage> {
+    walk_strings(data, &mut |text| text.chars().any(is_cjk), translate, depth)
 }
 
 /// `collect`: every Chinese-bearing string field in <data>, by `rewrite`'s classification.

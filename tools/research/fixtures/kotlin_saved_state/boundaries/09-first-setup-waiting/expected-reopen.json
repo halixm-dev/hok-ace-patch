@@ -1,0 +1,1 @@
+{"boundary":"09-first-setup-waiting","decision_id":"e7c29aae-219f-46d5-a3be-d45455033632","launch":"CONTINUE","notes":"Auto-launches WAIT_FOR_DOWNLOADS confirmation dialog while parent translate run may continue.","pending_work":true,"step":"WAIT_FOR_DOWNLOADS","wait":null}

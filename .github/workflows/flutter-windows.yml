@@ -1,0 +1,72 @@
+name: Flutter Windows Release
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: flutter-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-and-build:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: Install Rust target and FRB codegen
+        run: |
+          rustup target add x86_64-pc-windows-msvc
+          cargo install flutter_rust_bridge_codegen --version 2.13.0 --locked
+      - name: Check FRB codegen and generated Flutter UI
+        run: |
+          ./tools/ci/check_bridge_codegen.ps1
+          python rust/generators/flutter_ui.py
+          python rust/generators/flutter_ui.py --check
+          git diff --exit-code -- flutter/lib/src/generated flutter/assets
+      - name: Analyze and test Flutter app
+        working-directory: flutter
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos
+          flutter test
+      - name: Test hokace-cli
+        run: cargo test --manifest-path rust/hokace/Cargo.toml -p hokace-cli
+      - name: Build, smoke-test, and package Flutter Windows development release
+        if: ${{ !startsWith(github.ref, 'refs/tags/android-v') }}
+        run: ./tools/ci/build_flutter_windows.ps1
+      - name: Build, smoke-test, and package Flutter Windows release
+        if: startsWith(github.ref, 'refs/tags/android-v')
+        run: |
+          if ($env:GITHUB_REF_NAME -notmatch '^android-v[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Use an android-v1.6.1.1 tag' }
+          $versionName = $env:GITHUB_REF_NAME.Substring(9)
+          if ($versionName -ne (Get-Content -LiteralPath VERSION -Raw).Trim()) { throw 'Release tag must match VERSION' }
+          ./tools/ci/build_flutter_windows.ps1 -VersionName $versionName
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: flutter-windows-exe
+          if-no-files-found: error
+          retention-days: 14
+          path: |
+            artifacts/hok-ace-patch-windows-x64.exe
+            artifacts/hok-ace-patch-windows-x64.zip
+            artifacts/windows-SHA256SUMS

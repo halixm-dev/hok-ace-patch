@@ -2,12 +2,11 @@
 //! the client would otherwise fill with Chinese labels. The catalog keeps the tokens, because
 //! `translate_table` compares placeholders between source and target.
 
+use crate::pb_text;
 use crate::pyos;
 use crate::pystr;
 use crate::scan::PyError;
 use std::path::{Path, PathBuf};
-
-const MAX_DEPTH: u32 = 16;
 
 /// `NotMessage`: the bytes are not a well-formed protobuf message. Its `str()` is empty.
 #[derive(Debug, PartialEq, Eq)]
@@ -75,41 +74,6 @@ pub fn expand_resource_tokens(text: &str, terms: Terms<'_>) -> String {
     out
 }
 
-fn varint(data: &[u8], mut pos: usize) -> Result<(u128, usize), NotMessage> {
-    let (mut result, mut shift) = (0u128, 0u32);
-    loop {
-        if pos >= data.len() || shift > 63 {
-            return Err(NotMessage);
-        }
-        let byte = data[pos];
-        pos += 1;
-        result |= u128::from(byte & 0x7f) << shift;
-        if byte & 0x80 == 0 {
-            return Ok((result, pos));
-        }
-        shift += 7;
-    }
-}
-
-fn encode_varint(mut value: usize, out: &mut Vec<u8>) {
-    loop {
-        let byte = (value & 0x7f) as u8;
-        value >>= 7;
-        if value == 0 {
-            out.push(byte);
-            return;
-        }
-        out.push(byte | 0x80);
-    }
-}
-
-/// `_as_text`: strict UTF-8 holding no control character but tab, newline and carriage return.
-fn as_text(value: &[u8]) -> Option<&str> {
-    let text = std::str::from_utf8(value).ok()?;
-    let control = |c: char| matches!(c, '\x00'..='\x08' | '\x0b' | '\x0c' | '\x0e'..='\x1f');
-    (!text.contains(control)).then_some(text)
-}
-
 /// `_TOKEN_RE.search`: any `{Name}` brace token.
 fn has_token(text: &str) -> bool {
     let bytes = text.as_bytes();
@@ -126,66 +90,6 @@ fn has_token(text: &str) -> bool {
     })
 }
 
-fn walk(data: &[u8], depth: u32, terms: Terms<'_>) -> Result<(Vec<u8>, u64), NotMessage> {
-    let mut out = Vec::with_capacity(data.len());
-    let (mut pos, mut changed) = (0usize, 0u64);
-    let past = |end: u128| end > data.len() as u128;
-    while pos < data.len() {
-        let (key, after_key) = varint(data, pos)?;
-        let (field, wire) = (key >> 3, key & 7);
-        if field == 0 {
-            return Err(NotMessage);
-        }
-        let end = match wire {
-            0 => varint(data, after_key)?.1,
-            1 | 5 => {
-                let end = after_key as u128 + if wire == 1 { 8 } else { 4 };
-                if past(end) {
-                    return Err(NotMessage);
-                }
-                end as usize
-            }
-            2 => {
-                let (length, start) = varint(data, after_key)?;
-                let end = start as u128 + length;
-                if past(end) {
-                    return Err(NotMessage);
-                }
-                let end = end as usize;
-                let raw = &data[start..end];
-                let mut value: Vec<u8> = raw.to_vec();
-                match as_text(raw) {
-                    Some(text) if has_token(text) => {
-                        let replacement = expand_resource_tokens(text, terms);
-                        if replacement != text {
-                            value = replacement.into_bytes();
-                            changed += 1;
-                        }
-                    }
-                    Some(_) => {}
-                    None if depth < MAX_DEPTH && !raw.is_empty() => {
-                        if let Ok((nested, count)) = walk(raw, depth + 1, terms) {
-                            value = nested;
-                            changed += count;
-                        }
-                    }
-                    None => {}
-                }
-                // The expansion changes the encoded length, so the prefix is re-encoded too.
-                out.extend_from_slice(&data[pos..after_key]);
-                encode_varint(value.len(), &mut out);
-                out.extend_from_slice(&value);
-                pos = end;
-                continue;
-            }
-            _ => return Err(NotMessage),
-        };
-        out.extend_from_slice(&data[pos..end]);
-        pos = end;
-    }
-    Ok((out, changed))
-}
-
 /// `expand_tokens_in_message`: (<data> with the tokens expanded, string fields changed). Bytes that
 /// hold none of the tokens come back as they are, unwalked.
 pub fn expand_tokens_in_message(
@@ -199,7 +103,12 @@ pub fn expand_tokens_in_message(
     if !holds {
         return Ok((data.to_vec(), 0));
     }
-    walk(data, 0, terms)
+    pb_text::walk_strings(
+        data,
+        &mut has_token,
+        &mut |text| Some(expand_resource_tokens(text, terms)),
+        0,
+    )
 }
 
 /// `expand_tokens`: <data> expanded, or unchanged when it is not a message we can walk.

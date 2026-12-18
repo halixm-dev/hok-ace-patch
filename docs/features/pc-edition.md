@@ -8,6 +8,8 @@ commits: 4b01ed9..291404f
 
 # PC edition: the Windows patcher installs the translation into the game on the same computer
 
+> **Release status (2026-12-18):** The Flutter Windows app (`hok-ace-patch-windows-x64.exe`, [Flutter cutover](flutter-cutover.md)) is now the primary release for the PC edition; the legacy PyInstaller Windows exe ships alongside the first Flutter release as a fallback download.
+
 Vocabulary: **PC edition**, **mobile edition**, **receipt**, **PC cycle** in [`GLOSSARY.md`](../../GLOSSARY.md).
 Decision record: [ADR 0011](../adr/0011-keep-every-file-the-pc-launcher-lists-at-its-listed-size.md).
 Runbook: [PC cycle](../runbooks/pc-cycle.md). Receipts and the language switch:
@@ -34,10 +36,11 @@ result, the UI shows its exit code. The job log is kept beside the expected resu
 
 ## Report
 
-The PC status card shows one large **SUCCESS** or **FAILED** label for a finished translation job,
-with **SUKSES** or **GAGAL** in Indonesian. When an automatic Check runs, it finishes before the label appears.
-A standalone Check reports the measured installation state or shows **FAILED** if Check itself fails.
+The PC status card uses the shared small status pill for state and result labels, showing **SUCCESS** or **FAILED**
+(**SUKSES** or **GAGAL** in Indonesian) for a finished translation job with the heading (**Work stopped** on failure) and details below. While work runs, the pill shows action-specific progress (**Installing…**, **Removing…**, or **Checking…**). When an automatic Check runs, it finishes before the result pill appears.
+A standalone Check reports the measured installation state (such as **Installed: English**) or shows **FAILED** if Check itself fails.
 The Windows UI was checked with simulated install, remove, failure, running and idle states in both languages.
+The desktop masthead also includes a three-dot overflow menu (`Check for updates`, `Report to Discord`, and `GitHub source`) shared across the Windows PC and Android USB targets. Checking for updates queries the repository's latest `android-v<VERSION>` GitHub release for `hok-ace-patch-windows-x64.exe`, verifies the download byte count and SHA-256 digest, and restarts through the bootstrap's `--hokace-apply-update` self-replacement helper (or opens the verified GitHub download link when running outside the single-file bootstrap).
 
 ### S2 Lua layouts
 

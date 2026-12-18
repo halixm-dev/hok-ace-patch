@@ -21,6 +21,7 @@
 | Graphics recovery | [Scoped Re-download](../docs/features/update-stuck-redownload.md) |
 | S2 successor-table supplement and PC texture staging | [Coverage](../docs/coverage/game-data-updates.md), [PC edition](../docs/features/pc-edition.md) |
 | Secret Skill title sizing | [Texture translation](../docs/features/texture-translation.md), [experiment evidence](../docs/evidence/2026-11-11-to-17.md) |
+| Flutter cutover | [Flutter cutover](../docs/features/flutter-cutover.md) |
 
 ## Check
 

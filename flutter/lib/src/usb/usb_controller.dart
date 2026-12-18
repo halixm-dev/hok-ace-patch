@@ -1,0 +1,1116 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:hokace_bridge/hokace_bridge.dart';
+
+import '../bridge/bridge_client.dart';
+import '../generated/strings.g.dart';
+import '../pc/pc_controller.dart';
+import '../platform/windows_host.dart';
+import '../settings/app_settings.dart';
+import 'adb_driver.dart';
+
+const List<String> usbStepKeys = [
+  'device',
+  'apk',
+  'access',
+  'pull',
+  'translate',
+  'install',
+  'restore',
+];
+
+String formatByteSize(int bytes) {
+  if (bytes < 1024 * 1024 * 1024) {
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(0)} MB';
+  }
+  return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(1)} GB';
+}
+
+String usbStepName(AceStrings strings, String key) {
+  return switch (key) {
+    'device' => strings.stepDevice,
+    'apk' => strings.stepApk,
+    'access' => strings.stepAccess,
+    'pull' => strings.stepPull,
+    'translate' => strings.stepTranslate,
+    'install' => strings.stepInstall,
+    'restore' => strings.stepRestore,
+    _ => key,
+  };
+}
+
+bool holdsPristineDelta(String workDir) {
+  final sep = Platform.pathSeparator;
+  return File('$workDir${sep}pristine${sep}delta.bin').existsSync();
+}
+
+enum UsbStageTone { subtle, warning, success }
+
+enum UsbResultKind { added, removed, cancelled, failed }
+
+@immutable
+class UsbAddedCounts {
+  const UsbAddedCounts({
+    required this.textTables,
+    required this.appliedTextures,
+    required this.skippedTables,
+    required this.skippedTextures,
+  });
+
+  final int textTables;
+  final int appliedTextures;
+  final int skippedTables;
+  final int skippedTextures;
+}
+
+@immutable
+class UsbPromptRequest {
+  const UsbPromptRequest({
+    required this.jobId,
+    required this.promptId,
+    required this.kind,
+    required this.planJson,
+  });
+
+  final String jobId;
+  final String promptId;
+  final BridgePromptKind kind;
+  final String planJson;
+}
+
+@immutable
+class UsbViewState {
+  const UsbViewState({
+    required this.stage,
+    required this.tone,
+    required this.heading,
+    required this.detail,
+    required this.items,
+    required this.note,
+    required this.errorText,
+    required this.buttonText,
+    required this.buttonEnabled,
+    required this.showRecoverySave,
+    required this.showErrorSave,
+    required this.showActivitySaveLog,
+    required this.showActions,
+    required this.showProgress,
+    required this.showDiscardMissing,
+  });
+
+  final String stage;
+  final UsbStageTone tone;
+  final String heading;
+  final String detail;
+  final List<String> items;
+  final String note;
+  final String? errorText;
+  final String buttonText;
+  final bool buttonEnabled;
+  final bool showRecoverySave;
+  final bool showErrorSave;
+  final bool showActivitySaveLog;
+  final bool showActions;
+  final bool showProgress;
+  final bool showDiscardMissing;
+}
+
+(String, String) projectRecoveryAction({
+  required AceStrings strings,
+  required List<PendingRunSummary> pendingRuns,
+  required bool pendingStop,
+  required String? nextAction,
+}) {
+  final authorized =
+      pendingRuns.length == 1 && pendingRuns[0].kind == 'authorized';
+  if (!authorized) {
+    return (strings.checkSavedWork, strings.attentionCheckSavedWork);
+  }
+  var recordStop = false;
+  try {
+    final decoded = jsonDecode(pendingRuns[0].recordJson);
+    if (decoded is Map<String, dynamic>) {
+      final record = decoded['record'];
+      if (record is Map<String, dynamic>) {
+        recordStop = record['stop_requested'] == true;
+      }
+    }
+  } catch (_) {
+    // Ignore malformed JSON and fall back to pendingStop.
+  }
+  if (pendingStop || recordStop) {
+    return (strings.finishStoppingSafely, strings.attentionStopSaved);
+  }
+  if (nextAction == 'restore_normal') {
+    return (strings.restoreGameApp, strings.attentionRestoreNormal);
+  }
+  return (strings.continueSavedWork, strings.attentionSavedAction);
+}
+
+UsbViewState projectUsbView({
+  required AceStrings strings,
+  required bool busy,
+  required bool closing,
+  required bool stopping,
+  required bool stopSaved,
+  required String? runState,
+  required UsbResultKind? resultKind,
+  required UsbAddedCounts? addedCounts,
+  required int removedCount,
+  required PcErrorInfo? error,
+  required bool pendingWork,
+  required List<PendingRunSummary> pendingRuns,
+  required bool pendingStop,
+  required String? nextAction,
+  required bool connected,
+  required String blocker,
+  required String? usbStatus,
+  required bool driverBusy,
+}) {
+  var stage = '';
+  var tone = UsbStageTone.subtle;
+  var heading = '';
+  var detail = '';
+  var items = const <String>[];
+  var note = '';
+  var action = '';
+  String? errorText;
+
+  if (busy) {
+    stage = strings.s02Working;
+    if (closing) {
+      heading = strings.closingSafely;
+    } else if (stopping) {
+      heading =
+          stopSaved ? strings.stoppingSafely : strings.savingStopRequest;
+    } else if (runState == 'restoring') {
+      heading = strings.restoringYourGame;
+    } else if (runState == 'waiting') {
+      heading = strings.waitingForYou;
+    } else if (runState == 'continuing') {
+      heading = strings.continuingSavedWork;
+    } else {
+      heading = strings.workingOnYourGame;
+    }
+    detail = closing ? strings.closeContinuationNote : strings.usbRunningHint;
+  } else if (pendingWork &&
+      resultKind != UsbResultKind.added &&
+      resultKind != UsbResultKind.removed) {
+    tone = UsbStageTone.warning;
+    stage = strings.s02NeedsAttention;
+    heading = strings.recoveryNeedsAttention;
+    final (recAction, recDetail) = projectRecoveryAction(
+      strings: strings,
+      pendingRuns: pendingRuns,
+      pendingStop: pendingStop,
+      nextAction: nextAction,
+    );
+    action = recAction;
+    detail = recDetail;
+    if (resultKind == UsbResultKind.failed) {
+      errorText = error != null ? error.format(strings) : strings.unexpectedError;
+    }
+  } else if (resultKind == UsbResultKind.cancelled) {
+    stage = strings.s02ReadyToPlay;
+    heading = strings.workStopped;
+    detail = strings.stoppedSafelyNote;
+  } else if (resultKind == UsbResultKind.added) {
+    tone = UsbStageTone.success;
+    stage = strings.s02Done;
+    heading = strings.translationAdded;
+    final counts = addedCounts ??
+        const UsbAddedCounts(
+          textTables: 0,
+          appliedTextures: 0,
+          skippedTables: 0,
+          skippedTextures: 0,
+        );
+    items = strings
+        .appliedCounts(
+          textTables: '${counts.textTables}',
+          appliedTextures: '${counts.appliedTextures}',
+          skippedTables: '${counts.skippedTables}',
+          skippedTextures: '${counts.skippedTextures}',
+        )
+        .split('\n');
+    note = strings.resultOpenGame;
+  } else if (resultKind == UsbResultKind.removed) {
+    tone = UsbStageTone.success;
+    stage = strings.s02Done;
+    heading = strings.translationRemoved;
+    detail = strings.readsChineseAgain;
+    items = [
+      if (removedCount > 0)
+        strings.originalFilesRestored(count: '$removedCount')
+      else
+        strings.alreadyUntranslated,
+    ];
+    note = strings.removedLoginNote;
+  } else if (resultKind == UsbResultKind.failed) {
+    tone = UsbStageTone.warning;
+    stage = strings.s02NeedsAttention;
+    heading = strings.workStopped;
+    detail = strings.failedStatus;
+    errorText = error != null ? error.format(strings) : strings.unexpectedError;
+  } else {
+    stage = connected ? '' : strings.usbWaiting;
+    heading = connected ? strings.usbReadyHeading : strings.usbWaitingHeading;
+    detail = blocker.isNotEmpty
+        ? blocker
+        : (connected ? strings.usbReadyHint : strings.usbWaitingHint);
+  }
+
+  final slashIndex = stage.indexOf('/');
+  final stageLabel =
+      slashIndex >= 0 ? stage.substring(slashIndex + 1).trim() : stage;
+
+  final againText = switch (resultKind) {
+    UsbResultKind.added || UsbResultKind.removed => strings.runAgain,
+    UsbResultKind.failed => strings.tryAgain,
+    UsbResultKind.cancelled || null => null,
+  };
+  final buttonText =
+      action.isNotEmpty ? action : (againText ?? strings.start);
+  final ready = blocker.isEmpty && (usbStatus == null || connected);
+  final recoveryExport = pendingWork && !busy;
+  final showDiscardMissing = !busy &&
+      pendingWork &&
+      resultKind == UsbResultKind.failed &&
+      error != null &&
+      error.keys.length == 1 &&
+      error.keys[0] == 'error_run_missing';
+
+  return UsbViewState(
+    stage: stageLabel,
+    tone: tone,
+    heading: heading,
+    detail: detail,
+    items: items,
+    note: note,
+    errorText: errorText,
+    buttonText: buttonText,
+    buttonEnabled: !driverBusy && (pendingWork || ready),
+    showRecoverySave: recoveryExport,
+    showErrorSave: !recoveryExport,
+    showActivitySaveLog: !recoveryExport && errorText == null,
+    showActions: !busy,
+    showProgress: busy,
+    showDiscardMissing: showDiscardMissing,
+  );
+}
+
+class UsbController extends ChangeNotifier {
+  UsbController({
+    required BridgeClient bridge,
+    required HostPlatform host,
+    required AppSettingsStore settings,
+    required AppEnvironment environment,
+    AdbDriverInstaller? driverInstaller,
+    this.onForcePhone,
+    this.onSyncWorkDir,
+    this.onSyncLocale,
+    this.onCheckExternalBusy,
+    this.freeSpaceOverrideBytes,
+    this.producerJsonOverride,
+    this.adbPathOverride,
+  })  : _bridge = bridge,
+        _host = host,
+        _settings = settings,
+        _environment = environment,
+        _driverInstaller =
+            driverInstaller ?? WindowsAdbDriverInstaller(bridge: bridge),
+        _workDir = environment.defaultWorkDir;
+
+  final BridgeClient _bridge;
+  final HostPlatform _host;
+  final AppSettingsStore _settings;
+  final AppEnvironment _environment;
+  final AdbDriverInstaller _driverInstaller;
+
+  final VoidCallback? onForcePhone;
+  final ValueChanged<String>? onSyncWorkDir;
+  final ValueChanged<AceLocale>? onSyncLocale;
+  final bool Function()? onCheckExternalBusy;
+  final int? freeSpaceOverrideBytes;
+  final String? producerJsonOverride;
+  final String? adbPathOverride;
+
+  String _workDir;
+  AceLocale _language = AceLocale.en;
+  bool _busy = false;
+  bool _closing = false;
+  bool _stopping = false;
+  bool _stopSaved = false;
+  bool _pendingStop = false;
+  bool _pendingWork = false;
+  List<PendingRunSummary> _pendingRuns = const [];
+  String? _runState;
+  String? _nextAction;
+  int _stepIndex = 0;
+  String _operationLine = '';
+  double? _progressFraction;
+  UsbResultKind? _resultKind;
+  UsbAddedCounts? _addedCounts;
+  int _removedCount = 0;
+  PcErrorInfo? _error;
+  bool _connected = false;
+  String? _usbStatus;
+  bool _usbPolling = false;
+  bool _driverBusy = false;
+  int? _driverResultCode;
+  int? _freeBytes;
+  bool _holdsDelta = false;
+  String? _activeJobId;
+  int _jobCounter = 0;
+  UsbPromptRequest? _activePrompt;
+  Timer? _pollTimer;
+  final List<String> _logs = <String>[];
+
+  String get workDir => _workDir;
+  AceLocale get language => _language;
+  bool get busy => _busy;
+  bool get closing => _closing;
+  bool get stopping => _stopping;
+  bool get stopSaved => _stopSaved;
+  bool get pendingStop => _pendingStop;
+  bool get pendingWork => _pendingWork;
+  List<PendingRunSummary> get pendingRuns => _pendingRuns;
+  String? get runState => _runState;
+  String? get nextAction => _nextAction;
+  int get stepIndex => _stepIndex;
+  String get operationLine => _operationLine;
+  double? get progressFraction => _progressFraction;
+  UsbResultKind? get resultKind => _resultKind;
+  UsbAddedCounts? get addedCounts => _addedCounts;
+  int get removedCount => _removedCount;
+  PcErrorInfo? get error => _error;
+  bool get connected => _connected;
+  String? get usbStatus => _usbStatus;
+  bool get driverBusy => _driverBusy;
+  int? get driverResultCode => _driverResultCode;
+  int? get freeBytes => _freeBytes;
+  bool get holdsDelta => _holdsDelta;
+  UsbPromptRequest? get activePrompt => _activePrompt;
+  String get logText => _logs.join('\n');
+
+  bool get _externalBusy => onCheckExternalBusy?.call() ?? false;
+
+  String get _effectiveAdbPath =>
+      adbPathOverride ?? _environment.adbPathOverride ?? '';
+
+  String stepLineText(AceStrings strings) {
+    final index = _stepIndex.clamp(0, usbStepKeys.length - 1);
+    final key = usbStepKeys[index];
+    return strings.progressStep(
+      n: '${index + 1}',
+      total: '${usbStepKeys.length}',
+      step: usbStepName(strings, key),
+    );
+  }
+
+  String deviceStatusText(AceStrings strings) {
+    if (_usbStatus == 'device') {
+      return strings.usbConnected;
+    }
+    if (_usbStatus == 'unauthorized') {
+      return strings.deviceAllowUsbDebugging;
+    }
+    if (_usbStatus == 'multiple') {
+      return strings.deviceOnePhoneOnly;
+    }
+    return strings.deviceNotConnected;
+  }
+
+  String blockerText(AceStrings strings) {
+    if (_freeBytes == null) {
+      return strings.driveNotAvailable;
+    }
+    if (_freeBytes! < minFreeBytes) {
+      final gb = (_freeBytes! / (1024 * 1024 * 1024)).toStringAsFixed(1);
+      return strings.driveFreeNotEnough(free: gb);
+    }
+    return '';
+  }
+
+  String spaceLabelText(AceStrings strings) {
+    final blocker = blockerText(strings);
+    if (blocker.isNotEmpty) {
+      return blocker;
+    }
+    final gb = ((_freeBytes ?? 0) / (1024 * 1024 * 1024)).toStringAsFixed(1);
+    return strings.driveFree(free: gb);
+  }
+
+  String? driverStatusText(AceStrings strings) {
+    if (_driverBusy) {
+      return strings.usbDriverRunning;
+    }
+    final code = _driverResultCode;
+    if (code == null) {
+      return null;
+    }
+    return switch (adbDriverOutcomeForCode(code)) {
+      AdbDriverOutcome.installed => strings.usbDriverInstalled,
+      AdbDriverOutcome.restart => strings.usbDriverRestart,
+      AdbDriverOutcome.cancelled => strings.usbDriverCancelled,
+      AdbDriverOutcome.failed => strings.usbDriverFailed,
+    };
+  }
+
+  bool get driverFailed =>
+      !_driverBusy &&
+      _driverResultCode != null &&
+      adbDriverOutcomeForCode(_driverResultCode!) == AdbDriverOutcome.failed;
+
+  UsbViewState buildView(AceStrings strings) {
+    return projectUsbView(
+      strings: strings,
+      busy: _busy,
+      closing: _closing,
+      stopping: _stopping,
+      stopSaved: _stopSaved,
+      runState: _runState,
+      resultKind: _resultKind,
+      addedCounts: _addedCounts,
+      removedCount: _removedCount,
+      error: _error,
+      pendingWork: _pendingWork,
+      pendingRuns: _pendingRuns,
+      pendingStop: _pendingStop,
+      nextAction: _nextAction,
+      connected: _connected,
+      blocker: blockerText(strings),
+      usbStatus: _usbStatus,
+      driverBusy: _driverBusy,
+    );
+  }
+
+  void _appendLog(String line) {
+    _logs.add(line);
+  }
+
+  Future<void> initialize({
+    String? workDir,
+    AceLocale? language,
+  }) async {
+    if (workDir != null && workDir.isNotEmpty) {
+      _workDir = workDir;
+    }
+    if (language != null) {
+      _language = language;
+    }
+    await refreshWorkDir();
+  }
+
+  void syncLocale(AceLocale locale) {
+    if (_language == locale) {
+      return;
+    }
+    _language = locale;
+    notifyListeners();
+  }
+
+  Future<void> syncWorkDir(String path) async {
+    if (_workDir == path) {
+      return;
+    }
+    _workDir = path;
+    await refreshWorkDir();
+  }
+
+  Future<void> refreshWorkDir() async {
+    _freeBytes =
+        freeSpaceOverrideBytes ?? await _host.freeSpaceBytes(_workDir);
+    _holdsDelta = holdsPristineDelta(_workDir);
+    notifyListeners();
+  }
+
+  Future<bool> discoverSavedWork() async {
+    if (_busy || _closing || _driverBusy) {
+      return false;
+    }
+    try {
+      final pending = await _bridge.discoverPendingRuns(
+        stateDir: _environment.effectiveStateDir,
+        workDir: _workDir,
+      );
+      _pendingRuns = pending;
+      _pendingWork = pending.isNotEmpty;
+      if (pending.isNotEmpty) {
+        onForcePhone?.call();
+      }
+      if (pending.length == 1 && pending[0].kind == 'authorized') {
+        final saved = pending[0];
+        if (saved.root.isNotEmpty) {
+          _workDir = saved.root;
+          onSyncWorkDir?.call(saved.root);
+        }
+        final savedLanguage = saved.language;
+        if (savedLanguage != null && savedLanguage.isNotEmpty) {
+          final locale = AceLocale.fromCode(savedLanguage);
+          _language = locale;
+          onSyncLocale?.call(locale);
+        }
+        await refreshWorkDir();
+      } else if (pending.isNotEmpty) {
+        _resultKind = UsbResultKind.failed;
+        _error = PcErrorInfo(
+          keys: const ['error_run_pending'],
+          values: {'detail': pending[0].root},
+          detail: pending[0].root,
+        );
+        _appendLog('\nFAILED: ${pending[0].root}');
+        notifyListeners();
+      } else {
+        notifyListeners();
+      }
+      return _pendingWork;
+    } on BridgeError catch (err) {
+      _pendingWork = true;
+      _pendingRuns = const [];
+      onForcePhone?.call();
+      _resultKind = UsbResultKind.failed;
+      _error = PcErrorInfo.fromBridgeError(err);
+      _appendLog('\nFAILED: ${err.detail}');
+      notifyListeners();
+      return true;
+    }
+  }
+
+  Future<bool> settingsAvailable() async {
+    try {
+      final pending = await _bridge.discoverPendingRuns(
+        stateDir: _environment.effectiveStateDir,
+        workDir: _workDir,
+      );
+      if (pending.isNotEmpty) {
+        _pendingRuns = pending;
+        _pendingWork = true;
+        onForcePhone?.call();
+        _resultKind = UsbResultKind.failed;
+        _error = PcErrorInfo(
+          keys: const ['error_run_pending'],
+          values: {'detail': pending[0].root},
+          detail: pending[0].root,
+        );
+        notifyListeners();
+        return false;
+      }
+      return true;
+    } on BridgeError catch (err) {
+      _pendingWork = true;
+      onForcePhone?.call();
+      _resultKind = UsbResultKind.failed;
+      _error = PcErrorInfo.fromBridgeError(err);
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<void> pollUsbOnce() async {
+    if (_closing || _busy || _driverBusy || _usbPolling) {
+      return;
+    }
+    _usbPolling = true;
+    final probedWork = _workDir;
+    try {
+      final status = await _bridge.pollUsbStatus(
+        workDir: probedWork,
+        resourcesDir: _environment.resourcesDir,
+        adbPathOverride: _effectiveAdbPath.isEmpty ? null : _effectiveAdbPath,
+      );
+      if (!_busy &&
+          !_driverBusy &&
+          probedWork == _workDir &&
+          (status != _usbStatus || _connected != (status == 'device'))) {
+        _usbStatus = status;
+        _connected = status == 'device';
+        notifyListeners();
+      }
+    } finally {
+      _usbPolling = false;
+    }
+  }
+
+  void startUsbPolling({Duration interval = const Duration(seconds: 2)}) {
+    _pollTimer?.cancel();
+    pollUsbOnce();
+    _pollTimer = Timer.periodic(interval, (_) {
+      pollUsbOnce();
+    });
+  }
+
+  void stopUsbPolling() {
+    _pollTimer?.cancel();
+    _pollTimer = null;
+  }
+
+  Future<void> chooseWorkDir(AceStrings strings) async {
+    if (_busy || _externalBusy || _driverBusy || _closing) {
+      return;
+    }
+    if (!await settingsAvailable()) {
+      return;
+    }
+    final dir = Directory(_workDir);
+    final initialDir = dir.existsSync() ? dir.path : dir.parent.path;
+    final chosen = await _host.pickDirectory(
+      title: strings.chooseFolderTitle,
+      initialDir: initialDir,
+    );
+    if (chosen == null || chosen.isEmpty) {
+      return;
+    }
+    final sep = Platform.pathSeparator;
+    final normalized = chosen.endsWith(sep) && chosen.length > 3
+        ? chosen.substring(0, chosen.length - 1)
+        : chosen;
+    final leaf = normalized.split(RegExp(r'[/\\]')).last;
+    final nextWork = leaf == 'HOK ACE Patcher Data'
+        ? normalized
+        : '$normalized${sep}HOK ACE Patcher Data';
+    await selectWorkDir(nextWork);
+  }
+
+  Future<void> selectWorkDir(String path) async {
+    _workDir = path;
+    onSyncWorkDir?.call(path);
+    await _settings.save(workDir: path);
+    await refreshWorkDir();
+  }
+
+  Future<void> saveLog(AceStrings strings) async {
+    final chosen = await _host.saveFile(
+      title: strings.saveLogForHelp,
+      initialFile: 'hok-ace-patcher-log.txt',
+      defaultExt: 'txt',
+    );
+    if (chosen == null || chosen.isEmpty) {
+      return;
+    }
+    try {
+      await File(chosen).writeAsString(logText);
+      _appendLog(strings.logSaved(path: chosen));
+    } catch (err) {
+      _appendLog(err.toString());
+    }
+    notifyListeners();
+  }
+
+  Future<void> installDriver() async {
+    if (_busy || _driverBusy || _closing || _externalBusy) {
+      return;
+    }
+    _driverBusy = true;
+    notifyListeners();
+    try {
+      final code = await _driverInstaller.install();
+      _driverResultCode = code;
+      _appendLog('Universal ADB Driver installer exited with code $code.');
+    } catch (err) {
+      _driverResultCode = -1;
+      _appendLog(err.toString());
+    } finally {
+      _driverBusy = false;
+      notifyListeners();
+      if (_closing && !_busy) {
+        await _host.closeWindow();
+      }
+    }
+  }
+
+  Future<void> mainAction(AceStrings strings) async {
+    if (_pendingWork) {
+      await recover(strings);
+    } else {
+      await start(strings: strings, remove: false);
+    }
+  }
+
+  Future<void> recover(AceStrings strings) async {
+    if (_busy || _closing || _driverBusy || _externalBusy) {
+      return;
+    }
+    List<PendingRunSummary> pending;
+    try {
+      pending = await _bridge.discoverPendingRuns(
+        stateDir: _environment.effectiveStateDir,
+        workDir: _workDir,
+      );
+    } on BridgeError catch (err) {
+      _pendingRuns = const [];
+      _pendingWork = true;
+      _resultKind = UsbResultKind.failed;
+      _error = PcErrorInfo.fromBridgeError(err);
+      _appendLog('\nFAILED: ${err.detail}');
+      notifyListeners();
+      return;
+    }
+    _pendingRuns = pending;
+    _pendingWork = pending.isNotEmpty;
+    if (pending.isEmpty) {
+      _resultKind = null;
+      _error = null;
+      notifyListeners();
+      return;
+    }
+    final isRemove = pending[0].action == 'remove';
+    await start(strings: strings, remove: isRemove, recoveryOnly: true);
+  }
+
+  Future<void> discardMissingRuns() async {
+    if (_busy || _closing || _driverBusy) {
+      return;
+    }
+    try {
+      final removed = await _bridge.discardMissingRuns(
+        stateDir: _environment.effectiveStateDir,
+      );
+      for (final root in removed) {
+        _appendLog('Aborted missing saved work record: $root');
+      }
+      _resultKind = null;
+      _error = null;
+      _pendingStop = false;
+      await discoverSavedWork();
+      await refreshWorkDir();
+    } on BridgeError catch (err) {
+      _pendingRuns = const [];
+      _pendingWork = true;
+      _resultKind = UsbResultKind.failed;
+      _error = PcErrorInfo.fromBridgeError(err);
+      _appendLog('\nFAILED: ${err.detail}');
+      notifyListeners();
+    }
+  }
+
+  Future<void> start({
+    required AceStrings strings,
+    required bool remove,
+    bool recoveryOnly = false,
+  }) async {
+    if (_busy || _driverBusy || _closing || _externalBusy) {
+      return;
+    }
+    final jobId = 'usb-${++_jobCounter}';
+    _activeJobId = jobId;
+    _busy = true;
+    _stopping = _pendingStop;
+    _stopSaved = false;
+    _runState = null;
+    _nextAction = null;
+    _resultKind = null;
+    _addedCounts = null;
+    _removedCount = 0;
+    _error = null;
+    _stepIndex = 0;
+    _operationLine = '';
+    _progressFraction = 0.0;
+    _activePrompt = null;
+    notifyListeners();
+
+    final request = WindowsPhoneRequest(
+      stateDir: _environment.effectiveStateDir,
+      adbPath: _effectiveAdbPath,
+      workDir: _workDir,
+      resourcesDir: _environment.resourcesDir,
+      language: _language == AceLocale.id
+          ? BridgeLanguage.id
+          : BridgeLanguage.en,
+      remove: remove,
+      recoveryOnly: recoveryOnly,
+      explicitRetry: _pendingWork,
+      producerJson: producerJsonOverride,
+      freeSpaceOverrideBytes: freeSpaceOverrideBytes != null
+          ? BigInt.from(freeSpaceOverrideBytes!)
+          : null,
+      initialStopRequested: _pendingStop,
+    );
+
+    var completed = false;
+    try {
+      await for (final event in _bridge.runWindowsPhoneWorkflow(
+        jobId: jobId,
+        request: request,
+      )) {
+        switch (event) {
+          case JobEvent_Log(:final message):
+            _appendLog(message);
+            notifyListeners();
+          case JobEvent_Status(:final status):
+            _operationLine = status;
+            notifyListeners();
+          case JobEvent_Step(:final key, :final state, :final detail):
+            _operationLine = detail;
+            final idx = usbStepKeys.indexOf(key);
+            if (idx >= 0) {
+              if (state == 'active') {
+                _stepIndex = idx;
+                _progressFraction = null;
+              } else if (state == 'done' || state == 'skipped') {
+                _progressFraction = (idx + 1) / usbStepKeys.length;
+              }
+            }
+            notifyListeners();
+          case JobEvent_Progress(:final done, :final total):
+            if (total > BigInt.zero) {
+              _progressFraction =
+                  (done.toDouble() / total.toDouble()).clamp(0.0, 1.0);
+              _operationLine = strings.progressItems(
+                done: '$done',
+                total: '$total',
+              );
+            } else {
+              _progressFraction = null;
+            }
+            notifyListeners();
+          case JobEvent_PullProgress(
+              :final bytesDone,
+              :final bytesPerSecond,
+            ):
+            _progressFraction = null;
+            final formattedDone = formatByteSize(bytesDone.toInt());
+            if (bytesPerSecond > 0) {
+              final rateMb =
+                  (bytesPerSecond / (1024 * 1024)).toStringAsFixed(1);
+              _operationLine = strings.progressBytesRate(
+                done: formattedDone,
+                rate: rateMb,
+              );
+            } else {
+              _operationLine = strings.progressBytesRead(done: formattedDone);
+            }
+            notifyListeners();
+          case JobEvent_Device(:final name, :final release, :final connected):
+            _connected = connected;
+            _usbStatus = connected ? 'device' : _usbStatus;
+            if (connected) {
+              _operationLine = strings.deviceConnected(
+                name: name,
+                release: release,
+              );
+            }
+            notifyListeners();
+          case JobEvent_Phase(:final state, :final nextAction):
+            _runState = state;
+            _nextAction = nextAction;
+            if (nextAction == 'connect_saved_phone') {
+              _operationLine = strings.connectSavedPhone;
+            } else if (nextAction == 'setup_consent') {
+              _operationLine = strings.waitingSetupConsent;
+            } else if (nextAction == 'downloads_finished') {
+              _operationLine = strings.waitingDownloadsDetail;
+            }
+            notifyListeners();
+          case JobEvent_Prompt(:final promptId, :final kind, :final planJson):
+            _activePrompt = UsbPromptRequest(
+              jobId: jobId,
+              promptId: promptId,
+              kind: kind,
+              planJson: planJson,
+            );
+            notifyListeners();
+          case JobEvent_Completed(:final reportJson):
+            completed = true;
+            _activePrompt = null;
+            await _handleCompleted(
+              strings: strings,
+              remove: remove,
+              reportJson: reportJson,
+            );
+          case JobEvent_Failed(:final error):
+            completed = true;
+            _activePrompt = null;
+            _handleFailed(error);
+        }
+      }
+      if (!completed) {
+        _resultKind = UsbResultKind.failed;
+        _error = const PcErrorInfo(
+          keys: ['unexpected_error'],
+          values: {},
+          detail: 'Workflow stream ended unexpectedly',
+        );
+      }
+    } on BridgeError catch (err) {
+      _activePrompt = null;
+      _handleFailed(err);
+    } catch (err) {
+      _activePrompt = null;
+      _resultKind = UsbResultKind.failed;
+      _error = PcErrorInfo(
+        keys: const ['unexpected_error'],
+        values: {'detail': err.toString()},
+        detail: err.toString(),
+      );
+      _appendLog('\nFAILED: $err');
+    } finally {
+      _busy = false;
+      _activeJobId = null;
+      _activePrompt = null;
+      await _reconcileAfterRun();
+      await refreshWorkDir();
+      notifyListeners();
+      if (_closing && !_driverBusy) {
+        await _host.closeWindow();
+      }
+    }
+  }
+
+  Future<void> _handleCompleted({
+    required AceStrings strings,
+    required bool remove,
+    required String reportJson,
+  }) async {
+    final decoded = jsonDecode(reportJson);
+    if (decoded is Map<String, dynamic> &&
+        decoded['nothing_to_recover'] == true) {
+      _resultKind = null;
+      _error = null;
+      _appendLog(strings.nothingLeftToRecoverClick);
+      return;
+    }
+    _pendingStop = false;
+    final removedList =
+        decoded is Map<String, dynamic> ? decoded['removed'] : null;
+    final packagesList =
+        decoded is Map<String, dynamic> ? decoded['packages'] : null;
+    final inferredRemove = remove ||
+        (removedList is List &&
+            (packagesList == null ||
+                (packagesList is List && packagesList.isEmpty)));
+    if (inferredRemove) {
+      final count = removedList is List ? removedList.length : 0;
+      _resultKind = UsbResultKind.removed;
+      _removedCount = count;
+      _appendLog(
+        '\nSUCCESS: translation removed, $count original game files restored',
+      );
+      return;
+    }
+    final counts = await _bridge.resultCounts(reportJson);
+    final textTables = counts['text_tables'] ?? 0;
+    final appliedTextures = counts['applied_textures'] ?? 0;
+    final skippedTables = counts['skipped_tables'] ?? 0;
+    final skippedTextures = counts['skipped_textures'] ?? 0;
+    _resultKind = UsbResultKind.added;
+    _addedCounts = UsbAddedCounts(
+      textTables: textTables,
+      appliedTextures: appliedTextures,
+      skippedTables: skippedTables,
+      skippedTextures: skippedTextures,
+    );
+    _appendLog(
+      '\nSUCCESS: $textTables text tables and $appliedTextures images applied, '
+      '$skippedTables text tables and $skippedTextures images skipped',
+    );
+  }
+
+  void _handleFailed(BridgeError error) {
+    final isCancelled =
+        error.keys.length == 1 && error.keys[0] == 'error_cancelled';
+    if (isCancelled) {
+      _resultKind = UsbResultKind.cancelled;
+      _pendingStop = false;
+      _error = null;
+      _appendLog('\nSTOPPED: consistency verified');
+      return;
+    }
+    _resultKind = UsbResultKind.failed;
+    _error = PcErrorInfo.fromBridgeError(error);
+    _appendLog('\nFAILED: ${error.detail}');
+  }
+
+  Future<void> _reconcileAfterRun() async {
+    try {
+      _pendingRuns = await _bridge.discoverPendingRuns(
+        stateDir: _environment.effectiveStateDir,
+        workDir: _workDir,
+      );
+      _pendingWork = _pendingRuns.isNotEmpty;
+    } on BridgeError {
+      _pendingRuns = const [];
+      _pendingWork = true;
+    }
+    if (!_pendingWork && _runState == null) {
+      _pendingStop = false;
+    }
+  }
+
+  Future<void> respondPrompt(bool approved) async {
+    final prompt = _activePrompt;
+    if (prompt == null) {
+      return;
+    }
+    _activePrompt = null;
+    notifyListeners();
+    await _bridge.respondWindowsPrompt(
+      jobId: prompt.jobId,
+      promptId: prompt.promptId,
+      approved: approved,
+    );
+  }
+
+  Future<void> stopSafely(AceStrings strings) async {
+    if (!_busy || _stopping || _closing) {
+      return;
+    }
+    _stopping = true;
+    _pendingStop = true;
+    _activePrompt = null;
+    notifyListeners();
+    final jobId = _activeJobId;
+    if (jobId == null) {
+      return;
+    }
+    try {
+      final durable = await _bridge.requestWindowsStop(jobId);
+      if (durable) {
+        _stopSaved = true;
+        _operationLine = strings.waitingOperationBoundary;
+      }
+    } catch (err) {
+      _appendLog(err.toString());
+      _operationLine = strings.controlSaveFailed;
+    }
+    notifyListeners();
+  }
+
+  Future<void> requestClose(AceStrings strings) async {
+    if (_closing) {
+      return;
+    }
+    _closing = true;
+    _activePrompt = null;
+    notifyListeners();
+    if (_busy) {
+      final jobId = _activeJobId;
+      if (jobId != null) {
+        try {
+          final durable = await _bridge.requestWindowsClose(jobId);
+          if (durable) {
+            _operationLine = strings.waitingOperationBoundary;
+          }
+        } catch (err) {
+          _closing = false;
+          _appendLog(err.toString());
+          _operationLine = strings.controlSaveFailed;
+        }
+      }
+      notifyListeners();
+      return;
+    }
+    if (!_driverBusy) {
+      await _host.closeWindow();
+    }
+  }
+
+  @override
+  void dispose() {
+    stopUsbPolling();
+    super.dispose();
+  }
+}

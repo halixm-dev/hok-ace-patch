@@ -1,11 +1,13 @@
 ---
 feature: shared-design
-status: built; Android phone-checked, Windows checked from source
-updated: 2026-10-23
+status: built; Android phone-checked, Windows checked from source; Flutter cutover shared UI phone- and PC-install-checked
+updated: 2026-12-18
 branch: master
 ---
 
 # One design for both patchers
+
+> **Release status (2026-12-18):** The unified Flutter app ([Flutter cutover](flutter-cutover.md)) is now the primary Windows and Android release, while the legacy Python and Kotlin apps ship alongside the first Flutter release as fallback downloads.
 
 ## English interface copy
 
@@ -25,13 +27,16 @@ displayed Indonesian button labels. Keep names from the game and Android setting
 
 ## Stitch revamp
 
-The current layout is documented in [Design](../../DESIGN.md). Android groups setup under the
-status and stacks matching floating buttons at the bottom trailing edge. Its masthead has the
-supplied white mark, a gradient wordmark drawn from the supplied title font, and a three-dot
-menu for Technical tools, Free up space, Check for updates, and Remove translation.
-Help & report issues opens the patcher's Discord invite. A badge marks an available app update.
-The status and setup cards use a borderless gradient. Both Windows targets use a shared masthead,
-a responsive status and setup workspace, and a full-width activity panel.
+The current unified Flutter layout is documented in [Design](../../DESIGN.md) and summarized under
+[Flutter shared widgets (2026-12-18)](#flutter-shared-widgets-2026-12-18) below. In the earlier
+pre-cutover native Stitch build (2026-12-10), Android grouped setup under the status and stacked
+matching floating buttons at the bottom trailing edge, with a masthead showing the supplied white
+mark, gradient wordmark, and three-dot menu (Technical tools, Free up space, Check for updates,
+Remove translation, and Report to Discord, plus an update badge). The status and setup cards used
+a borderless gradient, and both Windows targets used a shared masthead, responsive status/setup
+workspace, and full-width activity panel. The Flutter cutover retains the masthead branding,
+borderless Android tonal sweep, and responsive workspace while moving Android actions inside the
+status cards and sharing the gradient backdrop across both platforms.
 
 On 2026-12-10, all nine focused UI probes passed on Android 16 at 320 dp width, including
 English and Indonesian labels, the floating action, badge and menu routing, independent log
@@ -47,6 +52,92 @@ release was not measured on this phone.
 The download-wait layout probe passed on a USB-connected Redmi Note 9 Pro (Android 15).
 Open game, Downloads finished and Stop safely shared the floating style and stacked at
 the trailing edge in that order. The probe rendered the wait state with inert actions.
+
+### Flutter shared widgets (2026-12-18)
+
+The Flutter cutover app shares its surface cards, status pills, notice banners, responsive two-column
+layout, segmented controls, choice tiles, language selector, dialogs, folder field, error card, log box,
+activity card, and progress widgets from `flutter/lib/src/ui/shared/` between the PC and Android
+workspaces (and the USB and shell surfaces where the same control applies). Existing widget keys,
+labels, semantics, and tests are preserved. Android provider-readiness and guide projection lives in
+the pure `flutter/lib/src/android/android_view_model.dart` with callbacks, keeping the Flutter widget
+layer separate from platform and Rust calls. The Flutter test suite covers the projection and shared
+widget behavior; the live PC and Android runs are recorded in
+[the 2026-12-18 acceptance evidence](../evidence/2026-12-18-flutter-live-acceptance.md).
+
+The desktop shell centers content at `maxWidth: 1200` with 16 px outer gutters (filling the default
+`1040 × 660` client area edge-to-edge like the Tk build while keeping ultrawide monitors readable).
+The Android shell adapts cleanly across phone and wide viewports, keeping actions inside the status
+cards (a 3:2 status+setup grid when idle/setup is visible at ≥740 logical px, and a single column
+while running), and side-by-side `AceResponsiveTwoColumn` cards share the tallest card's height
+while their bottom actions stay aligned.
+
+The Flutter Android masthead three-dot overflow menu has Free up space, Check for updates, Remove
+translation, Report to Discord (`https://discord.gg/GczA2RfVg`), and GitHub source
+(`https://github.com/halixm-dev/hok-ace-patch`). The Windows desktop masthead shares the same
+three-dot overflow menu pattern (Check for updates, Report to Discord, GitHub source), gold update
+dot badge, and update prompt card below the masthead across both Windows PC and Android USB targets.
+Save log for help stays on the contextual stop and
+emergency cards rather than in the kebab menu. A gold dot badge, updated accessibility label, and
+warning-colored `Update available` menu text mark an available update (avoiding `accentGold` for text
+on light surfaces), and the Check for updates item updates its label dynamically while checking or
+when an update is available. Visible Android stage pills use clean unnumbered sentence-case strings
+(`Ready`, `Needs access`, `In progress`, `Done`, `Needs attention`) from the `status_*` keys in
+`resources/ui/strings.json` (while legacy `03_*` keys remain for legacy Android/Kotlin). Warning and
+attention cards on amber `warningSurface` pair with white `surface` pills using `warning` or `error`
+text and a crisp matching border—never pink `errorSurface` on amber.
+
+The Flutter Android Space freed result card uses the pre-cutover heading, kept/removed summary,
+decimal Freed and Free now amounts rendered in shared `AceMetricRow` white tiles (matching USB
+result count rows), and Start action. Free up space during a storage wait shows the freed amount on
+the storage wait card, and Space freed posts no completion notification.
+
+Both Windows (PC/USB/fallback) and Android share `AceShellBackdrop` (the indigo gradient with the
+208×208 top-right white logo watermark at 15% opacity) and `AceMasthead` (34 px max-height wordmark
+anchor, single quiet 12 px gold community/version subtitle, plus the dark translucent
+segmented target switch on Windows with a white selected tab + `ink` text and muted unselected tab).
+The previous Windows icon (`resources/icon.ico`) and Android adaptive launcher icon XML/artwork are
+restored, and `rust/generators/flutter_ui.py` syncs and `--check`s the two UI branding PNGs into
+`flutter/assets/branding/` (tracked in git for clean checkouts). The Android adaptive launcher icon
+artwork lives under `flutter/android/app/src/main/res/drawable-nodpi/` (copied from the old app).
+Neutral Android `AceSurfaceCard`s use the borderless white→lilac→blue tonal sweep (`sweep: true`),
+while Windows cards keep the fine `cardEdge` border. PC and USB `AceLanguageSelector` controls share
+`minButtonHeight: 40` and `twoColumnBreakpoint: 320` (sitting side-by-side at `1040 × 660`), while
+Android uses radio `AceChoiceTile` styling (preserving `android-language-en` and
+`android-language-id`). `AceFolderField` places the muted label above a single aligned row of white
+path box + `Choose`/`Change` button; `AceProgressBar` uses 8 px pill-rounded `panelBottom` on
+`surfaceSubtle`; `AceActivityCard` and `AceLogBox` share a fine `cardEdge` border, scrollbar, and
+empty-state placeholder across PC and USB (with a bounded ~180 px running log on Android); dialogs
+are capped at `maxWidth: 440` with normalized padding and `Cancel` before the destructive action;
+consent checkboxes sit in white `surface` rounded rows; and completed/space-freed result notes use
+`AceNoticeBanner`. PC status and result pills also use the shared default `AceStatusPill` label
+style (with action-specific progress labels such as `Installing…` and `Removing…`, and the
+`Work stopped` heading kept visible on failure).
+
+#### UI/UX tidiness pass (2026-12-18)
+
+A cross-platform Flutter UI/UX polish pass aligned Android, PC, and USB around one calm hierarchy:
+
+- **Masthead & navigation:** Combined masthead community and version metadata into one 12 px gold
+  `label` subtitle (`COMMUNITY PATCHER · V{version}`) beneath the 34 px wordmark anchor (removing
+  the separate large version line), and replaced the inverted dark-on-dark Windows target switch
+  with a translucent dark segmented pill (white selected tab + `ink` text).
+- **Status, surfaces & action hierarchy:** Replaced orphaned `03 /` Android stage pills with clean
+  unnumbered `status_*` strings, eliminated pink-on-amber pill clashes with crisp white pills on
+  `warningSurface` cards, restored Android's borderless white→lilac→blue tonal sweep on neutral
+  cards, moved result counts and Space freed amounts into shared `AceMetricRow` white tiles, and
+  enforced a strict 3-tier button hierarchy (`FilledButton` primary, `OutlinedButton` secondary,
+  `TextButton` tertiary/utility/destructive escape).
+- **Cross-target parity & responsiveness:** Aligned PC/USB grid gutters (`16 px`), card header
+  rhythm, compact single-row `AceFolderField`s, `AceLanguageSelector` (`40 px` height, `320 px`
+  two-column breakpoint), 8 px pill-rounded `AceProgressBar`s, bordered scrollable `AceLogBox`es
+  (with PC/USB placeholder parity and a bounded ~180 px Android running log), desktop
+  `maxWidth: 1200` centering, `maxWidth: 440` dialogs with normalized padding, and white inset
+  consent checkbox rows.
+- **Verification expectations:** After UI or string updates, run
+  `rust/generators/flutter_ui.py --check`, `tools/research/check_ui_strings.py`, `flutter analyze`,
+  `flutter test`, and regenerate screenshots via `tools/capture_ui_screenshots.ps1` for visual
+  review.
 
 ## Original design report (2026-10-23)
 

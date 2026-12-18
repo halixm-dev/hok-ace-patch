@@ -1,6 +1,6 @@
 name: Discord release notification
 
-# CI only drafts a release (android.yml). This runs when a maintainer publishes the draft.
+# CI only drafts a release (release.yml). This runs when a maintainer publishes the draft.
 # Run it by hand with a tag to resend an announcement for a release that is already published.
 on:
   release:

@@ -637,22 +637,33 @@ pub fn decode_astc(
     texture::decode_astc(raw, width, height, bx, by).map_err(codec_error)
 }
 
-fn py_int(value: Option<&Value>) -> usize {
+fn py_int(value: Option<&Value>) -> Option<usize> {
     match value {
-        Some(Value::Number(n)) => n.as_u64().unwrap_or(0) as usize,
-        Some(Value::String(s)) => s.trim().parse().unwrap_or(0),
-        Some(Value::Bool(b)) => usize::from(*b),
-        _ => 0,
+        None | Some(Value::Null) => Some(0),
+        Some(Value::Number(n)) => n.as_u64().map(|v| v as usize),
+        Some(Value::String(s)) => {
+            if s.is_empty() {
+                Some(0)
+            } else {
+                s.trim().parse().ok()
+            }
+        }
+        Some(Value::Bool(b)) => Some(usize::from(*b)),
+        _ => None,
     }
 }
 
 /// `_dimensions(graphic)`: width, height and format, with `MISSING_METADATA`'s fallback.
 pub fn dimensions(graphic: &Graphic) -> (usize, usize, Option<String>) {
-    let (mut width, mut height) = (py_int(graphic.get("width")), py_int(graphic.get("height")));
+    let (Some(mut width), Some(mut height)) =
+        (py_int(graphic.get("width")), py_int(graphic.get("height")))
+    else {
+        return (0, 0, None);
+    };
     let mut fmt = graphic
         .get("format")
         .and_then(Value::as_str)
-        .map(str::to_owned);
+        .map(str::to_lowercase);
     if width == 0 || height == 0 || !fmt.as_deref().is_some_and(|f| PC_FORMATS.contains(&f)) {
         let hash = graphic.get("hash").and_then(Value::as_str).unwrap_or("");
         if let Some((_, (f, w, h))) = MISSING_METADATA.iter().find(|(key, _)| *key == hash) {

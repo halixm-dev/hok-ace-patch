@@ -35,6 +35,9 @@ try {
     $env:ANDROID_RELEASE_STORE_PASSWORD = (Get-Content -LiteralPath $password -Raw).Trim()
     $env:ANDROID_RELEASE_KEY_PASSWORD = $env:ANDROID_RELEASE_STORE_PASSWORD
     $env:ANDROID_RELEASE_KEY_ALIAS = $Alias
+    $python = if (Test-Path '.venv/Scripts/python.exe') { (Resolve-Path '.venv/Scripts/python.exe').Path } else { (Get-Command python).Source }
+    $ndk = Join-Path $sdk 'ndk/28.2.13676358'
+    Invoke-Checked $python @('android/native/build_adb_jni.py', '--ndk', $ndk, '--output', 'android/wheels/adb-jni')
     Invoke-Checked './android/gradlew.bat' @('-p', 'android', '-q', ':app:testDebugUnitTest', ':app:assembleDebug', "-PpatchVersionCode=$VersionCode")
     $apk = (Resolve-Path 'android/app/build/outputs/apk/debug/app-debug.apk').Path
     & "$PSScriptRoot/sign_android.ps1" -Apk $apk

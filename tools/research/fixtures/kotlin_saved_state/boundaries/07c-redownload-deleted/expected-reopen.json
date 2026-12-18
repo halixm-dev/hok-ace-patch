@@ -1,0 +1,1 @@
+{"boundary":"07c-redownload-deleted","decision_id":"bca293c9-16fb-4939-a807-e83e2490f8f9","launch":"CONTINUE","notes":"MainActivity.resumeSavedAction returns early (redownload.state == deleted); Home shows Open game + Downloads finished.","pending_work":false,"step":"CONTINUE_RUN","wait":"REDOWNLOAD_DOWNLOAD"}

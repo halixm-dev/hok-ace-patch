@@ -522,7 +522,7 @@ class GuidedHome(private val activity: Activity, private val invoke: (String) ->
         }
         menu.add(0, 3, 2, ui(updateTitle))
         if (hasOriginals) menu.add(0, 4, 3, ui("Remove translation")).isEnabled = canRemove
-        menu.add(0, 5, 4, ui("Help and issue reports"))
+        menu.add(0, 5, 4, ui("Report to Discord"))
         setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 1 -> {

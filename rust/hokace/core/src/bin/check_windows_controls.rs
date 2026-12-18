@@ -123,7 +123,14 @@ fn local_cases(work: &Path, resources: &Path) -> Result<()> {
     let env = Arc::new(FixtureEnv::default());
     let target = json!({"serial":SERIAL,"android_user":0,"package":PACKAGE});
     for name in [
-        "nothing", "resolved", "race", "preclaim", "close", "retry", "explicit",
+        "nothing",
+        "resolved",
+        "race",
+        "preclaim",
+        "close",
+        "retry",
+        "explicit",
+        "discard_missing",
     ] {
         let case = work.join(name);
         fs::create_dir(&case)?;
@@ -262,6 +269,36 @@ fn local_cases(work: &Path, resources: &Path) -> Result<()> {
                 );
                 assert_eq!(store.load(&case)?["stop_requested"], true);
                 println!("PASS test_explicit_retry_rearms_guards_without_revoking_stop");
+            }
+            "discard_missing" => {
+                let work_a = case.join("work-a");
+                let missing = case.join("missing-work");
+                fs::create_dir(&work_a)?;
+                fs::create_dir(&missing)?;
+                let mut owner = intent(&store, &work_a, &target)?;
+                owner.authorize("translate", "en")?;
+                drop(owner);
+                let other_target =
+                    json!({"serial": "PHONE-2", "android_user": 0, "package": PACKAGE});
+                let mut other = intent(&store, &missing, &other_target)?;
+                other.authorize("translate", "en")?;
+                drop(other);
+                let work_a_root = hokace_core::patch_session::exact_root(&work_a)?
+                    .to_string_lossy()
+                    .into_owned();
+                let missing_root = hokace_core::patch_session::exact_root(&missing)?
+                    .to_string_lossy()
+                    .into_owned();
+                fs::remove_dir_all(&missing)?;
+                assert_eq!(
+                    key(&store.discover(Some(&work_a)).unwrap_err()),
+                    "error_run_missing"
+                );
+                assert_eq!(store.discard_missing_runs()?, vec![missing_root]);
+                let pending = store.discover(Some(&work_a))?;
+                assert_eq!(pending.len(), 1);
+                assert_eq!(pending[0]["root"], work_a_root);
+                println!("PASS test_discard_missing_runs_keeps_existing_roots_and_unblocks_discover");
             }
             _ => unreachable!(),
         }

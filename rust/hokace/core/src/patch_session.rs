@@ -981,6 +981,30 @@ impl RunStore {
         }
         Ok(candidates)
     }
+
+    /// Remove indexed unfinished runs whose working folder no longer exists on disk.
+    pub fn discard_missing_runs(&self) -> Result<Vec<String>, PyError> {
+        let _lock = self.registry_lock()?;
+        let index = self.read_registry()?;
+        let mut kept = Vec::new();
+        let mut removed = Vec::new();
+        for item in index["roots"].as_array().into_iter().flatten() {
+            let root = item["root"].as_str().unwrap_or_default();
+            if pyos::is_dir(Path::new(root))? {
+                kept.push(item.clone());
+            } else {
+                removed.push(root.to_owned());
+            }
+        }
+        if !removed.is_empty() {
+            write(
+                &*self.env,
+                &self.registry,
+                &json!({"schema": SCHEMA, "roots": kept}),
+            )?;
+        }
+        Ok(removed)
+    }
 }
 
 // --- owned runs -------------------------------------------------------------------------------
@@ -1853,5 +1877,63 @@ impl ApkJournal {
             return Err(session("error_run_state", shown(&path)));
         }
         Ok(path)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn discard_missing_runs_keeps_existing_roots_and_unblocks_discover() {
+        let base = std::env::temp_dir().join(format!("hokace-discard-{}", SystemEnv.uuid4()));
+        fs::create_dir(&base).unwrap();
+        let store = Arc::new(RunStore::new(&base.join("state"), Arc::new(SystemEnv)).unwrap());
+        let work = base.join("work");
+        let missing = base.join("missing-work");
+        fs::create_dir(&work).unwrap();
+        fs::create_dir(&missing).unwrap();
+
+        let mut owner = OwnedRun::new(
+            &store,
+            &work,
+            &json!({"serial": "PHONE-1", "android_user": 0, "package": PACKAGE}),
+            None,
+        )
+        .unwrap();
+        owner.authorize("translate", "en").unwrap();
+        drop(owner);
+
+        let mut other = OwnedRun::new(
+            &store,
+            &missing,
+            &json!({"serial": "PHONE-2", "android_user": 0, "package": PACKAGE}),
+            None,
+        )
+        .unwrap();
+        other.authorize("translate", "en").unwrap();
+        drop(other);
+
+        let work_root = shown(&exact_root(&work).unwrap());
+        let missing_root = shown(&exact_root(&missing).unwrap());
+        fs::remove_dir_all(&missing).unwrap();
+
+        let error = store.discover(Some(&work)).unwrap_err();
+        assert_eq!(error.class, "SessionError");
+        assert!(
+            error.message.starts_with("error_run_missing:"),
+            "unexpected error message: {}",
+            error.message
+        );
+
+        let removed = store.discard_missing_runs().unwrap();
+        assert_eq!(removed, vec![missing_root]);
+        assert!(store.discard_missing_runs().unwrap().is_empty());
+
+        let pending = store.discover(Some(&work)).unwrap();
+        assert_eq!(pending.len(), 1);
+        assert_eq!(pending[0]["root"], work_root);
+
+        fs::remove_dir_all(&base).unwrap();
     }
 }

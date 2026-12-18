@@ -3,7 +3,7 @@
 # unit crates beside it (rust/*-rs) keep their own lockfiles until the lift folds them in.
 [workspace]
 resolver = "3"
-members = ["core", "codecs", "oodle", "astcenc", "qtsvfs"]
+members = ["core", "codecs", "oodle", "astcenc", "qtsvfs", "adb", "adb-jni", "bridge", "cli", "bootstrap"]
 
 [workspace.package]
 edition = "2024"

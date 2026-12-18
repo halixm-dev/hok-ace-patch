@@ -137,10 +137,11 @@ components:
 
 **Creative North Star: "Status first"**
 
-The Android patcher and both Windows targets share the Stitch workspace. The masthead identifies
-the community patcher and its installed version. On Android, the supplied white mark sits
-behind the gradient HONOR OF KINGS ACE wordmark. Light cards give the current state, its next
-action, and setup clear places in the workspace.
+The Android patcher and both Windows targets share the unified Flutter Stitch workspace. Both Windows
+and Android share `AceShellBackdrop`'s indigo page gradient with the 15% opacity white mark behind
+the gradient HONOR OF KINGS ACE wordmark. The masthead identifies the community patcher and its
+installed version in quiet 12 px metadata. Light cards give the current state, its next action, and
+setup clear places in the workspace.
 
 Keep the interface calm while the patcher works and specific when the player needs to act. Show
 the worker's current step and use the run's own counts for results.
@@ -155,10 +156,10 @@ the worker's current step and use the run's own counts for results.
 
 | Role | Use |
 |---|---|
-| Primary | The indigo shell uses the page gradient on Android and solid `page-top` on Windows. Use deep indigo and white text for the primary action. |
-| Secondary | Gold is the masthead's community, edition, and version metadata. |
-| Neutral | Windows cards use a fine edge. Android status and setup use a borderless white-to-periwinkle sweep. White surfaces hold paths, activity, and Android result counts. Use `ink` for content and `text-muted` for supporting copy. |
-| Status | Pair the neutral, amber, green, and red treatments with labels. Use neutral periwinkle for progress, amber for attention, green for verified results and live USB connection, and red for errors and destructive confirmation. |
+| Primary | Both Windows and Android share `AceShellBackdrop`'s indigo page gradient (`page-top` → `page-mid` → `page-bottom`) and 15% opacity top-right white logo watermark. Use deep indigo (`panel-bottom`) and white text for the primary action. |
+| Secondary | Gold is the masthead's combined community and version subtitle (`COMMUNITY PATCHER · V{version}` / `PATCHER KOMUNITAS · V{version}`). |
+| Neutral | Windows cards use a fine `card-edge` border. Neutral Android status and setup cards use a borderless white-to-periwinkle tonal sweep (`surface` → `card-sweep-lilac` → `card-sweep-blue`). White surfaces hold folder paths, activity logs, consent checkbox rows, and shared `AceMetricRow` result tiles. Use `ink` for content and `text-muted` for supporting copy. |
+| Status | Pair the neutral, amber, green, and red treatments with labels. Use neutral periwinkle for progress, amber for attention, green for verified results and live USB connection, and red for errors and destructive confirmation. Warning/attention cards on amber `warning-surface` use a white `surface` pill with `warning` or `error` text and a crisp matching border—never pink `error-surface` on amber. |
 | Disabled | Use the disabled fill and text for locked choices and unavailable actions. |
 
 **The Verified Success Rule.** Show a verified result in green. The status label tells the
@@ -168,7 +169,7 @@ player what the patcher verified.
 
 | Role | Family and size |
 |---|---|
-| Masthead | Android wordmark rendered at a 32 sp reference size from the supplied title font. Windows uses Barlow Condensed ExtraBold (32). |
+| Masthead | Shared HONOR OF KINGS ACE wordmark PNG (`34` logical px max height anchor) with Commissioner SemiBold (12) gold combined community/version subtitle. Barlow Condensed ExtraBold (32) remains the bundled display token (`AceType.title`). |
 | Section heading and Android count | Ace Heading Bold (20) |
 | Instructions and details | Commissioner Regular (14) |
 | Labels and status | Commissioner SemiBold (12). Android adds 0.025 em tracking. |
@@ -186,18 +187,27 @@ settings and Windows display scaling.
 Use 16 dp or logical px outer gutters and a 20 dp or logical px inset on cards. Separate the
 status, setup, and activity surfaces with the spacing scale.
 
-- **Android.** Keep status and setup in the scrolling body. Stack the floating actions at the
-  bottom trailing edge, above the navigation bar. Place the closed-game and download instructions before Start patching, keep
-  language and connection method in one setup card, and open the connection guide on demand.
-  Use two columns for language choices and result tiles at 360 dp or wider with a font scale
-  of 1.15 or less. Use one column at smaller widths or larger font sizes. Running
-  work hides setup and shows progress and activity. The fixed masthead's three-dot menu has a
-  48 dp touch target, tooltip, and spoken label. A gold badge and the menu label indicate a
-  newer app version.
-- **Windows.** Put the target switch next to the masthead. From 740 logical px of workspace
-  width, place status and its actions beside setup in a 3-to-2 grid. At smaller widths, stack
-  status and setup. Activity sits below the workspace at both widths. Wrap full folder paths
-  and keep a single Save log for help action visible.
+- **Android.** Keep status, actions, and setup in the scrolling body—actions live directly inside
+  the status cards rather than in a bottom-trailing floating button stack. When idle or setup is
+  visible on wide viewports (740 logical px or wider), status and setup sit side by side in a 3:2
+  grid; running work hides setup and shows a single-column status card with progress and bounded
+  activity. Place the closed-game and download instructions before Start patching, keep language
+  and connection method in one setup card, and open the connection guide on demand. Use two columns
+  for language choices and result tiles at 360 dp or wider with a font scale of 1.15 or less, and
+  one column at smaller widths or larger font sizes. The fixed masthead's three-dot menu has a
+  48 dp touch target, tooltip, and spoken label. A gold badge, the menu label, and warning-colored
+  menu text indicate a newer app version. On Flutter Android, the menu includes Free up space,
+  Check for updates, Remove translation (when original files are backed up), Report to Discord,
+  and GitHub source.
+
+- **Windows.** Put the target switch next to the masthead. Center desktop workspace content at
+  `maxWidth: 1200` logical px (filling the default `1040 × 660` window edge-to-edge with 16 logical
+  px outer gutters while keeping ultrawide monitors readable). From 740 logical px of workspace
+  width, place status and its actions beside setup in a 3-to-2 grid with 16 logical px horizontal
+  gaps; at smaller widths, stack status and setup. Both PC and USB language selectors use 40 px
+  minimum button height and switch to two columns from 320 logical px so English and Bahasa
+  Indonesia sit side by side at `1040 × 660`. Activity sits below the workspace at both widths,
+  with a single Save log for help action visible.
 
 ## Elevation & Depth
 
@@ -214,43 +224,65 @@ fields. Status labels are compact and rounded. Let controls grow with wrapped te
 
 ### Buttons and choices
 
-- The primary action uses the indigo gradient on Android home and a solid indigo on Windows.
-  Android home's bottom actions share a raised, 16 dp rounded floating button style. The
-  masthead menu holds Technical tools, Free up space, Check for updates, Help & report issues,
-  and Remove translation when the original files are backed up.
-  Secondary buttons elsewhere use white with a fine outline. Android also uses text buttons for
-  help and other secondary actions. Home actions have at least a 48 dp touch target, or 56 dp
-  for each floating action.
-- Android choices use radio controls. A selected row uses a periwinkle fill and a checked radio indicator.
-  Put a short prerequisite below each connection method. Windows target and language choices
-  use the filled button for selection. On Windows, Tab
-  reaches enabled buttons and scrolls them into view. Enter or Space activates the focused
-  button. Focus changes the border, and hover changes the fill.
+- **3-tier button hierarchy (`>= 48 dp` touch targets on primary/card actions):**
+  1. **Primary (`FilledButton`):** Deep indigo (`panel-bottom`) with white text, or red (`error`)
+     for destructive confirmations.
+  2. **Secondary (`OutlinedButton`):** White (`surface`) fill with `ink` text and a fine `outline`
+     border.
+  3. **Tertiary / utility / destructive escape (`TextButton`):** Transparent fill for `Cancel`,
+     `Not yet`, `Stop safely` on non-running cards, `Save log for help` on stop/emergency cards,
+     and `Abort saved work` (in `error` foreground) so secondary and escape actions never compete
+     visually with the primary CTA.
+- The masthead target switch on Windows is a dark translucent segmented pill (`panel-bottom`
+  translucent track with a subtle `on-panel` border): the selected tab uses a crisp white `surface`
+  fill with `ink` text, and the unselected tab uses a transparent fill with `on-panel-muted` text.
+- Android choices use radio controls (`AceChoiceTile`). A selected row uses a periwinkle fill and a
+  checked radio indicator, with a short prerequisite below each connection method. Windows language
+  choices use compact segmented buttons (`40 px` minimum height, two columns from `320 px`). On
+  Windows, Tab reaches enabled buttons and scrolls them into view; Enter or Space activates the
+  focused button, focus changes the border, and hover changes the fill.
+- **Compact folder fields (`AceFolderField`):** Place the muted 12 px label above the field, then
+  place the white path box (`minHeight: 40`, fine `card-edge` border) and the `Choose`/`Change`
+  button on one aligned row (stacking on narrow widths `< 320 px` or large text scale).
+- **Progress bars and activity logs:** Progress bars (`AceProgressBar`) are 8 px pill-rounded
+  (`clipRadius: 999`) `panel-bottom` tracks on `surface-subtle` across Android, PC, and USB.
+  Activity log boxes (`AceLogBox`) use a white surface with a fine `card-edge` border and
+  scrollbar, empty-state placeholder copy on PC and USB, and a bounded height (`~180 px`) on
+  Android's running card so `Stop safely` stays reachable.
 
 ### Task status
 
 - Show the next step and put recovery or error details close to it. Saved work takes priority
   in the next action. During work, show progress and the current step, with Stop safely
   where available.
-- Let the heading carry the status when a chip would repeat it. The Android access heading
-  uses amber. The Windows USB ready heading carries the ready state.
+- Let the heading carry the status when a chip would repeat it. Visible Android stage pills use
+  clean unnumbered sentence-case strings (`Ready`, `Needs access`, `In progress`, `Done`, `Needs
+  attention`) via `status_*` keys in `resources/ui/strings.json` (legacy numbered `03_*` keys
+  remain in the catalog for legacy Android/Kotlin). Warning and attention cards on amber
+  `warning-surface` pair with a white `surface` pill using `warning` or `error` text and a crisp
+  matching border—never pink `error-surface` on amber. Neutral Android cards use the borderless
+  white→lilac→blue tonal sweep, while Windows cards keep the fine `card-edge` border. The Windows
+  USB ready heading carries the ready state.
+
 - On Windows, the Android USB target pairs live connection status with the working folder and
   language. Put Save log for help beside the recovery action while saved work waits, in an
   error card when one is visible, and beside Activity otherwise.
   PC setup shows game and working folders, available space, and language. PC status
   presents Install, Check, and Remove translation for the measured state. Running work locks
   target, language, and setup.
-- The PC card replaces its status chip with one large result label when a translation job finishes
-  or an operation fails. Use green for success and red for failure, with details below the label.
+- The PC card uses the shared small status pill style for state and result labels, with concise
+  copy (`SUCCESS`, `FAILED`, `Installing…`, `Removing…`, `Checking…`, and measured states such as `Installed: English`). Use green for success and red for failure, with the heading (`Work stopped` on failure) and details below the pill.
 - On Android, a verified result that leaves the game ready to play leads with Open game.
   Show applied and skipped totals in white count tiles. Use the amber callout for Scan to login
   where applicable.
 
 ### Dialogs
 
-Use a light card with clear actions. Consent checkboxes open unchecked. Reserve red for the
-destructive action. Remove translation asks for one confirmation.
-On Windows, Tab reaches Cancel before the destructive action, and Escape closes the dialog.
+Use a light card (`card-solid`, `maxWidth: 440`) with normalized title, content, and actions
+padding and clear actions. Consent checkboxes open unchecked and sit inside crisp white `surface`
+rounded rows (`AceRadius.field`) so they read as deliberate tappable controls. Reserve red for the
+destructive action. Remove translation asks for one confirmation. On Windows, Tab reaches Cancel
+before the destructive action, and Escape closes the dialog.
 
 ## Do's and Don'ts
 
@@ -260,5 +292,17 @@ On Windows, Tab reaches Cancel before the destructive action, and Escape closes 
 - **Do** use the 208 dp white mark from the Android frames in `new-ui.figcraft` as a
   15% opacity watermark in the upper-right background. The first card can cover its lower edge.
 
-`resources/ui/theme.json` supplies the runtime tokens. Gradle generates the Android resources
-from it, and the Windows patcher reads it directly.
+`resources/ui/theme.json` supplies the runtime tokens. Gradle generates the Android resources from
+it, the Windows Python patcher reads it directly, and Flutter consumes generated `tokens.g.dart`
+and `strings.g.dart` via `rust/generators/flutter_ui.py` (`--check` verifies outputs are current).
+
+## Flutter implementation (ADR-018)
+
+- **Generator (`rust/generators/flutter_ui.py`):** Generates `flutter/lib/src/generated/tokens.g.dart` (`AceColors`, `AceRadius`, `AceSpace`, `AceType`, `aceTheme()`) and `flutter/lib/src/generated/strings.g.dart` (`AceLocale`, `AceStrings`), copies UI fonts and the four OFL license files from `resources/fonts/` into `flutter/assets/fonts/` (skipping `sub.ttf`), and copies the two UI branding PNGs (`hok_ace_logo_white.png`, `honor_of_kings_ace_wordmark.png`) from `android/app/src/main/res/drawable-nodpi/` into `flutter/assets/branding/` (tracked in git for clean checkouts). Run `--check` in CI to verify generated outputs are current.
+- **Unified shell & masthead hierarchy:** Both Windows (PC/USB/fallback) and Android share `AceShellBackdrop` (the indigo `pageTop`→`pageMid`→`pageBottom` gradient with the 208×208 top-right `hok_ace_logo_white.png` watermark at 15% opacity) and `AceMasthead` (`honor_of_kings_ace_wordmark.png` constrained to `34 px` max height as the visual anchor, single `12 px` gold community/version subtitle `COMMUNITY PATCHER · V{version}`, dark translucent segmented target switch with white selected tab + `ink` text and muted unselected tab, optional locked note, and optional overflow menu). Desktop workspace content is centered with `maxWidth: 1200`. Windows uses the restored `resources/icon.ico` as `app_icon.ico`, and Android uses the adaptive launcher icon XML backed by `flutter/android/app/src/main/res/drawable-nodpi/ic_launcher_artwork.png` (copied from the old app).
+- **Shared controls, surfaces & responsive layout:** `AceSurfaceCard` renders Windows cards with a fine `cardEdge` border and neutral Android cards with the borderless white→lilac→blue tonal sweep (`sweep: true`). `AceLanguageSelector` supports segmented buttons (PC/USB at `minButtonHeight: 40`, `twoColumnBreakpoint: 320`) and radio `AceChoiceTile` controls (Android at `≥360` content width and `≤1.15` text scale, keeping `android-language-en` / `android-language-id` keys). Android uses `AceResponsiveTwoColumn(breakpoint: 740)` whenever the setup card is visible (single column while running) and `AceNoticeBanner` for completed and space-freed result notes. Shared `AceMetricRow` white tiles display USB result counts and Android Space freed / completed amounts; `AceFolderField` places the muted label above a single aligned row of white path box + `Choose`/`Change` button; `AceProgressBar` defaults to 8 px pill-rounded `panelBottom` on `surfaceSubtle`; and `AceLogBox` defaults to a fine `cardEdge` border with scrollbar (bounded to ~180 px on Android's running card).
+- **Dialogs & consent polish:** `showAceConfirmDialog` and `showAceMessageDialog` constrain dialog content to `maxWidth: 440` with normalized title/content/actions padding and place `Cancel` before the destructive action. Android consent checkboxes (`FirstSetupConsentCard`, `SetupUpdateCard`) sit inside white `surface` rounded rows (`AceRadius.field`).
+- **Typography & scale:** `AceType` converts `letterSpacing` in `em` from `theme.json` into logical pixels (`em * fontSize`). The shell respects `MediaQuery.textScalerOf(context)` and switches Android language choices to one column below `360` logical px or above `1.15` text scale, PC/USB language choices below `320` logical px, and workspace cards to a 3:2 grid from `740` logical px.
+- **Key naming (T13):** Digit-leading keys are prefixed with `s` (`01_your_translation` → `s01YourTranslation`), and Dart reserved keywords are suffixed with `Action` (`continue` → `continueAction`).
+- **Locale & fonts:** The selected `AceLocale` sets `MaterialApp.locale` directly rather than following the system locale. Font licenses are registered at startup via `LicenseRegistry.addLicense`.
+- **String gate:** `tools/research/check_ui_strings.py` also scans `flutter/lib/**/*.dart` (excluding `src/generated/` and `src/rust/`) to verify `.lookup(...)` keys/placeholders and reject hardcoded user-facing literals.

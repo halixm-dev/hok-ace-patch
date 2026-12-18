@@ -194,6 +194,7 @@ Context: No crate interoperates with adbd's BoringSSL SPAKE2 (`research/device-a
 Decision: Port BoringSSL's SPAKE2 on `curve25519-dalek` with a small RustCrypto rustls provider. The
 C++ pairing (`android/app/src/main/cpp`) stays until the port matches vectors from today's
 `libhokace_adb.so` and pairs with the user's phone; then it is deleted.
+Completed 2026-12-17 (Ticket 10): both Android apps pair through `hokace-adb-jni`; both C++ pairing copies and the BoringSSL prefab dependency are deleted.
 
 ## ADR-026: Port Arm astcenc byte for byte
 Status: accepted (2026-11-27); replaces the imgio route at the user's choice, restates ADR-010's ASTC limit

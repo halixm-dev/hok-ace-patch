@@ -16,28 +16,32 @@
     },
     "check_for_updates": {
       "platforms": [
-        "android"
+        "android",
+        "windows"
       ],
       "en": "Check for updates",
       "id": "Periksa pembaruan"
     },
     "checking_for_updates": {
       "platforms": [
-        "android"
+        "android",
+        "windows"
       ],
       "en": "Checking for updates…",
       "id": "Memeriksa pembaruan…"
     },
     "patcher_updates": {
       "platforms": [
-        "android"
+        "android",
+        "windows"
       ],
       "en": "Patcher updates",
       "id": "Pembaruan patcher"
     },
     "available_version": {
       "platforms": [
-        "android"
+        "android",
+        "windows"
       ],
       "en": "Available version",
       "id": "Versi tersedia"
@@ -52,7 +56,8 @@
     },
     "whats_new": {
       "platforms": [
-        "android"
+        "android",
+        "windows"
       ],
       "en": "What's new",
       "id": "Yang baru",
@@ -60,7 +65,8 @@
     },
     "release_has_no_changelog": {
       "platforms": [
-        "android"
+        "android",
+        "windows"
       ],
       "en": "This release has no published changelog.",
       "id": "Rilis ini tidak memiliki catatan perubahan.",
@@ -68,47 +74,72 @@
     },
     "download_update": {
       "platforms": [
-        "android"
+        "android",
+        "windows"
       ],
       "en": "Download and install",
       "id": "Unduh dan instal"
     },
     "overflow_menu": {
-      "platforms": ["android"],
+      "platforms": ["android", "windows"],
       "en": "More options",
       "id": "Opsi lainnya"
     },
     "overflow_menu_update_available": {
-      "platforms": ["android"],
+      "platforms": ["android", "windows"],
       "en": "More options, update available",
       "id": "Opsi lainnya, pembaruan tersedia"
     },
-    "help_report_issues": {
-      "platforms": ["android"],
-      "en": "Help and issue reports",
-      "id": "Bantuan & laporkan masalah",
+    "report_to_discord": {
+      "platforms": ["android", "windows"],
+      "en": "Report to Discord",
+      "id": "Laporkan ke Discord",
       "draft": true
     },
     "help_link_unavailable": {
-      "platforms": ["android"],
+      "platforms": ["android", "windows"],
       "en": "Install a browser or Discord to open the help link.",
       "id": "Instal browser atau Discord untuk membuka tautan bantuan.",
       "draft": true
     },
+    "github_source": {
+      "platforms": ["android", "windows"],
+      "en": "GitHub source",
+      "id": "Sumber GitHub",
+      "draft": true
+    },
+    "source_link_unavailable": {
+      "platforms": ["android", "windows"],
+      "en": "Install a browser to open the GitHub link.",
+      "id": "Instal browser untuk membuka tautan GitHub.",
+      "draft": true
+    },
     "update_available": {
-      "platforms": ["android"],
+      "platforms": ["android", "windows"],
       "en": "Update available",
       "id": "Pembaruan tersedia"
     },
     "downloading_update": {
-      "platforms": ["android"],
+      "platforms": ["android", "windows"],
       "en": "Downloading update…",
       "id": "Mengunduh pembaruan…"
     },
+    "downloading_update_progress": {
+      "platforms": ["windows"],
+      "en": "Downloading update ({percent}%)…",
+      "id": "Mengunduh pembaruan ({percent}%)…",
+      "draft": true
+    },
     "verifying_update": {
-      "platforms": ["android"],
+      "platforms": ["android", "windows"],
       "en": "Verifying update…",
       "id": "Memverifikasi pembaruan…"
+    },
+    "preparing_update_restart": {
+      "platforms": ["windows"],
+      "en": "Preparing update and restarting…",
+      "id": "Menyiapkan pembaruan dan memulai ulang…",
+      "draft": true
     },
     "self_update_storage": {
       "platforms": ["android"],
@@ -121,9 +152,21 @@
       "id": "APK ini tidak dapat memperbarui patcher yang terpasang."
     },
     "self_update_download_failed": {
-      "platforms": ["android"],
+      "platforms": ["android", "windows"],
       "en": "The patcher could not download the update. Try again.",
       "id": "Pembaruan gagal diunduh. Coba lagi."
+    },
+    "windows_update_verify_failed": {
+      "platforms": ["windows"],
+      "en": "The downloaded update could not be verified. Try again.",
+      "id": "Pembaruan yang diunduh tidak dapat diverifikasi. Coba lagi.",
+      "draft": true
+    },
+    "windows_update_install_failed": {
+      "platforms": ["windows"],
+      "en": "The patcher could not apply the update. Try again.",
+      "id": "Patcher gagal menerapkan pembaruan. Coba lagi.",
+      "draft": true
     },
     "self_update_allow_install": {
       "platforms": ["android"],
@@ -142,63 +185,72 @@
     },
     "a_newer_patcher_version_is_available": {
       "platforms": [
-        "android"
+        "android",
+        "windows"
       ],
       "en": "A newer patcher version is available.",
       "id": "Versi patcher terbaru tersedia."
     },
     "you_have_the_latest_patcher_version": {
       "platforms": [
-        "android"
+        "android",
+        "windows"
       ],
       "en": "You have the latest patcher version.",
       "id": "Anda sudah memakai versi patcher terbaru."
     },
     "your_patcher_version_is_newer_than_the": {
       "platforms": [
-        "android"
+        "android",
+        "windows"
       ],
       "en": "Your patcher version is newer than the latest release.",
       "id": "Versi patcher Anda lebih baru dari rilis terbaru."
     },
     "github_is_limiting_update_checks_try": {
       "platforms": [
-        "android"
+        "android",
+        "windows"
       ],
       "en": "GitHub is limiting update checks. Try again later.",
       "id": "GitHub membatasi pemeriksaan pembaruan. Coba lagi nanti."
     },
     "no_published_patcher_release_was_found": {
       "platforms": [
-        "android"
+        "android",
+        "windows"
       ],
       "en": "No published patcher release was found. Try again later.",
       "id": "Rilis patcher belum ditemukan. Coba lagi nanti."
     },
     "github_could_not_check_for_updates_try": {
       "platforms": [
-        "android"
+        "android",
+        "windows"
       ],
       "en": "GitHub could not check for updates. Try again later.",
       "id": "GitHub tidak dapat memeriksa pembaruan. Coba lagi nanti."
     },
     "update_check_timed_out_try_again": {
       "platforms": [
-        "android"
+        "android",
+        "windows"
       ],
       "en": "Update check timed out. Try again.",
       "id": "Waktu pemeriksaan pembaruan habis. Coba lagi."
     },
     "cannot_reach_github_check_your_internet": {
       "platforms": [
-        "android"
+        "android",
+        "windows"
       ],
       "en": "The patcher cannot connect to GitHub. Check your internet connection. Then, try again.",
       "id": "Patcher tidak bisa terhubung ke GitHub. Periksa koneksi internet. Coba lagi."
     },
     "the_release_information_could_not_be": {
       "platforms": [
-        "android"
+        "android",
+        "windows"
       ],
       "en": "The release information could not be read. Try again later.",
       "id": "Informasi rilis tidak dapat dibaca. Coba lagi nanti."
@@ -210,9 +262,18 @@
       "en": "A newer release has no downloadable Android APK yet. Try again later.",
       "id": "Rilis terbaru belum menyediakan APK Android untuk diunduh. Coba lagi nanti."
     },
+    "a_newer_release_has_no_downloadable_windows": {
+      "platforms": [
+        "windows"
+      ],
+      "en": "A newer release has no downloadable Windows update yet. Try again later.",
+      "id": "Rilis terbaru belum menyediakan pembaruan Windows untuk diunduh. Coba lagi nanti.",
+      "draft": true
+    },
     "finish_patching_or_recovery_before": {
       "platforms": [
-        "android"
+        "android",
+        "windows"
       ],
       "en": "Finish patching or recovery before updating the patcher.",
       "id": "Selesaikan patch atau pemulihan sebelum memperbarui patcher."
@@ -1044,6 +1105,14 @@
       ],
       "en": "Pairing did not finish. Keep Pair device with pairing code open. Then, enter the code again.",
       "id": "Penyambungan belum selesai. Biarkan layar Sambungkan perangkat dengan kode penyambungan tetap terbuka. Masukkan kembali kode.",
+      "draft": true
+    },
+    "forget_wireless_pairing": {
+      "platforms": [
+        "android"
+      ],
+      "en": "Forget pairing",
+      "id": "Lupakan penyambungan",
       "draft": true
     },
     "02_working": {
@@ -3437,6 +3506,22 @@
       "id": "Tutup game. Tutup launcher. Pasang terjemahan yang disertakan dengan patcher ini.",
       "draft": true
     },
+    "pc_state_installing": {
+      "platforms": [
+        "windows"
+      ],
+      "en": "Installing…",
+      "id": "Memasang…",
+      "draft": true
+    },
+    "pc_state_removing": {
+      "platforms": [
+        "windows"
+      ],
+      "en": "Removing…",
+      "id": "Menghapus…",
+      "draft": true
+    },
     "pc_state_working": {
       "platforms": [
         "windows"
@@ -3930,6 +4015,54 @@
       ],
       "en": "Keep the phone unlocked. Keep the USB cable connected.",
       "id": "Jaga ponsel tetap terbuka dan kabel USB tetap terpasang."
+    },
+    "status_ready": {
+      "platforms": [
+        "android",
+        "windows"
+      ],
+      "en": "Ready",
+      "id": "Siap"
+    },
+    "status_needs_access": {
+      "platforms": [
+        "android",
+        "windows"
+      ],
+      "en": "Needs access",
+      "id": "Perlu akses"
+    },
+    "status_working": {
+      "platforms": [
+        "android",
+        "windows"
+      ],
+      "en": "In progress",
+      "id": "Sedang berjalan"
+    },
+    "status_done": {
+      "platforms": [
+        "android",
+        "windows"
+      ],
+      "en": "Done",
+      "id": "Selesai"
+    },
+    "status_needs_attention": {
+      "platforms": [
+        "android",
+        "windows"
+      ],
+      "en": "Needs attention",
+      "id": "Perlu perhatian"
+    },
+    "community_patcher_version": {
+      "platforms": [
+        "android",
+        "windows"
+      ],
+      "en": "COMMUNITY PATCHER · V{version}",
+      "id": "PATCHER KOMUNITAS · V{version}"
     }
   }
 }

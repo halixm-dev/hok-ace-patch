@@ -1,9 +1,12 @@
 # Android patcher update checker
 
+> **Release status (2026-12-18):** The Flutter Android and Windows apps ([Flutter cutover](flutter-cutover.md)) are now the primary releases and both share this `android-v<VERSION>` release-tag contract (`hok-ace-patch.apk` on Android and `hok-ace-patch-windows-x64.exe` on Windows via `hokace_core::android_host::update_checker`); the legacy Kotlin and Python apps ship alongside the first Flutter release as fallback downloads.
+
 ## Report
 
 The patcher checks for updates when the home screen opens. A newer APK adds a gold badge to
-the top-right menu and changes its entry to **Update available**. Startup failures stay quiet.
+the top-right menu, changes its entry to **Update available**, and highlights that menu text in
+the warning color. Startup failures stay quiet.
 The menu and launcher shortcut still support a manual check. Checks and downloads use a
 separate executor. The in-app download shows progress and can be cancelled.
 

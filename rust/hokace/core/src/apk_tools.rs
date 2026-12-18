@@ -153,17 +153,41 @@ pub fn sign_v2(
     key_der: &[u8],
     cert_der: &[u8],
 ) -> Result<(), PyError> {
-    let key = load_key(key_der)?;
-    let public_key = key
-        .to_public_key()
-        .to_public_key_der()
-        .map_err(|error| value_error(error.to_string()))?
-        .as_bytes()
-        .to_vec();
-    let signer = SigningKey::<RsaSha256>::new(key);
-    sign_v2_with(source, target, cert_der, &public_key, &mut |data| {
-        Ok(Box::<[u8]>::from(signer.sign(data)).into_vec())
+    let key = SigningKeyPair::new(key_der)?;
+    sign_v2_with(source, target, cert_der, &key.public_key_der, &mut |data| {
+        Ok(key.sign(data))
     })
+}
+
+/// The re-signing key with its DER public key.
+pub struct SigningKeyPair {
+    signer: SigningKey<RsaSha256>,
+    public_key_der: Vec<u8>,
+}
+
+impl SigningKeyPair {
+    pub fn new(key_der: &[u8]) -> Result<Self, PyError> {
+        let key = load_key(key_der)?;
+        let public_key_der = key
+            .to_public_key()
+            .to_public_key_der()
+            .map_err(|error| value_error(error.to_string()))?
+            .as_bytes()
+            .to_vec();
+        Ok(Self {
+            signer: SigningKey::<RsaSha256>::new(key),
+            public_key_der,
+        })
+    }
+
+    pub fn public_key_der(&self) -> &[u8] {
+        &self.public_key_der
+    }
+
+    /// RSA PKCS#1 v1.5 over SHA-256.
+    pub fn sign(&self, data: &[u8]) -> Vec<u8> {
+        Box::<[u8]>::from(self.signer.sign(data)).into_vec()
+    }
 }
 
 /// `sign_v2(..., rsa_signer=..., public_key_der=...)`: the platform adapter's form. A signer that

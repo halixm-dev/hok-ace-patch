@@ -50,6 +50,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import catalog_supplement  # noqa: E402
 import catalog_updates  # noqa: E402
 import languages  # noqa: E402
+import pb_text  # noqa: E402
 import resource_tokens  # noqa: E402
 import terminology  # noqa: E402
 
@@ -128,9 +129,9 @@ def _hashed(data: bytes, terms) -> list:
 
 
 def _field(number: int, wire: int, payload: bytes) -> bytes:
-    key = resource_tokens._encode_varint(number << 3 | wire)
+    key = pb_text._encode_varint(number << 3 | wire)
     if wire == 2:
-        return key + resource_tokens._encode_varint(len(payload)) + payload
+        return key + pb_text._encode_varint(len(payload)) + payload
     return key + payload
 
 
@@ -259,12 +260,12 @@ def _generated(rec: Recorder, out: Path) -> None:
 
 
 def _load(folder: Path, name: str):
-    old = catalog_supplement._data_dir
-    catalog_supplement._data_dir = lambda: folder
+    old = catalog_supplement.data_dir
+    catalog_supplement.data_dir = lambda: folder
     try:
         return list(catalog_supplement._load(name).items())
     finally:
-        catalog_supplement._data_dir = old
+        catalog_supplement.data_dir = old
 
 
 def _updates(data: dict, code: str):

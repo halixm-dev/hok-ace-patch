@@ -1,0 +1,1 @@
+{"boundary":"01-idle","decision_id":null,"launch":"NONE","notes":"Idle launch: onLaunch returns NONE; Start tap chooses PREPARE.","pending_work":false,"step":"PREPARE","wait":null}

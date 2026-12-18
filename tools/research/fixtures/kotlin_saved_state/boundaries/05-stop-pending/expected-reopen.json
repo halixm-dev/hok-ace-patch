@@ -1,0 +1,1 @@
+{"boundary":"05-stop-pending","decision_id":"4c20942a-aed4-46ae-8b0f-9406f6827862","launch":"STOP","notes":"Stop flow auto-starts: RECOVER_PATCH rolls back dirty files and restores normal APK, then RESOLVE_STOPPED marks run stopped.","pending_work":true,"step":"RECOVER_PATCH","wait":null}

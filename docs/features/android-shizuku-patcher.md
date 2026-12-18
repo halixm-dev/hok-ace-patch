@@ -6,6 +6,8 @@ updated: 2026-10-19
 
 # Android patcher using Shizuku
 
+> **Release status (2026-12-18):** The Flutter Android app (`hok-ace-patch.apk`, [Flutter cutover](flutter-cutover.md)) is now the primary Android release. The legacy Kotlin/Chaquopy Android app documented here ships alongside the first Flutter release as a fallback download (`hok-ace-patch-legacy-android.apk`).
+
 ## Report
 
 ### Durable Start integration (2026-11-12, unverified)
@@ -407,6 +409,12 @@ app carries its own; it is device-verified on the Infinix X6853.
   then needs four APK sizes free (`APK preparation`), not the reuse path's nothing.
 - Every `AtomicFile` record is read through `DurableFiles.readCommitted`, which never deletes `.new` or
   moves `.bak` as `AtomicFile.readFully()` does.
+- On 2026-12-18, Flutter's Free up space launch through `AutomaticFlow` could leave the running card and
+  *Stopping safely* pending because `route::finished`, `AutomaticFlow::follow`, `continue_stop`, and
+  `stop` did not treat `space_freed` as terminal. `space_freed` now finishes as a result even when the
+  worker ended before Stop; the Flutter result card shows the Space freed heading, kept/removed summary,
+  and Freed/Free now amounts, a storage-wait card shows the freed size, and Space freed posts no
+  completion notification.
 
 ### Repatch from the pristine delta (2026-10-17)
 

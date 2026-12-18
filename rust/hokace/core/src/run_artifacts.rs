@@ -209,20 +209,13 @@ fn single_link(path: &Path) -> Result<bool, PyError> {
         .map_err(|e| pyos::os_error(&e, Call::Win, &[path]))
 }
 
-/// `read_record(path)`: the bounded strict JSON reader.
-pub fn read_record(path: &Path) -> Result<Value, PyError> {
-    safe_file(path, false)?;
-    if !single_link(path)? {
-        return Err(artifact("Hard-linked records are not immutable"));
-    }
-    let mut data = Vec::new();
-    File::open(path)
-        .and_then(|file| file.take(MAX_JSON as u64 + 1).read_to_end(&mut data))
-        .map_err(|e| pyos::os_error(&e, Call::Crt, &[path]))?;
-    if data.len() > MAX_JSON {
+/// Parse a bounded strict JSON object, rejecting duplicate keys, floats, out-of-range integers,
+/// nesting deeper than 32 levels, trailing bytes, and non-object roots.
+pub fn parse_strict_json(bytes: &[u8]) -> Result<Value, PyError> {
+    if bytes.len() > MAX_JSON {
         return Err(artifact("Record exceeds byte limit"));
     }
-    let parsed = std::str::from_utf8(&data)
+    let parsed = std::str::from_utf8(bytes)
         .ok()
         .and_then(|text| {
             // `json.loads` skips surrounding whitespace only; serde agrees.
@@ -239,6 +232,19 @@ pub fn read_record(path: &Path) -> Result<Value, PyError> {
         return Err(artifact("Record must be an object"));
     }
     Ok(result)
+}
+
+/// `read_record(path)`: the bounded strict JSON reader.
+pub fn read_record(path: &Path) -> Result<Value, PyError> {
+    safe_file(path, false)?;
+    if !single_link(path)? {
+        return Err(artifact("Hard-linked records are not immutable"));
+    }
+    let mut data = Vec::new();
+    File::open(path)
+        .and_then(|file| file.take(MAX_JSON as u64 + 1).read_to_end(&mut data))
+        .map_err(|e| pyos::os_error(&e, Call::Crt, &[path]))?;
+    parse_strict_json(&data)
 }
 
 const RESERVED: [&str; 23] = [
@@ -466,7 +472,8 @@ fn evidence(item: &Value) -> Result<(), PyError> {
     }
 }
 
-fn producer(value: &Value) -> Result<(), PyError> {
+/// Refuse a producer identity that does not name every part of the app that built a checkpoint.
+pub fn check_producer(value: &Value) -> Result<(), PyError> {
     let incomplete = || artifact("Complete producer identity is unavailable; reuse disabled");
     let Some(map) = value.as_object() else {
         return Err(incomplete());
@@ -616,7 +623,7 @@ pub fn check_input(value: &Value) -> Result<(), PyError> {
             return Err(artifact(format!("Invalid optional input: {name}")));
         }
     }
-    producer(&value["producer"])?;
+    check_producer(&value["producer"])?;
     canonical_bytes(value)?;
     Ok(())
 }
@@ -1058,5 +1065,43 @@ mod tests {
             assert!(relative_path(&json!(name)).is_err(), "{name}");
         }
         assert_eq!(relative_path(&json!("1/1_0.db")).unwrap(), "1/1_0.db");
+    }
+
+    #[test]
+    fn shared_vectors_match_canonical_paths_and_strict_json() {
+        const VECTORS_JSON: &str =
+            include_str!("../../../../tools/research/fixtures/run_artifacts/vectors.json");
+        let vectors: Value = serde_json::from_str(VECTORS_JSON).expect("parse vectors.json");
+
+        for entry in vectors["canonical"].as_array().expect("canonical array") {
+            let expected = entry["canonical"].as_str().expect("canonical str");
+            let actual = String::from_utf8(
+                canonical_bytes(&entry["value"]).expect("canonical_bytes"),
+            )
+            .expect("utf8");
+            assert_eq!(actual, expected);
+            assert_eq!(
+                identity_key(&entry["value"]).expect("identity_key"),
+                entry["key"].as_str().expect("key str")
+            );
+        }
+
+        for path in vectors["invalid_paths"]
+            .as_array()
+            .expect("invalid_paths array")
+        {
+            assert!(relative_path(path).is_err(), "expected refusal for {path}");
+        }
+
+        for raw in vectors["invalid_json"]
+            .as_array()
+            .expect("invalid_json array")
+        {
+            let text = raw.as_str().expect("invalid_json str");
+            assert!(
+                parse_strict_json(text.as_bytes()).is_err(),
+                "expected strict JSON refusal for {text}"
+            );
+        }
     }
 }

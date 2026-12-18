@@ -1,0 +1,464 @@
+import 'dart:convert';
+
+import 'package:hokace_android/hokace_android.dart';
+
+/// Deterministic route step returned by Rust `route::choose`.
+enum AndroidRouteStep {
+  verify('VERIFY'),
+  recoverPatch('RECOVER_PATCH'),
+  recoverSetup('RECOVER_SETUP'),
+  waitForDownloads('WAIT_FOR_DOWNLOADS'),
+  prepare('PREPARE'),
+  continueRun('CONTINUE_RUN'),
+  resolveStopped('RESOLVE_STOPPED'),
+  manual('MANUAL');
+
+  const AndroidRouteStep(this.wire);
+  final String wire;
+
+  static AndroidRouteStep fromWire(String? raw) {
+    return AndroidRouteStep.values.firstWhere(
+      (value) => value.wire == raw,
+      orElse: () => AndroidRouteStep.prepare,
+    );
+  }
+}
+
+/// What a fresh app launch does automatically (`route::LaunchAction`).
+enum AndroidLaunchAction {
+  none('NONE'),
+  continueRun('CONTINUE'),
+  stop('STOP');
+
+  const AndroidLaunchAction(this.wire);
+  final String wire;
+
+  static AndroidLaunchAction fromWire(String? raw) {
+    return AndroidLaunchAction.values.firstWhere(
+      (value) => value.wire == raw,
+      orElse: () => AndroidLaunchAction.none,
+    );
+  }
+}
+
+/// A saved action's wait for the player (`stop_card::SavedWait`).
+enum AndroidSavedWait {
+  storage('STORAGE'),
+  sourceDownloads('SOURCE_DOWNLOADS'),
+  redownloadAnswer('REDOWNLOAD_ANSWER'),
+  redownloadDownload('REDOWNLOAD_DOWNLOAD');
+
+  const AndroidSavedWait(this.wire);
+  final String wire;
+
+  static AndroidSavedWait? fromWire(String? raw) {
+    if (raw == null || raw.isEmpty) {
+      return null;
+    }
+    for (final value in AndroidSavedWait.values) {
+      if (value.wire == raw) {
+        return value;
+      }
+    }
+    return null;
+  }
+}
+
+/// Readiness of the active shell provider (`automatic_flow::ProviderState`).
+enum AndroidProviderState {
+  ready('ready'),
+  starting('starting'),
+  unavailable('unavailable');
+
+  const AndroidProviderState(this.wire);
+  final String wire;
+
+  static AndroidProviderState fromWire(String? raw) {
+    return AndroidProviderState.values.firstWhere(
+      (value) => value.wire == raw,
+      orElse: () => AndroidProviderState.unavailable,
+    );
+  }
+}
+
+/// High-level screen route derived from Rust reopen evaluation + live service state.
+enum AndroidScreenRoute {
+  idle,
+  running,
+  confirmFirstSetup,
+  confirmSetupUpdate,
+  waitingForDownloads,
+  sourceDownloadsWait,
+  storageWait,
+  redownloadConsent,
+  redownloadWait,
+  emergencyRestore,
+  stopCard,
+  completed,
+}
+
+/// Launcher long-press shortcut actions (`LauncherShortcuts.kt`).
+enum AndroidShortcutAction {
+  start('start'),
+  exportLog('export'),
+  checkUpdate('check_update');
+
+  const AndroidShortcutAction(this.wire);
+  final String wire;
+
+  static AndroidShortcutAction? fromWire(String? raw) {
+    if (raw == null || raw.isEmpty) {
+      return null;
+    }
+    for (final value in AndroidShortcutAction.values) {
+      if (value.wire == raw) {
+        return value;
+      }
+    }
+    return null;
+  }
+}
+
+/// Recovery material available on disk (`route::RecoveryMaterial`).
+class AndroidRecoveryMaterial {
+  const AndroidRecoveryMaterial({
+    this.patch = false,
+    this.setup = false,
+    this.savedApk = false,
+  });
+
+  factory AndroidRecoveryMaterial.fromJson(Map<String, dynamic>? json) {
+    if (json == null) {
+      return const AndroidRecoveryMaterial();
+    }
+    return AndroidRecoveryMaterial(
+      patch: (json['patch'] as bool?) ?? false,
+      setup: (json['setup'] as bool?) ?? false,
+      savedApk: (json['saved_apk'] as bool?) ?? false,
+    );
+  }
+
+  final bool patch;
+  final bool setup;
+  final bool savedApk;
+
+  bool get any => patch || setup || savedApk;
+}
+
+/// Snapshot of `worker-state.json`.
+class AndroidWorkerRecord {
+  const AndroidWorkerRecord({
+    required this.status,
+    required this.action,
+    this.flow,
+    this.run,
+    this.progress,
+    this.step,
+    this.steps,
+    this.stopping = false,
+    this.error,
+    this.errorType,
+    this.launchAllowed,
+    this.messages = const <String>[],
+    this.raw = const <String, dynamic>{},
+  });
+
+  factory AndroidWorkerRecord.fromJson(Map<String, dynamic> json) {
+    final rawMessages = json['messages'];
+    final messages = rawMessages is List
+        ? rawMessages.whereType<String>().toList(growable: false)
+        : const <String>[];
+    return AndroidWorkerRecord(
+      status: (json['status'] as String?) ?? '',
+      action: (json['action'] as String?) ?? '',
+      flow: json['flow'] as String?,
+      run: json['run'] as String?,
+      progress: json['progress'] as String?,
+      step: json['step'] as String?,
+      steps: json['steps'] as int?,
+      stopping: (json['stopping'] as bool?) ?? false,
+      error: json['error'] as String?,
+      errorType: json['error_type'] as String?,
+      launchAllowed: json['launch_allowed'] as bool?,
+      messages: messages,
+      raw: json,
+    );
+  }
+
+  static AndroidWorkerRecord? tryParse(String? jsonText) {
+    if (jsonText == null || jsonText.trim().isEmpty) {
+      return null;
+    }
+    try {
+      final decoded = jsonDecode(jsonText);
+      if (decoded is Map<String, dynamic>) {
+        return AndroidWorkerRecord.fromJson(decoded);
+      }
+    } catch (_) {
+      return null;
+    }
+    return null;
+  }
+
+  final String status;
+  final String action;
+  final String? flow;
+  final String? run;
+  final String? progress;
+  final String? step;
+  final int? steps;
+  final bool stopping;
+  final String? error;
+  final String? errorType;
+  final bool? launchAllowed;
+  final List<String> messages;
+  final Map<String, dynamic> raw;
+
+  bool get isRunning => status == 'running';
+  bool get isDone =>
+      status == 'complete' ||
+      status == 'recovered_unconfirmed' ||
+      status == 'stopped_consistent' ||
+      status == 'space_freed' ||
+      status == 'done' ||
+      status == 'ok' ||
+      status == 'success';
+
+  int get freedBytes => _intValue('freed_bytes');
+  int get freeBytes => _intValue('free_bytes');
+  bool get removedSavedApks => raw['removed_saved_apks'] == true;
+  bool get storageWait => raw['storage_wait'] == true;
+
+  int _intValue(String key) {
+    final value = raw[key];
+    return value is num ? value.toInt() : 0;
+  }
+}
+
+/// Scoped Re-download plan metadata surfaced from `RunStore` via `flow({"op": "reopen"})`.
+class AndroidRedownloadPlan {
+  const AndroidRedownloadPlan({
+    required this.planId,
+    required this.planSha256,
+    required this.files,
+    required this.packages,
+    required this.bytes,
+    required this.state,
+    required this.needsAnswer,
+  });
+
+  factory AndroidRedownloadPlan.fromJson(Map<String, dynamic> json) {
+    final rawPackages = json['packages'];
+    final packages = rawPackages is List
+        ? rawPackages.whereType<String>().toList(growable: false)
+        : const <String>[];
+    return AndroidRedownloadPlan(
+      planId: (json['plan_id'] as String?) ?? '',
+      planSha256: (json['plan_sha256'] as String?) ?? '',
+      files: (json['files'] as num?)?.toInt() ?? 0,
+      packages: packages,
+      bytes: (json['bytes'] as num?)?.toInt() ?? 0,
+      state: (json['state'] as String?) ?? '',
+      needsAnswer: (json['needs_answer'] as bool?) ?? false,
+    );
+  }
+
+  final String planId;
+  final String planSha256;
+  final int files;
+  final List<String> packages;
+  final int bytes;
+  final String state;
+  final bool needsAnswer;
+}
+
+/// Summary of the single pending `RunStore` record surfaced by `flow({"op": "reopen"})`.
+class AndroidSavedRun {
+  const AndroidSavedRun({
+    required this.id,
+    required this.action,
+    required this.lifecycle,
+    this.sourceDownloads,
+    this.redownloadedPackages = const <String>[],
+    this.redownload,
+  });
+
+  factory AndroidSavedRun.fromJson(Map<String, dynamic> json) {
+    final rawRedownload = json['redownload'];
+    final rawRedownloaded = json['redownloaded_packages'];
+    final redownloadedPackages = rawRedownloaded is List
+        ? rawRedownloaded.whereType<String>().toList(growable: false)
+        : const <String>[];
+    return AndroidSavedRun(
+      id: (json['id'] as String?) ?? '',
+      action: (json['action'] as String?) ?? '',
+      lifecycle: (json['lifecycle'] as String?) ?? '',
+      sourceDownloads: json['source_downloads'] as String?,
+      redownloadedPackages: redownloadedPackages,
+      redownload: rawRedownload is Map<String, dynamic>
+          ? AndroidRedownloadPlan.fromJson(rawRedownload)
+          : null,
+    );
+  }
+
+  final String id;
+  final String action;
+  final String lifecycle;
+  final String? sourceDownloads;
+  final List<String> redownloadedPackages;
+  final AndroidRedownloadPlan? redownload;
+}
+
+/// Combined response from `flow({"op": "reopen"})`.
+class AndroidReopenState {
+  const AndroidReopenState({
+    required this.active,
+    required this.stopping,
+    required this.language,
+    required this.provider,
+    required this.launch,
+    required this.decisionStep,
+    this.decisionId,
+    required this.pendingWork,
+    this.wait,
+    this.recoveryMaterial = const AndroidRecoveryMaterial(),
+    this.recoveryApkId,
+    this.savedRun,
+    this.workerState,
+  });
+
+  factory AndroidReopenState.fromJson(Map<String, dynamic> json) {
+    final decision = json['decision'];
+    final decisionMap = decision is Map<String, dynamic>
+        ? decision
+        : const <String, dynamic>{};
+    final recovery = json['recovery_material'];
+    final savedRunRaw = json['saved_run'];
+    final workerRaw = json['worker_state'];
+    return AndroidReopenState(
+      active: (json['active'] as bool?) ?? false,
+      stopping: (json['stopping'] as bool?) ?? false,
+      language: (json['language'] as String?) ?? 'en',
+      provider: ShellProviderKind.fromKey(
+        (json['provider'] as String?) ?? 'shizuku',
+      ),
+      launch: AndroidLaunchAction.fromWire(json['launch'] as String?),
+      decisionStep: AndroidRouteStep.fromWire(decisionMap['step'] as String?),
+      decisionId: decisionMap['id'] as String?,
+      pendingWork: (json['pending_work'] as bool?) ?? false,
+      wait: AndroidSavedWait.fromWire(json['wait'] as String?),
+      recoveryMaterial: AndroidRecoveryMaterial.fromJson(
+        recovery is Map<String, dynamic> ? recovery : null,
+      ),
+      recoveryApkId: json['recovery_apk_id'] as String?,
+      savedRun: savedRunRaw is Map<String, dynamic>
+          ? AndroidSavedRun.fromJson(savedRunRaw)
+          : null,
+      workerState: workerRaw is Map<String, dynamic>
+          ? AndroidWorkerRecord.fromJson(workerRaw)
+          : null,
+    );
+  }
+
+  final bool active;
+  final bool stopping;
+  final String language;
+  final ShellProviderKind provider;
+  final AndroidLaunchAction launch;
+  final AndroidRouteStep decisionStep;
+  final String? decisionId;
+  final bool pendingWork;
+  final AndroidSavedWait? wait;
+  final AndroidRecoveryMaterial recoveryMaterial;
+  final String? recoveryApkId;
+  final AndroidSavedRun? savedRun;
+  final AndroidWorkerRecord? workerState;
+}
+
+/// Tagged next-step response from `AutomaticFlow` commands (`start`, `advance`, `stop`, etc.).
+enum AndroidFlowStepKind {
+  wait('wait'),
+  start('start'),
+  awaitProvider('await_provider'),
+  confirmSetupUpdate('confirm_setup_update'),
+  confirmFirstSetup('confirm_first_setup'),
+  end('end'),
+  unknown('unknown');
+
+  const AndroidFlowStepKind(this.wire);
+  final String wire;
+
+  static AndroidFlowStepKind fromWire(String? raw) {
+    return AndroidFlowStepKind.values.firstWhere(
+      (value) => value.wire == raw,
+      orElse: () => AndroidFlowStepKind.unknown,
+    );
+  }
+}
+
+/// Parsed response from `RustWorkerBridge.flow(...)` step commands.
+class AndroidFlowStep {
+  const AndroidFlowStep({
+    required this.kind,
+    this.request,
+    this.providerState,
+    this.setupId,
+    this.preparationId,
+    this.runId,
+    this.endReason,
+    this.record,
+    this.stopSaved,
+  });
+
+  factory AndroidFlowStep.fromJson(Map<String, dynamic> json) {
+    final kind = AndroidFlowStepKind.fromWire(json['step'] as String?);
+    final req = json['request'];
+    final rec = json['record'];
+    return AndroidFlowStep(
+      kind: kind,
+      request: req is Map<String, dynamic> ? req : null,
+      providerState: json['provider_state'] != null
+          ? AndroidProviderState.fromWire(json['provider_state'] as String?)
+          : null,
+      setupId: json['setup'] as String?,
+      preparationId: json['preparation'] as String?,
+      runId: json['run'] as String?,
+      endReason: json['end'] as String?,
+      record: rec is Map<String, dynamic>
+          ? AndroidWorkerRecord.fromJson(rec)
+          : null,
+      stopSaved: json['stop_saved'] as bool?,
+    );
+  }
+
+  final AndroidFlowStepKind kind;
+  final Map<String, dynamic>? request;
+  final AndroidProviderState? providerState;
+  final String? setupId;
+  final String? preparationId;
+  final String? runId;
+  final String? endReason;
+  final AndroidWorkerRecord? record;
+  final bool? stopSaved;
+}
+
+/// Outcome of checking for a newer Android patcher release.
+class AndroidUpdateInfo {
+  const AndroidUpdateInfo({
+    required this.available,
+    required this.message,
+    this.latestVersion,
+    this.changelog = '',
+    this.downloadUrl,
+    this.apkFileName,
+    this.isError = false,
+  });
+
+  final bool available;
+  final String message;
+  final String? latestVersion;
+  final String changelog;
+  final String? downloadUrl;
+  final String? apkFileName;
+  final bool isError;
+}

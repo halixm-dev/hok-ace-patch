@@ -1,0 +1,1444 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:hokace_android/hokace_android.dart';
+
+import '../generated/strings.g.dart';
+import 'android_models.dart';
+import 'android_view_model.dart';
+
+const String discordSupportUrl = 'https://discord.gg/GczA2RfVg';
+const String githubSourceUrl = 'https://github.com/halixm-dev/hok-ace-patch';
+
+/// Injectable seam over [HokAceAndroid] for [AndroidController] unit tests.
+abstract interface class AndroidHostClient {
+  Stream<AndroidPlatformEvent> get events;
+
+  Future<bool> initRustContext();
+  Future<String?> getLanguage();
+  Future<void> setLanguage(String language);
+  Future<ShellProviderKind> getProvider();
+  Future<void> setProvider(ShellProviderKind provider);
+  Future<List<ShellProviderKind>> getAvailableProviders();
+  Future<ProviderEnvironment> getProviderEnvironment();
+  Future<bool> isPatchServiceWorking();
+  Future<String> flow(String commandJson);
+  Future<bool> startWorkerAction({
+    required String requestJson,
+    required ShellProviderKind provider,
+    String title,
+    String text,
+    String cancelLabel,
+    String channelName,
+  });
+  Future<void> requestWorkerCancel({String? text});
+  Future<bool> askNotificationPermission();
+  Future<void> postResultNotification({
+    required String title,
+    required String text,
+    bool openGame,
+    String channelName,
+    String openGameLabel,
+  });
+  Future<String?> readWorkerState();
+  Future<String> readDiagnosticTrace();
+  Future<int> getElapsedRealtimeMs();
+  Future<String> getAppVersion();
+  Future<bool> publishShortcuts({Map<String, String> labels});
+  Future<String?> consumeLaunchShortcutAction();
+  Future<bool> openShizuku();
+  Future<bool> requestShizukuPermission();
+  Future<bool> openWirelessSettings();
+  Future<bool> askForPairingCode({String? text});
+  Future<bool> pairWireless(String code);
+  Future<void> forgetWirelessPairing();
+  Future<bool> openRecoveryApkInstaller(String recoveryId);
+  Future<bool> openUpdateApkInstaller(String fileName);
+  Future<bool> openGame();
+  Future<bool> openUrl(String url);
+  Future<bool> exportLogDocument({
+    required String fileName,
+    required String content,
+  });
+}
+
+/// Default [AndroidHostClient] backed by the `hokace_android` Flutter plugin.
+class PluginAndroidHostClient implements AndroidHostClient {
+  PluginAndroidHostClient([HokAceAndroid? plugin])
+      : _plugin = plugin ?? HokAceAndroid();
+
+  final HokAceAndroid _plugin;
+
+  @override
+  Stream<AndroidPlatformEvent> get events => _plugin.events;
+
+  @override
+  Future<bool> initRustContext() => _plugin.initRustContext();
+
+  @override
+  Future<String?> getLanguage() => _plugin.getLanguage();
+
+  @override
+  Future<void> setLanguage(String language) => _plugin.setLanguage(language);
+
+  @override
+  Future<ShellProviderKind> getProvider() => _plugin.getProvider();
+
+  @override
+  Future<void> setProvider(ShellProviderKind provider) =>
+      _plugin.setProvider(provider);
+
+  @override
+  Future<List<ShellProviderKind>> getAvailableProviders() =>
+      _plugin.getAvailableProviders();
+
+  @override
+  Future<ProviderEnvironment> getProviderEnvironment() =>
+      _plugin.getProviderEnvironment();
+
+  @override
+  Future<bool> isPatchServiceWorking() => _plugin.isPatchServiceWorking();
+
+  @override
+  Future<String> flow(String commandJson) => _plugin.flow(commandJson);
+
+  @override
+  Future<bool> startWorkerAction({
+    required String requestJson,
+    required ShellProviderKind provider,
+    String title = 'HOK ACE Language Patcher',
+    String text = 'Starting',
+    String cancelLabel = 'Cancel and recover',
+    String channelName = 'Game patch progress',
+  }) =>
+      _plugin.startWorkerAction(
+        requestJson: requestJson,
+        provider: provider,
+        title: title,
+        text: text,
+        cancelLabel: cancelLabel,
+        channelName: channelName,
+      );
+
+  @override
+  Future<void> requestWorkerCancel({String? text}) =>
+      _plugin.requestWorkerCancel(text: text);
+
+  @override
+  Future<bool> askNotificationPermission() =>
+      _plugin.askNotificationPermission();
+
+  @override
+  Future<void> postResultNotification({
+    required String title,
+    required String text,
+    bool openGame = false,
+    String channelName = 'Patch results',
+    String openGameLabel = 'Open game',
+  }) =>
+      _plugin.postResultNotification(
+        title: title,
+        text: text,
+        openGame: openGame,
+        channelName: channelName,
+        openGameLabel: openGameLabel,
+      );
+
+  @override
+  Future<String?> readWorkerState() => _plugin.readWorkerState();
+
+  @override
+  Future<String> readDiagnosticTrace() => _plugin.readDiagnosticTrace();
+
+  @override
+  Future<int> getElapsedRealtimeMs() => _plugin.getElapsedRealtimeMs();
+
+  @override
+  Future<String> getAppVersion() => _plugin.getAppVersion();
+
+  @override
+  Future<bool> publishShortcuts({
+    Map<String, String> labels = const <String, String>{},
+  }) =>
+      _plugin.publishShortcuts(labels: labels);
+
+  @override
+  Future<String?> consumeLaunchShortcutAction() =>
+      _plugin.consumeLaunchShortcutAction();
+
+  @override
+  Future<bool> openShizuku() => _plugin.openShizuku();
+
+  @override
+  Future<bool> requestShizukuPermission() => _plugin.requestShizukuPermission();
+
+  @override
+  Future<bool> openWirelessSettings() => _plugin.openWirelessSettings();
+
+  @override
+  Future<bool> askForPairingCode({String? text}) =>
+      _plugin.askForPairingCode(text: text);
+
+  @override
+  Future<bool> pairWireless(String code) => _plugin.pairWireless(code);
+
+  @override
+  Future<void> forgetWirelessPairing() => _plugin.forgetWirelessPairing();
+
+  @override
+  Future<bool> openRecoveryApkInstaller(String recoveryId) =>
+      _plugin.openRecoveryApkInstaller(recoveryId);
+
+  @override
+  Future<bool> openUpdateApkInstaller(String fileName) =>
+      _plugin.openUpdateApkInstaller(fileName);
+
+  @override
+  Future<bool> openGame() => _plugin.openGame();
+
+  @override
+  Future<bool> openUrl(String url) => _plugin.openUrl(url);
+
+  @override
+  Future<bool> exportLogDocument({
+    required String fileName,
+    required String content,
+  }) =>
+      _plugin.exportLogDocument(fileName: fileName, content: content);
+}
+
+/// Manages Android patching state, Rust `AutomaticFlow` coordination, provider readiness,
+/// startup reopen/resume routing, and launcher shortcuts.
+class AndroidController extends ChangeNotifier {
+  AndroidController({
+    AndroidHostClient? host,
+    ValueChanged<AceLocale>? onSyncLocale,
+    Future<AndroidUpdateInfo> Function(AceLocale locale)? onCheckUpdate,
+  })  : _host = host ?? PluginAndroidHostClient(),
+        _onSyncLocale = onSyncLocale,
+        _onCheckUpdate = onCheckUpdate;
+
+  final AndroidHostClient _host;
+  final ValueChanged<AceLocale>? _onSyncLocale;
+  final Future<AndroidUpdateInfo> Function(AceLocale locale)? _onCheckUpdate;
+
+  StreamSubscription<AndroidPlatformEvent>? _eventSub;
+  bool _disposed = false;
+  bool _initialized = false;
+  bool _rustReady = false;
+  bool _serviceWorking = false;
+  bool _flowActive = false;
+  bool _stopping = false;
+  bool _exportBusy = false;
+  bool _updateChecking = false;
+  bool _ticking = false;
+  bool _dispatching = false;
+  bool _stopInFlight = false;
+  String _appVersion = '';
+
+  AceLocale _locale = AceLocale.en;
+  ShellProviderKind _provider = ShellProviderKind.shizuku;
+  List<ShellProviderKind> _availableProviders = const <ShellProviderKind>[
+    ShellProviderKind.wireless,
+    ShellProviderKind.shizuku,
+    ShellProviderKind.root,
+  ];
+  ProviderEnvironment? _environment;
+  AndroidReopenState? _reopenState;
+  AndroidWorkerRecord? _workerRecord;
+  AndroidFlowStep? _lastStep;
+  AndroidScreenRoute _route = AndroidScreenRoute.idle;
+  AndroidShortcutAction? _pendingShortcut;
+  String? _lastError;
+  String? _exportStatus;
+  AndroidUpdateInfo? _updateInfo;
+  final List<String> _liveMessages = <String>[];
+
+  bool get initialized => _initialized;
+  bool get rustReady => _rustReady;
+  bool get serviceWorking => _serviceWorking;
+  bool get flowActive => _flowActive;
+  bool get stopping => _stopping;
+  bool get exportBusy => _exportBusy;
+  bool get updateChecking => _updateChecking;
+  bool get awaitingUserConfirmation =>
+      _route == AndroidScreenRoute.confirmFirstSetup ||
+      _route == AndroidScreenRoute.confirmSetupUpdate;
+  bool get busy =>
+      _serviceWorking ||
+      _dispatching ||
+      (_flowActive && !awaitingUserConfirmation);
+  bool get pendingWork => _reopenState?.pendingWork ?? false;
+  bool get choicesLocked => busy || pendingWork || _flowActive;
+  bool get needsPolling =>
+      _rustReady &&
+      (_serviceWorking ||
+          (_flowActive && !awaitingUserConfirmation) ||
+          _route == AndroidScreenRoute.storageWait);
+
+  AceLocale get locale => _locale;
+  String get appVersion => _appVersion;
+  String? get recoveryApkId => _reopenState?.recoveryApkId;
+  AndroidSavedRun? get savedRun => _reopenState?.savedRun;
+  ShellProviderKind get provider => _provider;
+  List<ShellProviderKind> get availableProviders => _availableProviders;
+  ProviderEnvironment? get environment => _environment;
+  AndroidReopenState? get reopenState => _reopenState;
+  AndroidWorkerRecord? get workerRecord => _workerRecord;
+  AndroidFlowStep? get lastStep => _lastStep;
+  AndroidScreenRoute get route => _route;
+  AndroidShortcutAction? get pendingShortcut => _pendingShortcut;
+  String? get lastError => _lastError;
+  String? get exportStatus => _exportStatus;
+  AndroidUpdateInfo? get updateInfo => _updateInfo;
+  List<String> get liveMessages => List<String>.unmodifiable(_liveMessages);
+
+  /// Compute the current [AndroidProviderState] from [provider] and [environment].
+  AndroidProviderState get currentProviderState {
+    final env = _environment;
+    if (env == null) {
+      return AndroidProviderState.unavailable;
+    }
+    switch (_provider) {
+      case ShellProviderKind.shizuku:
+        if (env.shizukuAlive && env.shizukuPermission) {
+          return AndroidProviderState.ready;
+        }
+        if (env.shizukuInstalled) {
+          return AndroidProviderState.starting;
+        }
+        return AndroidProviderState.unavailable;
+      case ShellProviderKind.wireless:
+        if (env.sdkInt >= 30 &&
+            env.wifiConnected &&
+            env.wirelessPaired &&
+            env.wirelessSwitchedOn) {
+          return AndroidProviderState.ready;
+        }
+        return AndroidProviderState.unavailable;
+      case ShellProviderKind.root:
+        return AndroidProviderState.ready;
+    }
+  }
+
+  /// Initialize Rust context, restore saved Android language when omitted, subscribe to platform
+  /// events, evaluate saved state, publish localized launcher shortcuts, and handle reopen actions.
+  Future<void> initialize({
+    AceLocale? language,
+    bool autoResume = true,
+  }) async {
+    if (language != null) {
+      _locale = language;
+    }
+    _eventSub ??= _host.events.listen(
+      _handlePlatformEvent,
+      onError: (Object _) {},
+    );
+
+    try {
+      _rustReady = await _host.initRustContext();
+      _appVersion = await _host.getAppVersion();
+      if (language == null) {
+        final savedLanguage = await _host.getLanguage();
+        final restored = AceLocale.fromCode(
+          (savedLanguage != null && savedLanguage.isNotEmpty)
+              ? savedLanguage
+              : 'en',
+        );
+        _locale = restored;
+        _onSyncLocale?.call(restored);
+      }
+      _availableProviders = await _host.getAvailableProviders();
+      _provider = await _host.getProvider();
+      _environment = await _host.getProviderEnvironment();
+      _serviceWorking = await _host.isPatchServiceWorking();
+
+      if (_rustReady) {
+        await _refreshReopenState();
+        await _syncChoicesIfIdle();
+      }
+
+      await _publishLocalizedShortcuts(_locale);
+      final rawShortcut = await _host.consumeLaunchShortcutAction();
+      _pendingShortcut = AndroidShortcutAction.fromWire(rawShortcut);
+
+      _initialized = true;
+      _notify();
+
+      if (autoResume && _rustReady) {
+        await _runReopenLaunchAction();
+      }
+    } catch (error) {
+      _lastError = error.toString();
+      _initialized = true;
+      _notify();
+    }
+  }
+
+  /// Refresh provider environment, service working state, and Rust reopen state.
+  Future<void> refreshState() async {
+    try {
+      _environment = await _host.getProviderEnvironment();
+      _serviceWorking = await _host.isPatchServiceWorking();
+      if (_rustReady) {
+        await _refreshReopenState();
+      }
+      _notify();
+    } catch (error) {
+      _lastError = error.toString();
+      _notify();
+    }
+  }
+
+  /// Update the UI language, persist in Android SharedPreferences, push to Rust `AutomaticFlow`
+  /// when idle, and republish shortcuts.
+  Future<void> syncLocale(AceLocale next) async {
+    if (_locale == next) {
+      return;
+    }
+    _locale = next;
+    _onSyncLocale?.call(next);
+    try {
+      await _host.setLanguage(next.code);
+    } catch (_) {
+      // Language persistence is best-effort in hostless widget tests.
+    }
+    if (_rustReady && !busy && !pendingWork) {
+      await _syncChoicesIfIdle();
+    }
+    await _publishLocalizedShortcuts(next);
+    _notify();
+  }
+
+  /// Switch the active shell provider when no run or pending work is active.
+  Future<bool> selectProvider(ShellProviderKind next) async {
+    if (busy || pendingWork) {
+      return false;
+    }
+    if (!_availableProviders.contains(next)) {
+      return false;
+    }
+    await _host.setProvider(next);
+    _provider = next;
+    _environment = await _host.getProviderEnvironment();
+    if (_rustReady) {
+      await _syncChoicesIfIdle();
+      await _refreshReopenState();
+    }
+    _notify();
+    return true;
+  }
+
+  /// Open Shizuku (or its store page when not installed) and refresh state.
+  Future<bool> openShizuku() async {
+    _lastError = null;
+    final opened = await _host.openShizuku();
+    if (!opened) {
+      _lastError = AceStrings(_locale).cannotOpenShizukuOrGooglePlay;
+    }
+    await refreshState();
+    return opened;
+  }
+
+  /// Request Shizuku permission from the running Shizuku service.
+  Future<bool> requestShizukuPermission() async {
+    _lastError = null;
+    final requested = await _host.requestShizukuPermission();
+    await refreshState();
+    return requested;
+  }
+
+  /// Open Android's Wireless debugging settings screen.
+  Future<bool> openWirelessSettings() async {
+    _lastError = null;
+    final opened = await _host.openWirelessSettings();
+    await refreshState();
+    return opened;
+  }
+
+  /// Post the notification that takes the pairing code, then open Wireless
+  /// debugging for its code. After pairing finishes in the notification, the
+  /// app refreshes provider state when it resumes.
+  Future<bool> startWirelessPairing() async {
+    _lastError = null;
+    final strings = AceStrings(_locale);
+    if (_environment != null && !_environment!.wifiConnected) {
+      _lastError = strings.wirelessNoWifi;
+      _notify();
+      return false;
+    }
+    bool allowed = false;
+    try {
+      allowed = await _host.askNotificationPermission();
+    } catch (_) {
+      allowed = false;
+    }
+    if (!allowed) {
+      _lastError = strings.pairAllowNotifications;
+      _notify();
+      return false;
+    }
+    final posted = await _host.askForPairingCode(
+      text: strings.pairingNotificationText,
+    );
+    if (!posted) {
+      _lastError = strings.pairNotificationsOff;
+      _notify();
+      return false;
+    }
+    final opened = await _host.openWirelessSettings();
+    if (!opened) {
+      _lastError = strings.openWirelessDebugging;
+      _notify();
+      return false;
+    }
+    await refreshState();
+    return true;
+  }
+
+  /// Open the installed game; during First Setup download wait, records the
+  /// player's action in Rust `AutomaticFlow` first.
+  Future<bool> openGame() async {
+    _lastError = null;
+    if (_route == AndroidScreenRoute.confirmSetupUpdate ||
+        _route == AndroidScreenRoute.waitingForDownloads) {
+      await markOpenedGameForSetup();
+    }
+    final opened = await _host.openGame();
+    if (!opened) {
+      _lastError = AceStrings(_locale).theGameCannotBeOpenedUseRecovery;
+      _notify();
+    }
+    return opened;
+  }
+
+  /// Clear the pending launcher shortcut after the UI handles it.
+  void clearPendingShortcut() {
+    if (_pendingShortcut == null) {
+      return;
+    }
+    _pendingShortcut = null;
+    _notify();
+  }
+
+  /// Consume and execute [pendingShortcut] (from cold launch or `onNewIntent`).
+  Future<void> dispatchPendingShortcut() async {
+    final shortcut = _pendingShortcut;
+    if (shortcut == null) {
+      return;
+    }
+    _pendingShortcut = null;
+    _notify();
+    switch (shortcut) {
+      case AndroidShortcutAction.start:
+        if (!busy) {
+          await startTranslate();
+        }
+      case AndroidShortcutAction.exportLog:
+        if (!_exportBusy) {
+          await exportDiagnosticLog();
+        }
+      case AndroidShortcutAction.checkUpdate:
+        if (!_updateChecking) {
+          await checkForUpdates();
+        }
+    }
+  }
+
+  /// Single guarded periodic tick while a flow is active, a worker is running,
+  /// or a saved run is waiting on storage space.
+  Future<void> tick() async {
+    if (_ticking || _dispatching || !_rustReady || _disposed) {
+      return;
+    }
+    _ticking = true;
+    try {
+      _environment = await _host.getProviderEnvironment();
+      final working = await _host.isPatchServiceWorking();
+      if (_serviceWorking && !working) {
+        _serviceWorking = false;
+        await advanceFlow();
+      } else if (_flowActive && !working && !awaitingUserConfirmation) {
+        await advanceFlow();
+      } else if (_route == AndroidScreenRoute.storageWait && !working) {
+        await resumeStorageWait();
+      }
+    } finally {
+      _ticking = false;
+    }
+  }
+
+  /// Start or resume a Translate run via `AutomaticFlow`.
+  Future<AndroidFlowStep?> startTranslate() => _dispatchMomentOp('start');
+
+  /// Start a Remove Translation run via `AutomaticFlow`.
+  Future<AndroidFlowStep?> startRemove() => _dispatchMomentOp('remove');
+
+  /// Start recovery of unfinished work via `AutomaticFlow`.
+  Future<AndroidFlowStep?> startRecover() => _dispatchMomentOp('recover');
+
+  /// Advance the active `AutomaticFlow` by one tick.
+  Future<AndroidFlowStep?> advanceFlow() => _dispatchMomentOp('advance');
+
+  /// Resume a run waiting on storage space via `AutomaticFlow`.
+  Future<AndroidFlowStep?> resumeStorageWait() =>
+      _dispatchMomentOp('resume_storage_wait');
+
+  /// Request safe Stop on the active run/worker and record it in Rust.
+  Future<AndroidFlowStep?> requestStop() async {
+    if (_stopInFlight) {
+      return null;
+    }
+    _stopInFlight = true;
+    _stopping = true;
+    _notify();
+    try {
+      try {
+        await _host.requestWorkerCancel(
+          text: AceStrings(_locale).stoppingSafely,
+        );
+      } catch (_) {
+        // Best-effort worker signal; still persist Stop in Rust AutomaticFlow.
+      }
+      return await _dispatchMomentOp('stop');
+    } finally {
+      _stopInFlight = false;
+    }
+  }
+
+  /// Confirm data-loss consent for First Setup.
+  Future<AndroidFlowStep?> confirmFirstSetup({
+    required String preparationId,
+    required String runId,
+  }) =>
+      _dispatchMomentOp(
+        'confirm_first_setup',
+        extra: <String, Object?>{
+          'preparation': preparationId,
+          'run': runId,
+        },
+      );
+
+  /// Confirm that the freshly installed game finished its own downloads.
+  Future<AndroidFlowStep?> confirmSetupUpdate({required String setupId}) =>
+      _dispatchMomentOp(
+        'confirm_setup_update',
+        extra: <String, Object?>{'setup': setupId},
+      );
+
+  /// Note that the player opened the game during first-setup download wait.
+  Future<void> markOpenedGameForSetup() async {
+    if (!_rustReady) {
+      return;
+    }
+    await _host.flow(jsonEncode(<String, Object?>{
+      'op': 'opened_game_for_setup',
+    }));
+    await _refreshReopenState();
+    _notify();
+  }
+
+  /// Reset in-memory flow state after an ended run.
+  Future<void> endFlow() async {
+    if (!_rustReady) {
+      return;
+    }
+    await _host.flow(jsonEncode(<String, Object?>{'op': 'end'}));
+    _flowActive = false;
+    _stopping = false;
+    _lastStep = null;
+    _liveMessages.clear();
+    await _refreshReopenState();
+    _notify();
+  }
+
+  /// Launch a direct `free_space` worker action through `AutomaticFlow`.
+  Future<AndroidFlowStep?> launchFreeSpace({
+    bool removeSavedApks = false,
+  }) =>
+      _dispatchMomentOp(
+        'launch',
+        extra: <String, Object?>{
+          'action': <String, Object?>{
+            'action': 'free_space',
+            'remove_saved_apks': removeSavedApks,
+          },
+        },
+      );
+
+  /// Open the system APK installer for a retained emergency normal APK.
+  Future<bool> openRecoveryApkInstaller([String? recoveryId]) async {
+    _lastError = null;
+    final resolved = (recoveryId != null && recoveryId.isNotEmpty)
+        ? recoveryId
+        : (_reopenState?.recoveryApkId ?? '');
+    if (resolved.isEmpty) {
+      _lastError = AceStrings(_locale).theGameCannotBeOpenedUseRecovery;
+      _notify();
+      return false;
+    }
+    final opened = await _host.openRecoveryApkInstaller(resolved);
+    if (!opened) {
+      _lastError = AceStrings(_locale).theGameCannotBeOpenedUseRecovery;
+      _notify();
+    }
+    return opened;
+  }
+
+  /// Verify the installed normal game APK after emergency reinstall.
+  Future<AndroidFlowStep?> verifyRestoredGameApp() => startRecover();
+
+  /// Approve the pending scoped Re-download plan in Rust `RunStore`, then continue the run.
+  Future<AndroidFlowStep?> approveRedownload() async {
+    if (!_rustReady) {
+      return null;
+    }
+    _lastError = null;
+    final runId = _reopenState?.savedRun?.id ?? _reopenState?.decisionId ?? '';
+    final planSha = _reopenState?.savedRun?.redownload?.planSha256 ?? '';
+    if (runId.isEmpty || planSha.isEmpty) {
+      _lastError = AceStrings(_locale).savedProgressCannotBeReadKeepThe;
+      _notify();
+      return null;
+    }
+    try {
+      await _host.flow(jsonEncode(<String, Object?>{
+        'op': 'approve_redownload',
+        'run': runId,
+        'plan_sha256': planSha,
+      }));
+    } catch (error) {
+      _lastError = error.toString();
+      _notify();
+      return null;
+    }
+    return startTranslate();
+  }
+
+  /// Confirm that the game finished re-downloading damaged files, then continue the run.
+  Future<AndroidFlowStep?> confirmRedownloadDownloads() async {
+    if (!_rustReady) {
+      return null;
+    }
+    _lastError = null;
+    final runId = _reopenState?.savedRun?.id ?? _reopenState?.decisionId ?? '';
+    if (runId.isEmpty) {
+      _lastError = AceStrings(_locale).savedProgressCannotBeReadKeepThe;
+      _notify();
+      return null;
+    }
+    try {
+      await _host.flow(jsonEncode(<String, Object?>{
+        'op': 'confirm_redownload_downloads',
+        'run': runId,
+      }));
+    } catch (error) {
+      _lastError = error.toString();
+      _notify();
+      return null;
+    }
+    return startTranslate();
+  }
+
+  /// Confirm that the game finished its required source downloads, then continue the run.
+  Future<AndroidFlowStep?> confirmSourceDownloads() async {
+    if (!_rustReady) {
+      return null;
+    }
+    _lastError = null;
+    final runId = _reopenState?.savedRun?.id ?? _reopenState?.decisionId ?? '';
+    if (runId.isEmpty) {
+      _lastError = AceStrings(_locale).savedProgressCannotBeReadKeepThe;
+      _notify();
+      return null;
+    }
+    try {
+      await _host.flow(jsonEncode(<String, Object?>{
+        'op': 'confirm_source_downloads',
+        'run': runId,
+      }));
+    } catch (error) {
+      _lastError = error.toString();
+      _notify();
+      return null;
+    }
+    return startTranslate();
+  }
+
+  /// Record a Re-download decline in Rust `RunStore` without stopping the saved run.
+  Future<void> declineRedownload() async {
+    if (!_rustReady) {
+      return;
+    }
+    _lastError = null;
+    final runId = _reopenState?.savedRun?.id ?? _reopenState?.decisionId ?? '';
+    final planSha = _reopenState?.savedRun?.redownload?.planSha256 ?? '';
+    if (runId.isEmpty || planSha.isEmpty) {
+      _lastError = AceStrings(_locale).savedProgressCannotBeReadKeepThe;
+      _notify();
+      return;
+    }
+    try {
+      await _host.flow(jsonEncode(<String, Object?>{
+        'op': 'decline_redownload',
+        'run': runId,
+        'plan_sha256': planSha,
+      }));
+    } catch (error) {
+      _lastError = error.toString();
+    }
+    await _refreshReopenState();
+    _notify();
+  }
+
+  /// Export diagnostic trace + current worker state via Android SAF document picker.
+  Future<bool> exportDiagnosticLog() async {
+    if (_exportBusy) {
+      return false;
+    }
+    _exportBusy = true;
+    _exportStatus = null;
+    _lastError = null;
+    _notify();
+    try {
+      final trace = await _host.readDiagnosticTrace();
+      final workerState = await _host.readWorkerState();
+      final buffer = StringBuffer();
+      if (trace.trim().isNotEmpty) {
+        buffer.writeln(trace.trimRight());
+      }
+      if (workerState != null && workerState.trim().isNotEmpty) {
+        if (buffer.isNotEmpty) {
+          buffer.writeln();
+        }
+        buffer.writeln('--- worker-state.json ---');
+        buffer.writeln(workerState.trimRight());
+      }
+      final content = buffer.isEmpty ? 'No diagnostic trace recorded.\n' : '$buffer';
+      final now = DateTime.now().toUtc();
+      String two(int n) => n.toString().padLeft(2, '0');
+      final fileName =
+          'hok-ace-log-${now.year}${two(now.month)}${two(now.day)}-${two(now.hour)}${two(now.minute)}${two(now.second)}.txt';
+      final saved = await _host.exportLogDocument(
+        fileName: fileName,
+        content: content,
+      );
+      if (saved) {
+        _exportStatus = fileName;
+      }
+      return saved;
+    } catch (error) {
+      _lastError = error.toString();
+      return false;
+    } finally {
+      _exportBusy = false;
+      _notify();
+    }
+  }
+
+  /// Check GitHub Releases (or injected callback in tests) for a newer patcher APK.
+  Future<AndroidUpdateInfo?> checkForUpdates() async {
+    if (_updateChecking) {
+      return _updateInfo;
+    }
+    _updateChecking = true;
+    _notify();
+    try {
+      final info = _onCheckUpdate != null
+          ? await _onCheckUpdate(_locale)
+          : await _defaultCheckForUpdates(_locale);
+      _updateInfo = info;
+      return info;
+    } catch (error) {
+      final fallback = AndroidUpdateInfo(
+        available: false,
+        message: AceStrings(_locale).cannotReachGithubCheckYourInternet,
+        isError: true,
+      );
+      _updateInfo = fallback;
+      return fallback;
+    } finally {
+      _updateChecking = false;
+      _notify();
+    }
+  }
+
+  /// Launch the update APK installer or release download URL for [updateInfo].
+  Future<bool> openUpdateDownload() async {
+    final info = _updateInfo;
+    if (info == null) {
+      return false;
+    }
+    if (info.apkFileName != null && info.apkFileName!.isNotEmpty) {
+      return _host.openUpdateApkInstaller(info.apkFileName!);
+    }
+    if (info.downloadUrl != null && info.downloadUrl!.isNotEmpty) {
+      return _host.openUrl(info.downloadUrl!);
+    }
+    return false;
+  }
+
+  /// Open the community Discord support invite in a browser or Discord app.
+  Future<bool> openDiscordSupport() async {
+    _lastError = null;
+    var opened = false;
+    try {
+      opened = await _host.openUrl(discordSupportUrl);
+    } catch (_) {
+      opened = false;
+    }
+    if (!opened) {
+      _lastError = AceStrings(_locale).helpLinkUnavailable;
+    }
+    _notify();
+    return opened;
+  }
+
+  /// Open the patcher GitHub source repository in a browser.
+  Future<bool> openGitHubSource() async {
+    _lastError = null;
+    var opened = false;
+    try {
+      opened = await _host.openUrl(githubSourceUrl);
+    } catch (_) {
+      opened = false;
+    }
+    if (!opened) {
+      _lastError = AceStrings(_locale).sourceLinkUnavailable;
+    }
+    _notify();
+    return opened;
+  }
+
+  /// Dismiss the update prompt card.
+  void clearUpdateInfo() {
+    if (_updateInfo == null) {
+      return;
+    }
+    _updateInfo = null;
+    _notify();
+  }
+
+  /// Parse a GitHub latest-release JSON payload using Rust `update_checker::parse`.
+  @visibleForTesting
+  Future<AndroidUpdateInfo> parseUpdateReleaseBody(
+    String body, {
+    AceLocale? locale,
+  }) async {
+    final strings = AceStrings(locale ?? _locale);
+    final installed = _appVersion.isNotEmpty ? _appVersion : '0.0.0.0';
+    if (!_rustReady) {
+      return AndroidUpdateInfo(
+        available: false,
+        message: strings.theReleaseInformationCouldNotBe,
+        isError: true,
+      );
+    }
+    final raw = await _host.flow(jsonEncode(<String, Object?>{
+      'op': 'parse_update',
+      'installed': installed,
+      'body': body,
+    }));
+    final decoded = jsonDecode(raw);
+    if (decoded is! Map<String, dynamic>) {
+      return AndroidUpdateInfo(
+        available: false,
+        message: strings.theReleaseInformationCouldNotBe,
+        isError: true,
+      );
+    }
+    final outcome = (decoded['outcome'] as String?) ?? 'invalid';
+    final available = (decoded['available'] as bool?) ?? false;
+    final latestVersion = decoded['latest_version'] as String?;
+    final downloadUrl = decoded['download_url'] as String?;
+    final changelog = (decoded['changelog'] as String?) ?? '';
+    return switch (outcome) {
+      'available' when available && downloadUrl != null => AndroidUpdateInfo(
+          available: true,
+          latestVersion: latestVersion,
+          changelog: changelog,
+          downloadUrl: downloadUrl,
+          message: strings.aNewerPatcherVersionIsAvailable,
+        ),
+      'up_to_date' => AndroidUpdateInfo(
+          available: false,
+          message: strings.youHaveTheLatestPatcherVersion,
+        ),
+      'newer_installed' => AndroidUpdateInfo(
+          available: false,
+          message: strings.yourPatcherVersionIsNewerThanThe,
+        ),
+      'no_apk' => AndroidUpdateInfo(
+          available: false,
+          message: strings.aNewerReleaseHasNoDownloadable,
+        ),
+      _ => AndroidUpdateInfo(
+          available: false,
+          message: strings.theReleaseInformationCouldNotBe,
+          isError: true,
+        ),
+    };
+  }
+
+  Future<AndroidUpdateInfo> _defaultCheckForUpdates(
+    AceLocale locale,
+  ) async {
+    final strings = AceStrings(locale);
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
+    try {
+      final request = await client.getUrl(
+        Uri.parse(
+          'https://api.github.com/repos/halixm-dev/hok-ace-patch/releases/latest',
+        ),
+      );
+      request.headers.set(HttpHeaders.acceptHeader, 'application/vnd.github+json');
+      request.headers.set(HttpHeaders.userAgentHeader, 'hok-ace-patcher');
+      final response = await request.close().timeout(const Duration(seconds: 10));
+      if (response.statusCode == 403 || response.statusCode == 429) {
+        return AndroidUpdateInfo(
+          available: false,
+          message: strings.githubIsLimitingUpdateChecksTry,
+          isError: true,
+        );
+      }
+      if (response.statusCode == 404) {
+        return AndroidUpdateInfo(
+          available: false,
+          message: strings.noPublishedPatcherReleaseWasFound,
+        );
+      }
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        return AndroidUpdateInfo(
+          available: false,
+          message: strings.githubCouldNotCheckForUpdatesTry,
+          isError: true,
+        );
+      }
+      const maxResponseBytes = 1048576;
+      final chunks = <int>[];
+      await for (final chunk in response.timeout(const Duration(seconds: 10))) {
+        chunks.addAll(chunk);
+        if (chunks.length > maxResponseBytes) {
+          return AndroidUpdateInfo(
+            available: false,
+            message: strings.theReleaseInformationCouldNotBe,
+            isError: true,
+          );
+        }
+      }
+      final body = utf8.decode(chunks);
+      return await parseUpdateReleaseBody(body, locale: locale);
+    } on TimeoutException {
+      return AndroidUpdateInfo(
+        available: false,
+        message: strings.updateCheckTimedOutTryAgain,
+        isError: true,
+      );
+    } catch (_) {
+      return AndroidUpdateInfo(
+        available: false,
+        message: strings.cannotReachGithubCheckYourInternet,
+        isError: true,
+      );
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  Future<void> _syncChoicesIfIdle() async {
+    if (busy || pendingWork) {
+      return;
+    }
+    await _host.flow(jsonEncode(<String, Object?>{
+      'op': 'choose',
+      'language': _locale.code,
+      'provider': _provider.key,
+    }));
+  }
+
+  Future<void> _publishLocalizedShortcuts(AceLocale locale) async {
+    final strings = AceStrings(locale);
+    try {
+      await _host.publishShortcuts(
+        labels: <String, String>{
+          AndroidShortcutAction.start.wire: strings.start,
+          AndroidShortcutAction.exportLog.wire: strings.saveLogForHelp,
+          AndroidShortcutAction.checkUpdate.wire: strings.checkForUpdates,
+        },
+      );
+    } catch (_) {
+      // Launcher shortcuts are best-effort and may be unavailable in hostless tests.
+    }
+  }
+
+  Future<void> _refreshReopenState() async {
+    final raw = await _host.flow(jsonEncode(<String, Object?>{'op': 'reopen'}));
+    if (raw.trim().isEmpty) {
+      return;
+    }
+    final decoded = jsonDecode(raw);
+    if (decoded is! Map<String, dynamic>) {
+      return;
+    }
+    final reopen = AndroidReopenState.fromJson(decoded);
+    _reopenState = reopen;
+    _flowActive = reopen.active;
+    _stopping = reopen.stopping;
+    if (reopen.workerState != null) {
+      _workerRecord = reopen.workerState;
+    }
+    _route = deriveScreenRoute(
+      reopen: reopen,
+      serviceWorking: _serviceWorking,
+      lastStep: _lastStep,
+    );
+  }
+
+  Future<void> _runReopenLaunchAction() async {
+    final reopen = _reopenState;
+    if (reopen == null || _serviceWorking) {
+      return;
+    }
+    switch (reopen.launch) {
+      case AndroidLaunchAction.none:
+        return;
+      case AndroidLaunchAction.continueRun:
+        if (currentProviderState == AndroidProviderState.ready) {
+          await startTranslate();
+        }
+        return;
+      case AndroidLaunchAction.stop:
+        await _dispatchMomentOp('stop');
+        return;
+    }
+  }
+
+  Future<AndroidFlowStep?> _dispatchMomentOp(
+    String op, {
+    Map<String, Object?> extra = const <String, Object?>{},
+  }) async {
+    if (!_rustReady) {
+      return null;
+    }
+    _lastError = null;
+    _dispatching = true;
+    try {
+      final elapsedMs = await _host.getElapsedRealtimeMs();
+      _serviceWorking = await _host.isPatchServiceWorking();
+      final payload = <String, Object?>{
+        'op': op,
+        'moment': <String, Object?>{
+          'provider': currentProviderState.wire,
+          'worker_running': _serviceWorking,
+          'elapsed_ms': elapsedMs,
+        },
+        ...extra,
+      };
+      final raw = await _host.flow(jsonEncode(payload));
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, dynamic>) {
+        return null;
+      }
+      final step = AndroidFlowStep.fromJson(decoded);
+      _lastStep = step;
+      await _handleFlowStep(step);
+      await _refreshReopenState();
+      return step;
+    } catch (error) {
+      _lastError = error.toString();
+      return null;
+    } finally {
+      _dispatching = false;
+      _notify();
+    }
+  }
+
+  Future<void> _handleFlowStep(AndroidFlowStep step) async {
+    switch (step.kind) {
+      case AndroidFlowStepKind.start:
+        final request = step.request;
+        if (request == null) {
+          return;
+        }
+        final strings = AceStrings(_locale);
+        try {
+          await _host.askNotificationPermission();
+        } catch (_) {
+          // Best-effort on Android 13+; foreground service still runs if permission is denied.
+        }
+        final started = await _host.startWorkerAction(
+          requestJson: jsonEncode(request),
+          provider: _provider,
+          title: strings.communityPatcherHokAce,
+          text: androidStagePillLabel(strings.s03Working),
+          cancelLabel: strings.stopSafely,
+        );
+        if (started) {
+          _liveMessages.clear();
+          _serviceWorking = true;
+          _flowActive = true;
+          _route = AndroidScreenRoute.running;
+        } else {
+          _lastError = strings.workCouldNotStartCheckProvider(
+            provider: _providerName(strings),
+          );
+        }
+      case AndroidFlowStepKind.confirmFirstSetup:
+        _route = AndroidScreenRoute.confirmFirstSetup;
+      case AndroidFlowStepKind.confirmSetupUpdate:
+        _route = AndroidScreenRoute.confirmSetupUpdate;
+      case AndroidFlowStepKind.awaitProvider:
+        final strings = AceStrings(_locale);
+        if (_provider == ShellProviderKind.shizuku &&
+            step.providerState == AndroidProviderState.starting) {
+          unawaited(_host.openShizuku());
+        } else {
+          _lastError = _providerUnavailableMessage(strings);
+        }
+      case AndroidFlowStepKind.end:
+        _flowActive = false;
+        _stopping = false;
+        if (step.record != null) {
+          _workerRecord = step.record;
+        }
+        final strings = AceStrings(_locale);
+        final recordError = step.record?.error;
+        switch (step.endReason) {
+          case 'result':
+          case 'waiting':
+          case 'stopped_safely':
+          case 'needs_own_confirmation':
+            break;
+          case 'failed':
+            _lastError = (recordError != null && recordError.isNotEmpty)
+                ? recordError
+                : strings.workStoppedKeepTheGameClosedTryAgain;
+          case 'provider_lost':
+            _lastError = (recordError != null && recordError.isNotEmpty)
+                ? recordError
+                : (_provider == ShellProviderKind.root
+                    ? strings.rootDisconnectedTryAgain
+                    : strings.wirelessDisconnectedTryAgain);
+          case 'provider_unavailable':
+            _lastError = _providerUnavailableMessage(strings);
+          case 'nothing_to_remove':
+            _lastError = strings.nothingToRemoveOfficial;
+          case 'nothing_left_to_recover':
+            _lastError = strings.nothingLeftToRecover;
+          case 'could_not_start':
+            _lastError = strings.workCouldNotStartCheckProvider(
+              provider: _providerName(strings),
+            );
+          case 'interrupted':
+            _lastError = strings.workWasInterruptedTapStartToCheck;
+          case 'several_runs':
+            _lastError = strings.moreThanOneUnfinishedRunWasFound;
+          case 'unreadable_progress':
+            _lastError = strings.savedProgressCannotBeReadKeepThe;
+          case 'stop_not_closed':
+            _lastError = strings.recoveryNeedsAttention;
+          default:
+            if (recordError != null && recordError.isNotEmpty) {
+              _lastError = recordError;
+            }
+        }
+        await _postCompletionNotification(step, strings);
+      case AndroidFlowStepKind.wait:
+      case AndroidFlowStepKind.unknown:
+        break;
+    }
+  }
+
+  Future<void> _postCompletionNotification(
+    AndroidFlowStep step,
+    AceStrings strings,
+  ) async {
+    try {
+      if (step.endReason == 'result') {
+        final record = step.record ?? _workerRecord;
+        // Space freed leaves the game closed and is shown on the result card only.
+        if (record?.status == 'space_freed') {
+          return;
+        }
+        final isRemove = record?.action == 'remove';
+        final isRoot = _provider == ShellProviderKind.root;
+        final title =
+            isRemove ? strings.translationRemoved : strings.translationAdded;
+        final text = isRemove
+            ? (isRoot ? strings.removalVerifiedRoot : strings.removalVerified)
+            : (isRoot
+                ? strings.completedNoCountsRoot
+                : strings.completedNoCounts);
+        await _host.postResultNotification(
+          title: title,
+          text: text,
+          openGame: record?.launchAllowed ?? true,
+          channelName: strings.patchResultsChannel,
+          openGameLabel: strings.openGame,
+        );
+      } else if (step.endReason == 'failed' ||
+          step.endReason == 'provider_lost' ||
+          step.endReason == 'interrupted' ||
+          step.endReason == 'stop_not_closed' ||
+          step.endReason == 'unreadable_progress') {
+        await _host.postResultNotification(
+          title: strings.workStopped,
+          text: strings.workStoppedNotification,
+          openGame: false,
+          channelName: strings.patchResultsChannel,
+          openGameLabel: strings.openGame,
+        );
+      }
+    } catch (_) {
+      // Best-effort completion notification.
+    }
+  }
+
+  String _providerName(AceStrings strings) {
+    return switch (_provider) {
+      ShellProviderKind.wireless => strings.providerWireless,
+      ShellProviderKind.shizuku => strings.providerShizuku,
+      ShellProviderKind.root => strings.providerRoot,
+    };
+  }
+
+  String _providerUnavailableMessage(AceStrings strings) {
+    final env = _environment;
+    return switch (_provider) {
+      ShellProviderKind.wireless => (env != null && !env.wifiConnected)
+          ? strings.wirelessNoWifi
+          : (env != null && !env.wirelessPaired)
+              ? strings.wirelessNotPaired
+              : strings.wirelessSwitchedOff,
+      ShellProviderKind.shizuku => strings.shizukuMustBeRunningStartItThen,
+      ShellProviderKind.root => strings.rootNotRoot,
+    };
+  }
+
+  void _handlePlatformEvent(AndroidPlatformEvent event) {
+    switch (event.type) {
+      case AndroidEventType.shizukuPermission:
+      case AndroidEventType.shizukuBinder:
+        unawaited(refreshState());
+      case AndroidEventType.serviceCancel:
+        if (_stopInFlight) {
+          return;
+        }
+        _stopping = true;
+        _notify();
+        if (_rustReady) {
+          _stopInFlight = true;
+          unawaited(
+            _dispatchMomentOp('stop').whenComplete(() {
+              _stopInFlight = false;
+            }),
+          );
+        }
+      case AndroidEventType.serviceTimeout:
+      case AndroidEventType.workerLost:
+        _serviceWorking = false;
+        _notify();
+        if (_rustReady) {
+          unawaited(advanceFlow());
+        }
+      case AndroidEventType.workerProgress:
+        final line = event.line;
+        if (line != null && line.isNotEmpty) {
+          _liveMessages.add(line);
+          if (_liveMessages.length > 40) {
+            _liveMessages.removeAt(0);
+          }
+          _notify();
+        }
+      case AndroidEventType.workerFinished:
+        _serviceWorking = false;
+        final parsed = AndroidWorkerRecord.tryParse(event.record);
+        if (parsed != null) {
+          _workerRecord = parsed;
+        }
+        if (event.error != null && event.error!.isNotEmpty) {
+          _lastError = event.error;
+        }
+        _notify();
+        if (_rustReady) {
+          unawaited(advanceFlow());
+        }
+      case AndroidEventType.launchShortcut:
+        final shortcut = AndroidShortcutAction.fromWire(event.action);
+        if (shortcut != null) {
+          _pendingShortcut = shortcut;
+          _notify();
+        }
+      case AndroidEventType.unknown:
+        break;
+    }
+  }
+
+  /// Pure route mapping from Rust reopen state + foreground-service state + last step.
+  @visibleForTesting
+  static AndroidScreenRoute deriveScreenRoute({
+    required AndroidReopenState reopen,
+    required bool serviceWorking,
+    AndroidFlowStep? lastStep,
+  }) {
+    if (lastStep?.kind == AndroidFlowStepKind.confirmFirstSetup) {
+      return AndroidScreenRoute.confirmFirstSetup;
+    }
+    if (lastStep?.kind == AndroidFlowStepKind.confirmSetupUpdate) {
+      return AndroidScreenRoute.confirmSetupUpdate;
+    }
+    if (serviceWorking || (reopen.active && lastStep?.kind != AndroidFlowStepKind.end)) {
+      return AndroidScreenRoute.running;
+    }
+    switch (reopen.wait) {
+      case AndroidSavedWait.storage:
+        return AndroidScreenRoute.storageWait;
+      case AndroidSavedWait.sourceDownloads:
+        return AndroidScreenRoute.sourceDownloadsWait;
+      case AndroidSavedWait.redownloadAnswer:
+        return AndroidScreenRoute.redownloadConsent;
+      case AndroidSavedWait.redownloadDownload:
+        return AndroidScreenRoute.redownloadWait;
+      case null:
+        break;
+    }
+    switch (reopen.decisionStep) {
+      case AndroidRouteStep.verify:
+        return AndroidScreenRoute.emergencyRestore;
+      case AndroidRouteStep.waitForDownloads:
+        return AndroidScreenRoute.waitingForDownloads;
+      case AndroidRouteStep.recoverPatch:
+      case AndroidRouteStep.recoverSetup:
+      case AndroidRouteStep.resolveStopped:
+      case AndroidRouteStep.manual:
+        return AndroidScreenRoute.stopCard;
+      case AndroidRouteStep.continueRun:
+        return AndroidScreenRoute.stopCard;
+      case AndroidRouteStep.prepare:
+        if (lastStep?.kind == AndroidFlowStepKind.end &&
+            lastStep?.endReason == 'result') {
+          return AndroidScreenRoute.completed;
+        }
+        if (reopen.pendingWork) {
+          return AndroidScreenRoute.stopCard;
+        }
+        return AndroidScreenRoute.idle;
+    }
+  }
+
+  void _notify() {
+    if (!_disposed) {
+      notifyListeners();
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    unawaited(_eventSub?.cancel());
+    _eventSub = null;
+    super.dispose();
+  }
+}
