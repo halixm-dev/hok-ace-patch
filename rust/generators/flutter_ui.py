@@ -1,4 +1,7 @@
-"""Generate Flutter theme tokens, localized strings, and font assets from ``resources/ui`` and ``resources/fonts``.
+"""Generate Flutter theme tokens, localized strings, font assets, and UI branding assets.
+
+Sources: ``resources/ui``, ``resources/fonts``, and ``android/app/src/main/res/drawable-nodpi``
+(two UI branding PNGs tracked under ``flutter/assets/branding/``).
 
 Run from the project root:
     .venv\\Scripts\\python.exe rust\\generators\\flutter_ui.py
@@ -17,13 +20,19 @@ ROOT = Path(__file__).resolve().parents[2]
 THEME_PATH = ROOT / "resources" / "ui" / "theme.json"
 STRINGS_PATH = ROOT / "resources" / "ui" / "strings.json"
 FONTS_SRC = ROOT / "resources" / "fonts"
+BRANDING_SRC = ROOT / "android" / "app" / "src" / "main" / "res" / "drawable-nodpi"
 
 GENERATED_DIR = ROOT / "flutter" / "lib" / "src" / "generated"
 TOKENS_OUT = GENERATED_DIR / "tokens.g.dart"
 STRINGS_OUT = GENERATED_DIR / "strings.g.dart"
 FONTS_OUT = ROOT / "flutter" / "assets" / "fonts"
+BRANDING_OUT = ROOT / "flutter" / "assets" / "branding"
 
 SKIP_FONTS = {"sub.ttf"}
+BRANDING_FILES = (
+    "hok_ace_logo_white.png",
+    "honor_of_kings_ace_wordmark.png",
+)
 PLACEHOLDER_RE = re.compile(r"\{(\w+)\}")
 DART_RESERVED = {
     "abstract", "as", "assert", "async", "await", "base", "break", "case", "catch", "class",
@@ -277,6 +286,16 @@ def _font_files() -> list[Path]:
     )
 
 
+def _branding_files() -> list[Path]:
+    files: list[Path] = []
+    for name in BRANDING_FILES:
+        src = BRANDING_SRC / name
+        if not src.is_file():
+            raise FileNotFoundError(f"Missing branding asset: {src.relative_to(ROOT).as_posix()}")
+        files.append(src)
+    return files
+
+
 def _write_or_check(check_only: bool) -> int:
     theme = json.loads(THEME_PATH.read_text(encoding="utf-8"))
     strings = json.loads(STRINGS_PATH.read_text(encoding="utf-8"))
@@ -285,8 +304,12 @@ def _write_or_check(check_only: bool) -> int:
         (TOKENS_OUT, _render_tokens(theme).encode("utf-8")),
         (STRINGS_OUT, _render_strings(strings).encode("utf-8")),
     ]
-    for src in _font_files():
+    font_files = _font_files()
+    branding_files = _branding_files()
+    for src in font_files:
         targets.append((FONTS_OUT / src.name, src.read_bytes()))
+    for src in branding_files:
+        targets.append((BRANDING_OUT / src.name, src.read_bytes()))
 
     if check_only:
         stale: list[str] = []
@@ -298,21 +321,32 @@ def _write_or_check(check_only: bool) -> int:
             for item in stale:
                 print(f"  {item}", file=sys.stderr)
             return 1
-        print(f"OK: {len(targets)} generated Flutter UI files match resources/ui and resources/fonts.")
+        print(
+            f"OK: {len(targets)} generated Flutter UI files match "
+            "resources/ui, resources/fonts, and android/app/src/main/res/drawable-nodpi."
+        )
         return 0
 
     for path, content in targets:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(content)
 
-    # Remove any unexpected stale font files from FONTS_OUT.
-    expected_names = {src.name for src in _font_files()}
+    # Remove any unexpected stale font or branding files from output dirs.
+    expected_fonts = {src.name for src in font_files}
     if FONTS_OUT.is_dir():
         for existing in FONTS_OUT.iterdir():
-            if existing.is_file() and existing.name not in expected_names:
+            if existing.is_file() and existing.name not in expected_fonts:
+                existing.unlink()
+    expected_branding = {src.name for src in branding_files}
+    if BRANDING_OUT.is_dir():
+        for existing in BRANDING_OUT.iterdir():
+            if existing.is_file() and existing.name not in expected_branding:
                 existing.unlink()
 
-    print(f"Generated {TOKENS_OUT.relative_to(ROOT)}, {STRINGS_OUT.relative_to(ROOT)}, and {len(expected_names)} font/license assets.")
+    print(
+        f"Generated {TOKENS_OUT.relative_to(ROOT)}, {STRINGS_OUT.relative_to(ROOT)}, "
+        f"{len(expected_fonts)} font/license assets, and {len(expected_branding)} branding assets."
+    )
     return 0
 
 

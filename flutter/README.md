@@ -12,10 +12,14 @@ flutter test
 flutter analyze
 ```
 
-## Generated font assets
+## Generated font and branding assets
 
-Font files in `flutter/assets/fonts/*.ttf` are generated and gitignored. The source of truth is
-`resources/fonts/`. Regenerate them from the repository root with:
+Font files in `flutter/assets/fonts/*.ttf` are generated and gitignored. The two UI branding PNGs
+in `flutter/assets/branding/*.png` are synced and `--check`ed by the generator and tracked in git so
+clean checkouts pass `flutter pub get` and CI without a prior generation step. The sources of truth
+are `resources/fonts/` and `android/app/src/main/res/drawable-nodpi/`. The Android adaptive launcher
+icon artwork lives under `flutter/android/app/src/main/res/drawable-nodpi/`. Regenerate generated
+outputs from the repository root with:
 
 ```powershell
 .venv\Scripts\python.exe rust\generators\flutter_ui.py
