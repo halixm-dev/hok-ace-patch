@@ -155,51 +155,52 @@ class AceLanguageSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final textScale = MediaQuery.textScalerOf(context).scale(14.0) / 14.0;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final twoColumns =
-            constraints.maxWidth >= twoColumnBreakpoint &&
-            textScale <= maxTwoColumnTextScale;
-        Widget option(AceLocale choice) {
-          return Expanded(
-            child: AceSegmentedButton(
-              label: aceLanguageLabels[choice]!,
-              selected: locale == choice,
-              minHeight: minButtonHeight,
-              onPressed: locked ? null : () => onLocaleChanged(choice),
-            ),
-          );
-        }
+    final media = MediaQuery.of(context);
+    final textScale = media.textScaler.scale(14.0) / 14.0;
+    // Read the viewport instead of using LayoutBuilder so this selector keeps
+    // supporting intrinsic height queries used by equal-height card rows.
+    // Card surfaces sit inside the shell gutter and their own padding.
+    final contentWidth = media.size.width - 2 * AceSpace.md - 2 * AceSpace.lg;
+    final twoColumns =
+        contentWidth >= twoColumnBreakpoint &&
+        textScale <= maxTwoColumnTextScale;
+    Widget option(AceLocale choice) {
+      return Expanded(
+        child: AceSegmentedButton(
+          label: aceLanguageLabels[choice]!,
+          selected: locale == choice,
+          minHeight: minButtonHeight,
+          onPressed: locked ? null : () => onLocaleChanged(choice),
+        ),
+      );
+    }
 
-        if (twoColumns) {
-          return Row(
-            children: [
-              option(AceLocale.en),
-              const SizedBox(width: AceSpace.xs),
-              option(AceLocale.id),
-            ],
-          );
-        }
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            AceSegmentedButton(
-              label: aceLanguageLabels[AceLocale.en]!,
-              selected: locale == AceLocale.en,
-              minHeight: minButtonHeight,
-              onPressed: locked ? null : () => onLocaleChanged(AceLocale.en),
-            ),
-            const SizedBox(height: AceSpace.xs),
-            AceSegmentedButton(
-              label: aceLanguageLabels[AceLocale.id]!,
-              selected: locale == AceLocale.id,
-              minHeight: minButtonHeight,
-              onPressed: locked ? null : () => onLocaleChanged(AceLocale.id),
-            ),
-          ],
-        );
-      },
+    if (twoColumns) {
+      return Row(
+        children: [
+          option(AceLocale.en),
+          const SizedBox(width: AceSpace.xs),
+          option(AceLocale.id),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AceSegmentedButton(
+          label: aceLanguageLabels[AceLocale.en]!,
+          selected: locale == AceLocale.en,
+          minHeight: minButtonHeight,
+          onPressed: locked ? null : () => onLocaleChanged(AceLocale.en),
+        ),
+        const SizedBox(height: AceSpace.xs),
+        AceSegmentedButton(
+          label: aceLanguageLabels[AceLocale.id]!,
+          selected: locale == AceLocale.id,
+          minHeight: minButtonHeight,
+          onPressed: locked ? null : () => onLocaleChanged(AceLocale.id),
+        ),
+      ],
     );
   }
 }

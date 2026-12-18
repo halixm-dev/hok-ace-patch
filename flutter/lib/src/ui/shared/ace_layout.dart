@@ -28,13 +28,15 @@ class AceResponsiveTwoColumn extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         if (constraints.maxWidth >= breakpoint) {
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(flex: primaryFlex, child: primary),
-              SizedBox(width: horizontalGap),
-              Expanded(flex: secondaryFlex, child: secondary),
-            ],
+          return IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(flex: primaryFlex, child: primary),
+                SizedBox(width: horizontalGap),
+                Expanded(flex: secondaryFlex, child: secondary),
+              ],
+            ),
           );
         }
         return Column(

@@ -271,84 +271,98 @@ class _UsbStatusCard extends StatelessWidget {
       UsbStageTone.subtle => AceTone.subtle,
     };
 
+    final showBottom = view.showActions || view.showProgress;
+
     return AceSurfaceCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          if (view.stage.isNotEmpty) ...[
-            AceStatusPill(
-              label: view.stage,
-              tone: tone,
-              alignment: Alignment.centerLeft,
-            ),
-            const SizedBox(height: AceSpace.md),
-          ],
-          Text(view.heading, style: AceType.heading),
-          if (view.detail.isNotEmpty) ...[
-            const SizedBox(height: AceSpace.xxs),
-            Text(
-              view.detail,
-              style: AceType.body.copyWith(color: AceColors.textMuted),
-            ),
-          ],
-          if (view.items.isNotEmpty) ...[
-            const SizedBox(height: AceSpace.xs),
-            for (final item in view.items) _CountRow(item: item),
-          ],
-          if (view.note.isNotEmpty) ...[
-            const SizedBox(height: AceSpace.xs),
-            AceNoticeBanner(
-              text: view.note,
-              tone: AceTone.warning,
-              bordered: false,
-              padding: const EdgeInsets.symmetric(
-                horizontal: AceSpace.sm,
-                vertical: AceSpace.xs,
-              ),
-              borderRadius: AceRadius.button,
-              width: double.infinity,
-            ),
-          ],
-          const SizedBox(height: AceSpace.md),
-          if (view.showActions) ...[
-            Row(
-              children: [
-                Expanded(
-                  child: FilledButton(
-                    onPressed: view.buttonEnabled ? onMainAction : null,
-                    child: Text(view.buttonText),
-                  ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (view.stage.isNotEmpty) ...[
+                AceStatusPill(
+                  label: view.stage,
+                  tone: tone,
+                  alignment: Alignment.centerLeft,
                 ),
-                if (view.showRecoverySave) ...[
-                  const SizedBox(width: AceSpace.xs),
-                  OutlinedButton(
-                    onPressed: onSaveLog,
-                    child: Text(strings.saveLogForHelp),
-                  ),
-                ],
+                const SizedBox(height: AceSpace.md),
               ],
-            ),
-            if (view.showDiscardMissing) ...[
-              const SizedBox(height: AceSpace.xs),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton(
-                  onPressed: driverBusy ? null : onDiscardMissing,
-                  child: Text(strings.abortSavedWork),
+              Text(view.heading, style: AceType.heading),
+              if (view.detail.isNotEmpty) ...[
+                const SizedBox(height: AceSpace.xxs),
+                Text(
+                  view.detail,
+                  style: AceType.body.copyWith(color: AceColors.textMuted),
                 ),
-              ),
+              ],
+              if (view.items.isNotEmpty) ...[
+                const SizedBox(height: AceSpace.xs),
+                for (final item in view.items) _CountRow(item: item),
+              ],
+              if (view.note.isNotEmpty) ...[
+                const SizedBox(height: AceSpace.xs),
+                AceNoticeBanner(
+                  text: view.note,
+                  tone: AceTone.warning,
+                  bordered: false,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AceSpace.sm,
+                    vertical: AceSpace.xs,
+                  ),
+                  borderRadius: AceRadius.button,
+                  width: double.infinity,
+                ),
+              ],
             ],
-          ],
-          if (view.showProgress)
-            AceProgressSection(
-              value: progressFraction,
-              minHeight: 8,
-              clipRadius: 4,
-              primaryLine: stepLine,
-              secondaryLine: operationLine,
-              stopLabel: stopButtonText,
-              stopEnabled: stopEnabled,
-              onStop: onStop,
+          ),
+          if (showBottom)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: AceSpace.md),
+                if (view.showActions) ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FilledButton(
+                          onPressed: view.buttonEnabled ? onMainAction : null,
+                          child: Text(view.buttonText),
+                        ),
+                      ),
+                      if (view.showRecoverySave) ...[
+                        const SizedBox(width: AceSpace.xs),
+                        OutlinedButton(
+                          onPressed: onSaveLog,
+                          child: Text(strings.saveLogForHelp),
+                        ),
+                      ],
+                    ],
+                  ),
+                  if (view.showDiscardMissing) ...[
+                    const SizedBox(height: AceSpace.xs),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton(
+                        onPressed: driverBusy ? null : onDiscardMissing,
+                        child: Text(strings.abortSavedWork),
+                      ),
+                    ),
+                  ],
+                ],
+                if (view.showProgress)
+                  AceProgressSection(
+                    value: progressFraction,
+                    minHeight: 8,
+                    clipRadius: 4,
+                    primaryLine: stepLine,
+                    secondaryLine: operationLine,
+                    stopLabel: stopButtonText,
+                    stopEnabled: stopEnabled,
+                    onStop: onStop,
+                  ),
+              ],
             ),
         ],
       ),

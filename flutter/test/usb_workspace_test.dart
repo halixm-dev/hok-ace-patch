@@ -603,6 +603,8 @@ void main() {
         expect(find.text('Remove translation'), findsOneWidget);
 
         // Start translation, handle SetupConsent and DownloadsWait, then Stop safely.
+        await tester.ensureVisible(find.text('Start'));
+        await tester.pump();
         await tester.tap(find.text('Start'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
@@ -637,6 +639,8 @@ void main() {
         await tester.pump(const Duration(milliseconds: 50));
         expect(bridge.promptResponses.last, equals(('usb-1', 'p-2', true)));
 
+        await tester.ensureVisible(find.text(en.stopSafely));
+        await tester.pump();
         await tester.tap(find.text(en.stopSafely));
         await tester.pump();
         expect(bridge.stopRequested, isTrue);

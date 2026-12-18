@@ -144,71 +144,85 @@ class _PcStatusCard extends StatelessWidget {
       PcStateTone.disabled => AceTone.disabled,
     };
 
+    final showBottom = view.showProgress || view.showActions;
+
     return AceSurfaceCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          if (view.resultKind != null)
-            AceStatusPill(
-              label: view.resultText,
-              tone: view.resultKind == PcResultKind.failed
-                  ? AceTone.error
-                  : AceTone.success,
-              textStyle: AceType.title,
-            )
-          else if (view.showStateLabel)
-            AceStatusPill(
-              label: view.stateText,
-              tone: stateTone,
-              liveRegion: true,
-            ),
-          if (view.showHeading) ...[
-            const SizedBox(height: AceSpace.md),
-            Text(
-              view.heading,
-              style: AceType.heading.copyWith(
-                color: view.attentionHeading
-                    ? AceColors.warning
-                    : AceColors.ink,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (view.resultKind != null)
+                AceStatusPill(
+                  label: view.resultText,
+                  tone: view.resultKind == PcResultKind.failed
+                      ? AceTone.error
+                      : AceTone.success,
+                  textStyle: AceType.title,
+                )
+              else if (view.showStateLabel)
+                AceStatusPill(
+                  label: view.stateText,
+                  tone: stateTone,
+                  liveRegion: true,
+                ),
+              if (view.showHeading) ...[
+                const SizedBox(height: AceSpace.md),
+                Text(
+                  view.heading,
+                  style: AceType.heading.copyWith(
+                    color: view.attentionHeading
+                        ? AceColors.warning
+                        : AceColors.ink,
+                  ),
+                ),
+              ],
+              const SizedBox(height: AceSpace.xs),
+              Text(
+                view.detail,
+                style: AceType.body.copyWith(color: AceColors.textMuted),
               ),
-            ),
-          ],
-          const SizedBox(height: AceSpace.xs),
-          Text(
-            view.detail,
-            style: AceType.body.copyWith(color: AceColors.textMuted),
+              if (view.showChecklist) ...[
+                const SizedBox(height: AceSpace.sm),
+                Text(
+                  strings.pcSetupTip,
+                  style: AceType.body.copyWith(color: AceColors.textMuted),
+                ),
+              ],
+            ],
           ),
-          if (view.showChecklist) ...[
-            const SizedBox(height: AceSpace.sm),
-            Text(
-              strings.pcSetupTip,
-              style: AceType.body.copyWith(color: AceColors.textMuted),
-            ),
-          ],
-          const SizedBox(height: AceSpace.md),
-          if (view.showProgress)
-            AceProgressSection(
-              minHeight: 6,
-              primaryLine: view.elapsedLine,
-              secondaryLine: lastOperationLine,
-            )
-          else if (view.showActions)
-            Wrap(
-              spacing: AceSpace.xs,
-              runSpacing: AceSpace.xs,
+          if (showBottom)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                FilledButton(
-                  onPressed: view.installEnabled ? onInstall : null,
-                  child: Text(view.installText),
-                ),
-                OutlinedButton(
-                  onPressed: view.checkEnabled ? onCheck : null,
-                  child: Text(strings.pcCheck),
-                ),
-                OutlinedButton(
-                  onPressed: view.removeEnabled ? onRemove : null,
-                  child: Text(strings.removeTranslation),
-                ),
+                const SizedBox(height: AceSpace.md),
+                if (view.showProgress)
+                  AceProgressSection(
+                    minHeight: 6,
+                    primaryLine: view.elapsedLine,
+                    secondaryLine: lastOperationLine,
+                  )
+                else
+                  Wrap(
+                    spacing: AceSpace.xs,
+                    runSpacing: AceSpace.xs,
+                    children: [
+                      FilledButton(
+                        onPressed: view.installEnabled ? onInstall : null,
+                        child: Text(view.installText),
+                      ),
+                      OutlinedButton(
+                        onPressed: view.checkEnabled ? onCheck : null,
+                        child: Text(strings.pcCheck),
+                      ),
+                      OutlinedButton(
+                        onPressed: view.removeEnabled ? onRemove : null,
+                        child: Text(strings.removeTranslation),
+                      ),
+                    ],
+                  ),
               ],
             ),
         ],

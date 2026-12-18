@@ -60,6 +60,11 @@ layer separate from platform and Rust calls. The Flutter test suite covers the p
 widget behavior; the live PC and Android runs are recorded in
 [the 2026-12-18 acceptance evidence](../evidence/2026-12-18-flutter-live-acceptance.md).
 
+The desktop shell fills the window with 16 px gutters instead of centering a 1040 px column, and the
+Windows runner opens with a 1040 × 660 client area like the Tk build. The Android shell also fills
+wide viewports, and side-by-side `AceResponsiveTwoColumn` cards share the tallest card's height while
+their bottom actions stay aligned. The tests cover the wide fill and equal-height cards.
+
 ## Original design report (2026-10-23)
 
 Both patchers now follow one design, taken from the rendered wxq.qq.com page and recorded in

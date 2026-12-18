@@ -8,6 +8,7 @@ import 'package:hokace_patcher/src/bridge/bridge_client.dart';
 import 'package:hokace_patcher/src/generated/strings.g.dart';
 import 'package:hokace_patcher/src/platform/windows_host.dart';
 import 'package:hokace_patcher/src/settings/app_settings.dart';
+import 'package:hokace_patcher/src/ui/shared/ace_surface_card.dart';
 
 class FakeBridgeClient implements BridgeClient {
   @override
@@ -211,6 +212,15 @@ void main() {
           tester.getTopLeft(find.text('02  /  READY TO PLAY')).dx;
       final languageLeft = tester.getTopLeft(find.text('Language')).dx;
       expect(languageLeft, greaterThan(statusLeft));
+
+      final cards = find.byType(AceSurfaceCard);
+      expect(cards, findsNWidgets(2));
+      final statusCard = tester.getRect(cards.at(0));
+      final languageCard = tester.getRect(cards.at(1));
+      expect(statusCard.left, closeTo(16, 0.1));
+      expect(languageCard.right, closeTo(960 - 16, 0.1));
+      expect(statusCard.top, closeTo(languageCard.top, 0.1));
+      expect(statusCard.height, closeTo(languageCard.height, 0.1));
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }

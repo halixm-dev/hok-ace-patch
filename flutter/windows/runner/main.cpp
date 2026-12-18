@@ -26,7 +26,8 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   FlutterWindow window(project);
   Win32Window::Point origin(10, 10);
-  Win32Window::Size size(1280, 720);
+  // Match the pre-cutover Tk client area (1040x660) with the Win32 frame.
+  Win32Window::Size size(1056, 699);
   if (!window.Create(L"HOK ACE Language Patcher", origin, size)) {
     return EXIT_FAILURE;
   }

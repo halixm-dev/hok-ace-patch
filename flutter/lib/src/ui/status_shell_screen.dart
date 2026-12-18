@@ -81,58 +81,51 @@ class _StatusShellScreenState extends State<StatusShellScreen> {
           child: showDesktopWorkspace
               ? SingleChildScrollView(
                   padding: const EdgeInsets.all(AceSpace.md),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 1040),
-                      child: ListenableBuilder(
-                        listenable: Listenable.merge([
-                          widget.pcController!,
-                          if (widget.usbController != null)
-                            widget.usbController!,
-                        ]),
-                        builder: (context, _) {
-                          final usb = widget.usbController;
-                          final targetLocked =
-                              widget.pcController!.busy ||
-                              (usb?.busy ?? false) ||
-                              (usb?.pendingWork ?? false) ||
-                              (usb?.driverBusy ?? false);
-                          final showTargetLockedNote =
-                              (usb?.pendingWork ?? false) &&
-                              !(usb?.busy ?? false);
-                          return Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              _Masthead(
-                                strings: widget.strings,
-                                coreVersion:
-                                    widget.pcController!.environment.appVersion,
-                                showTargetSwitch: true,
-                                target: widget.target,
-                                targetLocked: targetLocked,
-                                showTargetLockedNote: showTargetLockedNote,
-                                onTargetChanged: widget.onTargetChanged,
-                              ),
-                              const SizedBox(height: AceSpace.md),
-                              if (widget.target == AppTarget.pc)
-                                PcWorkspace(
-                                  controller: widget.pcController!,
-                                  strings: widget.strings,
-                                  locale: widget.locale,
-                                  onLocaleChanged: widget.onLocaleChanged,
-                                )
-                              else
-                                UsbWorkspace(
-                                  controller: usb!,
-                                  strings: widget.strings,
-                                  locale: widget.locale,
-                                  onLocaleChanged: widget.onLocaleChanged,
-                                ),
-                            ],
-                          );
-                        },
-                      ),
-                    ),
+                  child: ListenableBuilder(
+                    listenable: Listenable.merge([
+                      widget.pcController!,
+                      if (widget.usbController != null) widget.usbController!,
+                    ]),
+                    builder: (context, _) {
+                      final usb = widget.usbController;
+                      final targetLocked =
+                          widget.pcController!.busy ||
+                          (usb?.busy ?? false) ||
+                          (usb?.pendingWork ?? false) ||
+                          (usb?.driverBusy ?? false);
+                      final showTargetLockedNote =
+                          (usb?.pendingWork ?? false) && !(usb?.busy ?? false);
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _Masthead(
+                            strings: widget.strings,
+                            coreVersion:
+                                widget.pcController!.environment.appVersion,
+                            showTargetSwitch: true,
+                            target: widget.target,
+                            targetLocked: targetLocked,
+                            showTargetLockedNote: showTargetLockedNote,
+                            onTargetChanged: widget.onTargetChanged,
+                          ),
+                          const SizedBox(height: AceSpace.md),
+                          if (widget.target == AppTarget.pc)
+                            PcWorkspace(
+                              controller: widget.pcController!,
+                              strings: widget.strings,
+                              locale: widget.locale,
+                              onLocaleChanged: widget.onLocaleChanged,
+                            )
+                          else
+                            UsbWorkspace(
+                              controller: usb!,
+                              strings: widget.strings,
+                              locale: widget.locale,
+                              onLocaleChanged: widget.onLocaleChanged,
+                            ),
+                        ],
+                      );
+                    },
                   ),
                 )
               : isAndroid && widget.androidController != null
@@ -142,39 +135,34 @@ class _StatusShellScreenState extends State<StatusShellScreen> {
                     if (widget.androidController!.rustReady) {
                       return SingleChildScrollView(
                         padding: const EdgeInsets.all(AceSpace.md),
-                        child: Center(
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxWidth: 720),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                _Masthead(
-                                  strings: widget.strings,
-                                  coreVersion:
-                                      widget
-                                          .androidController!
-                                          .appVersion
-                                          .isNotEmpty
-                                      ? widget.androidController!.appVersion
-                                      : (widget
-                                                .pcController
-                                                ?.environment
-                                                .appVersion ??
-                                            '...'),
-                                  showTargetSwitch: false,
-                                  target: widget.target,
-                                  targetLocked: false,
-                                ),
-                                const SizedBox(height: AceSpace.md),
-                                AndroidWorkspace(
-                                  controller: widget.androidController!,
-                                  strings: widget.strings,
-                                  locale: widget.locale,
-                                  onLocaleChanged: widget.onLocaleChanged,
-                                ),
-                              ],
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _Masthead(
+                              strings: widget.strings,
+                              coreVersion:
+                                  widget
+                                      .androidController!
+                                      .appVersion
+                                      .isNotEmpty
+                                  ? widget.androidController!.appVersion
+                                  : (widget
+                                            .pcController
+                                            ?.environment
+                                            .appVersion ??
+                                        '...'),
+                              showTargetSwitch: false,
+                              target: widget.target,
+                              targetLocked: false,
                             ),
-                          ),
+                            const SizedBox(height: AceSpace.md),
+                            AndroidWorkspace(
+                              controller: widget.androidController!,
+                              strings: widget.strings,
+                              locale: widget.locale,
+                              onLocaleChanged: widget.onLocaleChanged,
+                            ),
+                          ],
                         ),
                       );
                     }
@@ -207,28 +195,23 @@ class _StatusShellScreenState extends State<StatusShellScreen> {
 
         return SingleChildScrollView(
           padding: const EdgeInsets.all(AceSpace.md),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1040),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _Masthead(
-                    strings: widget.strings,
-                    coreVersion: status?.coreVersion ?? '...',
-                    showTargetSwitch: showTargetSwitch,
-                    target: widget.target,
-                    targetLocked: widget.pcController?.busy ?? false,
-                    onTargetChanged: widget.onTargetChanged,
-                  ),
-                  const SizedBox(height: AceSpace.md),
-                  AceResponsiveTwoColumn(
-                    primary: statusCard,
-                    secondary: languageCard,
-                  ),
-                ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _Masthead(
+                strings: widget.strings,
+                coreVersion: status?.coreVersion ?? '...',
+                showTargetSwitch: showTargetSwitch,
+                target: widget.target,
+                targetLocked: widget.pcController?.busy ?? false,
+                onTargetChanged: widget.onTargetChanged,
               ),
-            ),
+              const SizedBox(height: AceSpace.md),
+              AceResponsiveTwoColumn(
+                primary: statusCard,
+                secondary: languageCard,
+              ),
+            ],
           ),
         );
       },
