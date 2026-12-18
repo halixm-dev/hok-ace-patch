@@ -947,6 +947,7 @@ void main() {
         'id': 'run-1',
         'action': 'translate',
         'lifecycle': 'claimed',
+        'redownloaded_packages': <String>['15'],
         'redownload': <String, dynamic>{
           'plan_id': 'plan-1',
           'plan_sha256': planSha,
@@ -965,6 +966,10 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('2.0 MB'), findsOneWidget);
+    expect(
+      find.textContaining('The game downloaded these files again'),
+      findsOneWidget,
+    );
     await tester.ensureVisible(
       find.byKey(const ValueKey<String>('android-redownload-approve-button')),
     );

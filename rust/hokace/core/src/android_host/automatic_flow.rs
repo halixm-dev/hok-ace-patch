@@ -998,6 +998,7 @@ pub fn dispatch_flow(
                     "action": run.action,
                     "lifecycle": run.lifecycle,
                     "source_downloads": run.source_downloads,
+                    "redownloaded_packages": run.redownloaded_packages,
                     "redownload": run.redownload.as_ref().map(|rd| json!({
                         "plan_id": rd.plan_id,
                         "plan_sha256": rd.plan_sha256,
@@ -1481,6 +1482,7 @@ mod tests {
         assert_eq!(waiting["wait"], "REDOWNLOAD_ANSWER");
         assert_eq!(waiting["saved_run"]["redownload"]["plan_sha256"], plan_sha);
         assert_eq!(waiting["saved_run"]["redownload"]["needs_answer"], true);
+        assert_eq!(waiting["saved_run"]["redownloaded_packages"], json!([]));
 
         let _ = dispatch_flow(
             files.clone(),
@@ -1512,6 +1514,13 @@ mod tests {
             Ok(())
         })
         .expect("mark deleted");
+        let deleted = dispatch_flow(files.clone(), &platform, &mut state, r#"{"op":"reopen"}"#)
+            .expect("reopen deleted");
+        assert_eq!(deleted["wait"], "REDOWNLOAD_DOWNLOAD");
+        assert_eq!(
+            deleted["saved_run"]["redownloaded_packages"],
+            json!(["15"])
+        );
         let _ = dispatch_flow(
             files,
             &platform,

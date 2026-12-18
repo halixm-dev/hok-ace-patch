@@ -27,7 +27,7 @@ AppEnvironment _desktopEnv({String? workDir}) {
     defaultWorkDir: dir,
     resourcesDir: workDir ?? r'D:\Repo\resources',
     supplementDir: workDir ?? r'D:\Repo\resources\catalog_supplement',
-    appVersion: '2.1.4.1',
+    appVersion: '2.1.4.2',
     stateDir: workDir ?? dir,
   );
 }
@@ -131,7 +131,7 @@ void main() {
       final bridge = CaptureBridgeClient()
         ..installedState = 'installed'
         ..installedLanguage = 'en'
-        ..installedVersion = '2.1.4.1';
+        ..installedVersion = '2.1.4.2';
       final host = CaptureHostPlatform();
       final settings = CaptureSettingsStore();
       await captureScenario(
@@ -165,7 +165,7 @@ void main() {
       final bridge = CaptureBridgeClient()
         ..installedState = 'installed'
         ..installedLanguage = 'en'
-        ..installedVersion = '2.1.4.1';
+        ..installedVersion = '2.1.4.2';
       final host = CaptureHostPlatform();
       final settings = CaptureSettingsStore(
         snapshot: const AppSettingsSnapshot(
@@ -214,7 +214,7 @@ void main() {
         id: 'pc_update_available_en',
         folder: 'pc',
         title: 'PC — Update available',
-        description: 'Older translation version 2.0.0.1 detected vs app 2.1.4.1.',
+        description: 'Older translation version 2.0.0.1 detected vs app 2.1.4.2.',
         platform: TargetPlatform.windows,
         locale: AceLocale.en,
         routeState: 'update_available',
@@ -406,7 +406,7 @@ void main() {
       final bridge = CaptureBridgeClient()
         ..installedState = 'installed'
         ..installedLanguage = 'en'
-        ..installedVersion = '2.1.4.1';
+        ..installedVersion = '2.1.4.2';
       final host = CaptureHostPlatform();
       final settings = CaptureSettingsStore();
       await captureScenario(
@@ -1468,7 +1468,7 @@ void main() {
       );
     });
 
-    testWidgets('android_redownload_consent_en', (tester) async {
+    testWidgets('android_redownload_review_loop_guard_en', (tester) async {
       final host = CaptureAndroidHost()
         ..reopenPayload = CaptureAndroidHost.reopenJson(
           pendingWork: true,
@@ -1477,6 +1477,7 @@ void main() {
             'id': 'run-1',
             'action': 'translate',
             'lifecycle': 'claimed',
+            'redownloaded_packages': <String>['15'],
             'redownload': <String, dynamic>{
               'plan_id': 'plan-1',
               'plan_sha256': 'c' * 64,
@@ -1490,9 +1491,10 @@ void main() {
         );
       await runAndroidScenario(
         tester,
-        id: 'android_redownload_consent_en',
-        title: 'Android — Re-download consent',
-        description: 'Consent prompt showing package count and download size.',
+        id: 'android_redownload_review_loop_guard_en',
+        title: 'Android - Re-download review (loop guard)',
+        description:
+            'Loop-guard fallback only: the game re-downloaded still-damaged files. Normal Re-downloads are deleted automatically.',
         locale: AceLocale.en,
         routeState: 'redownloadConsent',
         host: host,
@@ -1515,7 +1517,8 @@ void main() {
         tester,
         id: 'android_redownload_wait_en',
         title: 'Android — Re-download wait',
-        description: 'Waiting for the player to finish re-downloading assets.',
+        description:
+            'Shown after automatic Re-download deletion while waiting for the player to finish downloading assets.',
         locale: AceLocale.en,
         routeState: 'redownloadWait',
         host: host,

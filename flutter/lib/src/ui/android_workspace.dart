@@ -680,7 +680,11 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
     AndroidController controller,
     AceStrings strings,
   ) {
-    final plan = controller.savedRun?.redownload;
+    final savedRun = controller.savedRun;
+    final plan = savedRun?.redownload;
+    final redownloaded = savedRun?.redownloadedPackages ?? const <String>[];
+    final repeatReview =
+        plan != null && plan.packages.any(redownloaded.contains);
     final scopeText = plan == null
         ? null
         : strings.redownloadReviewScope(
@@ -702,6 +706,13 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
           ),
           const SizedBox(height: AceSpace.sm),
           Text(strings.redownloadReviewTitle, style: AceType.heading),
+          if (repeatReview) ...[
+            const SizedBox(height: AceSpace.xs),
+            Text(
+              strings.redownloadRepeatReview,
+              style: AceType.body.copyWith(color: AceColors.ink),
+            ),
+          ],
           if (scopeText != null) ...[
             const SizedBox(height: AceSpace.xs),
             Text(

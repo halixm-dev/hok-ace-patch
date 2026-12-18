@@ -356,7 +356,7 @@ class CaptureAndroidHost implements AndroidHostClient {
   int forgetWirelessPairingCalls = 0;
   int openGameCalls = 0;
   int cancelCalls = 0;
-  String appVersion = '2.1.4.1';
+  String appVersion = '2.1.4.2';
 
   static Map<String, dynamic> reopenJson({
     bool active = false,

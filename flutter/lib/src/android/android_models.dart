@@ -279,16 +279,22 @@ class AndroidSavedRun {
     required this.action,
     required this.lifecycle,
     this.sourceDownloads,
+    this.redownloadedPackages = const <String>[],
     this.redownload,
   });
 
   factory AndroidSavedRun.fromJson(Map<String, dynamic> json) {
     final rawRedownload = json['redownload'];
+    final rawRedownloaded = json['redownloaded_packages'];
+    final redownloadedPackages = rawRedownloaded is List
+        ? rawRedownloaded.whereType<String>().toList(growable: false)
+        : const <String>[];
     return AndroidSavedRun(
       id: (json['id'] as String?) ?? '',
       action: (json['action'] as String?) ?? '',
       lifecycle: (json['lifecycle'] as String?) ?? '',
       sourceDownloads: json['source_downloads'] as String?,
+      redownloadedPackages: redownloadedPackages,
       redownload: rawRedownload is Map<String, dynamic>
           ? AndroidRedownloadPlan.fromJson(rawRedownload)
           : null,
@@ -299,6 +305,7 @@ class AndroidSavedRun {
   final String action;
   final String lifecycle;
   final String? sourceDownloads;
+  final List<String> redownloadedPackages;
   final AndroidRedownloadPlan? redownload;
 }
 

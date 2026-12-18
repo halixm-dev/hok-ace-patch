@@ -1,7 +1,7 @@
 ---
 feature: update-stuck-redownload
 status: built, device-tested (one-run plan 2026-10-23; reviewed and automatic Re-download on a phone 2026-11-13; interrupted automatic Re-download on a Root phone 2026-11-18)
-updated: 2026-11-19
+updated: 2026-12-18
 branch: master
 ---
 
@@ -62,6 +62,11 @@ Loop guard (`RedownloadConsent.automaticAllowed`): automatic approval applies on
 has not deleted yet (`redownloaded_packages` in the run record) and while the deletion budget is unspent.
 A package still damaged after its own download, or a deletion interrupted twice, waits for the player's
 review on the existing card, which then says the game already downloaded these files again.
+
+Flutter parity (2026-12-18): `reopen` now includes `redownloaded_packages` in the saved run so the
+Flutter review card shows the same repeat-review line as Kotlin. The screenshot gallery's old generic
+Re-download consent fixture is renamed and described as the loop-guard fallback only, and gallery
+fixtures use the current `2.1.4.2` version.
 
 Checked offline first: JVM unit tests (`AutomaticRedownloadTest`), debug and instrumentation builds, and
 `check_ui_strings.py`. Then one phone cycle passed: run `99584a53` (above). The loop guard and an
