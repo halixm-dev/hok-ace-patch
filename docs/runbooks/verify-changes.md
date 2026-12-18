@@ -23,6 +23,7 @@ repository root after [setting up from source](build-from-source.md).
 | Re-download over a real update | `.venv\Scripts\python.exe tools\research\check_update_redownload.py --cycle <cycle> --work <dir>` | An `update_cycle.py` capture set (`after-push`, `after-patch`, `after-update`, `after-finish`) on the same drive as `<dir>` |
 | Control-capture normalization | `.venv\Scripts\python.exe tools\research\check_continuation_controls.py` | Repository only |
 | PC edition workflow | `.venv\Scripts\python.exe tools\research\check_pc_install.py --game <game-copy> --work <dir>` | A copy of the PC edition's folder, never the installed game; about 8 GB free under `--work` |
+| Flutter UI screenshots | `.\tools\capture_ui_screenshots.ps1` | Repository only; writes `flutter/build/ui_screenshots/index.html` |
 | Anything you must see on the phone's screen | [Device cycle](device-cycle.md) | Phone and matching game data |
 | Anything you must see in the PC edition | [PC cycle](pc-cycle.md) | The PC edition and its launcher |
 
