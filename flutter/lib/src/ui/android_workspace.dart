@@ -87,7 +87,7 @@ Future<void> showAndroidFreeSpaceConfirmationDialog(
   }
 }
 
-enum _AndroidOverflowAction { freeSpace, checkUpdates, remove, exportLog }
+enum _AndroidOverflowAction { freeSpace, checkUpdates, remove }
 
 /// Masthead kebab overflow menu for Android tool actions.
 class AndroidOverflowMenuButton extends StatelessWidget {
@@ -140,8 +140,6 @@ class AndroidOverflowMenuButton extends StatelessWidget {
                     strings,
                   ),
                 );
-              case _AndroidOverflowAction.exportLog:
-                unawaited(controller.exportDiagnosticLog());
             }
           },
           itemBuilder: (menuContext) {
@@ -170,12 +168,6 @@ class AndroidOverflowMenuButton extends StatelessWidget {
                 value: _AndroidOverflowAction.remove,
                 enabled: !controller.choicesLocked,
                 child: Text(strings.removeTranslation),
-              ),
-              PopupMenuItem<_AndroidOverflowAction>(
-                key: const ValueKey<String>('android-export-log-button'),
-                value: _AndroidOverflowAction.exportLog,
-                enabled: !controller.exportBusy,
-                child: Text(strings.saveLogForHelp),
               ),
             ];
           },

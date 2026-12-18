@@ -997,10 +997,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(host.flowCalls.any((c) => c['op'] == 'recover'), isTrue);
 
-    // Export diagnostic log via SAF from overflow menu.
-    await _openOverflowMenu(tester);
+    // Export diagnostic log via SAF from the contextual emergency card.
     await tester.tap(
-      find.byKey(const ValueKey<String>('android-export-log-button')),
+      find.byKey(const ValueKey<String>('android-emergency-export-button')),
     );
     await tester.pumpAndSettle();
     expect(host.exportedLogs, hasLength(1));
@@ -1051,8 +1050,7 @@ void main() {
     tester,
   ) async {
     final updateCompleter = Completer<AndroidUpdateInfo>();
-    final exportCompleter = Completer<bool>();
-    final host = _ExportHoldingAndroidHost(exportCompleter);
+    final host = _FakeAndroidHost();
     addTearDown(host.dispose);
     final controller = AndroidController(
       host: host,
@@ -1076,12 +1074,13 @@ void main() {
     expect(find.byKey(const ValueKey<String>('android-overflow-menu-badge')), findsNothing);
     expect(find.byTooltip(en.overflowMenu), findsOneWidget);
 
-    // Open menu and verify EN labels.
+    // Open menu and verify EN labels (exactly 3 items, no Save log for help).
     await _openOverflowMenu(tester);
     expect(find.text(en.freeUpSpace), findsOneWidget);
     expect(find.text(en.checkForUpdates), findsOneWidget);
     expect(find.text(en.removeTranslation), findsOneWidget);
-    expect(find.text(en.saveLogForHelp), findsOneWidget);
+    expect(find.text(en.saveLogForHelp), findsNothing);
+    expect(find.byKey(const ValueKey<String>('android-export-log-button')), findsNothing);
 
     // Trigger update check and verify checking state disables item & updates label.
     await tester.tap(find.byKey(const ValueKey<String>('android-check-updates-button')));
@@ -1119,20 +1118,9 @@ void main() {
     expect(find.text(id.freeUpSpace), findsOneWidget);
     expect(find.text(id.updateAvailable), findsOneWidget);
     expect(find.text(id.removeTranslation), findsOneWidget);
-    expect(find.text(id.saveLogForHelp), findsOneWidget);
-
-    // Trigger export log and verify exportBusy disables Save log for help.
-    await tester.tap(find.byKey(const ValueKey<String>('android-export-log-button')));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 250));
-    await _openOverflowMenu(tester);
-    final exportItem = tester.widget<PopupMenuItem<Object?>>(
-      find.byKey(const ValueKey<String>('android-export-log-button')),
-    );
-    expect(exportItem.enabled, isFalse);
+    expect(find.text(id.saveLogForHelp), findsNothing);
+    expect(find.byKey(const ValueKey<String>('android-export-log-button')), findsNothing);
     await tester.tapAt(Offset.zero);
-    await tester.pumpAndSettle();
-    exportCompleter.complete(true);
     await tester.pumpAndSettle();
   });
 
@@ -1153,17 +1141,4 @@ void main() {
       findsNothing,
     );
   });
-}
-
-class _ExportHoldingAndroidHost extends _FakeAndroidHost {
-  _ExportHoldingAndroidHost(this._exportCompleter);
-
-  final Completer<bool> _exportCompleter;
-
-  @override
-  Future<bool> exportLogDocument({
-    required String fileName,
-    required String content,
-  }) =>
-      _exportCompleter.future;
 }
