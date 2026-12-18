@@ -1139,7 +1139,9 @@ void main() {
         tester,
         id: 'android_wireless_pairing_en',
         title: 'Android — Wireless pairing + guide',
-        description: 'Wireless debugging provider with expanded setup guide.',
+        description:
+            'Wireless debugging Pair readiness with expanded setup guide; '
+            'the pairing code is entered in the patcher notification.',
         locale: AceLocale.en,
         routeState: 'wireless_pairing',
         host: host,

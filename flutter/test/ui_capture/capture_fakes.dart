@@ -336,7 +336,7 @@ class CaptureAndroidHost implements AndroidHostClient {
   bool serviceWorking = false;
   bool pairResult = true;
   bool openGameResult = true;
-  bool askPairingCodeResult = true;
+  bool askForPairingCodeResult = true;
 
   Map<String, dynamic> reopenPayload = reopenJson();
   final Map<String, Map<String, dynamic>> flowResponses =
@@ -514,7 +514,7 @@ class CaptureAndroidHost implements AndroidHostClient {
   @override
   Future<bool> askForPairingCode({String? text}) async {
     askForPairingCodeCalls += 1;
-    return askPairingCodeResult;
+    return askForPairingCodeResult;
   }
 
   @override

@@ -227,7 +227,6 @@ class AndroidController extends ChangeNotifier {
   bool _serviceWorking = false;
   bool _flowActive = false;
   bool _stopping = false;
-  bool _pairingBusy = false;
   bool _exportBusy = false;
   bool _updateChecking = false;
   bool _ticking = false;
@@ -249,8 +248,6 @@ class AndroidController extends ChangeNotifier {
   AndroidScreenRoute _route = AndroidScreenRoute.idle;
   AndroidShortcutAction? _pendingShortcut;
   String? _lastError;
-  String? _pairingStatus;
-  String? _pairingError;
   String? _exportStatus;
   AndroidUpdateInfo? _updateInfo;
   final List<String> _liveMessages = <String>[];
@@ -260,7 +257,6 @@ class AndroidController extends ChangeNotifier {
   bool get serviceWorking => _serviceWorking;
   bool get flowActive => _flowActive;
   bool get stopping => _stopping;
-  bool get pairingBusy => _pairingBusy;
   bool get exportBusy => _exportBusy;
   bool get updateChecking => _updateChecking;
   bool get awaitingUserConfirmation =>
@@ -291,8 +287,6 @@ class AndroidController extends ChangeNotifier {
   AndroidScreenRoute get route => _route;
   AndroidShortcutAction? get pendingShortcut => _pendingShortcut;
   String? get lastError => _lastError;
-  String? get pairingStatus => _pairingStatus;
-  String? get pairingError => _pairingError;
   String? get exportStatus => _exportStatus;
   AndroidUpdateInfo? get updateInfo => _updateInfo;
   List<String> get liveMessages => List<String>.unmodifiable(_liveMessages);
@@ -424,8 +418,6 @@ class AndroidController extends ChangeNotifier {
     }
     await _host.setProvider(next);
     _provider = next;
-    _pairingStatus = null;
-    _pairingError = null;
     _environment = await _host.getProviderEnvironment();
     if (_rustReady) {
       await _syncChoicesIfIdle();
@@ -462,67 +454,44 @@ class AndroidController extends ChangeNotifier {
     return opened;
   }
 
-  /// Post the notification prompt so the user can enter the 6-digit pairing code
-  /// while Wireless debugging settings are open.
-  Future<bool> askForPairingCode() async {
-    _pairingError = null;
+  /// Post the notification that takes the pairing code, then open Wireless
+  /// debugging for its code. After pairing finishes in the notification, the
+  /// app refreshes provider state when it resumes.
+  Future<bool> startWirelessPairing() async {
+    _lastError = null;
     final strings = AceStrings(_locale);
+    if (_environment != null && !_environment!.wifiConnected) {
+      _lastError = strings.wirelessNoWifi;
+      _notify();
+      return false;
+    }
+    bool allowed = false;
     try {
-      await _host.askNotificationPermission();
+      allowed = await _host.askNotificationPermission();
     } catch (_) {
-      // Best-effort on Android 13+; askForPairingCode reports whether notifications are enabled.
+      allowed = false;
+    }
+    if (!allowed) {
+      _lastError = strings.pairAllowNotifications;
+      _notify();
+      return false;
     }
     final posted = await _host.askForPairingCode(
       text: strings.pairingNotificationText,
     );
     if (!posted) {
-      _pairingError = strings.pairNotificationsOff;
-    }
-    _notify();
-    return posted;
-  }
-
-  /// Pair with Android's Wireless debugging service using a 6-digit code.
-  Future<bool> pairWireless(String rawCode) async {
-    final strings = AceStrings(_locale);
-    final code = rawCode.trim();
-    if (!RegExp(r'^\d{6}$').hasMatch(code)) {
-      _pairingError = strings.pairingNotSixDigits;
-      _pairingStatus = null;
+      _lastError = strings.pairNotificationsOff;
       _notify();
       return false;
     }
-    _pairingBusy = true;
-    _pairingError = null;
-    _pairingStatus = strings.pairingCheckingCode;
-    _notify();
-    try {
-      final paired = await _host.pairWireless(code);
-      if (paired) {
-        _pairingStatus = strings.pairingDone;
-        _pairingError = null;
-        await refreshState();
-      } else {
-        _pairingStatus = null;
-        _pairingError = strings.pairingDidNotFinish;
-      }
-      return paired;
-    } catch (error) {
-      _pairingStatus = null;
-      _pairingError = error.toString();
-      return false;
-    } finally {
-      _pairingBusy = false;
+    final opened = await _host.openWirelessSettings();
+    if (!opened) {
+      _lastError = strings.openWirelessDebugging;
       _notify();
+      return false;
     }
-  }
-
-  /// Forget the saved Wireless debugging pairing credentials.
-  Future<void> forgetWirelessPairing() async {
-    await _host.forgetWirelessPairing();
-    _pairingStatus = null;
-    _pairingError = null;
     await refreshState();
+    return true;
   }
 
   /// Open the installed game; during First Setup download wait, records the

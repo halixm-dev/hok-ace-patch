@@ -42,7 +42,9 @@ class _FakeAndroidHost implements AndroidHostClient {
   bool serviceWorking = false;
   bool pairResult = true;
   bool openGameResult = true;
-  bool askPairingCodeResult = true;
+  bool askForPairingCodeResult = true;
+  bool askNotificationResult = true;
+  bool openWirelessSettingsResult = true;
 
   Map<String, dynamic> reopenPayload = _reopenJson();
   final Map<String, Map<String, dynamic>> flowResponses =
@@ -57,6 +59,7 @@ class _FakeAndroidHost implements AndroidHostClient {
   String? workerStateJson = '{"status":"ok","action":"patch"}';
   int openShizukuCalls = 0;
   int requestShizukuCalls = 0;
+  int askNotificationPermissionCalls = 0;
   int openWirelessSettingsCalls = 0;
   int askForPairingCodeCalls = 0;
   int forgetWirelessPairingCalls = 0;
@@ -175,7 +178,10 @@ class _FakeAndroidHost implements AndroidHostClient {
   }
 
   @override
-  Future<bool> askNotificationPermission() async => true;
+  Future<bool> askNotificationPermission() async {
+    askNotificationPermissionCalls += 1;
+    return askNotificationResult;
+  }
 
   @override
   Future<void> postResultNotification({
@@ -222,13 +228,13 @@ class _FakeAndroidHost implements AndroidHostClient {
   @override
   Future<bool> openWirelessSettings() async {
     openWirelessSettingsCalls += 1;
-    return true;
+    return openWirelessSettingsResult;
   }
 
   @override
   Future<bool> askForPairingCode({String? text}) async {
     askForPairingCodeCalls += 1;
-    return askPairingCodeResult;
+    return askForPairingCodeResult;
   }
 
   @override
@@ -545,7 +551,7 @@ void main() {
     expect(host.requestShizukuCalls, 1);
   });
 
-  _testAndroidWidgets('validates 6-digit Wireless pairing code and submits pairing', (
+  _testAndroidWidgets('Wireless Pair posts the code notification and opens settings', (
     tester,
   ) async {
     final host = _FakeAndroidHost()
@@ -559,49 +565,72 @@ void main() {
     await tester.pumpAndSettle();
 
     const en = AceStrings(AceLocale.en);
-    expect(find.byKey(const ValueKey<String>('wireless-pairing-panel')), findsOneWidget);
-
-    // Short code shows localized 6-digit validation error without calling host.
-    await tester.enterText(
+    expect(find.text(en.pairWirelessDebugging), findsOneWidget);
+    expect(find.text(en.pair), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('wireless-pairing-panel')), findsNothing);
+    expect(
       find.byKey(const ValueKey<String>('wireless-pairing-code-field')),
-      '123',
+      findsNothing,
     );
-    await tester.ensureVisible(find.byKey(const ValueKey<String>('wireless-pair-submit-button')));
-    await tester.tap(find.byKey(const ValueKey<String>('wireless-pair-submit-button')));
+
+    await tester.tap(find.byKey(const ValueKey<String>('android-primary-action-button')));
     await tester.pumpAndSettle();
 
-    expect(find.text(en.pairingNotSixDigits), findsOneWidget);
+    expect(host.askNotificationPermissionCalls, 1);
+    expect(host.askForPairingCodeCalls, 1);
+    expect(host.openWirelessSettingsCalls, 1);
     expect(host.pairedCodes, isEmpty);
 
-    // Ask for pairing code via notification.
-    await tester.ensureVisible(find.byKey(const ValueKey<String>('wireless-ask-code-button')));
-    await tester.tap(find.byKey(const ValueKey<String>('wireless-ask-code-button')));
-    await tester.pumpAndSettle();
-    expect(host.askForPairingCodeCalls, 1);
-
-    // Valid 6-digit code pairs and transitions status to Ready.
-    await tester.enterText(
-      find.byKey(const ValueKey<String>('wireless-pairing-code-field')),
-      '654321',
+    // Pairing finishes in the notification; returning to the patcher refreshes state.
+    host.environment = const ProviderEnvironment(
+      sdkInt: 35,
+      release: '15',
+      manufacturer: 'Xiaomi',
+      model: 'Redmi Note 9 Pro',
+      shizukuInstalled: true,
+      shizukuAlive: true,
+      shizukuPermission: true,
+      shizukuUid: 2000,
+      wifiConnected: true,
+      wirelessPaired: true,
+      wirelessSwitchedOn: true,
     );
-    await tester.ensureVisible(find.byKey(const ValueKey<String>('wireless-pair-submit-button')));
-    await tester.tap(find.byKey(const ValueKey<String>('wireless-pair-submit-button')));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
 
-    expect(host.pairedCodes, <String>['654321']);
-    expect(find.text(en.pairingDone), findsOneWidget);
     expect(find.text(en.startPatching), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('wireless-pairing-panel')), findsNothing);
+  });
 
-    // Forget pairing button appears once paired with its dedicated label.
-    expect(find.text(en.forgetWirelessPairing), findsOneWidget);
-    await tester.ensureVisible(
-      find.byKey(const ValueKey<String>('wireless-forget-pairing-button')),
-    );
-    await tester.tap(
-      find.byKey(const ValueKey<String>('wireless-forget-pairing-button')),
-    );
+  _testAndroidWidgets('Wireless Pair reports notification permission and silent notifications', (
+    tester,
+  ) async {
+    final host = _FakeAndroidHost()
+      ..provider = ShellProviderKind.wireless
+      ..askNotificationResult = false;
+    addTearDown(host.dispose);
+    final controller = AndroidController(host: host);
+    addTearDown(controller.dispose);
+    await controller.initialize(language: AceLocale.en);
+
+    await tester.pumpWidget(_Harness(controller: controller));
     await tester.pumpAndSettle();
-    expect(host.forgetWirelessPairingCalls, 1);
+
+    const en = AceStrings(AceLocale.en);
+    await tester.tap(find.byKey(const ValueKey<String>('android-primary-action-button')));
+    await tester.pumpAndSettle();
+    expect(find.text(en.pairAllowNotifications), findsOneWidget);
+    expect(host.askForPairingCodeCalls, 0);
+    expect(host.openWirelessSettingsCalls, 0);
+
+    host.askNotificationResult = true;
+    host.askForPairingCodeResult = false;
+    await tester.tap(find.byKey(const ValueKey<String>('android-primary-action-button')));
+    await tester.pumpAndSettle();
+    expect(find.text(en.pairNotificationsOff), findsOneWidget);
+    expect(host.askForPairingCodeCalls, 1);
+    expect(host.openWirelessSettingsCalls, 0);
   });
 
   _testAndroidWidgets('locks language and provider choices while saved work is pending', (

@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:hokace_android/hokace_android.dart';
 
 import '../android/android_controller.dart';
@@ -210,9 +209,10 @@ class AndroidOverflowMenuButton extends StatelessWidget {
 
 /// Android-native workspace for HOK ACE Language Patcher.
 ///
-/// Slice 3 covers the Provider Picker (Wireless debugging with 6-digit pairing,
-/// Shizuku, Root), localized connection guides, language selection, running
-/// status/stop controls, and the First Setup confirmation & download-wait flows.
+/// Slice 3 covers the Provider Picker (Wireless debugging paired through the
+/// patcher notification, Shizuku, Root), localized connection guides, language
+/// selection, running status/stop controls, and the First Setup confirmation &
+/// download-wait flows.
 class AndroidWorkspace extends StatefulWidget {
   const AndroidWorkspace({
     super.key,
@@ -231,8 +231,8 @@ class AndroidWorkspace extends StatefulWidget {
   State<AndroidWorkspace> createState() => _AndroidWorkspaceState();
 }
 
-class _AndroidWorkspaceState extends State<AndroidWorkspace> {
-  final TextEditingController _pairingCodeController = TextEditingController();
+class _AndroidWorkspaceState extends State<AndroidWorkspace>
+    with WidgetsBindingObserver {
   Timer? _pollTimer;
   bool _guideExpanded = false;
   bool _recoveryExpanded = false;
@@ -244,6 +244,7 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _lastRoute = widget.controller.route;
     widget.controller.addListener(_onControllerChanged);
     _syncPollingTimer();
@@ -267,8 +268,15 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
     _pollTimer?.cancel();
     _pollTimer = null;
     widget.controller.removeListener(_onControllerChanged);
-    _pairingCodeController.dispose();
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(widget.controller.refreshState());
+    }
   }
 
   void _syncPollingTimer() {
@@ -1199,6 +1207,7 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
       strings: strings,
       onOpenShizuku: controller.openShizuku,
       onRequestShizukuPermission: controller.requestShizukuPermission,
+      onPairWireless: controller.startWirelessPairing,
       onOpenWirelessSettings: controller.openWirelessSettings,
       onStartPatching: controller.startTranslate,
     );
@@ -1248,10 +1257,6 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
 
   Widget _buildSetupCard(AndroidController controller, AceStrings strings) {
     final locked = controller.choicesLocked;
-    final env = controller.environment;
-    final showWirelessPairing =
-        controller.provider == ShellProviderKind.wireless &&
-        (env == null || env.sdkInt == 0 || env.sdkInt >= 30);
 
     return AceSurfaceCard(
       key: const ValueKey<String>('android-setup-card'),
@@ -1289,10 +1294,6 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
               onTap: () => controller.selectProvider(provider),
             ),
             const SizedBox(height: AceSpace.xs),
-          ],
-          if (showWirelessPairing) ...[
-            const SizedBox(height: AceSpace.xs),
-            _buildWirelessPairingPanel(controller, strings),
           ],
           const SizedBox(height: AceSpace.xs),
           Align(
@@ -1345,105 +1346,4 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
     );
   }
 
-  Widget _buildWirelessPairingPanel(
-    AndroidController controller,
-    AceStrings strings,
-  ) {
-    final paired = controller.environment?.wirelessPaired ?? false;
-
-    return Container(
-      key: const ValueKey<String>('wireless-pairing-panel'),
-      padding: const EdgeInsets.all(AceSpace.sm),
-      decoration: BoxDecoration(
-        color: AceColors.surface,
-        borderRadius: BorderRadius.circular(AceRadius.field),
-        border: Border.all(color: AceColors.cardEdge),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(strings.pairWirelessDebugging, style: AceType.label),
-          const SizedBox(height: AceSpace.xs),
-          Text(
-            paired ? strings.pairingDoneText : strings.pairWirelessInstruction,
-            style: AceType.body.copyWith(color: AceColors.textMuted),
-          ),
-          const SizedBox(height: AceSpace.sm),
-          TextField(
-            key: const ValueKey<String>('wireless-pairing-code-field'),
-            controller: _pairingCodeController,
-            enabled: !controller.pairingBusy && !controller.busy,
-            keyboardType: TextInputType.number,
-            maxLength: 6,
-            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-            decoration: InputDecoration(
-              labelText: strings.pairingCode,
-              hintText: '123456',
-              counterText: '',
-              filled: true,
-              fillColor: AceColors.card,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(AceRadius.field),
-              ),
-            ),
-          ),
-          if (controller.pairingStatus != null) ...[
-            const SizedBox(height: AceSpace.xs),
-            AceNoticeBanner(
-              text: controller.pairingStatus!,
-              tone: AceTone.success,
-            ),
-          ],
-          if (controller.pairingError != null) ...[
-            const SizedBox(height: AceSpace.xs),
-            AceNoticeBanner(
-              text: controller.pairingError!,
-              tone: AceTone.error,
-            ),
-          ],
-          const SizedBox(height: AceSpace.sm),
-          Wrap(
-            spacing: AceSpace.xs,
-            runSpacing: AceSpace.xs,
-            children: [
-              FilledButton(
-                key: const ValueKey<String>('wireless-pair-submit-button'),
-                onPressed: controller.pairingBusy || controller.busy
-                    ? null
-                    : () =>
-                          controller.pairWireless(_pairingCodeController.text),
-                child: Text(
-                  controller.pairingBusy
-                      ? strings.pairingInProgress
-                      : strings.pair,
-                ),
-              ),
-              OutlinedButton(
-                key: const ValueKey<String>('wireless-ask-code-button'),
-                onPressed: controller.pairingBusy || controller.busy
-                    ? null
-                    : controller.askForPairingCode,
-                child: Text(strings.enterPairingCode),
-              ),
-              OutlinedButton(
-                key: const ValueKey<String>('wireless-open-settings-button'),
-                onPressed: controller.busy
-                    ? null
-                    : controller.openWirelessSettings,
-                child: Text(strings.openWirelessDebuggingButton),
-              ),
-              if (paired)
-                OutlinedButton(
-                  key: const ValueKey<String>('wireless-forget-pairing-button'),
-                  onPressed: controller.pairingBusy || controller.busy
-                      ? null
-                      : controller.forgetWirelessPairing,
-                  child: Text(strings.forgetWirelessPairing),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
 }

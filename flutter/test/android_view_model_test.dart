@@ -43,6 +43,7 @@ void main() {
       strings: strings,
       onOpenShizuku: () => calls.add('shizuku'),
       onRequestShizukuPermission: () => calls.add('permission'),
+      onPairWireless: () => calls.add('pair'),
       onOpenWirelessSettings: () => calls.add('wireless'),
       onStartPatching: () => calls.add('start'),
     );
@@ -104,8 +105,9 @@ void main() {
         _environment(wirelessPaired: false),
       );
       expect(unpaired.heading, strings.pairWirelessDebugging);
+      expect(unpaired.primaryLabel, strings.pair);
       unpaired.onPrimaryPressed!();
-      expect(calls.last, 'wireless');
+      expect(calls.last, 'pair');
 
       final switchedOff = project(
         ShellProviderKind.wireless,

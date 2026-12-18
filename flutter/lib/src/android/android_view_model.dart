@@ -27,6 +27,7 @@ AndroidProviderReadiness projectAndroidProviderReadiness({
   required AceStrings strings,
   required VoidCallback onOpenShizuku,
   required VoidCallback onRequestShizukuPermission,
+  required VoidCallback onPairWireless,
   required VoidCallback onOpenWirelessSettings,
   required VoidCallback onStartPatching,
 }) {
@@ -94,8 +95,8 @@ AndroidProviderReadiness projectAndroidProviderReadiness({
           needsAccess: true,
           heading: strings.pairWirelessDebugging,
           detail: strings.pairWirelessInstruction,
-          primaryLabel: strings.openWirelessDebuggingButton,
-          onPrimaryPressed: onOpenWirelessSettings,
+          primaryLabel: strings.pair,
+          onPrimaryPressed: onPairWireless,
         );
       }
       if (!environment.wirelessSwitchedOn) {

@@ -1,7 +1,7 @@
 ---
 feature: android-shell-providers
 status: shipped; additional phone and root manager checks open
-updated: 2026-12-13
+updated: 2026-12-18
 ---
 
 # Android patcher shell providers
@@ -120,6 +120,7 @@ APK installed) working on 1.11.1.1. No coverage count moves.
 - A provider lost while recovery checked the installed game app read as *The installed game app changed* (phone `f15a72e`, Wireless debugging switched off mid-recovery). That check now tells the two apart: a dead worker, or a remote call, stream or wait that ended early, journals *Worker disconnected while checking the installed game app*, which ③ treats as a lost provider and waits for the same provider; only a completed check against a live worker can report a different app, and an unfinished check never counts as a match (2026-11-12).
 - While the switch is off, ③'s button is *Open Wireless debugging*, not Start: like Pair, it opens Developer options at the Wireless debugging row, and coming back re-reads the switch, so ③ returns to Start once it is on (user's request, 2026-11-20). Settings exports no Wireless debugging activity (only its Quick Settings tile), so Developer options is the closest an app can open; Xiaomi's Settings on Android 15 ignores the row highlight and opens at the top, as it does for Pair (phone check, 2026-11-20).
 - The picker lists Wireless debugging, Shizuku, then Root, with no Beta tag, and Wireless debugging is the default: a phone with no saved choice now opens on Wireless debugging. A run keeps the provider it saved, so a paused or interrupted run is unchanged (user's request, 2026-11-20).
+- Flutter Android parity (2026-12-18): the provider readiness card's *Pair* posts the inline-reply pairing notification and opens Wireless debugging, matching the Kotlin app; the in-app pairing code field and status panel were removed. Returning to the app refreshes provider state, and denied notifications show *Allow notifications* or *Notifications for HOK ACE are off*.
 
 ## [S1] Problem
 
