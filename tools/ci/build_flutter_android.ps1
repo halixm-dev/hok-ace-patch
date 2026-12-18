@@ -4,17 +4,20 @@ Build and verify the Flutter Android release APK (arm64-v8a, R8, 16 KiB aligned,
 #>
 param(
     [string]$VersionName = '',
-    [int]$VersionCode = 1
+    [int]$VersionCode = 0
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $root = (Resolve-Path "$PSScriptRoot/../..").Path
 Set-Location $root
+. "$PSScriptRoot/android_version_code.ps1"
 
 if (-not $VersionName) { $VersionName = (Get-Content -LiteralPath VERSION -Raw).Trim() }
 if ($VersionName -notmatch '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$') {
     throw 'Use a patch version such as 1.6.1.1'
 }
+if ($VersionCode -eq 0) { $VersionCode = Get-AndroidVersionCode -Version $VersionName }
+if ($VersionCode -lt 1 -or $VersionCode -gt 2100000000) { throw "Android versionCode is out of range: $VersionCode" }
 
 function Invoke-Checked([string]$Program, [string[]]$Arguments) {
     & $Program @Arguments
@@ -92,6 +95,10 @@ try {
 
 $apk = 'flutter/build/app/outputs/flutter-apk/app-release.apk'
 if (-not (Test-Path $apk)) { throw "Expected Flutter APK is missing at $apk" }
+$badging = (& "$sdk/build-tools/35.0.0/aapt2.exe" dump badging $apk) -join "`n"
+if ($LASTEXITCODE -ne 0) { throw 'aapt2 dump badging failed' }
+if ($badging -notmatch "versionCode='$VersionCode'") { throw "APK versionCode does not match $VersionCode" }
+if ($badging -notmatch "versionName='$([regex]::Escape($VersionName))'") { throw "APK versionName does not match $VersionName" }
 
 # 4. Sign with v3 lineage key if release keystore env vars are configured.
 if ($env:ANDROID_RELEASE_KEYSTORE) {

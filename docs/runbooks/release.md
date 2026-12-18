@@ -76,5 +76,8 @@ Edit `VERSION` before building a release, and use the matching Android tag, such
 not check it against the phone's data version.
 
 Android's numeric `versionCode` is separate and must increase across releases, including when the
-patch release number resets. CI uses its increasing workflow run number; local builds can set
-`-PpatchVersionCode=<number>`.
+patch release number resets. CI derives it from the four-part patch version with two decimal digits
+for each lower component: `major * 1,000,000 + minor * 10,000 + data * 100 + revision` (for example
+`2.1.4.3` becomes `2010403`). The build scripts derive it automatically and reject an APK whose
+manifest does not match; local builds can still override it with `-VersionCode <number>` or
+Gradle `-PpatchVersionCode=<number>`.

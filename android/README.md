@@ -139,7 +139,10 @@ The root `VERSION` file sets the default patcher version to `1.12.1.2`
 (three game version numbers plus patch revision); see [patch versions](../docs/runbooks/release.md#patch-versions).
 `patchVersionName` can override it with another four-part numeric version, and
 `patchVersionCode` sets Android's separate, increasing install number. CI release tags
-must match `VERSION`; CI supplies the install number from its workflow run number.
+must match `VERSION`; CI derives the install number from `VERSION` as
+`major * 1,000,000 + minor * 10,000 + data * 100 + revision` (so `2.1.4.3` is
+`2010403`) and verifies the built APK matches it. Local builds can override it with
+`patchVersionCode` or `-VersionCode <number>`.
 
 Build the wheels into `android\wheels` before running Gradle. `-PfullCodecs=false` builds the
 minimal diagnostic baseline instead: it diagnoses available Python/native modules, and its

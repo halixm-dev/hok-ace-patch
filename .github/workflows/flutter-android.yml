@@ -76,12 +76,12 @@ jobs:
             $env:ANDROID_RELEASE_KEYSTORE = Join-Path $env:RUNNER_TEMP 'release.keystore'
             try {
               [IO.File]::WriteAllBytes($env:ANDROID_RELEASE_KEYSTORE, [Convert]::FromBase64String($env:KEYSTORE_BASE64))
-              ./tools/ci/build_flutter_android.ps1 -VersionCode $([int]$env:GITHUB_RUN_NUMBER + 1)
+              ./tools/ci/build_flutter_android.ps1
             } finally {
               Remove-Item -LiteralPath $env:ANDROID_RELEASE_KEYSTORE -Force -ErrorAction SilentlyContinue
             }
           } else {
-            ./tools/ci/build_flutter_android.ps1 -VersionCode $([int]$env:GITHUB_RUN_NUMBER + 1)
+            ./tools/ci/build_flutter_android.ps1
           }
       - name: Build and verify Flutter Android release APK
         if: startsWith(github.ref, 'refs/tags/android-v')
@@ -98,7 +98,7 @@ jobs:
           $env:ANDROID_RELEASE_KEYSTORE = Join-Path $env:RUNNER_TEMP 'release.keystore'
           try {
             [IO.File]::WriteAllBytes($env:ANDROID_RELEASE_KEYSTORE, [Convert]::FromBase64String($env:KEYSTORE_BASE64))
-            ./tools/ci/build_flutter_android.ps1 -VersionName $versionName -VersionCode $([int]$env:GITHUB_RUN_NUMBER + 1)
+            ./tools/ci/build_flutter_android.ps1 -VersionName $versionName
           } finally {
             Remove-Item -LiteralPath $env:ANDROID_RELEASE_KEYSTORE -Force -ErrorAction SilentlyContinue
           }

@@ -33,11 +33,11 @@ Run these from the repository root in PowerShell:
 .\tools\ci\check_bridge_codegen.ps1
 .venv\Scripts\python.exe rust\generators\flutter_ui.py --check
 .\tools\ci\build_flutter_windows.ps1
-.\tools\ci\build_flutter_android.ps1 -VersionCode <N>
+.\tools\ci\build_flutter_android.ps1
 ```
 
 - `build_flutter_windows.ps1` builds `hokace_bridge.dll`, `hokace-cli.exe`, and the Flutter Windows runner, stages VC++ runtime DLLs and `resources/`, runs `hokace-cli.exe --smoketest`, packages the portable zip, and wraps it with `hokace-bootstrap` into the single-file portable exe `artifacts/hok-ace-patch-windows-x64.exe` (extracts to `%LOCALAPPDATA%\HOK ACE Language Patcher\app` on first launch).
-- `build_flutter_android.ps1` cross-compiles `libhokace_bridge.so` and `libhokace_adb_rs.so` for `aarch64-linux-android`, builds the arm64 release APK, verifies 16 KiB ELF/ZIP alignment and zero Python/Chaquopy entries, and writes `artifacts/hok-ace-patch.apk`. Set `ANDROID_RELEASE_KEYSTORE`, `ANDROID_RELEASE_STORE_PASSWORD`, `ANDROID_RELEASE_KEY_ALIAS`, and `ANDROID_RELEASE_KEY_PASSWORD` to sign with the v3 lineage release key (`tools/ci/sign_android.ps1`); without them the APK stays debug-signed.
+- `build_flutter_android.ps1` cross-compiles `libhokace_bridge.so` and `libhokace_adb_rs.so` for `aarch64-linux-android`, builds the arm64 release APK with `versionCode` derived from `VERSION` (`2.1.4.3` -> `2010403`), verifies 16 KiB ELF/ZIP alignment and zero Python/Chaquopy entries, and writes `artifacts/hok-ace-patch.apk`. Pass `-VersionCode <N>` to override the derived install number. Set `ANDROID_RELEASE_KEYSTORE`, `ANDROID_RELEASE_STORE_PASSWORD`, `ANDROID_RELEASE_KEY_ALIAS`, and `ANDROID_RELEASE_KEY_PASSWORD` to sign with the v3 lineage release key (`tools/ci/sign_android.ps1`); without them the APK stays debug-signed.
 - See the [release runbook](../docs/runbooks/release.md) for tagged CI releases and first-release legacy fallback downloads.
 
 ## UI screenshot gallery (opt-in)

@@ -109,7 +109,7 @@ jobs:
           rustc --version
       - name: Build and check development APK
         if: ${{ !startsWith(github.ref, 'refs/tags/android-v') }}
-        run: ./tools/ci/build_android.ps1 -VersionCode $([int]$env:GITHUB_RUN_NUMBER + 1)
+        run: ./tools/ci/build_android.ps1
       - name: Build and check release APK
         if: ${{ startsWith(github.ref, 'refs/tags/android-v') }}
         env:
@@ -124,7 +124,7 @@ jobs:
           $env:ANDROID_RELEASE_KEYSTORE = Join-Path $env:RUNNER_TEMP 'release.keystore'
           try {
             [IO.File]::WriteAllBytes($env:ANDROID_RELEASE_KEYSTORE, [Convert]::FromBase64String($env:KEYSTORE_BASE64))
-            ./tools/ci/build_android.ps1 -Variant Release -VersionName $env:GITHUB_REF_NAME.Substring(9) -VersionCode $([int]$env:GITHUB_RUN_NUMBER + 1)
+            ./tools/ci/build_android.ps1 -Variant Release -VersionName $env:GITHUB_REF_NAME.Substring(9)
           } finally {
             Remove-Item -LiteralPath $env:ANDROID_RELEASE_KEYSTORE -Force -ErrorAction SilentlyContinue
           }
