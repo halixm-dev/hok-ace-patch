@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-Build, verify, and package the Flutter Windows release folder with hokace-cli and VC++ runtime DLLs.
+Build, verify, and package the Flutter Windows release as a portable zip and single-file portable exe with hokace-cli and VC++ runtime DLLs.
 #>
 param(
     [string]$VersionName = ''
@@ -258,6 +258,77 @@ try {
     Remove-Item -LiteralPath $stageParent -Recurse -Force -ErrorAction SilentlyContinue
 }
 
-$hash = (Get-FileHash 'artifacts/hok-ace-patch-windows-x64.zip' -Algorithm SHA256).Hash.ToLowerInvariant()
-Set-Content 'artifacts/windows-SHA256SUMS' "$hash  hok-ace-patch-windows-x64.zip" -Encoding ascii
-Write-Host "Flutter Windows portable zip ready: artifacts/hok-ace-patch-windows-x64.zip ($hash)"
+# 7. Wrap the verified portable zip in one portable exe that extracts once to
+#    %LOCALAPPDATA%\HOK ACE Language Patcher\app and launches hokace_patcher.exe.
+$bundleZip = (Resolve-Path 'artifacts/hok-ace-patch-windows-x64.zip').Path
+$hadBundleEnv = Test-Path Env:HOKACE_BUNDLE_ZIP
+$prevBundleEnv = if ($hadBundleEnv) { $env:HOKACE_BUNDLE_ZIP } else { $null }
+$env:HOKACE_BUNDLE_ZIP = $bundleZip
+try {
+    Invoke-Checked 'cargo' @(
+        'build',
+        '--manifest-path', 'rust/hokace/Cargo.toml',
+        '-p', 'hokace-bootstrap',
+        '--release',
+        '--target', 'x86_64-pc-windows-msvc',
+        '--locked'
+    )
+} finally {
+    if ($hadBundleEnv) {
+        $env:HOKACE_BUNDLE_ZIP = $prevBundleEnv
+    } else {
+        Remove-Item Env:HOKACE_BUNDLE_ZIP -ErrorAction SilentlyContinue
+    }
+}
+$bootstrapExe = 'rust/hokace/target/x86_64-pc-windows-msvc/release/hokace-bootstrap.exe'
+if (-not (Test-Path -LiteralPath $bootstrapExe)) { throw "Missing built single-file bootstrap: $bootstrapExe" }
+Copy-Item -LiteralPath $bootstrapExe -Destination 'artifacts/hok-ace-patch-windows-x64.exe' -Force
+
+# 8. Smoke-test the single-file exe by extracting it into a temporary LOCALAPPDATA
+#    and running the extracted hokace-cli --smoketest.
+$sfxSmokeRoot = Join-Path ([IO.Path]::GetTempPath()) ("hokace-sfx-smoke-" + [Guid]::NewGuid().ToString('N'))
+try {
+    New-Item -ItemType Directory -Force $sfxSmokeRoot | Out-Null
+    $hadLocalAppData = Test-Path Env:LOCALAPPDATA
+    $prevLocalAppData = if ($hadLocalAppData) { $env:LOCALAPPDATA } else { $null }
+    $env:LOCALAPPDATA = $sfxSmokeRoot
+    try {
+        $singleExe = (Resolve-Path 'artifacts/hok-ace-patch-windows-x64.exe').Path
+        # The release bootstrap is a GUI-subsystem exe, so wait on the process itself.
+        $extractProcess = Start-Process -FilePath $singleExe -ArgumentList '--hokace-extract-only' -Wait -PassThru
+        if ($extractProcess.ExitCode -ne 0) { throw "Single-file Windows bootstrap failed to extract (exit $($extractProcess.ExitCode))" }
+    } finally {
+        if ($hadLocalAppData) {
+            $env:LOCALAPPDATA = $prevLocalAppData
+        } else {
+            Remove-Item Env:LOCALAPPDATA -ErrorAction SilentlyContinue
+        }
+    }
+    $extractedDir = Join-Path $sfxSmokeRoot 'HOK ACE Language Patcher\app'
+    $extractedRunner = Join-Path $extractedDir 'hokace_patcher.exe'
+    $extractedCli = Join-Path $extractedDir 'hokace-cli.exe'
+    if (-not (Test-Path -LiteralPath $extractedRunner)) { throw "Single-file Windows bootstrap did not extract $extractedRunner" }
+    if (-not (Test-Path -LiteralPath $extractedCli)) { throw "Single-file Windows bootstrap did not extract $extractedCli" }
+    $sfxSmokeOut = Join-Path $sfxSmokeRoot 'smoke'
+    New-Item -ItemType Directory -Force $sfxSmokeOut | Out-Null
+    Push-Location $sfxSmokeOut
+    try {
+        Invoke-Checked $extractedCli @('--smoketest', $sfxSmokeOut)
+    } finally {
+        Pop-Location
+    }
+    $sfxReport = Get-Content (Join-Path $sfxSmokeOut 'smoketest.json') -Raw | ConvertFrom-Json
+    if (-not $sfxReport.ok) { throw 'Extracted hokace-cli --smoketest reported ok=false' }
+    Write-Host 'Verified single-file Windows exe: extracted runner and hokace-cli --smoketest ok.'
+} finally {
+    Remove-Item -LiteralPath $sfxSmokeRoot -Recurse -Force -ErrorAction SilentlyContinue
+}
+
+$zipHash = (Get-FileHash 'artifacts/hok-ace-patch-windows-x64.zip' -Algorithm SHA256).Hash.ToLowerInvariant()
+$exeHash = (Get-FileHash 'artifacts/hok-ace-patch-windows-x64.exe' -Algorithm SHA256).Hash.ToLowerInvariant()
+Set-Content 'artifacts/windows-SHA256SUMS' @(
+    "$exeHash  hok-ace-patch-windows-x64.exe",
+    "$zipHash  hok-ace-patch-windows-x64.zip"
+) -Encoding ascii
+Write-Host "Flutter Windows portable zip ready: artifacts/hok-ace-patch-windows-x64.zip ($zipHash)"
+Write-Host "Flutter Windows single-file portable exe ready: artifacts/hok-ace-patch-windows-x64.exe ($exeHash)"

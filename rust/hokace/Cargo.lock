@@ -953,6 +953,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "hokace-bootstrap"
+version = "0.1.0"
+
+[[package]]
 name = "hokace-bridge"
 version = "0.1.0"
 dependencies = [
