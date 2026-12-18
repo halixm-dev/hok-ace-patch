@@ -110,10 +110,14 @@ impl Inputs<'_> {
         }
         let mut engine_records = Map::new();
         engine_files(engine, engine, &mut engine_records, bytes).ok()?;
-        Some(json!({
+        let mut evidence = json!({
             "schema": 1, "snapshot": snapshot.to_str()?, "files": files, "records": records,
             "engine": {"root": engine.to_str()?, "files": engine_records},
-        }))
+        });
+        if let Some(stored) = self.manifest?.get("stored") {
+            evidence["stored"] = stored.clone();
+        }
+        Some(evidence)
     }
 }
 
@@ -218,6 +222,16 @@ impl Cache {
         let started = std::time::Instant::now();
         let decision = (|| {
             let delta = pristine_delta::read(&inputs.keep.join(pristine_delta::DELTA_NAME))?;
+            if let Some(manifest) = inputs.manifest {
+                let required: std::collections::HashSet<&str> = delta
+                    .files
+                    .iter()
+                    .map(|entry| entry.path.as_str())
+                    .chain(report.unmatched.keys().map(String::as_str))
+                    .filter_map(|name| name.split('/').next())
+                    .collect();
+                super::super::require_materialized_packages(manifest, required)?;
+            }
             let refusals = text_refusals(inputs.keep)?;
             decide(
                 &inputs.session.join("snapshot/packages"),

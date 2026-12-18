@@ -64,14 +64,30 @@ impl PatchCoordinator<'_> {
             stage["run_id"].as_str() == journal.run_id(),
             "The build belongs to another run",
         )?;
-        let manifest = GameFileTransaction::new(journal, self.worker).verify_applied_manifest()?;
+        let expected = {
+            let proof = locked(&self.applied_verified)
+                .take()
+                .filter(|item| item.session == journal.directory());
+            if let Some(proof) = proof {
+                let manifest_path = journal.directory().join("applied-manifest.json");
+                let actual = read_record(&manifest_path)?;
+                require(
+                    actual == proof.manifest,
+                    "Applied manifest changed after verification",
+                )?;
+                actual
+            } else {
+                let manifest = GameFileTransaction::new(journal, self.worker).verify_applied_manifest()?;
+                read_record(&manifest)?
+            }
+        };
         let installed = match journal.root_installed() {
             Some(installed) => installed,
             None => self.recovery_apk(journal.recovery_id())?,
         };
         Ok(Some(json!({
             "schema": 1, "run_id": journal.run_id(), "identity": identity,
-            "input_key": receipts::identity_key(identity)?, "expected": read_record(&manifest)?,
+            "input_key": receipts::identity_key(identity)?, "expected": expected,
             "installed": installed.to_json(),
             "delta": PristineDeltaStore::active_identity(&self.files_dir)?,
             "build_receipt": receipts::file_identity(&root.join(receipts::NAME))?,

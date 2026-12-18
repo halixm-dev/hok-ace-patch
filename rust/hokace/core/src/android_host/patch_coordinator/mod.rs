@@ -30,7 +30,7 @@ use self::metrics::RunMetrics;
 use super::{
     apk_verifier::{provider_lost, verify_installed},
     engine::{CoordinatorEngine, CoordinatorError, CoordinatorPlatform, Outcome, require},
-    game_transaction::GameFileTransaction,
+    game_transaction::{ChangedWrites, GameFileTransaction},
     preparation::release_replaced_game_apks,
     redownload_plans::{RedownloadPlans, RunApks},
     session_cleanup::SessionCleanup,
@@ -89,6 +89,11 @@ pub struct CoordinatorHost<'a> {
     pub report: &'a (dyn Fn(&str) + Sync),
 }
 
+struct AppliedVerification {
+    session: PathBuf,
+    manifest: Value,
+}
+
 pub struct PatchCoordinator<'a> {
     files_dir: PathBuf,
     sessions: PathBuf,
@@ -111,6 +116,8 @@ pub struct PatchCoordinator<'a> {
     authorized: Mutex<Option<String>>,
     /// A completion source stays needed while its owned output copy is being adopted.
     adopting: Mutex<HashSet<String>>,
+    /// Single-dispatch applied-manifest verification proof produced by `finish_apply`.
+    applied_verified: Mutex<Option<AppliedVerification>>,
 }
 
 enum Stage {
@@ -199,6 +206,7 @@ impl<'a> PatchCoordinator<'a> {
             active: Mutex::new(None),
             authorized: Mutex::new(None),
             adopting: Mutex::new(HashSet::new()),
+            applied_verified: Mutex::new(None),
         })
     }
 
@@ -242,6 +250,27 @@ impl<'a> PatchCoordinator<'a> {
 
     fn report(&self, line: &str) {
         (self.report)(line);
+    }
+
+    /// A completion proof is valid only for the dispatch that produced it. Clear any leftover
+    /// proof before a new entry or a recovery so a failed finalization can never reuse stale bytes.
+    pub(super) fn clear_applied_verification(&self) {
+        *locked(&self.applied_verified) = None;
+    }
+
+    #[cfg(test)]
+    pub(super) fn set_applied_verification_for_test(&self, session: PathBuf, manifest: Value) {
+        *locked(&self.applied_verified) = Some(AppliedVerification { session, manifest });
+    }
+
+    #[cfg(test)]
+    pub(super) fn has_applied_verification_for_test(&self) -> bool {
+        locked(&self.applied_verified).is_some()
+    }
+
+    #[cfg(test)]
+    pub(super) fn recover_locked_for_test(&self, journal: &mut SessionJournal) -> Outcome<()> {
+        self.recover_locked(journal)
     }
 
     fn exclusive<T>(&self, action: impl FnOnce() -> Outcome<T>) -> Outcome<T> {
@@ -503,6 +532,7 @@ impl<'a> PatchCoordinator<'a> {
     /// grants consent or resets attempt budgets.
     pub fn dispatch(&self, request: &str, action: &str, provider: ShellProvider) -> Outcome<Value> {
         self.exclusive(|| {
+            self.clear_applied_verification();
             let run = self.claim(request, action, provider)?;
             *locked(&self.authorized) = Some(run.id.clone());
             let result = self.dispatch_claimed(&run);
@@ -678,6 +708,7 @@ impl<'a> PatchCoordinator<'a> {
         if journal.dirty_packages()
             || journal.has_mutation_intent()
             || journal.has_recovery_normal_intent()
+            || journal.has_pending_forced_redownload()
             || (journal.payload_verified() && !journal.layer_unconfirmed())
         {
             self.report("Restoring consistency before continuing the saved action");
@@ -814,7 +845,9 @@ impl<'a> PatchCoordinator<'a> {
             other => other?,
         }
         self.checkpoint()?;
-        self.apply(transaction, apks, &manifest, metrics)?;
+        if let Some(waiting) = self.apply(transaction, apks, run, metrics)? {
+            return Ok(Stage::Waiting(waiting));
+        }
         let journal = transaction.journal_mut();
         // The verified payload is durable. From here the run only finishes forward.
         self.operation(journal, "final_install")?;
@@ -832,9 +865,9 @@ impl<'a> PatchCoordinator<'a> {
         &self,
         transaction: &mut GameFileTransaction<'_>,
         apks: &CoordinatorApks,
-        manifest: &Path,
+        run: &Run,
         metrics: &mut RunMetrics,
-    ) -> Outcome<()> {
+    ) -> Outcome<Option<Value>> {
         let result = transaction.journal_mut().result_root()?;
         let output = result.join("out");
         let hashes = self.read_hashes(&result)?;
@@ -859,8 +892,39 @@ impl<'a> PatchCoordinator<'a> {
         )?;
         self.worker.force_stop_game()?;
         // Still the access APK from the snapshot. The layer is checked again before the first write.
-        self.worker.validate_game_snapshot(manifest)?;
-        let changed = transaction.changed_writes(&hashes, &verified)?;
+        // Single live-layer validation runs inside plan_changed_writes before any write.
+        let changed = match transaction.plan_changed_writes(&hashes, &verified)? {
+            ChangedWrites::Ready(changed) => changed,
+            ChangedWrites::Unmaterialized(targets) => {
+                self.report(
+                    "Target package is not in the selective snapshot; clearing it for game re-download",
+                );
+                let prepared = transaction.begin_forced_redownload(
+                    &verified,
+                    &targets,
+                    "unmaterialized_target",
+                )?;
+                if let Some(digest) = prepared["manifest_sha256"].as_str() {
+                    self.runs
+                        .require_source_downloads(&run.id, &self.target, digest)?;
+                }
+                let marker = transaction.execute_forced_redownload(&verified)?;
+                if let Some(digest) = marker["manifest_sha256"].as_str() {
+                    self.runs
+                        .require_source_downloads(&run.id, &self.target, digest)?;
+                }
+                let journal = transaction.journal_mut();
+                self.restore_game_app(journal, apks, PatchPhase::Restoring, Map::new())?;
+                journal.outcome(
+                    PatchPhase::Cancelled,
+                    Some(&fields(json!({"normal_verified": true}))),
+                )?;
+                self.report(
+                    "Affected package files were cleared; open the game, finish all in-game downloads, then tap Start again",
+                );
+                return self.waiting_result(journal, run).map(Some);
+            }
+        };
         metrics.file_plan(&originals, &sizes, &changed);
         let journal = transaction.journal_mut();
         self.operation(journal, "apply")?;
@@ -882,8 +946,12 @@ impl<'a> PatchCoordinator<'a> {
             );
         }
         self.checkpoint()?;
-        transaction.finish_apply(&hashes, Some(&verified))?;
-        Ok(())
+        let expected = transaction.finish_apply(&hashes, Some(&verified))?;
+        *locked(&self.applied_verified) = Some(AppliedVerification {
+            session: transaction.journal_mut().directory().to_path_buf(),
+            manifest: expected,
+        });
+        Ok(None)
     }
 
     /// Make the game consistent after `error`, then decide whether it is the call's result.

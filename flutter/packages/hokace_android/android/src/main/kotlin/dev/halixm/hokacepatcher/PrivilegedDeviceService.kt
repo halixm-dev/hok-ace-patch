@@ -21,7 +21,7 @@ open class PrivilegedDeviceService : IPrivilegedDeviceService.Stub() {
     companion object {
         const val GAME = "com.tencent.tmgp.osgame"
         const val FIXTURE = "io.github.hokace.fixture"
-        const val PROTOCOL_VERSION = 13
+        const val PROTOCOL_VERSION = 14
         /** Root writes the game's files itself; an APK install or removal under root is a bug, refused here. */
         const val ROOT_INSTALLS = "Root never installs or removes the game app"
         /** The UI matches on it; keep it free of any shell provider's name and of "permission". */
@@ -473,24 +473,49 @@ open class PrivilegedDeviceService : IPrivilegedDeviceService.Stub() {
 
     @Synchronized override fun estimateGameSnapshot(): String {
         requireShell()
-        val script = """cd files/QtsVFSCache || exit 1; sizes=@D@(find packages Watchdog -exec stat -c %s {} +) || exit 1; printf '%s\n' "@D@sizes" | awk 'NF { if (@D@0 !~ /^[0-9]+$/) exit 1; bytes += @D@0; count++ } END { printf "%.0f %.0f\n", bytes, count }'""".replace("@D@", "${'$'}")
+        val script = """cd files/QtsVFSCache || exit 1; rows=@D@(find packages Watchdog -type f -exec stat -c '%s %n' {} +) || exit 1; printf '%s\n' "@D@rows" | awk 'NF >= 2 { if (@D@1 !~ /^[0-9]+$/) exit 1; bytes += @D@1; count++; p = @D@2; is_shard = 0; if (p ~ /^packages\/[0-9]+\/[0-9]+_[0-9]+\.db$/) { split(p, a, "/"); split(a[3], b, "[_.]"); if (b[1] == a[2] && length(a[2]) <= 10 && length(b[2]) >= 1 && length(b[2]) <= 3) is_shard = 1 } if (!is_shard) { mbytes += @D@1; mcount++ } } END { printf "%.0f %.0f %.0f %.0f\n", bytes, count, mbytes, mcount }'""".replace("@D@", "${'$'}")
         val fields = command(inGame(lockedGameScript(script)), timeoutSeconds = 120).trim().split(Regex("\\s+"))
-        check(fields.size == 2) { "Cannot measure game snapshot" }
+        check(fields.size == 4) { "Cannot measure game snapshot" }
         val bytes = fields[0].toLong(); val count = fields[1].toLong()
         check(bytes > 0 && count in 1..8192) { "Unsupported game snapshot size/file count" }
         // At most 1024 bytes rounding/header per file, plus bounded directory headers/end padding.
         val archive = Math.addExact(Math.addExact(bytes, Math.multiplyExact(count, 1024L)), 16L * 1024 * 1024)
         check(archive <= 8L * 1024 * 1024 * 1024) { "Game snapshot exceeds supported size" }
-        return JSONObject().put("bytes", bytes).put("files", count).put("archive_budget", archive).toString()
+        val metaBytes = fields[2].toLong(); val metaCount = fields[3].toLong()
+        check(metaBytes > 0 && metaCount in 1..8192) { "Unsupported game snapshot metadata size/file count" }
+        val metaArchive = Math.addExact(Math.addExact(metaBytes, Math.multiplyExact(metaCount, 1024L)), 16L * 1024 * 1024)
+        check(metaArchive <= 8L * 1024 * 1024 * 1024) { "Game snapshot metadata exceeds supported size" }
+        return JSONObject()
+            .put("bytes", bytes)
+            .put("files", count)
+            .put("archive_budget", archive)
+            .put("metadata_bytes", metaBytes)
+            .put("metadata_files", metaCount)
+            .put("metadata_archive_budget", metaArchive)
+            .toString()
     }
 
-    @Synchronized override fun snapshotGame(destination: ParcelFileDescriptor, maximumBytes: Long): String {
-        requireShell()
-        require(maximumBytes in 1..(8L * 1024 * 1024 * 1024)) { "Unsupported snapshot budget" }
-        val process = ProcessBuilder(inGame(lockedGameScript("tar -cf - -C files/QtsVFSCache packages Watchdog"))).start()
-        val pool = Executors.newFixedThreadPool(2)
+    private fun streamLockedProcess(
+        script: String,
+        destination: ParcelFileDescriptor,
+        maximumBytes: Long,
+        label: String,
+        stdinPayload: ByteArray? = null,
+    ): String {
+        val process = ProcessBuilder(inGame(lockedGameScript(script))).start()
+        val pool = Executors.newFixedThreadPool(if (stdinPayload != null) 3 else 2)
         try {
-            process.outputStream.close()
+            val feeder = if (stdinPayload != null) {
+                pool.submit {
+                    process.outputStream.use { out ->
+                        out.write(stdinPayload)
+                        out.flush()
+                    }
+                }
+            } else {
+                process.outputStream.close()
+                null
+            }
             val errors = pool.submit<String> {
                 val result = ByteArrayOutputStream()
                 process.errorStream.use { input ->
@@ -513,7 +538,7 @@ open class PrivilegedDeviceService : IPrivilegedDeviceService.Stub() {
                             val count = input.read(buffer)
                             if (count < 0) break
                             bytes += count
-                            check(bytes <= maximumBytes) { "Game snapshot exceeds its storage budget" }
+                            check(bytes <= maximumBytes) { "$label exceeds its storage budget" }
                             output.write(buffer, 0, count)
                             hash.update(buffer, 0, count)
                         }
@@ -522,8 +547,9 @@ open class PrivilegedDeviceService : IPrivilegedDeviceService.Stub() {
                 JSONObject().put("bytes", bytes)
                     .put("sha256", hash.digest().joinToString("") { "%02x".format(it) }).toString()
             }
-            check(process.waitFor(900, TimeUnit.SECONDS)) { "Game snapshot timed out" }
-            check(process.exitValue() == 0) { "Game snapshot failed: ${errors.get(5, TimeUnit.SECONDS)}" }
+            check(process.waitFor(900, TimeUnit.SECONDS)) { "$label timed out" }
+            feeder?.get(15, TimeUnit.SECONDS)
+            check(process.exitValue() == 0) { "$label failed: ${errors.get(5, TimeUnit.SECONDS)}" }
             errors.get(5, TimeUnit.SECONDS)
             return transfer.get(15, TimeUnit.SECONDS)
         } finally {
@@ -533,12 +559,124 @@ open class PrivilegedDeviceService : IPrivilegedDeviceService.Stub() {
         }
     }
 
+    @Synchronized override fun hashGameSnapshot(destination: ParcelFileDescriptor, maximumBytes: Long): String {
+        requireShell()
+        require(maximumBytes in 1..(16L * 1024 * 1024)) { "Unsupported snapshot hash stream budget" }
+        val script = """
+            cd files/QtsVFSCache || exit 1;
+            [ ! -L packages ] && [ ! -L Watchdog ] && [ -d packages ] && [ -d Watchdog ] || exit 1;
+            nonregular=@D@(find packages Watchdog ! -type d ! -type f -print) || exit 1;
+            [ -z "@D@nonregular" ] || { echo 'Non-regular snapshot entry' >&2; exit 1; };
+            dirs=@D@(find packages Watchdog -type d) || exit 1;
+            [ -n "@D@dirs" ] || exit 1;
+            dirs=@D@(printf '%s\n' "@D@dirs" | LC_ALL=C sort) || exit 1;
+            printf '%s\n' "@D@dirs" | awk '{ printf "D\t%s\n", @D@0 }' || exit 1;
+            { find packages Watchdog -type f -exec stat -c 'S %s %n' {} + || exit 1; printf 'END_S\n'; find packages Watchdog -type f -exec sha256sum {} + || exit 1; printf 'END_H\n'; } | awk '
+              @D@0 == "END_S" { got_s = 1; next }
+              @D@0 == "END_H" { got_h = 1; next }
+              @D@1 == "S" { sz[@D@3] = @D@2; next }
+              NF >= 2 {
+                p = @D@2;
+                if (!(p in sz)) { print "Missing size for " p > "/dev/stderr"; failed = 1; exit 1 }
+                printf "F\t%s\t%s\t%s\n", sz[p], @D@1, p;
+                delete sz[p];
+              }
+              END { if (failed) exit 1; if (!got_s || !got_h) { print "Incomplete snapshot hash stream" > "/dev/stderr"; exit 1 } for (p in sz) { print "Missing hash for " p > "/dev/stderr"; exit 1 } }
+            '
+        """.trimIndent().replace("@D@", "${'$'}")
+        return streamLockedProcess(script, destination, maximumBytes, "Game snapshot hash")
+    }
+
+    @Synchronized override fun snapshotGameMetadata(destination: ParcelFileDescriptor, maximumBytes: Long): String {
+        requireShell()
+        require(maximumBytes in 1..(8L * 1024 * 1024 * 1024)) { "Unsupported snapshot metadata budget" }
+        val script = """
+            cd files/QtsVFSCache || exit 1;
+            [ ! -L packages ] && [ ! -L Watchdog ] && [ -d packages ] && [ -d Watchdog ] || exit 1;
+            nonregular=@D@(find packages Watchdog ! -type d ! -type f -print) || exit 1;
+            [ -z "@D@nonregular" ] || { echo 'Non-regular snapshot entry' >&2; exit 1; };
+            files=@D@(find packages Watchdog -type f) || exit 1;
+            [ -n "@D@files" ] || exit 1;
+            list=@D@(printf '%s\n' "@D@files" | LC_ALL=C sort | awk '
+                {
+                  p = @D@0;
+                  is_shard = 0;
+                  if (p ~ /^packages\/[0-9]+\/[0-9]+_[0-9]+\.db$/) {
+                    split(p, a, "/");
+                    split(a[3], b, "[_.]");
+                    if (b[1] == a[2] && length(a[2]) <= 10 && length(b[2]) >= 1 && length(b[2]) <= 3) is_shard = 1;
+                  }
+                  if (!is_shard) print p;
+                }
+              ') || exit 1;
+            [ -n "@D@list" ] || exit 1;
+            printf '%s\n' "@D@list" | tar -cf - -T -
+        """.trimIndent().replace("@D@", "${'$'}")
+        return streamLockedProcess(script, destination, maximumBytes, "Game snapshot metadata")
+    }
+
+    @Synchronized override fun snapshotGameFiles(
+        selection: ParcelFileDescriptor,
+        destination: ParcelFileDescriptor,
+        maximumBytes: Long,
+    ): String {
+        requireShell()
+        require(maximumBytes in 1..(8L * 1024 * 1024 * 1024)) { "Unsupported snapshot files budget" }
+        val raw = String(boundedRead(selection, 4 * 1024 * 1024), Charsets.UTF_8)
+        check(!raw.contains('\r')) { "Invalid selection line endings" }
+        val shardPattern = Regex("^packages/([0-9]{1,10})/\\1_[0-9]{1,3}\\.db$")
+        val seen = LinkedHashSet<String>()
+        for (line in raw.split('\n')) {
+            if (line.isEmpty()) continue
+            val match = shardPattern.matchEntire(line)
+                ?: throw IllegalArgumentException("Invalid shard selection path: $line")
+            val pkgId = match.groupValues[1].toLongOrNull()
+                ?: throw IllegalArgumentException("Invalid shard package ID: $line")
+            require(pkgId in 0L..0xFFFF_FFFFL) { "Invalid shard package ID: $line" }
+            require(seen.add(line)) { "Duplicate shard selection path: $line" }
+            require(seen.size <= 8192) { "Selection exceeds maximum file count" }
+        }
+        require(seen.isNotEmpty()) { "Selection list is empty" }
+        val payload = (seen.joinToString("\n") + "\n").toByteArray(Charsets.UTF_8)
+        val script = """
+            cd files/QtsVFSCache || exit 1;
+            [ ! -L packages ] && [ -d packages ] || exit 1;
+            list=@D@(while IFS= read -r p; do [ -n "@D@p" ] || continue; d="@D@{p%/*}"; [ ! -L "@D@d" ] && [ -d "@D@d" ] && [ ! -L "@D@p" ] && [ -f "@D@p" ] || { echo "Invalid selected file: @D@p" >&2; exit 1; }; printf '%s\n' "@D@p"; done) || exit 1;
+            [ -n "@D@list" ] || exit 1;
+            printf '%s\n' "@D@list" | tar -cf - -T -
+        """.trimIndent().replace("@D@", "${'$'}")
+        return streamLockedProcess(script, destination, maximumBytes, "Game snapshot files", payload)
+    }
+
+    @Synchronized override fun snapshotGame(destination: ParcelFileDescriptor, maximumBytes: Long): String {
+        requireShell()
+        require(maximumBytes in 1..(8L * 1024 * 1024 * 1024)) { "Unsupported snapshot budget" }
+        return streamLockedProcess("tar -cf - -C files/QtsVFSCache packages Watchdog", destination, maximumBytes, "Game snapshot")
+    }
+
     @Synchronized override fun validateGameSnapshot(manifest: ParcelFileDescriptor): String {
         requireShell()
         val value = JSONObject(String(boundedRead(manifest, 1024 * 1024), Charsets.UTF_8))
-        check(value.getInt("schema") == 1) { "Unsupported snapshot manifest" }
+        val schema = value.opt("schema")
+        check(schema == 1 || schema == 2) { "Unsupported snapshot manifest" }
         val files = value.getJSONObject("files")
         check(files.length() in 1..8192) { "Unsupported snapshot file count" }
+        if (schema == 1) {
+            check(!value.has("stored")) { "Unsupported snapshot manifest" }
+        } else {
+            val stored = value.optJSONArray("stored")
+                ?: throw IllegalStateException("Unsupported snapshot manifest")
+            check(stored.length() <= files.length()) { "Unsupported snapshot manifest" }
+            var previous: String? = null
+            for (i in 0 until stored.length()) {
+                val entry = stored.opt(i) as? String
+                    ?: throw IllegalStateException("Unsupported snapshot manifest")
+                GameFilePolicy.validate(entry)
+                check(files.has(entry)) { "Unsupported snapshot manifest" }
+                check(previous == null || previous < entry) { "Unsupported snapshot manifest" }
+                previous = entry
+            }
+        }
         val rows = mutableListOf<String>()
         for (relative in files.keys()) {
             GameFilePolicy.validate(relative)
@@ -572,13 +710,18 @@ open class PrivilegedDeviceService : IPrivilegedDeviceService.Stub() {
         require(operation in setOf("audit", "write", "delete", "clear_watchdog"))
         val value = JSONObject(String(boundedRead(policy, 2 * 1024 * 1024), Charsets.UTF_8))
         val files = RecoveryFilePolicy.parse(value)
-        if (operation == "audit" || operation == "clear_watchdog") {
+        if (operation == "audit") {
             require(relative.isEmpty() && source == null && length == 0L && sha256.isEmpty())
-            val audit = RecoveryFilePolicy.script(files, watchdog = operation == "clear_watchdog", watchdogAbsent = value.getBoolean("watchdog_absent"))
-            val change = if (operation == "clear_watchdog")
-                "rm -rf Watchdog && mkdir Watchdog && own Watchdog && sync Watchdog && sync . || exit 1; " else ""
-            check(command(inGame(lockedGameScript("cd files/QtsVFSCache || exit 1; $audit$change printf 'verified'")),
-                RecoveryFilePolicy.rows(files, operation == "clear_watchdog"), timeoutSeconds = 900) == "verified")
+            val audit = RecoveryFilePolicy.script(files, watchdogAbsent = value.getBoolean("watchdog_absent"))
+            check(command(inGame(lockedGameScript("cd files/QtsVFSCache || exit 1; $audit printf 'verified'")),
+                RecoveryFilePolicy.rows(files, false), timeoutSeconds = 900) == "verified")
+            return "verified"
+        }
+        if (operation == "clear_watchdog") {
+            require(relative.isEmpty() && source == null && length == 0L && sha256.isEmpty())
+            val clear = RecoveryFilePolicy.clearWatchdogScript(files, watchdogAbsent = value.getBoolean("watchdog_absent"))
+            check(command(inGame(lockedGameScript("cd files/QtsVFSCache || exit 1; $clear printf 'verified'")),
+                RecoveryFilePolicy.rows(files, false), timeoutSeconds = 900) == "verified")
             return "verified"
         }
         GameFilePolicy.validate(relative, writable = true)

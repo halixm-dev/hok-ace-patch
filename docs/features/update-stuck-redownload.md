@@ -9,6 +9,59 @@ branch: master
 
 ## Report
 
+### Forced-redownload fallback for unmaterialized selective-snapshot packages (2026-12-18, selective snapshot device-verified; forced-redownload offline-verified)
+
+Selective Android snapshots (manifest schema 2; see
+[Standalone Patcher App](standalone-patcher-app.md)) materialize only metadata and selected package
+shards in `snapshot/` while tracking the full live layer in `manifest["files"]`. If a changed
+target package is unmaterialized before apply (`unmaterialized_target`, with zero package writes)
+or a touched package during rollback/recovery is unmaterialized (`unmaterialized_rollback`), exact
+byte-for-byte restore from `snapshot/` is impossible. The coordinator instead runs a durable
+forced-redownload fallback:
+
+1. **Persist marker before deletion:** Writes a `forced_redownload` record to `journal.json`
+   (`schema: 1`, `stage: "required" | "deleting" | "deleted"`, `reason`, `manifest_sha256`,
+   `packages`, and per-file `files` entries recording allowed original/staged/absent states) before
+   deleting any live file. Terminal session closure is blocked while `stage` is `"required"` or
+   `"deleting"`, so an interrupted fallback resumes cleanly on the next run.
+2. **Guarded idempotent deletion with `RecoveryFilePolicy` audits:** Runs
+   `reconcile_game_files("audit")` before modifying or deleting anything so unexpected live bytes
+   or extra files fail closed without deleting unknown data. In mixed rollbacks, materialized
+   touched packages restore byte-for-byte from `snapshot/` first; all files of affected
+   unmaterialized packages are deleted idempotently (`reconcile_game_files("delete")`), and
+   session temp files are cleared.
+3. **Clear `Watchdog` under a full post-deletion audit and restore normal APK:** Passes the
+   post-deletion policy to `reconcile_game_files("clear_watchdog")`, whose locked command audits
+   the full policy (never running `validate_game_snapshot` against the now-stale full snapshot),
+   recreates an empty `Watchdog` directory, verifies it is real and empty, and syncs. Records
+   durable progress (`stage: "deleted"`, `waiting_reason: "source_download_required"`,
+   `packages_dirty: false`), sets `require_source_downloads` in `RunStore`, and restores and
+   verifies the normal APK (`PatchPhase::Cancelled`, `normal_verified: true`).
+4. **Stop with source-download wait/instructions:** Stops in `waiting` (`SOURCE_DOWNLOADS`) with
+   instructions to open the game, let in-game downloads finish, and tap Start again (no separate
+   destructive approval dialog).
+5. **Fresh snapshot on the next run:** After the player confirms downloads finished,
+   `snapshot_stage` retires the stale snapshot, takes a fresh schema 2 snapshot, and clears
+   `forced_redownload` (`null`) only after the fresh live layer is confirmed. When taking
+   snapshot #2 (after forced-redownload or Re-download retirement), unchanged selected shards
+   whose retired snapshot manifest entry and stored bytes still match the new manifest are
+   reused from the retired snapshot with hash/byte verification into fresh single-link files;
+   only changed, missing or unavailable shards stream from the phone, and full
+   `validate_game_snapshot` still runs before publication. A missing/reclaimed retired snapshot
+   falls back to streaming all selected shards; a tampered or linked retired candidate fails
+   closed. See [Android patch run speed](patch-speed.md) "Snapshot #2 unchanged-shard reuse".
+
+**How this differs from damaged-file Re-download:**
+
+| Aspect | Damaged-file Re-download (`UPDATE_STUCK` / `UPDATE_MIXED`) | Forced-redownload fallback (selective snapshot) |
+|---|---|---|
+| Trigger | Game-update corruption (`BrokenList`, `UnreachableSlot`, or mixed package state) | Unmaterialized changed target pre-write or unmaterialized touched package during rollback/recovery |
+| Plan and consent | Measures `redownload-plans/<id>/` bound to `RedownloadConsent` (automatic once per package per run, then loop-guard user review card) | Automatic recovery fallback with no separate destructive approval card; does not alter `RedownloadConsent` or loop-guard rules |
+| Persisted state | `redownload.json` plus `redownload_download_required` wait state | `forced_redownload` entry in `journal.json` (`required` -> `deleting` -> `deleted`) plus `source_download_required` (`SOURCE_DOWNLOADS`) |
+| Live-file safety | Deletes planned damaged packages after snapshot check | `RecoveryFilePolicy` pre- and post-audits (`audit` / `delete` / `clear_watchdog`) allowing only verified original, staged, or absent states |
+
+**Verification status (2026-12-18):** Selective schema 2 snapshot capture, exact 1,120-file rollback, and full live-layer validation (including pre-write rejection when unstored `packages/23/23_0.db` changed) are device-verified on the Redmi Note 9 Pro ([2026-12-18 selective Android snapshot evidence](../evidence/2026-12-18-selective-android-snapshot.md)). The forced-redownload fallback itself was intentionally not triggered on the real game to avoid deleting real game files and forcing a multi-GB re-download; it remains verified by offline Rust unit and coordinator tests only. The 2026-12-18 duplicate-pass optimizations (shared `MixedCache`, full post-deletion audit inside `clear_watchdog`, single-dispatch completion proof, two-pass receipt publication, and single package open) passed the Rust library/research checks, Gradle unit tests including `RecoveryFilePolicyTest`, and `git diff --check`; they have not yet been remeasured on a device. Snapshot #2 unchanged-shard reuse from the retired snapshot also passed offline Rust unit and coordinator coverage (partial reuse, all-reused without `snapshotGameFiles`, interruption/retry with the retired snapshot kept, tamper/link fail-closed, reclaimed-snapshot fallback, and legacy schema 1 retired-manifest reuse), plus the Rust library (337 passed)/research checks, Gradle unit tests, and `git diff --check`; it is likewise unmeasured on a device. The final review fixes (clearing single-dispatch completion proof at dispatch/recovery entry, FakeAndroidWorker recreating an empty `Watchdog` directory with link/empty checks, schema 1 retired reuse, captured `find` exit status before sorting in snapshot hash/metadata scripts, and shared streamed snapshot helper) are covered by the same verification.
+
 ### Interrupted automatic Re-download on a Root phone (2026-11-18 to 2026-11-19, `ebad528e`)
 
 Two real updates (1.8.0.1 data in English, then the in-game update to 1.10.2) on a KernelSU phone, Root

@@ -119,6 +119,22 @@ pub trait AndroidWorker: Send + Sync {
         destination: &mut dyn Write,
         maximum_bytes: u64,
     ) -> Result<String, WorkerError>;
+    fn hash_game_snapshot(
+        &self,
+        destination: &mut dyn Write,
+        maximum_bytes: u64,
+    ) -> Result<String, WorkerError>;
+    fn snapshot_game_metadata(
+        &self,
+        destination: &mut dyn Write,
+        maximum_bytes: u64,
+    ) -> Result<String, WorkerError>;
+    fn snapshot_game_files(
+        &self,
+        selection: &Path,
+        destination: &mut dyn Write,
+        maximum_bytes: u64,
+    ) -> Result<String, WorkerError>;
     fn validate_game_snapshot(&self, manifest_path: &Path) -> Result<String, WorkerError>;
     fn write_game_file(
         &self,
@@ -177,6 +193,8 @@ pub struct FakeWorkerState {
     pub s2_update: Option<PathBuf>,
     /// Recorded method invocations for assertions.
     pub calls: Vec<String>,
+    /// Recorded shard selections passed to `snapshot_game_files`, in call order.
+    pub snapshot_file_selections: Vec<Vec<String>>,
     /// Optional forced error on the next call whose record contains this text.
     pub fail_next: Option<(String, WorkerError)>,
     /// Simulated bytes freed by `release_replaced_game_apks`.
@@ -199,6 +217,7 @@ impl FakeAndroidWorker {
                 installed_meta: None,
                 known_apks: BTreeMap::new(),
                 s2_update: None,
+                snapshot_file_selections: Vec::new(),
                 calls: Vec::new(),
                 fail_next: None,
                 replaced_apk_freed_bytes: 0,
@@ -241,6 +260,14 @@ impl FakeAndroidWorker {
 
     pub fn set_alive(&self, alive: bool) {
         self.state.lock().expect("lock").alive = alive;
+    }
+
+    pub fn snapshot_file_selections(&self) -> Vec<Vec<String>> {
+        self.state
+            .lock()
+            .expect("lock")
+            .snapshot_file_selections
+            .clone()
     }
 
     pub fn inject_error(&self, call: impl Into<String>, error: WorkerError) {
@@ -318,6 +345,39 @@ impl FakeAndroidWorker {
         }
         Ok(())
     }
+}
+
+/// Recreate `Watchdog` as an empty, real directory after its old contents were audited/deleted.
+/// Mirrors `RecoveryFilePolicy.clearWatchdogScript` and Kotlin's `clearGameWatchdog`: the target
+/// must not be a link, and the resulting directory is verified empty rather than merely created.
+fn recreate_empty_watchdog(root: &Path) -> Result<(), WorkerError> {
+    let wd = root.join("Watchdog");
+    if let Ok(meta) = fs::symlink_metadata(&wd) {
+        if meta.file_type().is_symlink() {
+            return Err(WorkerError::Refusal(
+                "Watchdog must not be a link".to_owned(),
+            ));
+        }
+        if !meta.is_dir() {
+            return Err(WorkerError::Refusal(
+                "Watchdog must be a directory".to_owned(),
+            ));
+        }
+        fs::remove_dir_all(&wd)?;
+    }
+    fs::create_dir(&wd)?;
+    let meta = fs::symlink_metadata(&wd)?;
+    if meta.file_type().is_symlink() || !meta.is_dir() {
+        return Err(WorkerError::Refusal(
+            "Watchdog was not recreated as a directory".to_owned(),
+        ));
+    }
+    if fs::read_dir(&wd)?.next().is_some() {
+        return Err(WorkerError::Refusal(
+            "Watchdog is not empty after clearing".to_owned(),
+        ));
+    }
+    Ok(())
 }
 
 fn walk_files(
@@ -463,12 +523,264 @@ impl AndroidWorker for FakeAndroidWorker {
         .to_string())
     }
 
+    fn hash_game_snapshot(
+        &self,
+        destination: &mut dyn Write,
+        maximum_bytes: u64,
+    ) -> Result<String, WorkerError> {
+        self.record_and_check("hash_game_snapshot".to_owned())?;
+        let root = self.state.lock().expect("lock").game_data_root.clone();
+        let mut dirs = BTreeSet::new();
+        let mut files = BTreeMap::new();
+        fn walk(
+            base: &Path,
+            dir: &Path,
+            dirs: &mut BTreeSet<String>,
+            files: &mut BTreeMap<String, (u64, String)>,
+        ) -> Result<(), WorkerError> {
+            let rel_dir = dir
+                .strip_prefix(base)
+                .map_err(|e| WorkerError::Io(e.to_string()))?
+                .to_string_lossy()
+                .replace('\\', "/");
+            if !rel_dir.is_empty() {
+                dirs.insert(rel_dir);
+            }
+            for entry in fs::read_dir(dir)? {
+                let entry = entry?;
+                let meta = fs::symlink_metadata(entry.path())?;
+                if meta.file_type().is_symlink() {
+                    return Err(WorkerError::Refusal(
+                        "Snapshot contains symlink".to_owned(),
+                    ));
+                }
+                if meta.is_dir() {
+                    walk(base, &entry.path(), dirs, files)?;
+                } else if meta.is_file() {
+                    let rel = entry
+                        .path()
+                        .strip_prefix(base)
+                        .map_err(|e| WorkerError::Io(e.to_string()))?
+                        .to_string_lossy()
+                        .replace('\\', "/");
+                    let sha = sha256_file(&entry.path())
+                        .map_err(|e| WorkerError::Io(e.to_string()))?;
+                    files.insert(rel, (meta.len(), sha));
+                } else {
+                    return Err(WorkerError::Refusal(
+                        "Snapshot contains non-regular entry".to_owned(),
+                    ));
+                }
+            }
+            Ok(())
+        }
+        for sub in ["packages", "Watchdog"] {
+            let dir = root.join(sub);
+            if dir.is_dir() {
+                walk(&root, &dir, &mut dirs, &mut files)?;
+            }
+        }
+        let mut payload = String::new();
+        for d in dirs {
+            payload.push_str(&format!("D\t{d}\n"));
+        }
+        for (rel, (len, sha)) in files {
+            payload.push_str(&format!("F\t{len}\t{sha}\t{rel}\n"));
+        }
+        let raw = payload.into_bytes();
+        let total = raw.len() as u64;
+        if total > maximum_bytes {
+            return Err(WorkerError::Refusal(format!(
+                "Snapshot hash stream exceeded budget: {total} > {maximum_bytes}"
+            )));
+        }
+        destination.write_all(&raw)?;
+        destination.flush()?;
+        let mut hasher = Sha256::new();
+        hasher.update(&raw);
+        let sha_stream: String = hasher
+            .finalize()
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        Ok(json!({
+            "bytes": total,
+            "sha256": sha_stream,
+        })
+        .to_string())
+    }
+
+    fn snapshot_game_metadata(
+        &self,
+        destination: &mut dyn Write,
+        maximum_bytes: u64,
+    ) -> Result<String, WorkerError> {
+        self.record_and_check("snapshot_game_metadata".to_owned())?;
+        let root = self.state.lock().expect("lock").game_data_root.clone();
+        let mut tar_bytes = Vec::new();
+        {
+            let mut builder = tar::Builder::new(&mut tar_bytes);
+            fn append_meta(
+                base: &Path,
+                dir: &Path,
+                builder: &mut tar::Builder<&mut Vec<u8>>,
+            ) -> Result<(), WorkerError> {
+                let rel_dir = dir
+                    .strip_prefix(base)
+                    .map_err(|e| WorkerError::Io(e.to_string()))?
+                    .to_string_lossy()
+                    .replace('\\', "/");
+                if !rel_dir.is_empty() {
+                    builder.append_dir(&rel_dir, dir)?;
+                }
+                let mut entries: Vec<_> = fs::read_dir(dir)?.collect::<Result<_, _>>()?;
+                entries.sort_by_key(|e| e.file_name());
+                for entry in entries {
+                    let path = entry.path();
+                    let meta = fs::symlink_metadata(&path)?;
+                    if meta.file_type().is_symlink() {
+                        return Err(WorkerError::Refusal(
+                            "Snapshot contains symlink".to_owned(),
+                        ));
+                    }
+                    if meta.is_dir() {
+                        append_meta(base, &path, builder)?;
+                    } else if meta.is_file() {
+                        let rel = path
+                            .strip_prefix(base)
+                            .map_err(|e| WorkerError::Io(e.to_string()))?
+                            .to_string_lossy()
+                            .replace('\\', "/");
+                        if crate::mobile_snapshot::is_metadata_file(&rel) {
+                            builder.append_path_with_name(&path, &rel)?;
+                        }
+                    } else {
+                        return Err(WorkerError::Refusal(
+                            "Snapshot contains non-regular entry".to_owned(),
+                        ));
+                    }
+                }
+                Ok(())
+            }
+            for sub in ["packages", "Watchdog"] {
+                let dir = root.join(sub);
+                if dir.is_dir() {
+                    append_meta(&root, &dir, &mut builder)?;
+                }
+            }
+            builder.finish()?;
+        }
+        let total = tar_bytes.len() as u64;
+        if total > maximum_bytes {
+            return Err(WorkerError::Refusal(format!(
+                "Snapshot metadata exceeded budget: {total} > {maximum_bytes}"
+            )));
+        }
+        destination.write_all(&tar_bytes)?;
+        destination.flush()?;
+        let mut hasher = Sha256::new();
+        hasher.update(&tar_bytes);
+        let sha_snap: String = hasher
+            .finalize()
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        Ok(json!({
+            "bytes": total,
+            "sha256": sha_snap,
+        })
+        .to_string())
+    }
+
+    fn snapshot_game_files(
+        &self,
+        selection: &Path,
+        destination: &mut dyn Write,
+        maximum_bytes: u64,
+    ) -> Result<String, WorkerError> {
+        self.record_and_check("snapshot_game_files".to_owned())?;
+        let root = self.state.lock().expect("lock").game_data_root.clone();
+        let raw = fs::read(selection)?;
+        if raw.len() > 4 * 1024 * 1024 {
+            return Err(WorkerError::Refusal("Selection list too large".to_owned()));
+        }
+        let text = std::str::from_utf8(&raw)
+            .map_err(|_| WorkerError::Refusal("Selection list is not UTF-8".to_owned()))?;
+        let mut seen = BTreeSet::new();
+        let mut paths = Vec::new();
+        for line in text.lines() {
+            if line.is_empty() {
+                continue;
+            }
+            if !crate::mobile_snapshot::is_shard_file(line) {
+                return Err(WorkerError::Refusal(format!(
+                    "Invalid shard selection path: {line}"
+                )));
+            }
+            if !seen.insert(line.to_owned()) {
+                return Err(WorkerError::Refusal(format!(
+                    "Duplicate shard selection path: {line}"
+                )));
+            }
+            paths.push(line.to_owned());
+        }
+        if paths.is_empty() {
+            return Err(WorkerError::Refusal("Selection list is empty".to_owned()));
+        }
+        self.state
+            .lock()
+            .expect("lock")
+            .snapshot_file_selections
+            .push(paths.clone());
+        let mut tar_bytes = Vec::new();
+        {
+            let mut builder = tar::Builder::new(&mut tar_bytes);
+            for rel in &paths {
+                let target = root.join(rel);
+                let meta = fs::symlink_metadata(&target).map_err(|_| {
+                    WorkerError::Refusal(format!("Selected shard missing: {rel}"))
+                })?;
+                if meta.file_type().is_symlink() || !meta.is_file() {
+                    return Err(WorkerError::Refusal(format!(
+                        "Selected shard is not a regular file: {rel}"
+                    )));
+                }
+                builder.append_path_with_name(&target, rel)?;
+            }
+            builder.finish()?;
+        }
+        let total = tar_bytes.len() as u64;
+        if total > maximum_bytes {
+            return Err(WorkerError::Refusal(format!(
+                "Selected snapshot files exceeded budget: {total} > {maximum_bytes}"
+            )));
+        }
+        destination.write_all(&tar_bytes)?;
+        destination.flush()?;
+        let mut hasher = Sha256::new();
+        hasher.update(&tar_bytes);
+        let sha_snap: String = hasher
+            .finalize()
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        Ok(json!({
+            "bytes": total,
+            "sha256": sha_snap,
+        })
+        .to_string())
+    }
+
     fn validate_game_snapshot(&self, manifest_path: &Path) -> Result<String, WorkerError> {
         self.record_and_check(format!("validate_game_snapshot:{}", manifest_path.display()))?;
         let root = self.state.lock().expect("lock").game_data_root.clone();
         let bytes = fs::read(manifest_path)?;
         let manifest: Value = serde_json::from_slice(&bytes)
             .map_err(|e| WorkerError::Refusal(format!("Invalid manifest: {e}")))?;
+        if manifest.get("schema").is_some() {
+            crate::mobile_snapshot::stored_paths(&manifest)
+                .map_err(|e| WorkerError::Refusal(e.message))?;
+        }
         let expected_files = manifest
             .get("files")
             .and_then(Value::as_object)
@@ -521,16 +833,8 @@ impl AndroidWorker for FakeAndroidWorker {
 
     fn clear_game_watchdog(&self) -> Result<(), WorkerError> {
         self.record_and_check("clear_game_watchdog".to_owned())?;
-        let wd = self
-            .state
-            .lock()
-            .expect("lock")
-            .game_data_root
-            .join("Watchdog");
-        if wd.exists() {
-            fs::remove_dir_all(&wd)?;
-        }
-        Ok(())
+        let root = self.state.lock().expect("lock").game_data_root.clone();
+        recreate_empty_watchdog(&root)
     }
 
     fn clear_session_temp(&self, session: &str, relative: &str) -> Result<(), WorkerError> {
@@ -610,7 +914,24 @@ impl AndroidWorker for FakeAndroidWorker {
         let total: u64 = files.values().map(|(len, _)| *len).sum();
         // The same bound `PrivilegedDeviceService.estimateGameSnapshot` measures.
         let archive = total + files.len() as u64 * 1024 + 16 * 1024 * 1024;
-        Ok(json!({"bytes": total, "files": files.len(), "archive_budget": archive}).to_string())
+        let mut metadata_bytes: u64 = 0;
+        let mut metadata_files: usize = 0;
+        for (rel, (len, _)) in &files {
+            if crate::mobile_snapshot::is_metadata_file(rel) {
+                metadata_bytes += *len;
+                metadata_files += 1;
+            }
+        }
+        let metadata_archive = metadata_bytes + metadata_files as u64 * 1024 + 16 * 1024 * 1024;
+        Ok(json!({
+            "bytes": total,
+            "files": files.len(),
+            "archive_budget": archive,
+            "metadata_bytes": metadata_bytes,
+            "metadata_files": metadata_files,
+            "metadata_archive_budget": metadata_archive,
+        })
+        .to_string())
     }
 
     fn check_game_profiles(&self) -> Result<(), WorkerError> {
@@ -667,7 +988,7 @@ impl AndroidWorker for FakeAndroidWorker {
             .and_then(Value::as_object)
             .ok_or_else(|| WorkerError::Refusal("Policy missing files".to_owned()))?;
         match operation {
-            "audit" => {
+            "audit" | "clear_watchdog" => {
                 for (name, entry) in files {
                     let obj = entry
                         .as_object()
@@ -681,6 +1002,9 @@ impl AndroidWorker for FakeAndroidWorker {
                             "Unexpected live file: {key}"
                         )));
                     }
+                }
+                if operation == "clear_watchdog" {
+                    recreate_empty_watchdog(&root)?;
                 }
             }
             "write" => {
@@ -715,20 +1039,6 @@ impl AndroidWorker for FakeAndroidWorker {
                 let target = root.join(relative);
                 if target.exists() {
                     fs::remove_file(&target)?;
-                }
-            }
-            "clear_watchdog" => {
-                for (name, entry) in files {
-                    if name.starts_with("Watchdog/") {
-                        let obj = entry.as_object().ok_or_else(|| {
-                            WorkerError::Refusal("Invalid policy entry".to_owned())
-                        })?;
-                        Self::check_policy_entry(&root, name, obj)?;
-                    }
-                }
-                let wd = root.join("Watchdog");
-                if wd.exists() {
-                    fs::remove_dir_all(&wd)?;
                 }
             }
             other => {
@@ -866,6 +1176,8 @@ mod tests {
         assert!(phone.live(WATCHDOG_FILE).is_some());
         phone.worker.clear_game_watchdog().unwrap();
         assert!(phone.live(WATCHDOG_FILE).is_none());
+        assert!(phone.game.join("Watchdog").is_dir());
+        assert_eq!(fs::read_dir(phone.game.join("Watchdog")).unwrap().count(), 0);
         assert_eq!(
             phone.worker.calls(),
             [
@@ -988,16 +1300,19 @@ mod tests {
         assert_eq!(phone.live(PACKAGE_FILE).unwrap(), b"new!");
 
         fs::write(phone.game.join(PACKAGE_FILE), b"someone else's").unwrap();
-        for operation in ["audit", "delete"] {
+        for operation in ["audit", "delete", "clear_watchdog"] {
             refused(run(operation, PACKAGE_FILE, None), "Unexpected live bytes");
         }
         assert!(phone.live(PACKAGE_FILE).is_some());
+        assert!(phone.live(WATCHDOG_FILE).is_some());
         fs::write(phone.game.join(PACKAGE_FILE), b"old").unwrap();
 
         run("delete", PACKAGE_FILE, None).unwrap();
         run("clear_watchdog", "", None).unwrap();
         assert!(phone.live(PACKAGE_FILE).is_none());
         assert!(phone.live(WATCHDOG_FILE).is_none());
+        assert!(phone.game.join("Watchdog").is_dir());
+        assert_eq!(fs::read_dir(phone.game.join("Watchdog")).unwrap().count(), 0);
         run("audit", "", None).unwrap();
 
         fs::write(phone.game.join("packages/1/1_0.db"), b"x").unwrap();

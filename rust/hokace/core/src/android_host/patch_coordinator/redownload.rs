@@ -69,7 +69,8 @@ impl PatchCoordinator<'_> {
             Some(pinned) => pinned,
             None => {
                 self.report("Finding the package files the game update could not change");
-                let (id, plan) = match plans.plan_redownload(journal, inputs) {
+                let (id, plan) =
+                    match plans.plan_redownload(journal, inputs, self.engine.mixed_cache()) {
                     Ok(measured) => measured,
                     Err(error) if error.to_string().contains(NOTHING_TO_REDOWNLOAD) => {
                         journal.record(&fields(json!({
@@ -194,6 +195,15 @@ impl PatchCoordinator<'_> {
             let answered = match reason.as_str() {
                 STORAGE_WAIT => self.storage_returned(journal, run)?,
                 SOURCE_DOWNLOADS => {
+                    if saved.source_downloads.is_none()
+                        && journal.forced_redownload_stage() == Some("deleted")
+                        && let Some(digest) = journal
+                            .forced_redownload()
+                            .and_then(|marker| marker["manifest_sha256"].as_str())
+                    {
+                        self.runs
+                            .require_source_downloads(&run.id, &self.target, digest)?;
+                    }
                     let confirmed = saved.source_downloads.as_deref() == Some("confirmed");
                     if confirmed {
                         journal.record(&fields(json!({"waiting_reason": ""})))?;
@@ -365,6 +375,9 @@ impl PatchCoordinator<'_> {
             };
             result["error"] = shortage.message().into();
             result["storage_wait"] = shortage.json();
+        }
+        if let Some(forced) = journal.forced_redownload() {
+            result["forced_redownload"] = Value::Object(forced.clone());
         }
         if let Some(consent) = self.runs.load(&run.id)?.redownload {
             result["redownload"] = json!({

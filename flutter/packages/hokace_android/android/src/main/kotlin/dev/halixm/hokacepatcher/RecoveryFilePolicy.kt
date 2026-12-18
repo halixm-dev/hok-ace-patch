@@ -33,6 +33,14 @@ object RecoveryFilePolicy {
             "$name ${if (entry.getBoolean("absent")) 1 else 0} ${field(0, "sha256")} ${field(0, "bytes")} ${field(1, "sha256")} ${field(1, "bytes")}"
         }.let { if (it == "\n") ByteArray(0) else it.toByteArray(Charsets.UTF_8) }
 
+    /** Full-policy audit followed by recreating Watchdog and confirming it is a real, empty directory. */
+    fun clearWatchdogScript(files: JSONObject, watchdogAbsent: Boolean = false): String =
+        script(files, watchdog = false, watchdogAbsent = watchdogAbsent) +
+            "rm -rf Watchdog && mkdir Watchdog && own Watchdog && " +
+            "[ -d Watchdog ] && [ ! -L Watchdog ] && " +
+            "count=\$(find Watchdog | wc -l) && [ \"\$count\" -eq 1 ] && " +
+            "sync Watchdog && sync . || exit 1; "
+
     /** Invoked from files/QtsVFSCache. No path or hash from this schema permits shell metacharacters. */
     fun script(files: JSONObject, only: String? = null, watchdog: Boolean = false, watchdogAbsent: Boolean = false): String {
         val names = files.keys().asSequence().filter { only == null || it == only }

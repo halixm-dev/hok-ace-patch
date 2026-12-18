@@ -3796,6 +3796,7 @@
     },
     "pc_elapsed": {
       "platforms": [
+        "android",
         "windows"
       ],
       "en": "{elapsed} elapsed",
@@ -3804,6 +3805,7 @@
     },
     "pc_finished_in": {
       "platforms": [
+        "android",
         "windows"
       ],
       "en": "Finished in {elapsed}.",

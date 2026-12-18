@@ -48,7 +48,7 @@ pub fn estimate_snapshot_build(
     let snapshot = session.join("snapshot");
     let manifest = read_manifest(&snapshot)?;
     let packages = snapshot.join("packages");
-    removal::refuse_unfinished_download(&packages)?;
+    removal::refuse_unfinished_download(&packages, &manifest)?;
     let copy = kept_copy_bytes(keep, &manifest)?;
     build_storage::estimate(
         &packages,

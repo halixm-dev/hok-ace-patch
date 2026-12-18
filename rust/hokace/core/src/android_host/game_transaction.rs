@@ -216,6 +216,20 @@ fn collect_stamps(snapshot: &Path) -> Result<BTreeMap<String, String>, StoreErro
     Ok(out)
 }
 
+/// Unmaterialized target packages/files detected before applying writes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnmaterializedTargets {
+    pub packages: Vec<String>,
+    pub changed_files: Vec<String>,
+}
+
+/// Outcome of comparing staged outputs against verified snapshot originals.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ChangedWrites {
+    Ready(Vec<String>),
+    Unmaterialized(UnmaterializedTargets),
+}
+
 /// Whole-set game-file transaction bound to a `SessionJournal` and `AndroidWorker`.
 pub struct GameFileTransaction<'a> {
     journal: &'a mut SessionJournal,
@@ -226,6 +240,8 @@ pub struct GameFileTransaction<'a> {
     original_hash_passes: u64,
     rollback_policy: Option<Value>,
     rollback_paths: BTreeSet<String>,
+    forced_redownload: Option<Value>,
+    cached_originals: Option<(u64, Value)>,
 }
 
 impl<'a> GameFileTransaction<'a> {
@@ -241,6 +257,8 @@ impl<'a> GameFileTransaction<'a> {
             original_hash_passes: 0,
             rollback_policy: None,
             rollback_paths: BTreeSet::new(),
+            forced_redownload: None,
+            cached_originals: None,
         }
     }
 
@@ -256,8 +274,10 @@ impl<'a> GameFileTransaction<'a> {
     /// Hash-verify every file in `snapshot/` against `snapshot/manifest.json` and issue a
     /// single-consumer `VerifiedOriginals` proof.
     pub fn verify_originals(&mut self) -> Result<VerifiedOriginals, StoreError> {
+        self.cached_originals = None;
         self.generation += 1;
         self.rollback_policy = None;
+        self.forced_redownload = None;
         self.rollback_paths.clear();
 
         let before = collect_stamps(&self.snapshot)?;
@@ -272,11 +292,8 @@ impl<'a> GameFileTransaction<'a> {
             ));
         }
         let manifest = receipts::parse(&fs::read(&manifest_path)?)?;
-        if manifest.get("schema").and_then(Value::as_i64) != Some(1) {
-            return Err(StoreError::Integrity(
-                "Unsupported snapshot manifest schema".to_owned(),
-            ));
-        }
+        let stored = crate::mobile_snapshot::stored_paths(&manifest)
+            .map_err(|e| StoreError::Integrity(e.message))?;
         let files = manifest
             .get("files")
             .and_then(Value::as_object)
@@ -297,8 +314,7 @@ impl<'a> GameFileTransaction<'a> {
                 collect_regular_files(&self.snapshot, &root, &mut actual)?;
             }
         }
-        let expected_keys: BTreeSet<String> = files.keys().cloned().collect();
-        if actual != expected_keys {
+        if actual != stored {
             return Err(StoreError::Integrity(
                 "Original snapshot file set changed".to_owned(),
             ));
@@ -315,10 +331,12 @@ impl<'a> GameFileTransaction<'a> {
                 .get("sha256")
                 .and_then(Value::as_str)
                 .ok_or_else(|| StoreError::Integrity(format!("Missing sha256: {relative}")))?;
-            if fs::metadata(&file)?.len() != exp_bytes || sha256_file(&file)? != exp_sha {
-                return Err(StoreError::Integrity(format!(
-                    "Original snapshot changed: {relative}"
-                )));
+            if stored.contains(relative) {
+                if fs::metadata(&file)?.len() != exp_bytes || sha256_file(&file)? != exp_sha {
+                    return Err(StoreError::Integrity(format!(
+                        "Original snapshot changed: {relative}"
+                    )));
+                }
             }
         }
 
@@ -328,6 +346,7 @@ impl<'a> GameFileTransaction<'a> {
             ));
         }
         self.original_hash_passes += 1;
+        self.cached_originals = Some((self.generation, manifest.clone()));
         Ok(VerifiedOriginals {
             owner_id: self.owner_id,
             generation: self.generation,
@@ -336,12 +355,13 @@ impl<'a> GameFileTransaction<'a> {
         })
     }
 
-    /// Exact full staged hash/length comparison, only after independent current-layer verification.
-    pub fn changed_writes(
+    /// Compare staged outputs against verified originals after one live-layer validation, and
+    /// check whether every changed target package is materialized in `stored`.
+    pub fn plan_changed_writes(
         &self,
         hashes: &Map<String, Value>,
         proof: &VerifiedOriginals,
-    ) -> Result<Vec<String>, StoreError> {
+    ) -> Result<ChangedWrites, StoreError> {
         let orig = self.original(proof)?;
         let files = orig
             .get("files")
@@ -374,7 +394,549 @@ impl<'a> GameFileTransaction<'a> {
                 changed.push(name.clone());
             }
         }
-        Ok(changed)
+        if let Some(targets) = find_unmaterialized_targets(&orig, &changed)? {
+            return Ok(ChangedWrites::Unmaterialized(targets));
+        }
+        Ok(ChangedWrites::Ready(changed))
+    }
+
+    /// Persist a durable forced-redownload marker BEFORE deleting any live file, and prepare the
+    /// guarded recovery policy covering all files of the affected unmaterialized packages.
+    pub fn begin_forced_redownload(
+        &mut self,
+        proof: &VerifiedOriginals,
+        targets: &UnmaterializedTargets,
+        reason: &str,
+    ) -> Result<Value, StoreError> {
+        let orig = self.original(proof)?;
+        let files = orig
+            .get("files")
+            .and_then(Value::as_object)
+            .ok_or_else(|| StoreError::Integrity("Originals manifest missing files".to_owned()))?;
+        let manifest_sha = sha256_file(&self.snapshot.join("manifest.json"))?;
+        let packages: BTreeSet<String> = targets.packages.iter().cloned().collect();
+        let changed_set: BTreeSet<&str> = targets.changed_files.iter().map(String::as_str).collect();
+        let mut forced_files = Map::new();
+        for (rel, orig_entry) in files {
+            let in_pkg = crate::mobile_snapshot::package_of_path(rel)
+                .is_some_and(|p| packages.contains(p));
+            if in_pkg || changed_set.contains(rel.as_str()) {
+                forced_files.insert(
+                    rel.clone(),
+                    json!({"absent": true, "states": [orig_entry.clone()]}),
+                );
+            }
+        }
+        if forced_files.is_empty() {
+            return Err(StoreError::Integrity(
+                "Forced redownload has no affected files".to_owned(),
+            ));
+        }
+        let marker = json!({
+            "schema": 1,
+            "stage": "required",
+            "reason": reason,
+            "manifest_sha256": manifest_sha,
+            "packages": packages.into_iter().collect::<Vec<_>>(),
+            "files": Value::Object(forced_files.clone()),
+        });
+        // Durable persistence BEFORE deleting any live file.
+        self.journal.set_forced_redownload(marker.clone())?;
+
+        let mut policy = Map::new();
+        for (name, orig_entry) in files {
+            if let Some(forced_entry) = forced_files.get(name) {
+                policy.insert(name.clone(), forced_entry.clone());
+            } else {
+                policy.insert(
+                    name.clone(),
+                    json!({
+                        "absent": name.starts_with("Watchdog/"),
+                        "states": [orig_entry.clone()],
+                    }),
+                );
+            }
+        }
+        let full_policy = json!({
+            "schema": 1,
+            "watchdog_absent": true,
+            "files": Value::Object(policy),
+        });
+        RecoveryFilePolicy::validate(&full_policy)?;
+        self.rollback_paths.clear();
+        self.rollback_policy = Some(full_policy);
+        self.forced_redownload = Some(marker.clone());
+        Ok(marker)
+    }
+
+    /// Execute idempotent, guarded deletion for a prepared pre-write forced-redownload.
+    pub fn execute_forced_redownload(
+        &mut self,
+        proof: &VerifiedOriginals,
+    ) -> Result<Value, StoreError> {
+        let orig = self.original(proof)?;
+        let files = orig
+            .get("files")
+            .and_then(Value::as_object)
+            .ok_or_else(|| StoreError::Integrity("Originals manifest missing files".to_owned()))?;
+        let mut marker = self
+            .forced_redownload
+            .clone()
+            .ok_or_else(|| StoreError::Validation("Forced redownload not prepared".to_owned()))?;
+        let forced_names: Vec<String> = marker["files"]
+            .as_object()
+            .ok_or_else(|| StoreError::Integrity("Forced redownload missing files".to_owned()))?
+            .keys()
+            .cloned()
+            .collect();
+
+        for name in &forced_names {
+            self.worker
+                .clear_session_temp(self.journal.id(), name)
+                .map_err(|e| StoreError::Integrity(e.to_string()))?;
+        }
+        for name in files.keys().filter(|k| k.starts_with("Watchdog/")) {
+            self.worker
+                .clear_session_temp(self.journal.id(), name)
+                .map_err(|e| StoreError::Integrity(e.to_string()))?;
+        }
+
+        // Fail closed on unexpected live bytes or extra files BEFORE deleting anything.
+        self.guarded("audit", "", None)?;
+        self.generation += 1;
+
+        marker["stage"] = json!("deleting");
+        self.journal.set_forced_redownload(marker.clone())?;
+        if self.journal.has_mutation_intent() {
+            self.journal.outcome(PatchPhase::Restoring, None)?;
+        }
+
+        for relative in &forced_names {
+            self.journal
+                .intent(MutationOperation::DeleteFile, json!({"path": relative}))?;
+            self.guarded("delete", relative, None)?;
+            self.journal.outcome(PatchPhase::Restoring, None)?;
+        }
+
+        let post_policy = build_post_forced_policy(files, &forced_names)?;
+        self.rollback_policy = Some(post_policy);
+        self.journal
+            .intent(MutationOperation::ClearWatchdog, json!({}))?;
+        self.guarded("clear_watchdog", "", None)?;
+        self.journal.outcome(PatchPhase::Restoring, None)?;
+        self.generation += 1;
+        self.rollback_policy = None;
+        self.forced_redownload = None;
+
+        marker["stage"] = json!("deleted");
+        let mut updates = Map::new();
+        updates.insert("forced_redownload".to_owned(), marker.clone());
+        updates.insert(
+            "waiting_reason".to_owned(),
+            json!(super::worker_status::SOURCE_DOWNLOADS),
+        );
+        updates.insert("packages_dirty".to_owned(), json!(false));
+        updates.insert("patch_payload_verified".to_owned(), json!(false));
+        self.journal.outcome(PatchPhase::Restoring, Some(&updates))?;
+        Ok(marker)
+    }
+
+    fn try_prepare_forced_rollback(&mut self, proof: &VerifiedOriginals) -> Result<bool, StoreError> {
+        let original = self.original(proof)?;
+        let files = original
+            .get("files")
+            .and_then(Value::as_object)
+            .ok_or_else(|| StoreError::Integrity("Originals manifest missing files".to_owned()))?;
+        let saved = self.journal.snapshot();
+        let existing_forced = saved
+            .get("forced_redownload")
+            .and_then(Value::as_object)
+            .filter(|m| matches!(m.get("stage").and_then(Value::as_str), Some("required" | "deleting")))
+            .cloned();
+
+        let mut touched = BTreeSet::new();
+        for key in ["attempted_files", "committed_files"] {
+            if let Some(arr) = saved.get(key).and_then(Value::as_array) {
+                for item in arr {
+                    if let Some(s) = item.as_str() {
+                        touched.insert(s.to_owned());
+                    }
+                }
+            }
+        }
+        if let Some(intent) = saved.get("mutation_intent").and_then(Value::as_object) {
+            let op = intent.get("operation").and_then(Value::as_str).unwrap_or("");
+            if matches!(op, "write_file" | "delete_file" | "rollback_file")
+                && let Some(path) = intent
+                    .get("detail")
+                    .and_then(Value::as_object)
+                    .and_then(|d| d.get("path"))
+                    .and_then(Value::as_str)
+            {
+                touched.insert(path.to_owned());
+            }
+        }
+
+        let stored = crate::mobile_snapshot::stored_paths(&original)
+            .map_err(|e| StoreError::Integrity(e.message))?;
+        let materialized = crate::mobile_snapshot::materialized_packages(&original)
+            .map_err(|e| StoreError::Integrity(e.message))?;
+        let listed_packages: BTreeSet<&str> = files
+            .keys()
+            .filter_map(|p| crate::mobile_snapshot::package_of_path(p))
+            .collect();
+
+        let mut forced_packages: BTreeSet<String> = existing_forced
+            .as_ref()
+            .and_then(|m| m.get("packages"))
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(|v| v.as_str().map(str::to_owned))
+            .collect();
+        let mut forced_files: Map<String, Value> = existing_forced
+            .as_ref()
+            .and_then(|m| m.get("files"))
+            .and_then(Value::as_object)
+            .cloned()
+            .unwrap_or_default();
+        let mut unmat_loose: BTreeSet<String> = BTreeSet::new();
+
+        for rel in touched.iter().filter(|p| p.starts_with("packages/")) {
+            if let Some(pkg) = crate::mobile_snapshot::package_of_path(rel) {
+                if listed_packages.contains(pkg) && !materialized.contains(pkg) {
+                    forced_packages.insert(pkg.to_owned());
+                } else if files.contains_key(rel) && !stored.contains(rel) {
+                    unmat_loose.insert(rel.clone());
+                }
+            } else if files.contains_key(rel) && !stored.contains(rel) {
+                unmat_loose.insert(rel.clone());
+            }
+        }
+
+        if existing_forced.is_none() && forced_packages.is_empty() && unmat_loose.is_empty() {
+            return Ok(false);
+        }
+
+        for relative in files.keys().filter(|k| k.starts_with("Watchdog/")) {
+            if !stored.contains(relative) {
+                return Err(StoreError::Integrity(format!(
+                    "Original snapshot is missing Watchdog rollback file: {relative}"
+                )));
+            }
+        }
+
+        let staged_path = self.journal.result_root()?.join("staged-hashes.json");
+        let hashes = if staged_path.is_file() {
+            let staged_len = fs::metadata(&staged_path)?.len();
+            if staged_len == 0 || staged_len > MAX_MANIFEST_BYTES {
+                return Err(StoreError::Integrity(
+                    "Invalid retained stage manifest".to_owned(),
+                ));
+            }
+            let hashes_val = receipts::parse(&fs::read(&staged_path)?)?;
+            let obj = hashes_val
+                .as_object()
+                .ok_or_else(|| StoreError::Integrity("Invalid staged hashes object".to_owned()))?
+                .clone();
+            if obj.len() > MAX_FILES {
+                return Err(StoreError::Integrity(
+                    "Unsupported staged file count".to_owned(),
+                ));
+            }
+            obj
+        } else {
+            Map::new()
+        };
+        let staged_paths: BTreeSet<String> = hashes.keys().map(|k| format!("packages/{k}")).collect();
+
+        // Populate forced_files with all original files of forced_packages and unmat_loose.
+        for (rel, orig_entry) in files {
+            let in_pkg = crate::mobile_snapshot::package_of_path(rel)
+                .is_some_and(|p| forced_packages.contains(p));
+            if in_pkg || unmat_loose.contains(rel) {
+                let entry = forced_files
+                    .entry(rel.clone())
+                    .or_insert_with(|| json!({"absent": true, "states": []}));
+                let obj = entry.as_object_mut().ok_or_else(|| {
+                    StoreError::Integrity(format!("Invalid forced file entry: {rel}"))
+                })?;
+                obj.insert("absent".to_owned(), json!(true));
+                let states = obj
+                    .get_mut("states")
+                    .and_then(Value::as_array_mut)
+                    .ok_or_else(|| StoreError::Integrity(format!("Invalid forced states: {rel}")))?;
+                let orig_sha = orig_entry.get("sha256").and_then(Value::as_str);
+                if !states
+                    .iter()
+                    .any(|s| s.get("sha256").and_then(Value::as_str) == orig_sha)
+                {
+                    states.push(orig_entry.clone());
+                }
+            }
+        }
+
+        for t in touched.iter().filter(|p| p.starts_with("packages/")) {
+            let in_forced_pkg = crate::mobile_snapshot::package_of_path(t)
+                .is_some_and(|p| forced_packages.contains(p));
+            if !staged_paths.contains(t) && !forced_files.contains_key(t) && !in_forced_pkg {
+                return Err(StoreError::Integrity(
+                    "Touched path is outside staged plan".to_owned(),
+                ));
+            }
+        }
+
+        let deletion = self.journal.redownload_plan_root()?.is_some()
+            && saved
+                .get("build_attempt")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .is_empty();
+        let result_root = self.journal.result_root()?;
+
+        // Partition touched package paths into exact-rollback (materialized) vs forced_files.
+        let mut materialized_rollback = BTreeSet::new();
+        for t in touched.iter().filter(|p| p.starts_with("packages/")) {
+            let is_forced = forced_files.contains_key(t)
+                || crate::mobile_snapshot::package_of_path(t)
+                    .is_some_and(|p| forced_packages.contains(p));
+            if is_forced {
+                forced_files
+                    .entry(t.clone())
+                    .or_insert_with(|| json!({"absent": true, "states": []}));
+            } else {
+                if files.contains_key(t) && !stored.contains(t) {
+                    return Err(StoreError::Integrity(format!(
+                        "Original snapshot is missing rollback file: {t}"
+                    )));
+                }
+                materialized_rollback.insert(t.clone());
+            }
+        }
+
+        // Build full recovery policy and merge staged states for touched files.
+        let mut policy = Map::new();
+        for (name, orig_entry) in files {
+            if let Some(forced_entry) = forced_files.get(name) {
+                policy.insert(name.clone(), forced_entry.clone());
+            } else {
+                policy.insert(
+                    name.clone(),
+                    json!({
+                        "absent": name.starts_with("Watchdog/"),
+                        "states": [orig_entry.clone()],
+                    }),
+                );
+            }
+        }
+        for (name, forced_entry) in &forced_files {
+            policy
+                .entry(name.clone())
+                .or_insert_with(|| forced_entry.clone());
+        }
+
+        for (name, hash_val) in &hashes {
+            let relative = format!("packages/{name}");
+            validate_game_relative_path(&relative, true)?;
+            if !touched.contains(&relative) {
+                continue;
+            }
+            let expected_hash = hash_val
+                .as_str()
+                .ok_or_else(|| StoreError::Validation(format!("Invalid staged hash: {name}")))?;
+            let item = policy
+                .entry(relative.clone())
+                .or_insert_with(|| json!({"absent": true, "states": []}));
+            let item_obj = item.as_object_mut().expect("object");
+            if deletion {
+                let orig_sha = files
+                    .get(&relative)
+                    .and_then(|e| e.get("sha256"))
+                    .and_then(Value::as_str);
+                if orig_sha != Some(expected_hash) {
+                    return Err(StoreError::Integrity(format!(
+                        "Deletion target hash mismatch: {relative}"
+                    )));
+                }
+                item_obj.insert("absent".to_owned(), json!(true));
+            } else {
+                let out = result_root.join("out").join(name);
+                if !out.is_file() || is_symlink(&out) || sha256_file(&out)? != expected_hash {
+                    return Err(StoreError::Integrity(format!(
+                        "Retained staged file changed: {name}"
+                    )));
+                }
+                let out_len = fs::metadata(&out)?.len();
+                let states = item_obj
+                    .get_mut("states")
+                    .and_then(Value::as_array_mut)
+                    .expect("states array");
+                let already = states
+                    .iter()
+                    .any(|s| s.get("sha256").and_then(Value::as_str) == Some(expected_hash));
+                if !already {
+                    states.push(json!({"sha256": expected_hash, "bytes": out_len}));
+                }
+                if let Some(forced_item) = forced_files.get_mut(&relative)
+                    && let Some(fstates) = forced_item.get_mut("states").and_then(Value::as_array_mut)
+                    && !fstates
+                        .iter()
+                        .any(|s| s.get("sha256").and_then(Value::as_str) == Some(expected_hash))
+                {
+                    fstates.push(json!({"sha256": expected_hash, "bytes": out_len}));
+                }
+            }
+        }
+
+        let manifest_sha = existing_forced
+            .as_ref()
+            .and_then(|m| m.get("manifest_sha256"))
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+            .unwrap_or(sha256_file(&self.snapshot.join("manifest.json"))?);
+        let stage = existing_forced
+            .as_ref()
+            .and_then(|m| m.get("stage"))
+            .and_then(Value::as_str)
+            .unwrap_or("required");
+        let reason = existing_forced
+            .as_ref()
+            .and_then(|m| m.get("reason"))
+            .and_then(Value::as_str)
+            .unwrap_or("unmaterialized_rollback");
+        let marker = json!({
+            "schema": 1,
+            "stage": stage,
+            "reason": reason,
+            "manifest_sha256": manifest_sha,
+            "packages": forced_packages.into_iter().collect::<Vec<_>>(),
+            "files": Value::Object(forced_files),
+        });
+        let full_policy = json!({
+            "schema": 1,
+            "watchdog_absent": true,
+            "files": Value::Object(policy),
+        });
+        RecoveryFilePolicy::validate(&full_policy)?;
+        // Persist durable forced-redownload marker BEFORE any live deletion.
+        self.journal.set_forced_redownload(marker.clone())?;
+        self.rollback_paths = materialized_rollback;
+        self.rollback_policy = Some(full_policy);
+        self.forced_redownload = Some(marker);
+        Ok(true)
+    }
+
+    fn execute_mixed_rollback(
+        &mut self,
+        proof: &VerifiedOriginals,
+        before_write: &mut dyn FnMut(&mut SessionJournal, &Path) -> Result<(), StoreError>,
+    ) -> Result<(), StoreError> {
+        let original = self.original(proof)?;
+        let files = original
+            .get("files")
+            .and_then(Value::as_object)
+            .ok_or_else(|| StoreError::Integrity("Originals manifest missing files".to_owned()))?;
+        let mut marker = self
+            .forced_redownload
+            .clone()
+            .ok_or_else(|| StoreError::Validation("Forced redownload not prepared".to_owned()))?;
+        let mat_paths: Vec<String> = self.rollback_paths.iter().cloned().collect();
+        let forced_names: Vec<String> = marker["files"]
+            .as_object()
+            .ok_or_else(|| StoreError::Integrity("Forced redownload missing files".to_owned()))?
+            .keys()
+            .cloned()
+            .collect();
+
+        for name in mat_paths.iter().chain(forced_names.iter()) {
+            self.worker
+                .clear_session_temp(self.journal.id(), name)
+                .map_err(|e| StoreError::Integrity(e.to_string()))?;
+        }
+        for name in files.keys().filter(|k| k.starts_with("Watchdog/")) {
+            self.worker
+                .clear_session_temp(self.journal.id(), name)
+                .map_err(|e| StoreError::Integrity(e.to_string()))?;
+        }
+
+        // Fail closed on unexpected live bytes or extra files BEFORE modifying or deleting anything.
+        self.guarded("audit", "", None)?;
+        self.generation += 1;
+
+        marker["stage"] = json!("deleting");
+        self.journal.set_forced_redownload(marker.clone())?;
+        if self.journal.has_mutation_intent() {
+            self.journal.outcome(PatchPhase::Restoring, None)?;
+        }
+
+        // 1. Exact rollback for materialized touched paths.
+        for relative in &mat_paths {
+            if let Some(old) = files.get(relative).and_then(Value::as_object) {
+                let source = self.snapshot.join(relative);
+                before_write(self.journal, &source)?;
+                let sha = old
+                    .get("sha256")
+                    .and_then(Value::as_str)
+                    .ok_or_else(|| StoreError::Integrity(format!("Missing sha256: {relative}")))?;
+                self.write(relative, &source, sha, true)?;
+            } else {
+                self.journal
+                    .intent(MutationOperation::DeleteFile, json!({"path": relative}))?;
+                self.guarded("delete", relative, None)?;
+                self.journal.outcome(PatchPhase::Restoring, None)?;
+            }
+        }
+
+        // 2. Guarded idempotent delete for unmaterialized package files.
+        for relative in &forced_names {
+            self.journal
+                .intent(MutationOperation::DeleteFile, json!({"path": relative}))?;
+            self.guarded("delete", relative, None)?;
+            self.journal.outcome(PatchPhase::Restoring, None)?;
+        }
+
+        // 3. Idempotent clear Watchdog: the locked command audits the post-deletion policy over all
+        //    paths, then recreates and verifies an empty Watchdog directory (never old full snapshot).
+        let post_policy = build_post_forced_policy(files, &forced_names)?;
+        self.rollback_policy = Some(post_policy);
+        self.journal
+            .intent(MutationOperation::ClearWatchdog, json!({}))?;
+        self.guarded("clear_watchdog", "", None)?;
+        self.journal.outcome(PatchPhase::Restoring, None)?;
+        self.generation += 1;
+        self.rollback_policy = None;
+        self.forced_redownload = None;
+
+        marker["stage"] = json!("deleted");
+        let mut updates = Map::new();
+        updates.insert("forced_redownload".to_owned(), marker);
+        updates.insert(
+            "waiting_reason".to_owned(),
+            json!(super::worker_status::SOURCE_DOWNLOADS),
+        );
+        updates.insert("packages_dirty".to_owned(), json!(false));
+        updates.insert("patch_payload_verified".to_owned(), json!(false));
+        self.journal.outcome(PatchPhase::Restoring, Some(&updates))?;
+        Ok(())
+    }
+
+    /// Exact full staged hash/length comparison, only after independent current-layer verification.
+    pub fn changed_writes(
+        &self,
+        hashes: &Map<String, Value>,
+        proof: &VerifiedOriginals,
+    ) -> Result<Vec<String>, StoreError> {
+        match self.plan_changed_writes(hashes, proof)? {
+            ChangedWrites::Ready(changed) => Ok(changed),
+            ChangedWrites::Unmaterialized(targets) => Err(StoreError::Integrity(format!(
+                "Snapshot is missing required package files for write: {}",
+                if targets.packages.is_empty() {
+                    targets.changed_files.join(", ")
+                } else {
+                    targets.packages.join(", ")
+                }
+            ))),
+        }
     }
 
     fn guarded(
@@ -409,6 +971,25 @@ impl<'a> GameFileTransaction<'a> {
             )));
         }
         let len = fs::metadata(source)?.len();
+        if !rollback {
+            let manifest_path = self.snapshot.join("manifest.json");
+            let manifest = match &self.cached_originals {
+                Some((cached_gen, cached)) if *cached_gen == self.generation => cached.clone(),
+                _ => {
+                    if !manifest_path.is_file() {
+                        return Err(StoreError::Integrity(
+                            "Missing snapshot manifest before write".to_owned(),
+                        ));
+                    }
+                    receipts::parse(&fs::read(&manifest_path)?)?
+                }
+            };
+            if is_unmaterialized_target(&manifest, relative)? {
+                return Err(StoreError::Integrity(format!(
+                    "Cannot write unmaterialized target: {relative}"
+                )));
+            }
+        }
         let op = if rollback {
             MutationOperation::RollbackFile
         } else {
@@ -481,6 +1062,10 @@ impl<'a> GameFileTransaction<'a> {
                 self.original(&fresh)?
             }
         };
+        if let Some(obj) = expected.as_object_mut() {
+            obj.insert("schema".to_owned(), json!(1));
+            obj.remove("stored");
+        }
         let result_root = self.journal.result_root()?;
         let files = expected
             .get_mut("files")
@@ -576,11 +1161,7 @@ impl<'a> GameFileTransaction<'a> {
 
     /// Clear Watchdog, write + verify `applied-manifest.json`, validate live layer, and mark
     /// `patch_payload_verified = true` in the journal.
-    pub fn finish_apply(
-        &mut self,
-        hashes: &Map<String, Value>,
-        originals: Option<&VerifiedOriginals>,
-    ) -> Result<(), StoreError> {
+    pub fn finish_apply(&mut self, hashes: &Map<String, Value>, originals: Option<&VerifiedOriginals>) -> Result<Value, StoreError> {
         let expected = self.expected_applied(hashes, originals)?;
         self.journal.intent(MutationOperation::ClearWatchdog, json!({}))?;
         self.worker
@@ -595,11 +1176,14 @@ impl<'a> GameFileTransaction<'a> {
         updates.insert("patch_payload_verified".to_owned(), json!(true));
         self.journal.outcome(PatchPhase::Restoring, Some(&updates))?;
         self.generation += 1;
-        Ok(())
+        Ok(expected)
     }
 
     /// Capture rollback policy from the journal before recovery installs/outcomes can clear intent.
     pub fn prepare_rollback(&mut self, proof: &VerifiedOriginals) -> Result<(), StoreError> {
+        if self.try_prepare_forced_rollback(proof)? {
+            return Ok(());
+        }
         let original = self.original(proof)?;
         let files = original
             .get("files")
@@ -658,6 +1242,23 @@ impl<'a> GameFileTransaction<'a> {
             .filter(|p| p.starts_with("packages/"))
             .cloned()
             .collect();
+
+        let stored = crate::mobile_snapshot::stored_paths(&original)
+            .map_err(|e| StoreError::Integrity(e.message))?;
+        for relative in &self.rollback_paths {
+            if files.contains_key(relative) && !stored.contains(relative) {
+                return Err(StoreError::Integrity(format!(
+                    "Original snapshot is missing rollback file: {relative}"
+                )));
+            }
+        }
+        for relative in files.keys().filter(|k| k.starts_with("Watchdog/")) {
+            if !stored.contains(relative) {
+                return Err(StoreError::Integrity(format!(
+                    "Original snapshot is missing Watchdog rollback file: {relative}"
+                )));
+            }
+        }
 
         let watchdog_touched = saved
             .get("watchdog_touched")
@@ -764,6 +1365,9 @@ impl<'a> GameFileTransaction<'a> {
             .get("files")
             .and_then(Value::as_object)
             .ok_or_else(|| StoreError::Integrity("Originals manifest missing files".to_owned()))?;
+        if self.forced_redownload.is_some() {
+            return self.execute_mixed_rollback(active_proof, before_write);
+        }
         let rollback_paths: Vec<String> = self.rollback_paths.iter().cloned().collect();
 
         for name in &rollback_paths {
@@ -874,12 +1478,117 @@ impl<'a> GameFileTransaction<'a> {
         self.validate(&self.snapshot.join("manifest.json"))?;
         self.generation += 1;
         self.rollback_policy = None;
+        self.forced_redownload = None;
         let mut updates = Map::new();
         updates.insert("packages_dirty".to_owned(), json!(false));
         updates.insert("patch_payload_verified".to_owned(), json!(false));
         self.journal.outcome(PatchPhase::Restoring, Some(&updates))?;
         Ok(())
     }
+}
+
+fn is_unmaterialized_target(manifest: &Value, relative: &str) -> Result<bool, StoreError> {
+    let files = manifest
+        .get("files")
+        .and_then(Value::as_object)
+        .ok_or_else(|| StoreError::Integrity("Originals manifest missing files".to_owned()))?;
+    let stored = crate::mobile_snapshot::stored_paths(manifest)
+        .map_err(|e| StoreError::Integrity(e.message))?;
+    if files.contains_key(relative) && !stored.contains(relative) {
+        return Ok(true);
+    }
+    if let Some(pkg) = crate::mobile_snapshot::package_of_path(relative) {
+        let listed = files
+            .keys()
+            .any(|p| crate::mobile_snapshot::package_of_path(p) == Some(pkg));
+        if listed {
+            let materialized = crate::mobile_snapshot::materialized_packages(manifest)
+                .map_err(|e| StoreError::Integrity(e.message))?;
+            if !materialized.contains(pkg) {
+                return Ok(true);
+            }
+        }
+    }
+    Ok(false)
+}
+
+fn find_unmaterialized_targets(
+    manifest: &Value,
+    changed: &[String],
+) -> Result<Option<UnmaterializedTargets>, StoreError> {
+    let files = manifest
+        .get("files")
+        .and_then(Value::as_object)
+        .ok_or_else(|| StoreError::Integrity("Missing files in originals".to_owned()))?;
+    let stored = crate::mobile_snapshot::stored_paths(manifest)
+        .map_err(|e| StoreError::Integrity(e.message))?;
+    let materialized = crate::mobile_snapshot::materialized_packages(manifest)
+        .map_err(|e| StoreError::Integrity(e.message))?;
+    let listed_packages: BTreeSet<&str> = files
+        .keys()
+        .filter_map(|p| crate::mobile_snapshot::package_of_path(p))
+        .collect();
+    let mut packages = BTreeSet::new();
+    let mut changed_files = Vec::new();
+    for name in changed {
+        let relative = format!("packages/{name}");
+        let mut unmat = files.contains_key(&relative) && !stored.contains(&relative);
+        if let Some(pkg) = crate::mobile_snapshot::package_of_path(&relative)
+            && listed_packages.contains(pkg)
+            && !materialized.contains(pkg)
+        {
+            unmat = true;
+            packages.insert(pkg.to_owned());
+        }
+        if unmat {
+            changed_files.push(relative);
+        }
+    }
+    if packages.is_empty() && changed_files.is_empty() {
+        Ok(None)
+    } else {
+        Ok(Some(UnmaterializedTargets {
+            packages: packages.into_iter().collect(),
+            changed_files,
+        }))
+    }
+}
+
+fn build_post_forced_policy(
+    orig_files: &Map<String, Value>,
+    forced_names: &[String],
+) -> Result<Value, StoreError> {
+    let forced_set: BTreeSet<&str> = forced_names.iter().map(String::as_str).collect();
+    let mut policy = Map::new();
+    for (name, orig_entry) in orig_files {
+        if forced_set.contains(name.as_str()) {
+            policy.insert(name.clone(), json!({"absent": true, "states": []}));
+        } else if name.starts_with("Watchdog/") {
+            // `clear_watchdog` audits before removing Watchdog, so original or already-absent
+            // Watchdog files are both valid; the locked command then recreates an empty directory.
+            policy.insert(
+                name.clone(),
+                json!({"absent": true, "states": [orig_entry.clone()]}),
+            );
+        } else {
+            policy.insert(
+                name.clone(),
+                json!({"absent": false, "states": [orig_entry.clone()]}),
+            );
+        }
+    }
+    for name in forced_names {
+        policy
+            .entry(name.clone())
+            .or_insert_with(|| json!({"absent": true, "states": []}));
+    }
+    let post = json!({
+        "schema": 1,
+        "watchdog_absent": true,
+        "files": Value::Object(policy),
+    });
+    RecoveryFilePolicy::validate(&post)?;
+    Ok(post)
 }
 
 fn collect_regular_files(
@@ -1010,7 +1719,11 @@ mod tests {
             fs::read(root.join("game/packages/1/1.db")).unwrap(),
             b"patched-package-1-translated-bytes"
         );
-        assert!(!root.join("game/Watchdog").exists());
+        assert!(root.join("game/Watchdog").is_dir());
+        assert_eq!(
+            fs::read_dir(root.join("game/Watchdog")).unwrap().count(),
+            0
+        );
 
         // Now roll back to verified originals.
         {
@@ -1036,5 +1749,434 @@ mod tests {
         );
 
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn changed_writes_validates_live_layer_when_invoked_directly() {
+        let root = temp_dir("tx_cw_direct_validate");
+        let game = root.join("game");
+        let sessions = root.join("sessions");
+        fs::create_dir_all(game.join("packages/1")).unwrap();
+        fs::write(game.join("packages/1/1.db"), b"orig-1").unwrap();
+        let sha1 = sha256_file(&game.join("packages/1/1.db")).unwrap();
+
+        let worker = FakeAndroidWorker::new(game.clone());
+        let mut journal = SessionJournal::create(
+            &sessions,
+            &"a".repeat(64),
+            &"b".repeat(64),
+            None,
+            None,
+            None,
+        )
+        .unwrap();
+        let sess = journal.directory().to_path_buf();
+        let snap = sess.join("snapshot");
+        fs::create_dir_all(snap.join("packages/1")).unwrap();
+        fs::write(snap.join("packages/1/1.db"), b"orig-1").unwrap();
+        let manifest = json!({
+            "schema": 2,
+            "files": {"packages/1/1.db": {"bytes": 6, "sha256": sha1}},
+            "stored": ["packages/1/1.db"],
+            "directories": ["packages", "packages/1"],
+            "bytes": 6,
+            "game_info": {"version": "1.0"}
+        });
+        fs::write(snap.join("manifest.json"), manifest.to_string()).unwrap();
+        fs::create_dir_all(sess.join("out/1")).unwrap();
+        fs::write(sess.join("out/1/1.db"), b"patched-1").unwrap();
+        let patched_sha = sha256_file(&sess.join("out/1/1.db")).unwrap();
+        let mut hashes = Map::new();
+        hashes.insert("1/1.db".to_owned(), json!(patched_sha));
+
+        let mut tx = GameFileTransaction::new(&mut journal, &worker);
+        let proof = tx.verify_originals().unwrap();
+        let changed = tx.changed_writes(&hashes, &proof).unwrap();
+        assert_eq!(changed, vec!["1/1.db".to_owned()]);
+        let validations = worker
+            .calls()
+            .into_iter()
+            .filter(|c| c.starts_with("validate_game_snapshot:"))
+            .count();
+        assert_eq!(validations, 1);
+
+        fs::write(game.join("packages/1/1.db"), b"drifted").unwrap();
+        assert!(tx.changed_writes(&hashes, &proof).is_err());
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn mixed_rollback_restores_materialized_deletes_unmaterialized_and_resumes_each_crash() {
+        for crash_stage in ["after_marker", "mid_delete", "after_watchdog"] {
+            let root = temp_dir(&format!("tx_mixed_rb_{crash_stage}"));
+            let game = root.join("game");
+            let sessions = root.join("sessions");
+            fs::create_dir_all(game.join("packages/1")).unwrap();
+            fs::create_dir_all(game.join("packages/2")).unwrap();
+            fs::create_dir_all(game.join("Watchdog")).unwrap();
+            fs::write(game.join("packages/1/1.db"), b"orig-1").unwrap();
+            fs::write(game.join("packages/2/2.db"), b"orig-2a").unwrap();
+            fs::write(game.join("packages/2/2_0.db"), b"orig-2b").unwrap();
+            fs::write(game.join("Watchdog/BrokenList.db"), b"wd-orig").unwrap();
+
+            let sha1 = sha256_file(&game.join("packages/1/1.db")).unwrap();
+            let sha2a = sha256_file(&game.join("packages/2/2.db")).unwrap();
+            let sha2b = sha256_file(&game.join("packages/2/2_0.db")).unwrap();
+            let sha_wd = sha256_file(&game.join("Watchdog/BrokenList.db")).unwrap();
+
+            let worker = FakeAndroidWorker::new(game.clone());
+            let mut journal = SessionJournal::create(
+                &sessions,
+                &"a".repeat(64),
+                &"b".repeat(64),
+                None,
+                None,
+                None,
+            )
+            .unwrap();
+            let sess = journal.directory().to_path_buf();
+            let snap = sess.join("snapshot");
+            fs::create_dir_all(snap.join("packages/1")).unwrap();
+            fs::create_dir_all(snap.join("Watchdog")).unwrap();
+            fs::write(snap.join("packages/1/1.db"), b"orig-1").unwrap();
+            fs::write(snap.join("Watchdog/BrokenList.db"), b"wd-orig").unwrap();
+            let manifest = json!({
+                "schema": 2,
+                "files": {
+                    "packages/1/1.db": {"bytes": 6, "sha256": sha1},
+                    "packages/2/2.db": {"bytes": 7, "sha256": sha2a},
+                    "packages/2/2_0.db": {"bytes": 7, "sha256": sha2b},
+                    "Watchdog/BrokenList.db": {"bytes": 7, "sha256": sha_wd},
+                },
+                "stored": ["Watchdog/BrokenList.db", "packages/1/1.db"],
+                "directories": ["Watchdog", "packages", "packages/1", "packages/2"],
+                "bytes": 27,
+                "game_info": {"version": "1.0"}
+            });
+            fs::write(snap.join("manifest.json"), manifest.to_string()).unwrap();
+
+            fs::create_dir_all(sess.join("out/1")).unwrap();
+            fs::create_dir_all(sess.join("out/2")).unwrap();
+            fs::write(sess.join("out/1/1.db"), b"patched-1").unwrap();
+            fs::write(sess.join("out/2/2.db"), b"patched-2a").unwrap();
+            let p1_sha = sha256_file(&sess.join("out/1/1.db")).unwrap();
+            let p2_sha = sha256_file(&sess.join("out/2/2.db")).unwrap();
+            let hashes = json!({"1/1.db": p1_sha, "2/2.db": p2_sha});
+            fs::write(sess.join("staged-hashes.json"), hashes.to_string()).unwrap();
+
+            journal
+                .intent(
+                    MutationOperation::WriteFile,
+                    json!({"path": "packages/1/1.db", "sha256": p1_sha, "bytes": 9}),
+                )
+                .unwrap();
+            fs::write(game.join("packages/1/1.db"), b"patched-1").unwrap();
+            journal.file_committed("packages/1/1.db").unwrap();
+            journal
+                .intent(
+                    MutationOperation::WriteFile,
+                    json!({"path": "packages/2/2.db", "sha256": p2_sha, "bytes": 10}),
+                )
+                .unwrap();
+            fs::write(game.join("packages/2/2.db"), b"patched-2a").unwrap();
+            journal.file_committed("packages/2/2.db").unwrap();
+
+            let fail_op = match crash_stage {
+                "after_marker" => format!("reconcile:{}:delete:packages/2/2.db", journal.id()),
+                "mid_delete" => format!("reconcile:{}:delete:packages/2/2_0.db", journal.id()),
+                "after_watchdog" => format!("reconcile:{}:clear_watchdog:", journal.id()),
+                _ => unreachable!(),
+            };
+            worker.state.lock().unwrap().fail_next = Some((
+                fail_op,
+                super::super::worker::WorkerError::Remote("simulated cut".to_owned()),
+            ));
+            {
+                let mut tx = GameFileTransaction::new(&mut journal, &worker);
+                assert!(tx.rollback(None, &mut |_, _| Ok(())).is_err());
+            }
+            let mut resumed = SessionJournal::load(&sess).unwrap();
+            assert!(resumed.has_pending_forced_redownload());
+            if crash_stage == "after_watchdog" {
+                let _ = fs::remove_dir_all(game.join("Watchdog"));
+            }
+            {
+                let mut tx = GameFileTransaction::new(&mut resumed, &worker);
+                tx.rollback(None, &mut |_, _| Ok(()))
+                    .expect("resumed mixed rollback");
+            }
+            assert_eq!(fs::read(game.join("packages/1/1.db")).unwrap(), b"orig-1");
+            assert!(!game.join("packages/2/2.db").exists());
+            assert!(!game.join("packages/2/2_0.db").exists());
+            assert!(game.join("Watchdog").is_dir());
+            assert_eq!(fs::read_dir(game.join("Watchdog")).unwrap().count(), 0);
+            assert_eq!(resumed.forced_redownload_stage(), Some("deleted"));
+            assert!(!resumed.dirty_packages());
+            let _ = fs::remove_dir_all(&root);
+        }
+    }
+
+    #[test]
+    fn forced_redownload_fails_closed_on_unexpected_bytes_or_extra_file() {
+        for mode in ["unexpected_bytes", "extra_file"] {
+            let root = temp_dir(&format!("tx_forced_fail_closed_{mode}"));
+            let game = root.join("game");
+            let sessions = root.join("sessions");
+            fs::create_dir_all(game.join("packages/1")).unwrap();
+            fs::create_dir_all(game.join("packages/2")).unwrap();
+            fs::write(game.join("packages/1/1.db"), b"orig-1").unwrap();
+            fs::write(game.join("packages/2/2.db"), b"orig-2").unwrap();
+            let sha1 = sha256_file(&game.join("packages/1/1.db")).unwrap();
+            let sha2 = sha256_file(&game.join("packages/2/2.db")).unwrap();
+
+            let worker = FakeAndroidWorker::new(game.clone());
+            let mut journal = SessionJournal::create(
+                &sessions,
+                &"a".repeat(64),
+                &"b".repeat(64),
+                None,
+                None,
+                None,
+            )
+            .unwrap();
+            let sess = journal.directory().to_path_buf();
+            let snap = sess.join("snapshot");
+            fs::create_dir_all(snap.join("packages/1")).unwrap();
+            fs::write(snap.join("packages/1/1.db"), b"orig-1").unwrap();
+            let manifest = json!({
+                "schema": 2,
+                "files": {
+                    "packages/1/1.db": {"bytes": 6, "sha256": sha1},
+                    "packages/2/2.db": {"bytes": 6, "sha256": sha2},
+                },
+                "stored": ["packages/1/1.db"],
+                "directories": ["packages", "packages/1", "packages/2"],
+                "bytes": 12,
+                "game_info": {"version": "1.0"}
+            });
+            fs::write(snap.join("manifest.json"), manifest.to_string()).unwrap();
+
+            let targets = UnmaterializedTargets {
+                packages: vec!["2".to_owned()],
+                changed_files: vec!["packages/2/2.db".to_owned()],
+            };
+            let mut tx = GameFileTransaction::new(&mut journal, &worker);
+            let proof = tx.verify_originals().unwrap();
+            tx.begin_forced_redownload(&proof, &targets, "unmaterialized_target")
+                .unwrap();
+
+            if mode == "unexpected_bytes" {
+                fs::write(game.join("packages/2/2.db"), b"UNKNOWN-USER-DATA").unwrap();
+            } else {
+                fs::write(game.join("packages/2/unknown.extra"), b"KEEP-ME").unwrap();
+            }
+
+            assert!(tx.execute_forced_redownload(&proof).is_err());
+            if mode == "unexpected_bytes" {
+                assert_eq!(
+                    fs::read(game.join("packages/2/2.db")).unwrap(),
+                    b"UNKNOWN-USER-DATA"
+                );
+            } else {
+                assert_eq!(
+                    fs::read(game.join("packages/2/unknown.extra")).unwrap(),
+                    b"KEEP-ME"
+                );
+                assert_eq!(fs::read(game.join("packages/2/2.db")).unwrap(), b"orig-2");
+            }
+            let _ = fs::remove_dir_all(&root);
+        }
+    }
+
+    #[test]
+    fn schema2_stored_subset_apply_and_rollback_succeed_and_missing_rollback_fails_closed() {
+        let root = temp_dir("tx_schema2");
+        let game = root.join("game");
+        let sessions = root.join("sessions");
+        fs::create_dir_all(game.join("packages/1")).unwrap();
+        fs::create_dir_all(game.join("packages/2")).unwrap();
+        fs::create_dir_all(game.join("Watchdog")).unwrap();
+        fs::write(game.join("packages/1/1.db"), b"orig-1").unwrap();
+        fs::write(game.join("packages/2/2.db"), b"orig-2-untouched").unwrap();
+        fs::write(game.join("Watchdog/BrokenList.db"), b"wd-1").unwrap();
+
+        let worker = FakeAndroidWorker::new(game.clone());
+        let mut journal = SessionJournal::create(
+            &sessions,
+            &"a".repeat(64),
+            &"b".repeat(64),
+            None,
+            None,
+            None,
+        )
+        .expect("journal");
+        let session_root = journal.directory().to_path_buf();
+        let snapshot = session_root.join("snapshot");
+        fs::create_dir_all(snapshot.join("packages/1")).unwrap();
+        fs::create_dir_all(snapshot.join("Watchdog")).unwrap();
+        fs::write(snapshot.join("packages/1/1.db"), b"orig-1").unwrap();
+        fs::write(snapshot.join("Watchdog/BrokenList.db"), b"wd-1").unwrap();
+
+        let sha1 = sha256_file(&game.join("packages/1/1.db")).unwrap();
+        let sha2 = sha256_file(&game.join("packages/2/2.db")).unwrap();
+        let shawd = sha256_file(&game.join("Watchdog/BrokenList.db")).unwrap();
+        let manifest = json!({
+            "schema": 2,
+            "files": {
+                "packages/1/1.db": {"bytes": 6, "sha256": sha1},
+                "packages/2/2.db": {"bytes": 16, "sha256": sha2},
+                "Watchdog/BrokenList.db": {"bytes": 4, "sha256": shawd},
+            },
+            "stored": [
+                "Watchdog/BrokenList.db",
+                "packages/1/1.db"
+            ],
+            "directories": ["Watchdog", "packages", "packages/1", "packages/2"],
+            "bytes": 26,
+            "game_info": {"version": "1.0"}
+        });
+        fs::write(
+            snapshot.join("manifest.json"),
+            serde_json::to_vec_pretty(&manifest).unwrap(),
+        )
+        .unwrap();
+
+        let out_dir = session_root.join("out/1");
+        fs::create_dir_all(&out_dir).unwrap();
+        let staged_file = out_dir.join("1.db");
+        fs::write(&staged_file, b"patched-1").unwrap();
+        let patched_sha = sha256_file(&staged_file).unwrap();
+        let mut hashes = Map::new();
+        hashes.insert("1/1.db".to_owned(), json!(patched_sha));
+        fs::write(
+            session_root.join("staged-hashes.json"),
+            Value::Object(hashes.clone()).to_string(),
+        )
+        .unwrap();
+
+        {
+            let mut tx = GameFileTransaction::new(&mut journal, &worker);
+            let proof = tx.verify_originals().expect("verify schema 2 originals");
+            tx.write("packages/1/1.db", &staged_file, &patched_sha, false)
+                .expect("write");
+            tx.finish_apply(&hashes, Some(&proof)).expect("finish_apply");
+            let applied_path = tx.verify_applied_manifest().expect("verify applied");
+            let applied: Value = serde_json::from_slice(&fs::read(&applied_path).unwrap()).unwrap();
+            assert_eq!(applied["schema"], 1);
+            assert!(applied.get("stored").is_none());
+            assert!(
+                applied["files"]
+                    .as_object()
+                    .unwrap()
+                    .contains_key("packages/2/2.db")
+            );
+        }
+        assert_eq!(fs::read(game.join("packages/1/1.db")).unwrap(), b"patched-1");
+        assert_eq!(
+            fs::read(game.join("packages/2/2.db")).unwrap(),
+            b"orig-2-untouched"
+        );
+
+        // Rollback succeeds using stored originals (packages/1/1.db + Watchdog).
+        {
+            let mut tx = GameFileTransaction::new(&mut journal, &worker);
+            tx.rollback(None, &mut |_, _| Ok(())).expect("rollback");
+        }
+        assert_eq!(fs::read(game.join("packages/1/1.db")).unwrap(), b"orig-1");
+        assert_eq!(fs::read(game.join("Watchdog/BrokenList.db")).unwrap(), b"wd-1");
+
+        // Now verify prepare_rollback fails closed if a touched file is NOT in stored.
+        let root2 = temp_dir("tx_schema2_missing_rb");
+        let game2 = root2.join("game");
+        let sessions2 = root2.join("sessions");
+        fs::create_dir_all(game2.join("packages/1")).unwrap();
+        fs::create_dir_all(game2.join("packages/2")).unwrap();
+        fs::write(game2.join("packages/1/1.db"), b"orig-1").unwrap();
+        fs::write(game2.join("packages/2/2.db"), b"orig-2").unwrap();
+        let worker2 = FakeAndroidWorker::new(game2.clone());
+        let mut journal2 = SessionJournal::create(
+            &sessions2,
+            &"c".repeat(64),
+            &"d".repeat(64),
+            None,
+            None,
+            None,
+        )
+        .expect("journal2");
+        let sess2 = journal2.directory().to_path_buf();
+        let snap2 = sess2.join("snapshot");
+        fs::create_dir_all(snap2.join("packages/1")).unwrap();
+        fs::write(snap2.join("packages/1/1.db"), b"orig-1").unwrap();
+        let manifest2 = json!({
+            "schema": 2,
+            "files": {
+                "packages/1/1.db": {"bytes": 6, "sha256": sha1},
+                "packages/2/2.db": {"bytes": 6, "sha256": sha256_file(&game2.join("packages/2/2.db")).unwrap()},
+            },
+            "stored": ["packages/1/1.db"],
+            "directories": ["packages", "packages/1", "packages/2"],
+            "bytes": 12,
+            "game_info": {"version": "1.0"}
+        });
+        fs::write(
+            snap2.join("manifest.json"),
+            serde_json::to_vec_pretty(&manifest2).unwrap(),
+        )
+        .unwrap();
+        fs::create_dir_all(sess2.join("out/2")).unwrap();
+        let staged2 = sess2.join("out/2/2.db");
+        fs::write(&staged2, b"patched-2").unwrap();
+        let sha_p2 = sha256_file(&staged2).unwrap();
+        let mut hashes2 = Map::new();
+        hashes2.insert("2/2.db".to_owned(), json!(sha_p2));
+        fs::write(
+            sess2.join("staged-hashes.json"),
+            Value::Object(hashes2.clone()).to_string(),
+        )
+        .unwrap();
+        {
+            let mut tx = GameFileTransaction::new(&mut journal2, &worker2);
+            let proof = tx.verify_originals().expect("verify originals 2");
+            let write_err = tx.write("packages/2/2.db", &staged2, &sha_p2, false)
+                .unwrap_err();
+            assert!(matches!(write_err, StoreError::Integrity(_)));
+            let cw_err = tx.changed_writes(&hashes2, &proof).unwrap_err();
+            assert!(matches!(cw_err, StoreError::Integrity(_)));
+            let orig2_sha = sha256_file(&game2.join("packages/2/2.db")).unwrap();
+            tx.journal_mut()
+                .intent(
+                    MutationOperation::WriteFile,
+                    json!({"path": "packages/2/2.db", "sha256": sha_p2, "bytes": 9}),
+                )
+                .unwrap();
+            fs::write(game2.join("packages/2/2.db"), b"patched-2").unwrap();
+            tx.journal_mut()
+                .file_committed("packages/2/2.db")
+                .unwrap();
+            tx.prepare_rollback(&proof).expect("prepare forced rollback");
+            let marker = tx
+                .journal_mut()
+                .forced_redownload()
+                .expect("durable marker persisted before deletion")
+                .clone();
+            assert_eq!(marker["stage"], "required");
+            assert_eq!(marker["packages"], json!(["2"]));
+            assert!(
+                marker["files"]["packages/2/2.db"]["states"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|s| s["sha256"] == orig2_sha)
+            );
+            tx.rollback(Some(&proof), &mut |_, _| Ok(()))
+                .expect("forced rollback");
+            assert!(!game2.join("packages/2/2.db").exists());
+            assert_eq!(fs::read(game2.join("packages/1/1.db")).unwrap(), b"orig-1");
+            assert_eq!(tx.journal_mut().forced_redownload_stage(), Some("deleted"));
+        }
+
+        let _ = fs::remove_dir_all(&root);
+        let _ = fs::remove_dir_all(&root2);
     }
 }

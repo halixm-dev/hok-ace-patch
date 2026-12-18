@@ -203,7 +203,7 @@ pub(crate) fn link_count(path: &Path) -> std::io::Result<u64> {
     Ok(fs::symlink_metadata(path)?.nlink())
 }
 
-fn single_link(path: &Path) -> Result<bool, PyError> {
+pub(crate) fn single_link(path: &Path) -> Result<bool, PyError> {
     link_count(path)
         .map(|n| n == 1)
         .map_err(|e| pyos::os_error(&e, Call::Win, &[path]))
@@ -908,7 +908,8 @@ pub fn publish_receipt(
     record.insert("identity".into(), identity.clone());
     record.insert("artifacts".into(), artifacts.clone());
     record.insert("references".into(), references);
-    let payload = canonical_bytes(&Value::Object(record))?;
+    let expected_record = Value::Object(record);
+    let payload = canonical_bytes(&expected_record)?;
     let mut nothing = |_: &str| Ok(());
     let hit: Failpoint = failpoint.unwrap_or(&mut nothing);
     hit("artifacts_verified")?;
@@ -923,7 +924,10 @@ pub fn publish_receipt(
     verify_manifest(root, &artifacts, &[RECEIPT_NAME, &temp_name])?;
     replace_file(&temp, &root.join(RECEIPT_NAME))?;
     hit("receipt_committed")?;
-    let verified = verify_receipt(root, Some(identity), None, Some(stage))?;
+    let verified = verify_receipt_with(root, Some(identity), None, Some(stage), false)?;
+    if verified != expected_record {
+        return Err(artifact("Receipt read-back differs"));
+    }
     hit("receipt_read_back")?;
     Ok(verified)
 }
@@ -933,6 +937,7 @@ fn verify_inner(
     identity: Option<&Value>,
     input_key: Option<&str>,
     stage: Option<&str>,
+    verify_artifacts: bool,
 ) -> Result<Value, PyError> {
     let record = read_record(&root.join(RECEIPT_NAME))?;
     let keys = [
@@ -1000,7 +1005,9 @@ fn verify_inner(
         references,
         &record["artifacts"],
     )?;
-    verify_manifest(root, &record["artifacts"], &[RECEIPT_NAME])?;
+    if verify_artifacts {
+        verify_manifest(root, &record["artifacts"], &[RECEIPT_NAME])?;
+    }
     Ok(record)
 }
 
@@ -1026,6 +1033,22 @@ fn malformed(class: &str) -> bool {
     )
 }
 
+fn verify_receipt_with(
+    root: &Path,
+    identity: Option<&Value>,
+    input_key: Option<&str>,
+    stage: Option<&str>,
+    verify_artifacts: bool,
+) -> Result<Value, PyError> {
+    verify_inner(root, identity, input_key, stage, verify_artifacts).map_err(|error| {
+        if error.class != "ArtifactError" && malformed(error.class) {
+            artifact("Missing or malformed artifact receipt")
+        } else {
+            error
+        }
+    })
+}
+
 /// `verify_receipt(root, identity=..., input_key=..., stage=...)`: every malformed or missing proof
 /// raises `ArtifactError`.
 pub fn verify_receipt(
@@ -1034,13 +1057,7 @@ pub fn verify_receipt(
     input_key: Option<&str>,
     stage: Option<&str>,
 ) -> Result<Value, PyError> {
-    verify_inner(root, identity, input_key, stage).map_err(|error| {
-        if error.class != "ArtifactError" && malformed(error.class) {
-            artifact("Missing or malformed artifact receipt")
-        } else {
-            error
-        }
-    })
+    verify_receipt_with(root, identity, input_key, stage, true)
 }
 
 #[cfg(test)]

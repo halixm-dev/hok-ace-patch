@@ -18,10 +18,10 @@ use flate2::{Compression, write::GzEncoder};
 use serde_json::{Value, json};
 
 use super::{
-    AndroidWorker, AutomaticFlow, Choices, CoordinatorEngine, CoordinatorPlatform,
+    AndroidWorker, AutomaticFlow, Choices, CoordinatorEngine, CoordinatorHost, CoordinatorPlatform,
     FakeAndroidWorker, FlowEnd, FlowStep, InstalledPackageMeta, Moment, NativeEngine,
-    ProviderState, SavedApks, UPDATE_STUCK, WorkerAction, WorkerError, WorkerHost, WorkerRequest,
-    WorkerSignal, run_worker,
+    PatchCoordinator, ProviderState, SavedApks, UPDATE_STUCK, WorkerAction, WorkerError, WorkerHost,
+    WorkerRequest, WorkerSignal, run_worker,
 };
 use crate::{
     android_stores::{
@@ -81,11 +81,13 @@ struct FakeEngine {
     during_build: Mutex<Option<Hook>>,
     during_prepare: Mutex<Option<Hook>>,
     during_preflight: Mutex<Option<Hook>>,
+    extra_staged: Mutex<Vec<(String, Vec<u8>)>>,
 }
 
 struct Stage<'a> {
     request: &'a Request<'a>,
     local_time: &'a mut dyn FnMut() -> Result<String, PyError>,
+    extra_staged: Vec<(String, Vec<u8>)>,
 }
 
 fn io_error(error: std::io::Error) -> PyError {
@@ -119,7 +121,17 @@ impl Host for Stage<'_> {
             fs::create_dir_all(folder.join("1")).map_err(io_error)?;
             fs::write(folder.join("1/1.db"), bytes).map_err(io_error)?;
         }
-        let hashes = json!({"1/1.db": sha256_hex(&staged)});
+        let mut hashes_map = serde_json::Map::new();
+        hashes_map.insert("1/1.db".to_owned(), json!(sha256_hex(&staged)));
+        for (rel, bytes) in &self.extra_staged {
+            let dest = out.join(rel);
+            if let Some(parent) = dest.parent() {
+                fs::create_dir_all(parent).map_err(io_error)?;
+            }
+            fs::write(&dest, bytes).map_err(io_error)?;
+            hashes_map.insert(rel.clone(), json!(sha256_hex(bytes)));
+        }
+        let hashes = Value::Object(hashes_map);
         fs::write(scratch.join("staged-hashes.json"), hashes.to_string()).map_err(io_error)?;
         let time = (self.local_time)()?;
         let mut delta =
@@ -150,6 +162,10 @@ impl Host for Stage<'_> {
 }
 
 impl CoordinatorEngine for FakeEngine {
+    fn mixed_cache(&self) -> &crate::mobile_snapshot::mixed::cache::Cache {
+        self.native.mixed_cache()
+    }
+
     fn preflight(&self, _: &Path) -> Result<(), PyError> {
         if let Some(hook) = self.during_preflight.lock().unwrap().take() {
             hook();
@@ -189,6 +205,58 @@ impl CoordinatorEngine for FakeEngine {
 
     fn unpack(&self, stream: &mut dyn Read, to: &Path, budget: u64) -> Result<Value, PyError> {
         self.native.unpack(stream, to, budget)
+    }
+
+    fn parse_hash_stream(&self, stream: &mut dyn Read, budget: u64) -> Result<Value, PyError> {
+        self.native.parse_hash_stream(stream, budget)
+    }
+
+    fn unpack_metadata(
+        &self,
+        stream: &mut dyn Read,
+        destination: &Path,
+        full_manifest: &Value,
+        budget: u64,
+    ) -> Result<Value, PyError> {
+        self.native
+            .unpack_metadata(stream, destination, full_manifest, budget)
+    }
+
+    fn select_snapshot_files(
+        &self,
+        snapshot: &Path,
+        manifest: &Value,
+        engine: &Path,
+        language: &str,
+        apk: &Path,
+        keep: Option<&Path>,
+        session: Option<&Path>,
+        scratch: &Path,
+    ) -> Result<Value, PyError> {
+        self.native.select_snapshot_files(
+            snapshot, manifest, engine, language, apk, keep, session, scratch,
+        )
+    }
+
+    fn unpack_selected_files(
+        &self,
+        stream: &mut dyn Read,
+        destination: &Path,
+        selection: &std::collections::BTreeSet<String>,
+        budget: u64,
+    ) -> Result<Value, PyError> {
+        self.native
+            .unpack_selected_files(stream, destination, selection, budget)
+    }
+
+    fn reuse_snapshot_shards(
+        &self,
+        retired: &Path,
+        destination: &Path,
+        selection: &std::collections::BTreeSet<String>,
+    ) -> Result<Value, PyError> {
+        self.native
+            .reuse_snapshot_shards(retired, destination, selection)
     }
 
     fn snapshot_checkpoint(
@@ -250,6 +318,7 @@ impl CoordinatorEngine for FakeEngine {
             &mut Stage {
                 request,
                 local_time,
+                extra_staged: self.extra_staged.lock().unwrap().clone(),
             },
         )
     }
@@ -274,6 +343,107 @@ impl CoordinatorEngine for FakeEngine {
     fn keep_redownload(&self, session: &Path, keep: &Path, plan: &Path) -> Result<Value, PyError> {
         self.native.keep_redownload(session, keep, plan)
     }
+}
+
+#[test]
+fn selective_snapshot_stores_only_metadata_and_selected_shards() {
+    let world = World::new("selective-snapshot");
+    let root = world.worker.state.lock().unwrap().game_data_root.clone();
+    // Package 1 has a shard (selected as base_package); package 999 has an unselected shard.
+    fs::write(root.join("packages/1/1_0.db"), b"pkg1-shard-bytes").unwrap();
+    fs::create_dir_all(root.join("packages/999")).unwrap();
+    fs::write(root.join("packages/999/999.db"), b"pkg999-index").unwrap();
+    fs::write(root.join("packages/999/999_0.db"), b"pkg999-huge-unselected-shard").unwrap();
+
+    world.translate("en");
+
+    let session = world
+        .files
+        .join("sessions")
+        .join(world.result()["session"].as_str().unwrap());
+    let snapshot = session.join("snapshot");
+    let manifest: Value =
+        serde_json::from_slice(&fs::read(snapshot.join("manifest.json")).unwrap()).unwrap();
+    assert_eq!(manifest["schema"], 2);
+    assert!(snapshot.join("packages/1/1_0.db").is_file());
+    assert!(snapshot.join("packages/999/999.db").is_file());
+    assert!(!snapshot.join("packages/999/999_0.db").exists());
+    // Full manifest still records the unselected shard for full live validation.
+    assert!(manifest["files"].get("packages/999/999_0.db").is_some());
+    let verified = crate::mobile_snapshot::verify_snapshot(&snapshot).unwrap();
+    assert_eq!(verified["schema"], 2);
+    let mat = crate::mobile_snapshot::materialized_packages(&verified).unwrap();
+    assert!(mat.contains("1"));
+    assert!(!mat.contains("999"));
+}
+
+#[test]
+fn selective_snapshot_failure_between_phases_resets_attempt_and_recovers() {
+    let world = World::new("selective-crash");
+    let root = world.worker.state.lock().unwrap().game_data_root.clone();
+    fs::write(root.join("packages/1/1_0.db"), b"pkg1-shard-bytes").unwrap();
+    world.worker.inject_error(
+        "snapshot_game_files",
+        WorkerError::Disconnected("lost worker during shard copy".to_owned()),
+    );
+
+    let first = world.start("en");
+    assert_eq!(first, FlowStep::End(FlowEnd::Result), "{}", world.trace());
+    let session = world
+        .files
+        .join("sessions")
+        .join(world.result()["session"].as_str().unwrap());
+    let shard_calls = world
+        .worker
+        .calls()
+        .iter()
+        .filter(|c| c.as_str() == "snapshot_game_files")
+        .count();
+    assert_eq!(shard_calls, 2);
+    assert!(session.join("snapshot/manifest.json").is_file());
+    assert!(session.join("snapshot/packages/1/1_0.db").is_file());
+}
+
+#[test]
+fn selective_snapshot_live_change_after_hash_fails_validation() {
+    let world = World::new("selective-tamper");
+    let root = world.worker.state.lock().unwrap().game_data_root.clone();
+    fs::create_dir_all(root.join("packages/999")).unwrap();
+    fs::write(root.join("packages/999/999.db"), b"pkg999-index").unwrap();
+    fs::write(root.join("packages/999/999_0.db"), b"pkg999-original").unwrap();
+
+    let mut hash_buf = Vec::new();
+    world
+        .worker
+        .hash_game_snapshot(&mut hash_buf, crate::mobile_snapshot::MAX_HASH_STREAM_BYTES)
+        .unwrap();
+    let parsed =
+        crate::mobile_snapshot::parse_hash_stream(std::io::Cursor::new(hash_buf), 1024 * 1024)
+            .unwrap();
+    let mut meta_buf = Vec::new();
+    world
+        .worker
+        .snapshot_game_metadata(&mut meta_buf, 64 * 1024 * 1024)
+        .unwrap();
+    let dest = world.files.join("tamper-snap");
+    crate::mobile_snapshot::extract_metadata_stream(
+        std::io::Cursor::new(meta_buf),
+        &dest,
+        &parsed["manifest"],
+        64 * 1024 * 1024,
+    )
+    .unwrap();
+
+    // Mutate unselected shard on live layer after hash.
+    fs::write(root.join("packages/999/999_0.db"), b"pkg999-mutated").unwrap();
+    let err = world
+        .worker
+        .validate_game_snapshot(&dest.join("manifest.json"))
+        .unwrap_err();
+    assert!(
+        err.message().contains("Game file changed: packages/999/999_0.db"),
+        "{err:?}"
+    );
 }
 
 /// A ZIP with an empty manifest, whose comment tells the apps apart.
@@ -1445,6 +1615,553 @@ fn an_s2_install_whose_answer_was_lost_is_found_again() {
     assert_eq!(world.result()["reason"], "source_download_required");
     let installs = |call: &String| call.starts_with("replace_game_apk");
     assert!(!world.worker.calls().iter().any(installs));
+}
+
+#[test]
+fn stale_applied_verification_proof_is_cleared_on_dispatch_and_recovery() {
+    let world = World::new("proof-clear");
+    let report = |_: &str| {};
+    let coordinator = PatchCoordinator::new(CoordinatorHost {
+        files_dir: world.files.clone(),
+        runs: world.runs(),
+        worker: &world.worker,
+        metadata: &world.worker,
+        platform: &world.platform,
+        engine: &world.engine,
+        report: &report,
+    })
+    .unwrap();
+    let session = world.files.join("sessions/proof-session");
+    let stale = json!({"schema": 1, "files": {}});
+
+    coordinator.set_applied_verification_for_test(session.clone(), stale.clone());
+    assert!(coordinator.has_applied_verification_for_test());
+    let _ = coordinator.dispatch("not-json", "translate", ShellProvider::Shizuku);
+    assert!(!coordinator.has_applied_verification_for_test());
+
+    coordinator.set_applied_verification_for_test(session.clone(), stale.clone());
+    let _ = coordinator.recover("not-a-uuid", true);
+    assert!(!coordinator.has_applied_verification_for_test());
+
+    fs::create_dir_all(world.files.join("sessions")).unwrap();
+    let mut journal = SessionJournal::create(
+        &world.files.join("sessions"),
+        &world.normal.sha256,
+        &"a".repeat(64),
+        None,
+        Some("00000000-0000-4000-8000-000000000001"),
+        Some(&"b".repeat(64)),
+    )
+    .unwrap();
+    let mut updates = serde_json::Map::new();
+    updates.insert("normal_verified".to_owned(), json!(true));
+    journal
+        .outcome(PatchPhase::Cancelled, Some(&updates))
+        .unwrap();
+    coordinator.set_applied_verification_for_test(session, stale);
+    assert!(coordinator.recover_locked_for_test(&mut journal).is_err());
+    assert!(!coordinator.has_applied_verification_for_test());
+}
+
+#[test]
+fn apply_validates_live_layer_once() {
+    let world = World::new("apply-single-validate");
+    world.translate("en");
+    let calls = world.worker.calls();
+    let apply_force_stops: Vec<usize> = calls
+        .iter()
+        .enumerate()
+        .filter_map(|(i, c)| (c == "force_stop_game").then_some(i))
+        .collect();
+    let last_force_stop = *apply_force_stops.last().expect("force_stop_game");
+    let first_write = calls
+        .iter()
+        .position(|c| c.starts_with("write_game_file:"))
+        .expect("write_game_file");
+    let apply_validations = calls[last_force_stop..first_write]
+        .iter()
+        .filter(|c| c.starts_with("validate_game_snapshot:"))
+        .count();
+    assert_eq!(apply_validations, 1, "calls: {calls:#?}");
+}
+
+#[test]
+fn unmaterialized_target_triggers_forced_redownload_then_fresh_snapshot_patches() {
+    let world = World::new("forced-redownload-e2e");
+    let root = world.worker.state.lock().unwrap().game_data_root.clone();
+    fs::create_dir_all(root.join("packages/999")).unwrap();
+    fs::write(root.join("packages/999/999.db"), b"pkg999-index").unwrap();
+    fs::write(root.join("packages/999/999_0.db"), b"pkg999-unmaterialized-shard").unwrap();
+
+    world
+        .engine
+        .extra_staged
+        .lock()
+        .unwrap()
+        .push(("999/999_0.db".to_owned(), b"pkg999-patched".to_vec()));
+
+    let end = world.start("en");
+    assert_eq!(end, FlowStep::End(FlowEnd::Waiting), "{}", world.trace());
+    let res = world.result();
+    assert_eq!(res["reason"], "source_download_required");
+    assert_eq!(res["launch_allowed"], true);
+    assert_eq!(res["forced_redownload"]["stage"], "deleted");
+    assert_eq!(res["forced_redownload"]["packages"], json!(["999"]));
+    assert_eq!(world.installed(), world.normal.sha256);
+
+    assert!(
+        !world
+            .worker
+            .calls()
+            .iter()
+            .any(|c| c.starts_with("write_game_file:")),
+        "calls: {:#?}",
+        world.worker.calls()
+    );
+    assert!(!root.join("packages/999/999.db").exists());
+    assert!(!root.join("packages/999/999_0.db").exists());
+    let watchdog = root.join("Watchdog");
+    assert!(watchdog.is_dir());
+    assert_eq!(fs::read_dir(&watchdog).unwrap().count(), 0);
+    assert_eq!(world.live(PACKAGE), PRISTINE);
+
+    // Simulate game re-downloading the cleared package and Watchdog.
+    fs::create_dir_all(root.join("packages/999")).unwrap();
+    fs::write(root.join("packages/999/999.db"), b"pkg999-index").unwrap();
+    fs::write(root.join("packages/999/999_0.db"), b"pkg999-unmaterialized-shard").unwrap();
+    fs::create_dir_all(root.join("Watchdog")).unwrap();
+    fs::write(root.join("Watchdog/keep.db"), b"fresh-wd").unwrap();
+    world.engine.extra_staged.lock().unwrap().clear();
+
+    let run_id = world.run().id;
+    world
+        .runs()
+        .confirm_source_downloads(&run_id, &target())
+        .unwrap();
+
+    let end2 = world.start("en");
+    assert_eq!(end2, FlowStep::End(FlowEnd::Result), "{}", world.trace());
+    assert_eq!(world.live(PACKAGE), translated("en"));
+    assert_eq!(world.installed(), world.normal.sha256);
+
+    let session_dir = world
+        .files
+        .join("sessions")
+        .join(world.result()["session"].as_str().unwrap());
+    let journal = SessionJournal::load(&session_dir).unwrap();
+    assert!(journal.forced_redownload().is_none());
+    let manifest: Value =
+        serde_json::from_slice(&fs::read(session_dir.join("snapshot/manifest.json")).unwrap())
+            .unwrap();
+    assert_eq!(manifest["schema"], 2);
+}
+
+#[test]
+fn selective_schema2_snapshot_supports_end_to_end_remove_with_unselected_package() {
+    let world = World::new("selective-remove-e2e");
+    let root = world.worker.state.lock().unwrap().game_data_root.clone();
+    fs::create_dir_all(root.join("packages/999")).unwrap();
+    fs::write(root.join("packages/999/999.db"), b"pkg999-index").unwrap();
+    fs::write(root.join("packages/999/999_0.db"), b"pkg999-unselected-shard").unwrap();
+
+    world.translate("en");
+    let session_dir = world
+        .files
+        .join("sessions")
+        .join(world.result()["session"].as_str().unwrap());
+    let manifest: Value =
+        serde_json::from_slice(&fs::read(session_dir.join("snapshot/manifest.json")).unwrap())
+            .unwrap();
+    assert_eq!(manifest["schema"], 2);
+    let stored = manifest["stored"].as_array().unwrap();
+    assert!(stored.iter().any(|v| v == "packages/999/999.db"));
+    assert!(!stored.iter().any(|v| v == "packages/999/999_0.db"));
+
+    let mut flow = world.flow("en");
+    let step = flow.remove(world.now()).unwrap();
+    let end = world.drive(&mut flow, step);
+    assert_eq!(end, FlowStep::End(FlowEnd::Result), "{}", world.trace());
+    let result = world.result();
+    assert_eq!(result["status"], "complete", "{}", world.trace());
+    assert_eq!(result["action"], "remove");
+    assert_eq!(world.live(PACKAGE), PRISTINE);
+    assert_eq!(
+        fs::read(root.join("packages/999/999_0.db")).unwrap(),
+        b"pkg999-unselected-shard"
+    );
+    world.assert_consistent();
+}
+
+#[test]
+fn forced_redownload_crash_before_run_update_reconciles_and_retries() {
+    let world = World::new("forced-redownload-crash-cut");
+    let root = world.worker.state.lock().unwrap().game_data_root.clone();
+    fs::create_dir_all(root.join("packages/999")).unwrap();
+    fs::write(root.join("packages/999/999.db"), b"pkg999-index").unwrap();
+    fs::write(root.join("packages/999/999_0.db"), b"pkg999-unmaterialized-shard").unwrap();
+    world
+        .engine
+        .extra_staged
+        .lock()
+        .unwrap()
+        .push(("999/999_0.db".to_owned(), b"pkg999-patched".to_vec()));
+
+    let end = world.start("en");
+    assert_eq!(end, FlowStep::End(FlowEnd::Waiting), "{}", world.trace());
+    assert_eq!(world.result()["reason"], "source_download_required");
+    assert_eq!(world.result()["forced_redownload"]["stage"], "deleted");
+
+    let run_id = world.run().id;
+    let run_path = world.files.join("runs").join(format!("{run_id}.json"));
+    let mut val: Value = serde_json::from_slice(&fs::read(&run_path).unwrap()).unwrap();
+    let obj = val.as_object_mut().unwrap();
+    obj.remove("source_download");
+    obj.remove("record_sha256");
+    let checksum = crate::android_stores::receipts::identity_key(&Value::Object(obj.clone())).unwrap();
+    obj.insert("record_sha256".to_owned(), Value::String(checksum));
+    let bytes = crate::android_stores::receipts::canonical_bytes(&val).unwrap();
+    fs::write(&run_path, bytes).unwrap();
+    assert_eq!(world.run().source_downloads, None);
+
+    let end_reconcile = world.start("en");
+    assert_eq!(
+        end_reconcile,
+        FlowStep::End(FlowEnd::Waiting),
+        "{}",
+        world.trace()
+    );
+    assert_eq!(world.result()["reason"], "source_download_required");
+    assert_eq!(world.run().source_downloads.as_deref(), Some("required"));
+
+    fs::create_dir_all(root.join("packages/999")).unwrap();
+    fs::write(root.join("packages/999/999.db"), b"pkg999-index").unwrap();
+    fs::write(root.join("packages/999/999_0.db"), b"pkg999-unmaterialized-shard").unwrap();
+    fs::create_dir_all(root.join("Watchdog")).unwrap();
+    fs::write(root.join("Watchdog/keep.db"), b"fresh-wd").unwrap();
+    world.engine.extra_staged.lock().unwrap().clear();
+
+    world
+        .runs()
+        .confirm_source_downloads(&run_id, &target())
+        .unwrap();
+    let end_retry = world.start("en");
+    assert_eq!(
+        end_retry,
+        FlowStep::End(FlowEnd::Result),
+        "{}",
+        world.trace()
+    );
+    assert_eq!(world.live(PACKAGE), translated("en"));
+    assert_eq!(world.installed(), world.normal.sha256);
+}
+
+#[test]
+fn redownload_snapshot2_reuses_unchanged_shard_and_streams_only_changed_shard() {
+    let world = World::new("redownload-reuse-partial");
+    let root = world.worker.state.lock().unwrap().game_data_root.clone();
+    fs::write(root.join("packages/1/1_0.db"), b"pkg1-shard0-unchanged").unwrap();
+    fs::write(root.join("packages/1/1_1.db"), b"pkg1-shard1-v1").unwrap();
+
+    world.translate("en");
+    fs::create_dir_all(world.game.join("Watchdog")).unwrap();
+    fs::write(world.game.join(BROKEN_LIST), broken_list()).unwrap();
+
+    let end = world.start("id");
+    assert_eq!(end, FlowStep::End(FlowEnd::Waiting), "{}", world.trace());
+    let run = world.run();
+    assert_eq!(
+        run.redownload.as_ref().unwrap().state,
+        RedownloadState::Deleted
+    );
+    let selections_before = world.worker.snapshot_file_selections();
+    assert_eq!(
+        selections_before.last().unwrap(),
+        &vec!["packages/1/1_0.db".to_owned(), "packages/1/1_1.db".to_owned()]
+    );
+
+    // Game re-downloads package 1: 1_0.db is unchanged, 1_1.db changed.
+    fs::create_dir_all(world.game.join("packages/1")).unwrap();
+    fs::write(world.game.join(PACKAGE), PRISTINE).unwrap();
+    fs::write(world.game.join(INFO), VERSION).unwrap();
+    fs::write(world.game.join("packages/1/1_0.db"), b"pkg1-shard0-unchanged").unwrap();
+    fs::write(world.game.join("packages/1/1_1.db"), b"pkg1-shard1-v2-changed").unwrap();
+    let _ = fs::remove_file(world.game.join(BROKEN_LIST));
+    world
+        .runs()
+        .confirm_redownload_downloads(&run.id, &target())
+        .unwrap();
+
+    world.translate("id");
+
+    let selections_after = world.worker.snapshot_file_selections();
+    assert_eq!(selections_after.len(), selections_before.len() + 1);
+    assert_eq!(
+        selections_after.last().unwrap(),
+        &vec!["packages/1/1_1.db".to_owned()],
+        "snapshot #2 should stream only the changed shard"
+    );
+
+    let session_dir = world
+        .files
+        .join("sessions")
+        .join(world.result()["session"].as_str().unwrap());
+    let snapshot = session_dir.join("snapshot");
+    let verified = crate::mobile_snapshot::verify_snapshot(&snapshot).unwrap();
+    assert_eq!(verified["schema"], 2);
+    assert_eq!(
+        fs::read(snapshot.join("packages/1/1_0.db")).unwrap(),
+        b"pkg1-shard0-unchanged"
+    );
+    assert_eq!(
+        fs::read(snapshot.join("packages/1/1_1.db")).unwrap(),
+        b"pkg1-shard1-v2-changed"
+    );
+    assert_eq!(world.live(PACKAGE), translated("id"));
+    assert_eq!(world.installed(), world.normal.sha256);
+}
+
+#[test]
+fn forced_redownload_snapshot2_reuses_all_selected_shards_without_streaming_files() {
+    let world = World::new("forced-redownload-reuse-all");
+    let root = world.worker.state.lock().unwrap().game_data_root.clone();
+    fs::write(root.join("packages/1/1_0.db"), b"pkg1-shard0-unchanged").unwrap();
+    fs::create_dir_all(root.join("packages/999")).unwrap();
+    fs::write(root.join("packages/999/999.db"), b"pkg999-index").unwrap();
+    fs::write(root.join("packages/999/999_0.db"), b"pkg999-unmaterialized-shard").unwrap();
+    world
+        .engine
+        .extra_staged
+        .lock()
+        .unwrap()
+        .push(("999/999_0.db".to_owned(), b"pkg999-patched".to_vec()));
+
+    let end = world.start("en");
+    assert_eq!(end, FlowStep::End(FlowEnd::Waiting), "{}", world.trace());
+    assert_eq!(world.result()["reason"], "source_download_required");
+
+    let calls_before = world.worker.calls();
+    let shard_calls_before = calls_before
+        .iter()
+        .filter(|c| c.as_str() == "snapshot_game_files")
+        .count();
+    let validate_calls_before = calls_before
+        .iter()
+        .filter(|c| c.starts_with("validate_game_snapshot"))
+        .count();
+    assert_eq!(shard_calls_before, 1);
+
+    // Game re-downloads cleared package 999 and Watchdog; package 1 shard is unchanged.
+    fs::create_dir_all(root.join("packages/999")).unwrap();
+    fs::write(root.join("packages/999/999.db"), b"pkg999-index").unwrap();
+    fs::write(root.join("packages/999/999_0.db"), b"pkg999-unmaterialized-shard").unwrap();
+    fs::create_dir_all(root.join("Watchdog")).unwrap();
+    fs::write(root.join("Watchdog/keep.db"), b"fresh-wd").unwrap();
+    world.engine.extra_staged.lock().unwrap().clear();
+
+    let run_id = world.run().id;
+    world
+        .runs()
+        .confirm_source_downloads(&run_id, &target())
+        .unwrap();
+
+    let end2 = world.start("en");
+    assert_eq!(end2, FlowStep::End(FlowEnd::Result), "{}", world.trace());
+
+    let calls_after = world.worker.calls();
+    let shard_calls_after = calls_after
+        .iter()
+        .filter(|c| c.as_str() == "snapshot_game_files")
+        .count();
+    let validate_calls_after = calls_after
+        .iter()
+        .filter(|c| c.starts_with("validate_game_snapshot"))
+        .count();
+    assert_eq!(
+        shard_calls_after, shard_calls_before,
+        "all selected shards were reused; snapshot_game_files should not be called again"
+    );
+    assert!(
+        validate_calls_after > validate_calls_before,
+        "validate_game_snapshot must still run on snapshot #2"
+    );
+    assert_eq!(world.live(PACKAGE), translated("en"));
+    assert_eq!(world.installed(), world.normal.sha256);
+
+    let session_dir = world
+        .files
+        .join("sessions")
+        .join(world.result()["session"].as_str().unwrap());
+    let verified = crate::mobile_snapshot::verify_snapshot(&session_dir.join("snapshot")).unwrap();
+    assert_eq!(verified["schema"], 2);
+}
+
+#[test]
+fn interrupted_snapshot2_keeps_retired_snapshot_and_retry_reuses_unchanged_shard() {
+    let world = World::new("snapshot2-interrupted-reuse");
+    let root = world.worker.state.lock().unwrap().game_data_root.clone();
+    fs::write(root.join("packages/1/1_0.db"), b"pkg1-shard0-unchanged").unwrap();
+    fs::write(root.join("packages/1/1_1.db"), b"pkg1-shard1-v1").unwrap();
+    fs::create_dir_all(root.join("packages/999")).unwrap();
+    fs::write(root.join("packages/999/999.db"), b"pkg999-index").unwrap();
+    fs::write(root.join("packages/999/999_0.db"), b"pkg999-unmaterialized-shard").unwrap();
+    world
+        .engine
+        .extra_staged
+        .lock()
+        .unwrap()
+        .push(("999/999_0.db".to_owned(), b"pkg999-patched".to_vec()));
+
+    let end = world.start("en");
+    assert_eq!(end, FlowStep::End(FlowEnd::Waiting), "{}", world.trace());
+    let session_id = world.result()["session"].as_str().unwrap().to_owned();
+
+    // Re-download package 999 and update 1_1.db while keeping 1_0.db unchanged.
+    fs::create_dir_all(root.join("packages/999")).unwrap();
+    fs::write(root.join("packages/999/999.db"), b"pkg999-index").unwrap();
+    fs::write(root.join("packages/999/999_0.db"), b"pkg999-unmaterialized-shard").unwrap();
+    fs::create_dir_all(root.join("Watchdog")).unwrap();
+    fs::write(root.join("Watchdog/keep.db"), b"fresh-wd").unwrap();
+    fs::write(root.join("packages/1/1_1.db"), b"pkg1-shard1-v2-changed").unwrap();
+    world.engine.extra_staged.lock().unwrap().clear();
+
+    let run_id = world.run().id;
+    world
+        .runs()
+        .confirm_source_downloads(&run_id, &target())
+        .unwrap();
+
+    // Inject failure during snapshot #2's remaining-shard stream. Serve one request directly so
+    // the flow's automatic retry does not hide the interrupted attempt.
+    world.worker.inject_error(
+        "snapshot_game_files",
+        WorkerError::Disconnected("lost worker during remaining shard stream".to_owned()),
+    );
+    let mut flow = world.flow("en");
+    let FlowStep::Start(request) = flow.start(world.now()).unwrap() else {
+        panic!("no work: {}", world.trace());
+    };
+    let failed = world.serve(&request);
+    assert!(
+        matches!(
+            failed["status"].as_str(),
+            Some("error" | "recovery_required")
+        ),
+        "{failed} {}",
+        world.trace()
+    );
+
+    // The retired snapshot stays intact after the failed attempt.
+    let session_dir = world.files.join("sessions").join(&session_id);
+    let journal = SessionJournal::load(&session_dir).unwrap();
+    let retired_ids = crate::android_stores::RetiredSnapshots::releasable(&journal.snapshot());
+    assert!(!retired_ids.is_empty());
+    let retired_dir = session_dir
+        .join("snapshot-attempts")
+        .join(retired_ids.last().unwrap())
+        .join("retired");
+    assert_eq!(
+        fs::read(retired_dir.join("packages/1/1_0.db")).unwrap(),
+        b"pkg1-shard0-unchanged"
+    );
+    assert_eq!(
+        fs::read(retired_dir.join("packages/1/1_1.db")).unwrap(),
+        b"pkg1-shard1-v1"
+    );
+
+    // Retry should reset the failed attempt, keep retired snapshot intact, and reuse 1_0.db.
+    let end_ok = world.start("en");
+    assert_eq!(end_ok, FlowStep::End(FlowEnd::Result), "{}", world.trace());
+    assert_eq!(world.live(PACKAGE), translated("en"));
+    assert_eq!(world.installed(), world.normal.sha256);
+
+    let selections = world.worker.snapshot_file_selections();
+    // Call 1: snapshot #1 (both shards); Call 2 (retry): snapshot #2 (only changed 1_1.db).
+    assert_eq!(
+        selections.last().unwrap(),
+        &vec!["packages/1/1_1.db".to_owned()]
+    );
+    let verified = crate::mobile_snapshot::verify_snapshot(&session_dir.join("snapshot")).unwrap();
+    assert_eq!(verified["schema"], 2);
+    assert_eq!(
+        fs::read(session_dir.join("snapshot/packages/1/1_0.db")).unwrap(),
+        b"pkg1-shard0-unchanged"
+    );
+}
+
+#[test]
+fn retired_snapshot_absent_gracefully_falls_back_to_streaming_all_selected_shards() {
+    let world = World::new("retired-absent-fallback");
+    let root = world.worker.state.lock().unwrap().game_data_root.clone();
+    fs::write(root.join("packages/1/1_0.db"), b"pkg1-shard0-unchanged").unwrap();
+    fs::create_dir_all(root.join("packages/999")).unwrap();
+    fs::write(root.join("packages/999/999.db"), b"pkg999-index").unwrap();
+    fs::write(root.join("packages/999/999_0.db"), b"pkg999-unmaterialized-shard").unwrap();
+    world
+        .engine
+        .extra_staged
+        .lock()
+        .unwrap()
+        .push(("999/999_0.db".to_owned(), b"pkg999-patched".to_vec()));
+
+    let end = world.start("en");
+    assert_eq!(end, FlowStep::End(FlowEnd::Waiting), "{}", world.trace());
+    let session_id = world.result()["session"].as_str().unwrap().to_owned();
+
+    fs::create_dir_all(root.join("packages/999")).unwrap();
+    fs::write(root.join("packages/999/999.db"), b"pkg999-index").unwrap();
+    fs::write(root.join("packages/999/999_0.db"), b"pkg999-unmaterialized-shard").unwrap();
+    fs::create_dir_all(root.join("Watchdog")).unwrap();
+    fs::write(root.join("Watchdog/keep.db"), b"fresh-wd").unwrap();
+    world.engine.extra_staged.lock().unwrap().clear();
+
+    let run_id = world.run().id;
+    world
+        .runs()
+        .confirm_source_downloads(&run_id, &target())
+        .unwrap();
+
+    // Interrupt right after retirement (during hash_game_snapshot) so snapshot #1 is retired.
+    // Serve one request directly so the flow's automatic retry does not hide the interruption.
+    world.worker.inject_error(
+        "hash_game_snapshot",
+        WorkerError::Disconnected("interrupted after retire".to_owned()),
+    );
+    let mut flow = world.flow("en");
+    let FlowStep::Start(request) = flow.start(world.now()).unwrap() else {
+        panic!("no work: {}", world.trace());
+    };
+    let failed = world.serve(&request);
+    assert!(
+        matches!(
+            failed["status"].as_str(),
+            Some("error" | "recovery_required")
+        ),
+        "{failed} {}",
+        world.trace()
+    );
+
+    // Simulate shortage reclaim deleting the retired snapshot directory.
+    let session_dir = world.files.join("sessions").join(&session_id);
+    let journal = SessionJournal::load(&session_dir).unwrap();
+    let retired_ids = crate::android_stores::RetiredSnapshots::releasable(&journal.snapshot());
+    assert!(!retired_ids.is_empty());
+    for id in &retired_ids {
+        let retired_dir = session_dir
+            .join("snapshot-attempts")
+            .join(id)
+            .join("retired");
+        assert!(retired_dir.is_dir());
+        fs::remove_dir_all(&retired_dir).unwrap();
+    }
+
+    let end_ok = world.start("en");
+    assert_eq!(end_ok, FlowStep::End(FlowEnd::Result), "{}", world.trace());
+    assert_eq!(world.live(PACKAGE), translated("en"));
+    assert_eq!(world.installed(), world.normal.sha256);
+
+    let selections = world.worker.snapshot_file_selections();
+    assert_eq!(selections.len(), 2);
+    assert_eq!(selections[1], vec!["packages/1/1_0.db".to_owned()]);
 }
 
 #[test]

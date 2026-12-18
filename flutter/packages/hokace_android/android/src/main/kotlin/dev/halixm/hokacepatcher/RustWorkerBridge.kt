@@ -160,6 +160,24 @@ object RustWorkerBridge {
     }
 
     @JvmStatic
+    fun hashGameSnapshotToFd(fd: Int, maximumBytes: Long): String = ParcelFileDescriptor.fromFd(fd).use { pfd ->
+        checkService().hashGameSnapshot(pfd, maximumBytes)
+    }
+
+    @JvmStatic
+    fun snapshotGameMetadataToFd(fd: Int, maximumBytes: Long): String = ParcelFileDescriptor.fromFd(fd).use { pfd ->
+        checkService().snapshotGameMetadata(pfd, maximumBytes)
+    }
+
+    @JvmStatic
+    fun snapshotGameFilesFromFd(selectionFd: Int, destinationFd: Int, maximumBytes: Long): String =
+        ParcelFileDescriptor.fromFd(selectionFd).use { selPfd ->
+            ParcelFileDescriptor.fromFd(destinationFd).use { destPfd ->
+                checkService().snapshotGameFiles(selPfd, destPfd, maximumBytes)
+            }
+        }
+
+    @JvmStatic
     fun snapshotGameToFd(fd: Int, maximumBytes: Long): String = ParcelFileDescriptor.fromFd(fd).use { pfd ->
         checkService().snapshotGame(pfd, maximumBytes)
     }

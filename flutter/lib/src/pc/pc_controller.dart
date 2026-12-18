@@ -9,6 +9,9 @@ import '../bridge/bridge_client.dart';
 import '../generated/strings.g.dart';
 import '../platform/windows_host.dart';
 import '../settings/app_settings.dart';
+import '../shared/time_format.dart';
+
+export '../shared/time_format.dart' show elapsedText;
 
 const String pcStateInstalled = 'installed';
 const String pcStateNotInstalled = 'not_installed';
@@ -27,17 +30,6 @@ const Map<AceLocale, String> _languageNames = {
   AceLocale.en: 'English',
   AceLocale.id: 'Bahasa Indonesia',
 };
-
-String elapsedText(Duration duration) {
-  final totalSeconds = duration.inSeconds;
-  final hours = totalSeconds ~/ 3600;
-  final minutes = (totalSeconds % 3600) ~/ 60;
-  final secs = totalSeconds % 60;
-  String two(int value) => value.toString().padLeft(2, '0');
-  return hours > 0
-      ? '$hours:${two(minutes)}:${two(secs)}'
-      : '$minutes:${two(secs)}';
-}
 
 enum PcStateTone { success, warning, muted, disabled }
 

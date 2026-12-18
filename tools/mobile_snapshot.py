@@ -161,9 +161,75 @@ def read_manifest(destination: Path) -> dict:
 
 def _parse_manifest(payload: bytes) -> dict:
     manifest = json.loads(payload.decode("utf-8"))
-    if manifest.get("schema") != 1 or not 0 < len(manifest["files"]) <= MAX_FILES:
+    schema = manifest.get("schema")
+    if schema == 1:
+        if "stored" in manifest or not 0 < len(manifest["files"]) <= MAX_FILES:
+            raise ValueError("Unsupported snapshot manifest")
+    elif type(schema) is int and schema == 2:
+        if not isinstance(manifest.get("files"), dict) or not 0 < len(manifest["files"]) <= MAX_FILES:
+            raise ValueError("Unsupported snapshot manifest")
+        stored_paths(manifest)
+    else:
         raise ValueError("Unsupported snapshot manifest")
     return manifest
+
+
+def stored_paths(manifest: dict) -> list[str]:
+    """Return the validated sorted list of snapshot-relative paths materialized on disk."""
+    if not isinstance(manifest, dict):
+        raise ValueError("Unsupported snapshot manifest")
+    schema = manifest.get("schema")
+    files = manifest.get("files")
+    if not isinstance(files, dict) or not 0 < len(files) <= MAX_FILES:
+        raise ValueError("Unsupported snapshot manifest")
+    for name, entry in files.items():
+        validate_path(name)
+        if type(schema) is int and schema == 2:
+            if (not isinstance(entry, dict)
+                    or type(entry.get("bytes")) is not int or entry["bytes"] < 0
+                    or not isinstance(entry.get("sha256"), str)
+                    or len(entry["sha256"]) != 64
+                    or any(ch not in "0123456789abcdef" for ch in entry["sha256"])):
+                raise ValueError("Unsupported snapshot manifest")
+    if schema == 1:
+        if "stored" in manifest:
+            raise ValueError("Unsupported snapshot manifest")
+        return sorted(files)
+    if not (type(schema) is int and schema == 2):
+        raise ValueError("Unsupported snapshot manifest")
+    raw_stored = manifest.get("stored")
+    if not isinstance(raw_stored, list) or len(raw_stored) > len(files):
+        raise ValueError("Unsupported snapshot manifest")
+    previous = None
+    stored = []
+    for item in raw_stored:
+        if not isinstance(item, str):
+            raise ValueError("Unsupported snapshot manifest")
+        validate_path(item)
+        if item not in files:
+            raise ValueError("Unsupported snapshot manifest")
+        if previous is not None and previous >= item:
+            raise ValueError("Unsupported snapshot manifest")
+        previous = item
+        stored.append(item)
+    return stored
+
+
+def materialized_packages(manifest: dict) -> set[str]:
+    """Return package IDs (`packages/<id>/...`) whose every full-manifest file is in `stored`."""
+    stored = set(stored_paths(manifest))
+    complete: dict[str, bool] = {}
+    for name in manifest["files"]:
+        if not name.startswith("packages/"):
+            continue
+        rest = name[len("packages/"):]
+        if "/" not in rest:
+            continue
+        pkg, tail = rest.split("/", 1)
+        if not pkg or not tail:
+            continue
+        complete[pkg] = complete.get(pkg, True) and (name in stored)
+    return {pkg for pkg, ok in complete.items() if ok}
 
 
 def package_files_at(manifest: dict, hashes: set[str]) -> list[str]:
@@ -198,9 +264,11 @@ def verify_snapshot(destination: Path) -> dict:
                 raise ValueError("Snapshot contains a link")
             if path.is_file():
                 actual_files.add(path.relative_to(destination).as_posix())
-    if actual_files != set(manifest["files"]):
+    stored = stored_paths(manifest)
+    if actual_files != set(stored):
         raise ValueError("Snapshot file set changed")
-    for name, expected in manifest["files"].items():
+    for name in stored:
+        expected = manifest["files"][name]
         validate_path(name)
         actual = content_identity(destination / name)
         if actual["size"] != expected["bytes"] or actual["sha256"] != expected["sha256"]:
@@ -224,13 +292,15 @@ def checkpoint_snapshot(destination: Path, *, identity: dict, run_id: str,
     safe_file(manifest_path)
     payload = manifest_path.read_bytes()
     manifest = _parse_manifest(payload)
+    stored = stored_paths(manifest)
     files = {name: {"size": item["bytes"], "sha256": item["sha256"]}
              for name, item in manifest["files"].items()}
     for name in files:
         validate_path(name)
     if files != identity["game"]["files"]:
         raise ArtifactError("Snapshot differs from independently measured source set")
-    expected = {**files, "manifest.json": {"size": len(payload), "sha256": hashlib.sha256(payload).hexdigest()}}
+    expected = {**{name: files[name] for name in stored},
+                "manifest.json": {"size": len(payload), "sha256": hashlib.sha256(payload).hexdigest()}}
     if publish:
         if (destination / RECEIPT_NAME).exists():
             raise ArtifactError("Snapshot checkpoint is already published")

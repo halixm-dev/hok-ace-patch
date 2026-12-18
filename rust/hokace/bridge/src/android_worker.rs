@@ -227,6 +227,51 @@ impl AndroidWorker for AndroidDevice {
         )
     }
 
+    fn hash_game_snapshot(
+        &self,
+        destination: &mut dyn Write,
+        maximum_bytes: u64,
+    ) -> Result<String, WorkerError> {
+        receive(destination, |pipe| {
+            invoke(
+                "hashGameSnapshotToFd",
+                &[Arg::Int(pipe.as_raw_fd()), long(maximum_bytes)?],
+            )
+        })
+    }
+
+    fn snapshot_game_metadata(
+        &self,
+        destination: &mut dyn Write,
+        maximum_bytes: u64,
+    ) -> Result<String, WorkerError> {
+        receive(destination, |pipe| {
+            invoke(
+                "snapshotGameMetadataToFd",
+                &[Arg::Int(pipe.as_raw_fd()), long(maximum_bytes)?],
+            )
+        })
+    }
+
+    fn snapshot_game_files(
+        &self,
+        selection: &Path,
+        destination: &mut dyn Write,
+        maximum_bytes: u64,
+    ) -> Result<String, WorkerError> {
+        let selection_file = File::open(selection)?;
+        receive(destination, |pipe| {
+            invoke(
+                "snapshotGameFilesFromFd",
+                &[
+                    Arg::Int(selection_file.as_raw_fd()),
+                    Arg::Int(pipe.as_raw_fd()),
+                    long(maximum_bytes)?,
+                ],
+            )
+        })
+    }
+
     fn estimate_game_snapshot(&self) -> Result<String, WorkerError> {
         invoke("estimateGameSnapshot", &[])
     }

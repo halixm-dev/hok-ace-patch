@@ -118,6 +118,7 @@ impl RedownloadPlans {
         &self,
         journal: &SessionJournal,
         inputs: PlanInputs<'_>,
+        cache: &MixedCache,
     ) -> Result<(String, Value), StoreError> {
         let PlanInputs {
             apks,
@@ -132,14 +133,13 @@ impl RedownloadPlans {
 
         let id = durable_files::new_uuid_v4()?;
         let folder = parent.join(&id);
-        let cache = MixedCache::default();
         let mut measured_mixed = None;
         let (summary, snapshot) = core_redownload::plan(
             engine_dir,
             journal.directory(),
             &self.pristine_dir,
             Some(&folder),
-            &cache,
+            cache,
             &mut measured_mixed,
             |err: PyError, _cause: PyError| StoreError::from(err),
         )?;
@@ -646,7 +646,7 @@ mod tests {
 
         fn plan(&self) -> (String, Value) {
             self.plans
-                .plan_redownload(&self.journal, self.inputs())
+                .plan_redownload(&self.journal, self.inputs(), &MixedCache::default())
                 .expect("plan")
         }
 

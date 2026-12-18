@@ -1,13 +1,114 @@
 ---
 feature: patch-speed
 status: built; phone-checked on the Redmi Note 9 Pro
-updated: 2026-12-13
+updated: 2026-12-18
 branch: master
 ---
 
 # Android patch run speed
 
 ## Report
+
+### Selective Android snapshot and single apply validation (2026-12-18, device-verified on the Redmi Note 9 Pro)
+
+The Rust core (`mobile_snapshot::{manifest, capture, selection}`) and Android host
+(`PatchCoordinator::take_selective_snapshot`) now implement a two-phase selective snapshot
+(manifest schema 2) and remove duplicate live-layer validation before apply:
+
+- **On-device full-layer hash stream:** `hashGameSnapshot` (AIDL transaction `24`) streams the
+  full live `packages/` and `Watchdog/` file inventory with byte sizes and SHA-256 digests without
+  copying shard bytes, producing the full `manifest["files"]` map.
+- **Metadata-first copy:** `snapshotGameMetadata` (transaction `25`) copies only metadata files
+  (`packages/<id>/<id>.db`, `.info`, `packages/builtin/...`, `Watchdog/...`) within the
+  `metadata_archive_budget` reported by `estimateGameSnapshot`.
+- **Shared shard selection and selective copy:** `select_snapshot_files` computes the required
+  package shards from the unpacked metadata manifest, engine/catalogs, language, build APK, kept
+  pristine delta, and session state. `snapshotGameFiles` (transaction `26`) reserves exact shard
+  space and copies only those selected shards into `snapshot/`.
+- **Full live validation retained, stored-subset hashing for receipts/rollback:**
+  `validate_game_snapshot` still validates the entire live game layer against the full
+  `manifest["files"]` map before atomic publish. Snapshot receipts, checkpoints, and
+  `GameFileTransaction::verify_originals` hash only the materialized `stored` subset while still
+  refusing missing or extra files on disk relative to `stored`.
+- **Duplicate apply validation removed:** `PatchCoordinator::apply()` no longer runs an extra
+  `validate_game_snapshot` call immediately before `changed_writes`. Exactly one full live-layer
+  validation now runs after `force_stop_game()` and before the first write (inside
+  `plan_changed_writes` / `changed_writes`), preserving fail-closed validation when `changed_writes`
+  is called directly.
+
+On-device verification on the Redmi Note 9 Pro (`ebad528e`, Android 15, Shizuku, patcher `2.1.4.4`, game `2.0.1`, full layer 1,120 files / 5,980,881,909 bytes; see [2026-12-18 selective Android snapshot evidence](../evidence/2026-12-18-selective-android-snapshot.md)) measured a fresh English patch in 371.99 s worker wall time (`elapsed_seconds` 362.992): snapshot stage 103.959 s (full live-layer hash 25.711 s, metadata copy 4.036 s, selected-shard copy + full live validation + checkpoint 73.858 s), build 131.824 s, verify originals + pre-write live validation + applying 6 files 84.974 s, and normal APK restore 13.038 s. The schema 2 snapshot stored 754 of 1,120 files (7 selected shards, 2,081,129,461 stored bytes; 2,083,925,064-byte snapshot directory vs 5,980,881,909-byte full layer, ~34.8% of the full layer / ~3.90 GB reduction), with `original_hash_passes: 1` and an observed free-space decrease of 3,592,617,984 bytes (~3.59 GB). Remove translation completed in 274.933 s (`elapsed_seconds` 264.84; second Remove run `elapsed_seconds` 269.898) and restored all 1,120/1,120 files to baseline. All phone timings in the sections below are historical measurements from their recorded runs. See
+[Standalone Patcher App](standalone-patcher-app.md) for the schema 2 transport and transaction
+contract, and [Re-download damaged files after a stuck update](update-stuck-redownload.md) for the
+forced-redownload fallback on unmaterialized packages.
+
+### Update-data duplicate-pass reductions (2026-12-18, offline-verified; device remeasure pending)
+
+The first low-risk batch of update-data optimizations keeps every full live-layer check,
+per-file device hash, durable marker, fail-closed refusal, receipt byte format and failpoint order,
+while removing provably duplicate work:
+
+- **Shared mixed-package decision cache:** `CoordinatorEngine::mixed_cache()` exposes the
+  `NativeEngine` `MixedCache`; `RedownloadPlans::plan_redownload` (called from both Re-download
+  planning and `await_user`) now uses it instead of a fresh empty cache. A build refusal and the
+  immediately following Re-download plan reuse the same proved mixed-package decisions.
+- **Two-pass receipt publication:** `run_artifacts::publish_receipt` keeps the initial
+  `tree_manifest` and the pre-commit post-fsync `verify_manifest`, then validates the committed
+  receipt read-back without hashing the artifact tree a third time and requires the read-back
+  record to equal the exact record just written. Public `verify_receipt` still performs full
+  artifact-tree verification.
+- **Single-dispatch completion proof:** `GameFileTransaction::finish_apply` returns the exact
+  applied manifest it wrote and validated; `PatchCoordinator::completion_record` consumes an
+  in-process proof keyed to the session directory, reads back `applied-manifest.json` and
+  requires exact equality. Without a matching proof (restart, retry, recovery or reuse) it falls
+  back to the full `verify_applied_manifest()` check.
+- **One full audit for forced redownload / mixed rollback:** `execute_forced_redownload` and
+  `execute_mixed_rollback` pass the post-deletion policy to `clear_watchdog` instead of running a
+  separate post-clear `audit`. `RecoveryFilePolicy.clearWatchdogScript` audits the full policy
+  under the game lock, recreates `Watchdog`, verifies it is a real empty directory and syncs;
+  `FakeAndroidWorker` mirrors the full-policy audit.
+- **Single package index open:** `mobile_snapshot::redownload::plan` passes the opened package
+  index into `inspect_package` instead of reopening the same snapshot package.
+
+Offline acceptance passed on 2026-12-18: `cargo test --manifest-path rust\hokace\Cargo.toml
+-p hokace-core --lib` (328 passed), `cargo test --manifest-path rust\hokace\Cargo.toml
+-p hokace-core --bin research_checks` (4 passed), Gradle
+`:hokace_android:testDebugUnitTest --offline` (including new `RecoveryFilePolicyTest`), and
+`git diff --check`. No device remeasurement has been taken for this batch yet; the savings
+estimated in the 2026-12-18 analysis are not measured claims.
+
+### Snapshot #2 unchanged-shard reuse (2026-12-18, offline-verified; device remeasure pending)
+
+During selective snapshot #2 after Re-download or forced-redownload retirement,
+`PatchCoordinator::take_selective_snapshot` resolves the newest eligible retired snapshot owned
+by the run (via `RetiredSnapshots::releasable` and the retired attempt's `attempt-owner.json`
+run/stage check) after the existing selected-size storage reservation. The new fail-closed
+`mobile_snapshot::reuse_shards_from_snapshot` helper verifies the retired root and manifest
+(`safe_file`, single-link regular file, schema 1 or 2, `stored_paths`; a legacy schema 1
+manifest has no `stored` list, so its listed files count as stored), then copies only selected
+shard paths whose retired manifest entry and stored membership match the destination manifest's
+expected byte size and SHA-256. Each copied shard is streamed into a fresh `create_new`
+single-link destination file, hashed while copying, checked against the expected size and
+SHA-256, synced with `sync_all`, and the destination manifest's `stored` list is updated
+atomically. Changed or previously unmaterialized shards stay in `remaining` and are streamed
+from the phone through `snapshotGameFiles`; if every selected shard is reused, that stream call
+is skipped. A missing or reclaimed retired snapshot falls back to streaming all selected shards.
+A missing, unreadable, linked or byte-mismatched candidate shard in an existing retired snapshot
+fails closed and removes all partial files created by the attempt. The retired snapshot itself is
+never modified or deleted during reuse.
+
+The unconditional `validate_game_snapshot` against the full live layer, attempt markers,
+`snapshot_rename` intent, atomic rename and directory syncs still run before publication,
+including when all selected shards were reused. Offline coverage includes partial and all-reused
+snapshot #2 Re-download and forced-redownload runs, retry after an injected remaining-shard
+stream failure with the retired snapshot kept intact, graceful fallback after the retired
+snapshot is absent, and legacy schema 1 retired-manifest reuse. Offline acceptance after this
+change: `cargo test --manifest-path
+rust\hokace\Cargo.toml -p hokace-core --lib` (337 passed), `cargo test --manifest-path
+rust\hokace\Cargo.toml -p hokace-core --bin research_checks` (4 passed), Gradle
+`:hokace_android:testDebugUnitTest --offline`, and `git diff --check`. No device remeasurement
+has been taken for shard reuse yet, so no elapsed-time saving is claimed. Skipping the
+uninterrupted redownload stage's duplicate live revalidation, cross-snapshot APK prime caching,
+and device remeasurement remain deferred.
 
 ### Rust ASTC encoding (2026-12-02, one run per build)
 

@@ -72,6 +72,7 @@ fn stuck_packages<E: From<PyError>>(
     manifest: &Value,
     cause: &impl Fn(PyError, PyError) -> E,
 ) -> Result<Reasons, E> {
+    super::require_stored_if_listed(manifest, "Watchdog/BrokenList.db")?;
     let path = session.join("snapshot/Watchdog/BrokenList.db");
     let listed = broken_list::read(&path).map_err(|error| PyError::os(&error, &path))?;
     if listed.assets.is_empty() {
@@ -110,6 +111,12 @@ fn mixed_packages<E: From<PyError>>(
     let Some(kept) = read_delta(inputs.keep, cause)? else {
         return Ok(Reasons::new());
     };
+    let required: HashSet<&str> = kept
+        .files
+        .iter()
+        .filter_map(|entry| entry.path.split('/').next())
+        .collect();
+    super::require_materialized_packages(manifest, required)?;
     let mut report = RebuildReport::default();
     for entry in &kept.files {
         let state = delta::classify(entry, &inputs.session.join("snapshot/packages"))?;
@@ -130,7 +137,7 @@ fn mixed_packages<E: From<PyError>>(
     Ok(decision.refused)
 }
 
-fn graphics_candidates(engine: &Path) -> Result<HashSet<u64>, PyError> {
+pub(crate) fn graphics_candidates(engine: &Path) -> Result<HashSet<u64>, PyError> {
     let mut wanted: HashSet<_> = mobile_graphics::LABEL_ATLASES
         .iter()
         .map(|(hash, _)| *hash)
@@ -214,11 +221,12 @@ fn inspect_package(
     target_parent: &Path,
     keep: &Path,
     name: &str,
+    opened: &Package,
     wanted: &HashSet<u64>,
     kept: &mut Option<Option<Delta>>,
 ) -> Result<Option<String>, PyError> {
     let source = packages.join(name);
-    let mut failures = qts_relocate::unreachable_slots(&Package::open(&source)?, wanted)?;
+    let mut failures = qts_relocate::unreachable_slots(opened, wanted)?;
     if failures.is_empty() {
         return Ok(None);
     }
@@ -318,6 +326,7 @@ pub fn plan<E: From<PyError>>(
     named.extend(stuck_packages(session, keep, &manifest, &cause)?);
     let mut packages = mixed_packages(&inputs, &manifest, decisions, measured, &cause)?;
     packages.extend(named);
+    super::require_materialized_packages(&manifest, packages.keys().map(String::as_str))?;
     let wanted = graphics_candidates(engine)?;
     let mut candidates: Vec<_> = files
         .keys()
@@ -329,11 +338,30 @@ pub fn plan<E: From<PyError>>(
         .into_iter()
         .collect();
     candidates.sort_by_key(|name| (decimal_key(name), *name));
+    // Materialization of candidate shards is checked only when a package's index hits wanted keys.
+    let stored = super::stored_paths(&manifest)?;
     let mut kept = None;
     let source = session.join("snapshot/packages");
     for name in candidates {
-        let reason =
-            inspect_package(&source, session, keep, name, &wanted, &mut kept).map_err(|error| {
+        let index = format!("packages/{name}/{name}.db");
+        if files.contains_key(&index) && !stored.contains(&index) {
+            return Err(refusal(format!("Snapshot is missing required file: {index}")).into());
+        }
+        let opened = Package::open(&source.join(name)).map_err(|error| {
+            cause(
+                refusal(format!(
+                    "Re-download inspection could not finish package {name}: {}",
+                    error.message
+                )),
+                error,
+            )
+        })?;
+        if !opened.entries.keys().any(|key| wanted.contains(key)) {
+            continue;
+        }
+        super::require_materialized_packages(&manifest, [name])?;
+        let reason = inspect_package(&source, session, keep, name, &opened, &wanted, &mut kept)
+            .map_err(|error| {
                 cause(
                     refusal(format!(
                         "Re-download inspection could not finish package {name}: {}",

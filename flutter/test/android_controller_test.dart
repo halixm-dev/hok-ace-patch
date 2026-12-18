@@ -587,7 +587,10 @@ void main() {
           'step': 'end',
           'end': 'result',
         };
-      final controller = AndroidController(host: host);
+      final controller = AndroidController(
+        host: host,
+        now: () => DateTime(2026, 12, 18, 9, 5, 7),
+      );
       addTearDown(() async {
         controller.dispose();
         await host.close();
@@ -603,7 +606,7 @@ void main() {
       );
       await Future<void>.delayed(Duration.zero);
       expect(controller.liveMessages, <String>[
-        'Preparing verified recovery material',
+        '09:05:07  Preparing verified recovery material',
       ]);
 
       host.eventController.add(
@@ -924,6 +927,115 @@ void main() {
       expect(host.cancelCalls, 1);
       expect(host.cancelTexts.single, const AceStrings(AceLocale.en).stoppingSafely);
       expect(host.flowCalls.where((c) => c['op'] == 'stop').length, 1);
+    });
+
+    test('prefixes live log lines with local HH:MM:SS without double-prefixing', () async {
+      final host = _FakeAndroidHostClient();
+      var clock = DateTime(2026, 12, 18, 8, 4, 9);
+      final controller = AndroidController(host: host, now: () => clock);
+      addTearDown(() async {
+        controller.dispose();
+        await host.close();
+      });
+
+      await controller.initialize(language: AceLocale.en, autoResume: false);
+
+      host.eventController.add(
+        const AndroidPlatformEvent(
+          type: AndroidEventType.workerProgress,
+          line: 'Connecting to shell provider...',
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      clock = DateTime(2026, 12, 18, 8, 4, 15);
+      host.eventController.add(
+        const AndroidPlatformEvent(
+          type: AndroidEventType.workerProgress,
+          line: '14:23:05  Already timestamped worker line',
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      expect(controller.liveMessages, <String>[
+        '08:04:09  Connecting to shell provider...',
+        '14:23:05  Already timestamped worker line',
+      ]);
+      expect(elapsedText(Duration.zero), '0:00');
+      expect(elapsedText(const Duration(seconds: 12)), '0:12');
+      expect(elapsedText(const Duration(minutes: 2, seconds: 5)), '2:05');
+      expect(elapsedText(const Duration(hours: 1, minutes: 3, seconds: 4)), '1:03:04');
+    });
+
+    testWidgets('tracks live elapsed timer, captures resultDuration, and resets on endFlow, new flow, and dispose', (tester) async {
+      final host = _FakeAndroidHostClient()
+        ..flowResponses['start'] = <String, dynamic>{
+          'step': 'start',
+          'request': <String, dynamic>{
+            'action': 'patch',
+            'run': 'run-1',
+            'flow': 'flow-1',
+          },
+        }
+        ..flowResponses['advance'] = <String, dynamic>{
+          'step': 'end',
+          'end': 'result',
+          'record': <String, dynamic>{
+            'status': 'done',
+            'action': 'patch',
+            'launch_allowed': true,
+          },
+        };
+      var clock = DateTime(2026, 12, 18, 10, 0, 0);
+      final controller = AndroidController(host: host, now: () => clock);
+      addTearDown(() async {
+        await host.close();
+      });
+
+      await controller.initialize(language: AceLocale.en, autoResume: false);
+      await controller.startTranslate();
+      expect(controller.route, AndroidScreenRoute.running);
+      expect(controller.elapsed, Duration.zero);
+
+      clock = clock.add(const Duration(seconds: 12));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(controller.elapsed, const Duration(seconds: 12));
+
+      clock = clock.add(const Duration(seconds: 3));
+      host.serviceWorking = false;
+      host.eventController.add(
+        const AndroidPlatformEvent(
+          type: AndroidEventType.workerFinished,
+          record: '{"status":"done","action":"patch","launch_allowed":true}',
+        ),
+      );
+      await tester.pump();
+      expect(controller.route, AndroidScreenRoute.completed);
+      expect(controller.resultDuration, const Duration(seconds: 15));
+      expect(controller.elapsed, Duration.zero);
+
+      // Timer must be stopped after completion.
+      clock = clock.add(const Duration(seconds: 30));
+      await tester.pump(const Duration(seconds: 1));
+      expect(controller.elapsed, Duration.zero);
+      expect(controller.resultDuration, const Duration(seconds: 15));
+
+      // endFlow clears captured resultDuration.
+      await controller.endFlow();
+      expect(controller.resultDuration, Duration.zero);
+      expect(controller.elapsed, Duration.zero);
+
+      // Starting a new flow resets and ticks again, and dispose cancels the timer.
+      await controller.startTranslate();
+      expect(controller.route, AndroidScreenRoute.running);
+      expect(controller.elapsed, Duration.zero);
+      clock = clock.add(const Duration(seconds: 4));
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(controller.elapsed, const Duration(seconds: 4));
+
+      controller.dispose();
+      clock = clock.add(const Duration(seconds: 10));
+      await tester.pump(const Duration(seconds: 1));
     });
   });
 }

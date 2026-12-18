@@ -21,12 +21,25 @@ use crate::run_artifacts as ra;
 use crate::scan::PyError;
 
 pub mod build_checkpoint;
+pub mod capture;
 mod final_manifest;
+pub mod manifest;
 pub mod mixed;
 pub mod redownload;
 pub mod removal;
 pub mod scratch;
+pub mod selection;
 pub mod translation;
+
+pub use capture::{
+    MAX_HASH_STREAM_BYTES, extract_metadata_stream, extract_selected_files_stream,
+    is_metadata_file, is_shard_file, parse_hash_stream, reuse_shards_from_snapshot,
+};
+pub use manifest::{
+    manifest_schema, materialized_packages, package_of_path, require_materialized_packages,
+    require_stored_if_listed, stored_paths,
+};
+pub use selection::{SelectionInputs, SelectionPlan, select_snapshot_files};
 
 pub const MAX_FILES: usize = 8192;
 pub const MAX_BYTES: u64 = 8 * 1024 * 1024 * 1024;
@@ -354,7 +367,7 @@ fn extract_into(
         members += 1;
         let raw = String::from_utf8_lossy(&member.path_bytes()).into_owned();
         let kind = member.header().entry_type();
-        // The raw type flag: the crate reads an old ` ` regular entry as `0`.
+        // The raw type flag: the crate reads an old `\0` regular entry as `0`.
         let byte = member.header().as_bytes()[156];
         // `tarfile`: an old regular entry named with a slash is a directory.
         let is_dir = kind.is_dir() || (byte == b'\0' && raw.ends_with('/'));
@@ -536,20 +549,25 @@ fn parse_manifest(payload: &[u8]) -> Result<Value, PyError> {
             ),
         ));
     };
-    // `!= 1` as Python compares it: `true` and `1.0` are equal to `1`.
-    let one = match map.get("schema") {
-        Some(Value::Bool(b)) => *b,
-        Some(Value::Number(n)) => n.as_f64() == Some(1.0),
-        _ => false,
+    // Schema 1 keeps Python's `!= 1` (`true` and `1.0`); schema 2 requires exact integer `2`.
+    let schema = match map.get("schema") {
+        Some(Value::Bool(true)) => 1,
+        Some(Value::Number(n)) if n.as_f64() == Some(1.0) => 1,
+        Some(Value::Number(n)) if n.as_u64() == Some(2) => 2,
+        _ => return Err(value_error("Unsupported snapshot manifest")),
     };
-    if !one {
-        return Err(value_error("Unsupported snapshot manifest"));
-    }
     let files = map
         .get("files")
         .ok_or_else(|| PyError::new("KeyError", py_repr("files")))?;
     if !(1..=MAX_FILES).contains(&py_len(files)?) {
         return Err(value_error("Unsupported snapshot manifest"));
+    }
+    if schema == 1 {
+        if map.contains_key("stored") {
+            return Err(value_error("Unsupported snapshot manifest"));
+        }
+    } else {
+        stored_paths(&manifest)?;
     }
     Ok(manifest)
 }
@@ -609,6 +627,7 @@ pub fn verify_snapshot(destination: &Path) -> Result<Value, PyError> {
         return Err(value_error("Snapshot destination contains a link"));
     }
     let manifest = read_manifest(destination)?;
+    let stored = stored_paths(&manifest)?;
     let mut actual = HashSet::new();
     for root_name in ["packages", "Watchdog"] {
         let root = destination.join(root_name);
@@ -618,12 +637,13 @@ pub fn verify_snapshot(destination: &Path) -> Result<Value, PyError> {
         walk_files(&root, destination, &mut actual)?;
     }
     let listed = manifest["files"].as_object().cloned().unwrap_or_default();
-    let names: HashSet<String> = listed.keys().cloned().collect();
+    let names: HashSet<String> = stored.iter().cloned().collect();
     if actual != names {
         return Err(value_error("Snapshot file set changed"));
     }
-    for (name, expected) in &listed {
+    for name in &stored {
         validate_path(name, false)?;
+        let expected = &listed[name];
         let path = destination.join(name);
         let digest = pyos::sha256_file(&path)?;
         if Some(pyos::size(&path)?) != expected["bytes"].as_u64()
@@ -648,6 +668,7 @@ pub fn checkpoint_snapshot(
     let payload =
         fs::read(&manifest_path).map_err(|e| pyos::os_error(&e, Call::Crt, &[&manifest_path]))?;
     let manifest = parse_manifest(&payload)?;
+    let stored = stored_paths(&manifest)?;
     let mut files = Map::new();
     for (name, item) in manifest["files"].as_object().into_iter().flatten() {
         let mut entry = Map::new();
@@ -664,7 +685,12 @@ pub fn checkpoint_snapshot(
             "Snapshot differs from independently measured source set",
         ));
     }
-    let mut expected = files;
+    let mut expected = Map::new();
+    for name in &stored {
+        if let Some(entry) = files.get(name) {
+            expected.insert(name.clone(), entry.clone());
+        }
+    }
     let mut own = Map::new();
     own.insert("size".into(), payload.len().into());
     own.insert(

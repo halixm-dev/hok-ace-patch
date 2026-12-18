@@ -1,7 +1,7 @@
 ---
 feature: standalone-patcher-app
 status: delivered
-updated: 2026-10-17
+updated: 2026-12-18
 branch: master
 commits: 7b9769b..9f151a8
 ---
@@ -11,6 +11,53 @@ commits: 7b9769b..9f151a8
 > **Release status (2026-12-18):** The Flutter app on the shared Rust core ([Flutter cutover](flutter-cutover.md)) is now the primary Windows and Android release. The legacy Python/PyInstaller Windows exe and Kotlin/Chaquopy Android APK documented here ship alongside the first Flutter release as fallback downloads.
 
 ## Report
+
+### Selective Android snapshot (manifest schema 2) and forced-redownload fallback (2026-12-18, selective snapshot device-verified on the Redmi Note 9 Pro; forced-redownload offline-verified)
+
+The shared Rust core (`hokace-core::mobile_snapshot`) and Android host (`android_host`,
+`hokace-bridge`, Kotlin privileged service, and AIDL) now support selective snapshots on Android
+so only metadata and required package shards are copied into `snapshot/`, while preserving full
+live-layer identity checks and fail-closed recovery:
+
+- **Manifest schema 2 and legacy schema 1 compatibility (`mobile_snapshot/manifest.rs`):**
+  Schema 2 manifests keep the full `"files"` map (byte size and SHA-256 for every live `packages/`
+  and `Watchdog/` file) and add a sorted, duplicate-free `"stored"` array naming the subset of
+  `"files"` materialized on disk in `snapshot/`. Legacy `"schema": 1` manifests (no `"stored"` key)
+  remain supported and treat every entry in `"files"` as materialized.
+- **Privileged snapshot transport (three operations):**
+  1. `hashGameSnapshot` (transaction `24`): streams the full live-layer inventory and SHA-256/byte
+     sizes from the device without copying shard bytes (`capture::parse_hash_stream`).
+  2. `snapshotGameMetadata` (transaction `25`): streams metadata files only
+     (`packages/<id>/<id>.db`, `.info`, `packages/builtin/...`, `Watchdog/...`) within the
+     `metadata_archive_budget` reported by `estimateGameSnapshot` (`capture::extract_metadata_stream`).
+  3. `snapshotGameFiles` (transaction `26`): reserves exact shard space and streams only the
+     selected package shards (`capture::extract_selected_files_stream`).
+- **Selection inputs (`mobile_snapshot/selection.rs`):** `select_snapshot_files` determines which
+  package shards must be materialized using the unpacked metadata manifest, engine/catalogs, target
+  language, build APK, kept pristine delta, and session state.
+- **Checkpoints, receipts, and transaction guards:** `validate_game_snapshot` still verifies the
+  entire live game layer against full `manifest["files"]` before atomic snapshot publish and once
+  during `PatchCoordinator::apply()` (inside `plan_changed_writes` / `changed_writes` after
+  `force_stop_game()`, with the earlier duplicate pre-apply validation removed). Snapshot receipts,
+  checkpoints, and `GameFileTransaction::verify_originals` hash only the `stored` subset and fail
+  closed on missing or extra files relative to `stored`. Before writing, `plan_changed_writes`,
+  `changed_writes`, and `write(..., rollback: false)` refuse any changed target package that is
+  listed in `manifest["files"]` but not fully materialized in `stored`.
+- **Exact rollback vs. forced-redownload recovery:** Materialized touched packages and `Watchdog/`
+  restore byte-for-byte from `snapshot/` and verify against `snapshot/manifest.json`. When a
+  changed target or touched package during recovery is unmaterialized, the coordinator switches to
+  the durable forced-redownload fallback (`journal.json` `forced_redownload` marker,
+  `RecoveryFilePolicy` pre/post audits, guarded idempotent deletion of affected unmaterialized
+  packages, `Watchdog` clear, normal APK restore, stop at `SOURCE_DOWNLOADS`, and stale-snapshot
+  retirement with a fresh schema 2 snapshot on the next run). See
+  [Re-download damaged files after a stuck update](update-stuck-redownload.md) for the recovery
+  sequence and [Android patch run speed](patch-speed.md) for the measured Redmi Note 9 Pro timings
+  and storage savings. On-device verification on the Redmi Note 9 Pro
+  ([2026-12-18 evidence](../evidence/2026-12-18-selective-android-snapshot.md)) confirmed schema 2
+  selective capture (754/1,120 stored files, 2.08 GB vs 5.98 GB full layer), exact 1,120-file
+  rollback, and pre-write full live-layer rejection when an unstored package (`packages/23/23_0.db`)
+  changed; the forced-redownload recovery branch was not triggered on the real game and remains
+  covered by Rust unit and coordinator tests only.
 
 ### S2 APK recovery over USB (2026-12-10)
 

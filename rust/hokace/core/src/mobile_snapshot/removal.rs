@@ -145,8 +145,17 @@ fn redownload_claim(marker: &Path, manifest: &Value) -> Result<Option<Value>, Py
     Ok(Some(before))
 }
 
-pub(super) fn refuse_unfinished_download(packages: &Path) -> Result<(), PyError> {
-    let unfinished = unfinished_packages(packages)?;
+pub(super) fn refuse_unfinished_download(
+    packages: &Path,
+    manifest: &Value,
+) -> Result<(), PyError> {
+    let files = manifest.get("files").and_then(Value::as_object);
+    let unfinished: Vec<String> = unfinished_packages(packages)?
+        .into_iter()
+        .filter(|name| {
+            !files.is_some_and(|map| map.contains_key(&format!("packages/{name}/{name}.db")))
+        })
+        .collect();
     if !unfinished.is_empty() {
         return Err(refusal(format!(
             "The game was still downloading game files: package {}. Open the game, let it finish downloading to the login screen, close it, then patch again.",
@@ -162,8 +171,9 @@ pub fn check_update<E: From<PyError>>(
     manifest: &Value,
     damaged: impl FnOnce(PyError, PyError) -> E,
 ) -> Result<Option<Value>, E> {
-    refuse_unfinished_download(&snapshot.join("packages"))?;
+    refuse_unfinished_download(&snapshot.join("packages"), manifest)?;
     let claim = redownload_claim(&keep.join(REDOWNLOAD), manifest)?;
+    super::require_stored_if_listed(manifest, "Watchdog/BrokenList.db")?;
     let path = snapshot.join("Watchdog/BrokenList.db");
     let listed = broken_list::read(&path).map_err(|error| PyError::os(&error, &path))?;
     if listed.assets.is_empty() {
@@ -262,6 +272,14 @@ fn restore<H: Host>(
         return Err(refusal("Snapshot build requires a fresh session layout").into());
     }
     let translated = package_files_at(manifest, &known);
+    let required: HashSet<&str> = delta
+        .files
+        .iter()
+        .map(|entry| entry.path.as_str())
+        .chain(translated.iter().map(String::as_str))
+        .filter_map(|name| name.split('/').next())
+        .collect();
+    super::require_materialized_packages(manifest, required)?;
     let report = pristine_delta::rebuild(
         &session.join("snapshot/packages"),
         &delta,

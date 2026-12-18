@@ -532,6 +532,10 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
     final detail = isRemove
         ? (isRoot ? strings.removalVerifiedRoot : strings.removalVerified)
         : (isRoot ? strings.completedNoCountsRoot : strings.completedNoCounts);
+    final finished = strings.pcFinishedIn(
+      elapsed: elapsedText(controller.resultDuration),
+    );
+    final detailWithElapsed = '$detail $finished';
     final note = isRemove ? strings.removedLoginNote : strings.addedLoginNote;
     final gameReady = record?.launchAllowed ?? true;
 
@@ -550,7 +554,7 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
           Text(heading, style: AceType.heading),
           const SizedBox(height: AceSpace.xs),
           Text(
-            detail,
+            detailWithElapsed,
             style: AceType.body.copyWith(color: AceColors.textMuted),
           ),
           const SizedBox(height: AceSpace.sm),
@@ -1094,6 +1098,12 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
             minHeight: 8,
             backgroundColor: AceColors.surfaceSubtle,
             color: AceColors.panelBottom,
+          ),
+          const SizedBox(height: AceSpace.xs),
+          Text(
+            strings.pcElapsed(elapsed: elapsedText(controller.elapsed)),
+            key: const ValueKey<String>('android-elapsed'),
+            style: AceType.button,
           ),
           if (liveMessages.isNotEmpty) ...[
             const SizedBox(height: AceSpace.md),

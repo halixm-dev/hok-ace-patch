@@ -112,6 +112,14 @@ pub fn restore<E: From<PyError>>(
     if pyos::exists(&copy)? {
         return Err(refuse("Snapshot build requires a fresh session layout").into());
     }
+    let required: HashSet<&str> = delta
+        .files
+        .iter()
+        .map(|entry| entry.path.as_str())
+        .chain(translated.iter().map(String::as_str))
+        .filter_map(|name| name.split('/').next())
+        .collect();
+    super::require_materialized_packages(manifest, required)?;
     let packages = snapshot.join("packages");
     let report = pristine_delta::rebuild(&packages, &delta, &copy, None, &mut |_| {})?;
     let mut verdict = pristine_delta::layer_verdict(&translated, Some(&report), None);
@@ -164,6 +172,21 @@ pub fn prepare(
     let copy = session.join("pristine");
     let hashes = object(&restored["sha256"])?;
     let deleted = optional_strings(restored, "deleted")?;
+    let stored = super::stored_paths(manifest)?;
+    let files = object(&manifest["files"])?;
+    let mut required_packages: HashSet<&str> = hashes
+        .keys()
+        .filter_map(|name| name.split('/').next())
+        .collect();
+    for path in &stored {
+        if let Some(pkg) = super::package_of_path(path)
+            && pyos::is_ascii_decimal(pkg)
+            && super::is_shard_file(path)
+        {
+            required_packages.insert(pkg);
+        }
+    }
+    super::require_materialized_packages(manifest, required_packages)?;
     for name in hashes
         .keys()
         .map(String::as_str)
@@ -205,8 +228,9 @@ pub fn prepare(
         link(&snapshot, &builtin, true)?;
     }
     link(apk, &session.join("normal.apk"), false)?;
-    let mut sources: Map<_, _> = object(&manifest["files"])?
+    let mut sources: Map<_, _> = files
         .iter()
+        .filter(|(name, _)| stored.contains(name.as_str()))
         .filter_map(|(name, entry)| {
             name.strip_prefix("packages/")
                 .map(|name| (name.to_owned(), entry["sha256"].clone()))

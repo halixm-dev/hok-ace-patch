@@ -6,8 +6,11 @@ import 'package:flutter/foundation.dart';
 import 'package:hokace_android/hokace_android.dart';
 
 import '../generated/strings.g.dart';
+import '../shared/time_format.dart';
 import 'android_models.dart';
 import 'android_view_model.dart';
+
+export '../shared/time_format.dart' show elapsedText, formatLiveLogLine;
 
 const String discordSupportUrl = 'https://discord.gg/GczA2RfVg';
 const String githubSourceUrl = 'https://github.com/halixm-dev/hok-ace-patch';
@@ -216,13 +219,16 @@ class AndroidController extends ChangeNotifier {
     AndroidHostClient? host,
     ValueChanged<AceLocale>? onSyncLocale,
     Future<AndroidUpdateInfo> Function(AceLocale locale)? onCheckUpdate,
+    DateTime Function()? now,
   })  : _host = host ?? PluginAndroidHostClient(),
         _onSyncLocale = onSyncLocale,
-        _onCheckUpdate = onCheckUpdate;
+        _onCheckUpdate = onCheckUpdate,
+        _now = now ?? DateTime.now;
 
   final AndroidHostClient _host;
   final ValueChanged<AceLocale>? _onSyncLocale;
   final Future<AndroidUpdateInfo> Function(AceLocale locale)? _onCheckUpdate;
+  final DateTime Function() _now;
 
   StreamSubscription<AndroidPlatformEvent>? _eventSub;
   bool _disposed = false;
@@ -255,6 +261,10 @@ class AndroidController extends ChangeNotifier {
   String? _exportStatus;
   AndroidUpdateInfo? _updateInfo;
   final List<String> _liveMessages = <String>[];
+  DateTime? _runStartedAt;
+  Duration _elapsed = Duration.zero;
+  Duration _resultDuration = Duration.zero;
+  Timer? _elapsedTimer;
 
   bool get initialized => _initialized;
   bool get rustReady => _rustReady;
@@ -295,6 +305,8 @@ class AndroidController extends ChangeNotifier {
   String? get exportStatus => _exportStatus;
   AndroidUpdateInfo? get updateInfo => _updateInfo;
   List<String> get liveMessages => List<String>.unmodifiable(_liveMessages);
+  Duration get elapsed => _elapsed;
+  Duration get resultDuration => _resultDuration;
 
   /// Compute the current [AndroidProviderState] from [provider] and [environment].
   AndroidProviderState get currentProviderState {
@@ -650,6 +662,7 @@ class AndroidController extends ChangeNotifier {
     _flowActive = false;
     _stopping = false;
     _lastStep = null;
+    _stopElapsedTimer(resetRun: true, resetResult: true);
     _liveMessages.clear();
     await _refreshReopenState();
     _notify();
@@ -1095,6 +1108,11 @@ class AndroidController extends ChangeNotifier {
       serviceWorking: _serviceWorking,
       lastStep: _lastStep,
     );
+    if (_route == AndroidScreenRoute.running) {
+      _startElapsedTimer();
+    } else {
+      _stopElapsedTimer(resetRun: true);
+    }
   }
 
   Future<void> _runReopenLaunchAction() async {
@@ -1181,6 +1199,7 @@ class AndroidController extends ChangeNotifier {
           _serviceWorking = true;
           _flowActive = true;
           _route = AndroidScreenRoute.running;
+          _startElapsedTimer(reset: _runStartedAt == null);
         } else {
           _lastError = strings.workCouldNotStartCheckProvider(
             provider: _providerName(strings),
@@ -1199,6 +1218,10 @@ class AndroidController extends ChangeNotifier {
           _lastError = _providerUnavailableMessage(strings);
         }
       case AndroidFlowStepKind.end:
+        _resultDuration = _runStartedAt != null
+            ? _currentElapsed()
+            : Duration.zero;
+        _stopElapsedTimer(resetRun: true);
         _flowActive = false;
         _stopping = false;
         if (step.record != null) {
@@ -1347,7 +1370,7 @@ class AndroidController extends ChangeNotifier {
       case AndroidEventType.workerProgress:
         final line = event.line;
         if (line != null && line.isNotEmpty) {
-          _liveMessages.add(line);
+          _liveMessages.add(formatLiveLogLine(line, _now()));
           if (_liveMessages.length > 40) {
             _liveMessages.removeAt(0);
           }
@@ -1429,6 +1452,52 @@ class AndroidController extends ChangeNotifier {
     }
   }
 
+  Duration _currentElapsed() {
+    final startedAt = _runStartedAt;
+    if (startedAt == null) {
+      return _elapsed;
+    }
+    final delta = _now().difference(startedAt);
+    return delta.isNegative ? Duration.zero : delta;
+  }
+
+  void _startElapsedTimer({bool reset = false}) {
+    if (reset) {
+      _runStartedAt = _now();
+      _elapsed = Duration.zero;
+      _resultDuration = Duration.zero;
+    } else {
+      _runStartedAt ??= _now();
+      _elapsed = _currentElapsed();
+    }
+    if (_disposed) {
+      return;
+    }
+    _elapsedTimer ??= Timer.periodic(const Duration(milliseconds: 500), (_) {
+      if (_disposed || _runStartedAt == null) {
+        _stopElapsedTimer();
+        return;
+      }
+      final next = _currentElapsed();
+      if (next != _elapsed) {
+        _elapsed = next;
+        _notify();
+      }
+    });
+  }
+
+  void _stopElapsedTimer({bool resetRun = false, bool resetResult = false}) {
+    _elapsedTimer?.cancel();
+    _elapsedTimer = null;
+    if (resetRun) {
+      _runStartedAt = null;
+      _elapsed = Duration.zero;
+    }
+    if (resetResult) {
+      _resultDuration = Duration.zero;
+    }
+  }
+
   void _notify() {
     if (!_disposed) {
       notifyListeners();
@@ -1438,6 +1507,7 @@ class AndroidController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _stopElapsedTimer(resetRun: true);
     unawaited(_eventSub?.cancel());
     _eventSub = null;
     super.dispose();

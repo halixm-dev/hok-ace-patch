@@ -417,6 +417,7 @@ class _FakeBridgeClient implements BridgeClient {
 
 class _Harness extends StatefulWidget {
   const _Harness({
+    super.key,
     required this.controller,
     this.initialLocale = AceLocale.en,
   });
@@ -1600,5 +1601,221 @@ void main() {
       find.byKey(const ValueKey<String>('android-overflow-menu-button')),
       findsNothing,
     );
+  });
+
+  _testAndroidWidgets('renders live elapsed line, timestamped live logs, and completed patch duration in EN and ID', (
+    tester,
+  ) async {
+    const en = AceStrings(AceLocale.en);
+    const id = AceStrings(AceLocale.id);
+    final host = _FakeAndroidHost()
+      ..flowResponses['start'] = <String, dynamic>{
+        'step': 'start',
+        'request': <String, dynamic>{
+          'action': 'patch',
+          'run': 'run-1',
+          'flow': 'flow-1',
+        },
+      }
+      ..flowResponses['advance'] = <String, dynamic>{
+        'step': 'end',
+        'end': 'result',
+        'record': <String, dynamic>{
+          'status': 'done',
+          'action': 'patch',
+          'launch_allowed': true,
+        },
+      };
+    addTearDown(host.dispose);
+    var clock = DateTime(2026, 12, 18, 7, 8, 9);
+    final controller = AndroidController(host: host, now: () => clock);
+    addTearDown(controller.dispose);
+    await controller.initialize(language: AceLocale.en, autoResume: false);
+    await controller.startTranslate();
+
+    await tester.pumpWidget(_Harness(controller: controller));
+    await tester.pump();
+    expect(find.byKey(const ValueKey<String>('android-elapsed')), findsOneWidget);
+    expect(find.text(en.pcElapsed(elapsed: '0:00')), findsOneWidget);
+
+    clock = clock.add(const Duration(seconds: 12));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text(en.pcElapsed(elapsed: '0:12')), findsOneWidget);
+
+    host.eventController.add(
+      const AndroidPlatformEvent(
+        type: AndroidEventType.workerProgress,
+        line: 'Connecting to shell provider...',
+      ),
+    );
+    host.eventController.add(
+      const AndroidPlatformEvent(
+        type: AndroidEventType.workerProgress,
+        line: '07:08:20  Applying text tables',
+      ),
+    );
+    await tester.pump();
+    expect(
+      find.text(
+        '07:08:21  Connecting to shell provider...\n'
+        '07:08:20  Applying text tables',
+      ),
+      findsOneWidget,
+    );
+
+    // Indonesian running elapsed label.
+    await tester.pumpWidget(
+      _Harness(
+        key: const ValueKey<String>('id-running-harness'),
+        controller: controller,
+        initialLocale: AceLocale.id,
+      ),
+    );
+    await tester.pump();
+    expect(find.text(id.pcElapsed(elapsed: '0:12')), findsOneWidget);
+
+    // Complete the patch run and check completed detail in EN and ID.
+    host.serviceWorking = false;
+    host.eventController.add(
+      const AndroidPlatformEvent(
+        type: AndroidEventType.workerFinished,
+        record: '{"status":"done","action":"patch","launch_allowed":true}',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('android-result-card')), findsOneWidget);
+    expect(
+      find.text('${id.completedNoCounts} ${id.pcFinishedIn(elapsed: '0:12')}'),
+      findsOneWidget,
+    );
+
+    await tester.pumpWidget(
+      _Harness(
+        key: const ValueKey<String>('en-completed-harness'),
+        controller: controller,
+        initialLocale: AceLocale.en,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('${en.completedNoCounts} ${en.pcFinishedIn(elapsed: '0:12')}'),
+      findsOneWidget,
+    );
+  });
+
+  _testAndroidWidgets('shows finished duration on completed remove card and omits it on non-patch/remove cards', (
+    tester,
+  ) async {
+    const en = AceStrings(AceLocale.en);
+    final host = _FakeAndroidHost()
+      ..flowResponses['remove'] = <String, dynamic>{
+        'step': 'start',
+        'request': <String, dynamic>{
+          'action': 'remove',
+          'run': 'run-rm',
+          'flow': 'flow-rm',
+        },
+      }
+      ..flowResponses['advance'] = <String, dynamic>{
+        'step': 'end',
+        'end': 'result',
+        'record': <String, dynamic>{
+          'status': 'done',
+          'action': 'remove',
+          'launch_allowed': true,
+        },
+      };
+    addTearDown(host.dispose);
+    var clock = DateTime(2026, 12, 18, 11, 0, 0);
+    final controller = AndroidController(host: host, now: () => clock);
+    addTearDown(controller.dispose);
+    await controller.initialize(language: AceLocale.en, autoResume: false);
+    await controller.startRemove();
+
+    await tester.pumpWidget(_Harness(controller: controller));
+    await tester.pump();
+    clock = clock.add(const Duration(minutes: 1, seconds: 15));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text(en.pcElapsed(elapsed: '1:15')), findsOneWidget);
+
+    host.serviceWorking = false;
+    host.eventController.add(
+      const AndroidPlatformEvent(
+        type: AndroidEventType.workerFinished,
+        record: '{"status":"done","action":"remove","launch_allowed":true}',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('${en.removalVerified} ${en.pcFinishedIn(elapsed: '1:15')}'),
+      findsOneWidget,
+    );
+
+    // Space-freed card must not include Finished in.
+    final freeHost = _FakeAndroidHost()
+      ..flowResponses['launch'] = <String, dynamic>{
+        'step': 'end',
+        'end': 'result',
+        'record': <String, dynamic>{
+          'status': 'space_freed',
+          'action': 'free_space',
+          'freed_bytes': 1000000000,
+          'free_bytes': 4000000000,
+          'removed_saved_apks': false,
+        },
+      };
+    addTearDown(freeHost.dispose);
+    final freeController = AndroidController(host: freeHost);
+    addTearDown(freeController.dispose);
+    await freeController.initialize(language: AceLocale.en, autoResume: false);
+    await freeController.launchFreeSpace();
+    await tester.pumpWidget(
+      _Harness(
+        key: const ValueKey<String>('free-card-harness'),
+        controller: freeController,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Finished in'), findsNothing);
+
+    // Storage-wait card must not include Finished in.
+    final storageHost = _FakeAndroidHost()
+      ..reopenPayload = _FakeAndroidHost._reopenJson(
+        pendingWork: true,
+        wait: 'STORAGE',
+      );
+    addTearDown(storageHost.dispose);
+    final storageController = AndroidController(host: storageHost);
+    addTearDown(storageController.dispose);
+    await storageController.initialize(language: AceLocale.en, autoResume: false);
+    await tester.pumpWidget(
+      _Harness(
+        key: const ValueKey<String>('storage-card-harness'),
+        controller: storageController,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Finished in'), findsNothing);
+
+    // Stop and recovery cards must not include Finished in.
+    final stopHost = _FakeAndroidHost()
+      ..reopenPayload = _FakeAndroidHost._reopenJson(
+        pendingWork: true,
+        recoveryPatch: true,
+      );
+    addTearDown(stopHost.dispose);
+    final stopController = AndroidController(host: stopHost);
+    addTearDown(stopController.dispose);
+    await stopController.initialize(language: AceLocale.en, autoResume: false);
+    await tester.pumpWidget(
+      _Harness(
+        key: const ValueKey<String>('stop-card-harness'),
+        controller: stopController,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('android-stop-card')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('android-recovery-card')), findsOneWidget);
+    expect(find.textContaining('Finished in'), findsNothing);
   });
 }

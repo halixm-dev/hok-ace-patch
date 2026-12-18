@@ -23,7 +23,7 @@ const MAX_UNCONFIRMED_HISTORY: usize = 64;
 const MAX_ERROR_CHARS: usize = 4096;
 
 /// Checkpoint keys that [`SessionJournal::record`] is permitted to update.
-pub const RECORD_KEYS: [&str; 31] = [
+pub const RECORD_KEYS: [&str; 32] = [
     "snapshot_attempt",
     "snapshot_rename",
     "snapshot_ready",
@@ -55,6 +55,7 @@ pub const RECORD_KEYS: [&str; 31] = [
     "redownload_kept",
     "recovery_original_hash_passes",
     "completion_reuse",
+    "forced_redownload",
 ];
 
 const IDENTITY_KEYS: [&str; 9] = [
@@ -561,7 +562,8 @@ impl SessionJournal {
             && (!normal_verified
                 || result.dirty_packages()
                 || result.has_mutation_intent()
-                || result.has_recovery_normal_intent())
+                || result.has_recovery_normal_intent()
+                || result.has_pending_forced_redownload())
         {
             return Err(StoreError::Validation(
                 "Terminal session recovery is unresolved".into(),
@@ -776,6 +778,34 @@ impl SessionJournal {
             .get("waiting_reason")
             .and_then(Value::as_str)
             .filter(|s| !s.is_empty() && *s != "null")
+    }
+
+    /// Durable forced-redownload marker persisted before deleting unmaterialized package files.
+    pub fn forced_redownload(&self) -> Option<&Map<String, Value>> {
+        self.obj()
+            .get("forced_redownload")
+            .and_then(Value::as_object)
+    }
+
+    /// Current stage (`"required"`, `"deleting"`, or `"deleted"`) of a persisted forced-redownload.
+    pub fn forced_redownload_stage(&self) -> Option<&str> {
+        self.forced_redownload()
+            .and_then(|m| m.get("stage"))
+            .and_then(Value::as_str)
+    }
+
+    /// Whether a forced-redownload deletion has been recorded but not yet completed and audited.
+    pub fn has_pending_forced_redownload(&self) -> bool {
+        matches!(
+            self.forced_redownload_stage(),
+            Some("required" | "deleting")
+        )
+    }
+
+    /// Atomically persists or clears (`Value::Null`) the durable forced-redownload marker.
+    pub fn set_forced_redownload(&mut self, value: Value) -> Result<(), StoreError> {
+        self.obj_mut().insert("forced_redownload".into(), value);
+        self.persist()
     }
 
     /// Persists non-mutation checkpoint updates in [`RECORD_KEYS`].

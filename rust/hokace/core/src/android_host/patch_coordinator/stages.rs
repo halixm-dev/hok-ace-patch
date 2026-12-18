@@ -1,6 +1,11 @@
 //! The stages of one run: open access, snapshot, measure, build, and install the normal app again.
 
-use std::{fs, io, path::Path, thread};
+use std::{
+    collections::BTreeSet,
+    fs, io,
+    path::{Path, PathBuf},
+    thread,
+};
 
 use serde_json::{Map, Value, json};
 
@@ -17,7 +22,7 @@ use super::{
 use crate::{
     android_stores::{
         ApkIdentity, GAME_SIGNER_CERTIFICATE_SHA256, MutationOperation, PatchPhase,
-        PristineDeltaStore, RedownloadState, Run, SessionJournal, durable_files,
+        PristineDeltaStore, RedownloadState, RetiredSnapshots, Run, SessionJournal, durable_files,
         policy::{is_valid_uuid, safe_path, sha256_file},
         receipts,
     },
@@ -35,6 +40,77 @@ const GAME_CHANGED: [&str; 2] = ["Game file set changed", "Game file changed: "]
 /// Whether the game, and not a transport fault, made the layer differ.
 pub(super) fn game_changed(message: &str) -> bool {
     GAME_CHANGED.iter().any(|reason| message.contains(reason))
+}
+
+fn validate_reuse_report(
+    report: &Value,
+    selected_files: &BTreeSet<String>,
+    manifest: &Value,
+) -> Outcome<(BTreeSet<String>, u64)> {
+    let parse_set = |key: &str| -> Outcome<BTreeSet<String>> {
+        let Some(items) = report.get(key).and_then(Value::as_array) else {
+            return Err(CoordinatorError::Refused(
+                "Invalid shard reuse report".to_owned(),
+            ));
+        };
+        let mut set = BTreeSet::new();
+        for item in items {
+            let Some(path) = item.as_str() else {
+                return Err(CoordinatorError::Refused(
+                    "Invalid shard reuse report".to_owned(),
+                ));
+            };
+            require(
+                crate::mobile_snapshot::is_shard_file(path),
+                "Invalid shard reuse report",
+            )?;
+            require(set.insert(path.to_owned()), "Invalid shard reuse report")?;
+        }
+        Ok(set)
+    };
+    let reused = parse_set("reused")?;
+    let remaining = parse_set("remaining")?;
+    require(reused.is_disjoint(&remaining), "Invalid shard reuse report")?;
+    let mut union = reused.clone();
+    union.extend(remaining.iter().cloned());
+    require(union == *selected_files, "Invalid shard reuse report")?;
+
+    let reported_reused_bytes = report
+        .get("reused_bytes")
+        .and_then(Value::as_u64)
+        .ok_or_else(|| CoordinatorError::Refused("Invalid shard reuse report".to_owned()))?;
+    let reported_remaining_bytes = report
+        .get("remaining_bytes")
+        .and_then(Value::as_u64)
+        .ok_or_else(|| CoordinatorError::Refused("Invalid shard reuse report".to_owned()))?;
+    let files = manifest
+        .get("files")
+        .and_then(Value::as_object)
+        .ok_or_else(|| CoordinatorError::Refused("Invalid snapshot manifest".to_owned()))?;
+
+    let sum_bytes = |paths: &BTreeSet<String>| -> Outcome<u64> {
+        let mut total: u64 = 0;
+        for path in paths {
+            let bytes = files
+                .get(path)
+                .and_then(|entry| entry.get("bytes"))
+                .and_then(Value::as_u64)
+                .ok_or_else(|| {
+                    CoordinatorError::Refused("Invalid shard reuse report".to_owned())
+                })?;
+            total = total.checked_add(bytes).ok_or_else(|| {
+                CoordinatorError::Refused("Invalid shard reuse report".to_owned())
+            })?;
+        }
+        Ok(total)
+    };
+    let expected_reused = sum_bytes(&reused)?;
+    let expected_remaining = sum_bytes(&remaining)?;
+    require(
+        reported_reused_bytes == expected_reused && reported_remaining_bytes == expected_remaining,
+        "Invalid shard reuse report",
+    )?;
+    Ok((remaining, expected_remaining))
 }
 
 fn attempt_id(id: &str) -> Outcome<&str> {
@@ -185,9 +261,32 @@ impl PatchCoordinator<'_> {
         let mut retired = false;
         loop {
             // A snapshot taken here was matched against the live layer before its rename.
+            if journal.forced_redownload_stage() == Some("deleted") && present(&snapshot) {
+                let digest = journal
+                    .forced_redownload()
+                    .and_then(|m| m.get("manifest_sha256"))
+                    .and_then(Value::as_str)
+                    .map(str::to_owned)
+                    .unwrap_or_else(|| sha256_file(&manifest).unwrap_or_default());
+                self.runs
+                    .require_source_downloads(&run.id, &self.target, &digest)?;
+                if !self.runs.source_downloads_confirmed(&run.id, &digest)? {
+                    journal.record(&fields(json!({"waiting_reason": SOURCE_DOWNLOADS})))?;
+                    return Err(CoordinatorError::WaitingForUser(
+                        "Affected package files were cleared; open the game, finish all in-game downloads, then tap Start again"
+                            .to_owned(),
+                    ));
+                }
+                self.report(
+                    "Downloads confirmed; retiring the previous snapshot and taking a fresh one",
+                );
+                self.retire_snapshot(journal, run)?;
+                self.runs.consume_source_downloads(&run.id, &self.target)?;
+                retired = true;
+            }
             let fresh = !present(&snapshot);
             if fresh {
-                self.take_snapshot(journal, apks, run)?;
+                self.take_selective_snapshot(journal, apks, engine, run)?;
             }
             self.require_owned_snapshot(journal, run)?;
             if !fresh && let Err(changed) = self.worker.validate_game_snapshot(&manifest) {
@@ -236,17 +335,23 @@ impl PatchCoordinator<'_> {
                     continue;
                 }
             }
+            if journal.forced_redownload_stage() == Some("deleted") {
+                journal.record(&fields(json!({"forced_redownload": null})))?;
+            }
             journal.record(&fields(json!({"snapshot_ready": true})))?;
             return Ok(identity);
         }
     }
 
-    /// A fresh owned transport: the attempt is saved before its bytes, and the rename intent before
-    /// publication.
-    fn take_snapshot(
+    /// Selective 3-stage owned snapshot: hash full live layer, copy metadata only, derive required
+    /// package shards, reserve exact shard space, copy selected shards (reusing unchanged verified
+    /// shards from a retired snapshot when available), validate the full live layer, and atomically
+    /// publish. The attempt is saved before its bytes, and the rename intent before publication.
+    fn take_selective_snapshot(
         &self,
         journal: &mut SessionJournal,
         apks: &CoordinatorApks,
+        engine: &Path,
         run: &Run,
     ) -> Outcome<()> {
         let session = journal.directory().to_path_buf();
@@ -261,17 +366,22 @@ impl PatchCoordinator<'_> {
         }
         self.report("Measuring downloaded game data and required backup space");
         let estimate = receipts::parse(self.worker.estimate_game_snapshot()?.as_bytes())?;
-        let budget = estimate["archive_budget"].as_i64().unwrap_or(0);
+        let metadata_budget = estimate
+            .get("metadata_archive_budget")
+            .and_then(Value::as_i64)
+            .unwrap_or_else(|| estimate["archive_budget"].as_i64().unwrap_or(0));
         require(
-            (1..=MAX_WORK_BYTES).contains(&budget),
+            (1..=MAX_WORK_BYTES).contains(&metadata_budget),
             "Invalid snapshot estimate",
         )?;
-        // The snapshot stays while the build adds its own files. Reserve both now, so a copy that
-        // fits is not followed by a build that cannot, plus installer space for the normal restore.
         self.require_space(
             Some(journal),
-            "measured snapshot, extraction, build and normal restore",
-            &[budget, self.previous_build_estimate(), apks.restore_bytes],
+            "measured snapshot metadata, extraction, build and normal restore",
+            &[
+                metadata_budget,
+                self.previous_build_estimate(),
+                apks.restore_bytes,
+            ],
         )?;
         self.operation(journal, "snapshot")?;
         let attempt = self.engine.begin_snapshot_attempt(&session, &run.id)?;
@@ -290,8 +400,91 @@ impl PatchCoordinator<'_> {
         journal.record(&fields(json!({
             "snapshot_attempt": id, "snapshot_rename": false, "snapshot_ready": false,
         })))?;
-        self.report("Saving complete game data and Watchdog snapshot");
-        self.stream_snapshot(&destination, budget as u64)?;
+
+        self.report("Hashing live game data and Watchdog inventory");
+        let full_manifest =
+            self.stream_hash_inventory(crate::mobile_snapshot::MAX_HASH_STREAM_BYTES)?;
+
+        self.report("Saving game metadata and Watchdog snapshot");
+        let metadata_manifest =
+            self.stream_metadata(&destination, &full_manifest, metadata_budget as u64)?;
+
+        let selection_plan = self.engine.select_snapshot_files(
+            &destination,
+            &metadata_manifest,
+            engine,
+            &run.language,
+            &apks.build_apk,
+            Some(&self.pristine),
+            Some(&session),
+            &owned,
+        )?;
+        durable_files::write_atomic_verified(
+            &owned.join("selection.json"),
+            selection_plan.to_string().as_bytes(),
+        )?;
+
+        let selected_files: std::collections::BTreeSet<String> = selection_plan["files"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|v| v.as_str().map(str::to_owned))
+            .collect();
+        let selected_bytes = selection_plan["bytes"].as_u64().unwrap_or(0);
+        if !selected_files.is_empty() {
+            let selected_archive_budget = selected_bytes
+                .saturating_add((selected_files.len() as u64).saturating_mul(1024))
+                .saturating_add(16 * 1024 * 1024);
+            require(
+                selected_archive_budget <= MAX_WORK_BYTES as u64,
+                "Selected snapshot exceeds supported size",
+            )?;
+            self.require_space(
+                Some(journal),
+                "selected snapshot shards, build and normal restore",
+                &[
+                    selected_archive_budget as i64,
+                    self.previous_build_estimate(),
+                    apks.restore_bytes,
+                ],
+            )?;
+            let (remaining_files, remaining_bytes) =
+                if let Some(retired) = self.latest_retired_snapshot(journal, run)? {
+                    self.report("Reusing unchanged game package shards from prior snapshot");
+                    let report = self.engine.reuse_snapshot_shards(
+                        &retired,
+                        &destination,
+                        &selected_files,
+                    )?;
+                    validate_reuse_report(&report, &selected_files, &metadata_manifest)?
+                } else {
+                    (selected_files.clone(), selected_bytes)
+                };
+            if !remaining_files.is_empty() {
+                let remaining_archive_budget = remaining_bytes
+                    .saturating_add((remaining_files.len() as u64).saturating_mul(1024))
+                    .saturating_add(16 * 1024 * 1024);
+                require(
+                    (1..=MAX_WORK_BYTES as u64).contains(&remaining_archive_budget),
+                    "Selected snapshot exceeds supported size",
+                )?;
+                let selection_list = owned.join("selection-files.txt");
+                let mut list_body = String::new();
+                for path in &remaining_files {
+                    list_body.push_str(path);
+                    list_body.push('\n');
+                }
+                durable_files::write_atomic_verified(&selection_list, list_body.as_bytes())?;
+                self.report("Saving selected game package shards");
+                self.stream_selected_files(
+                    &selection_list,
+                    &destination,
+                    &remaining_files,
+                    remaining_archive_budget,
+                )?;
+            }
+        }
+
         self.worker
             .validate_game_snapshot(&destination.join("manifest.json"))?;
         journal.record(&fields(json!({"snapshot_rename": true})))?;
@@ -305,27 +498,113 @@ impl PatchCoordinator<'_> {
         Ok(())
     }
 
-    /// The privileged tar streams through a pipe into the engine's extraction, with no archive on
-    /// disk. Both ends hash the stream: a short, extra or different byte refuses the snapshot. The
-    /// worker writes from its own thread, so an Android worker must attach that thread.
-    fn stream_snapshot(&self, destination: &Path, budget: u64) -> Outcome<()> {
+    fn stream_hash_inventory(&self, budget: u64) -> Outcome<Value> {
         let (mut reader, mut writer) = io::pipe()?;
         let (received, sent) = thread::scope(|scope| {
-            // The write end drops when the call returns, which ends the extraction's stream.
-            let sender = scope.spawn(move || self.worker.snapshot_game(&mut writer, budget));
-            let received = self.engine.unpack(&mut reader, destination, budget);
+            let sender = scope.spawn(move || self.worker.hash_game_snapshot(&mut writer, budget));
+            let received = self.engine.parse_hash_stream(&mut reader, budget);
             drop(reader);
             (received, sender.join())
         });
         let received = received?;
         let sent = sent.map_err(|_| {
-            CoordinatorError::Refused("The snapshot transport stopped".to_owned())
+            CoordinatorError::Refused("The snapshot hash transport stopped".to_owned())
+        })??;
+        let sent = receipts::parse(sent.as_bytes())?;
+        require(
+            received["bytes"] == sent["bytes"] && received["sha256"] == sent["sha256"],
+            "Snapshot transport differs",
+        )?;
+        Ok(received["manifest"].clone())
+    }
+
+    fn stream_metadata(
+        &self,
+        destination: &Path,
+        full_manifest: &Value,
+        budget: u64,
+    ) -> Outcome<Value> {
+        let (mut reader, mut writer) = io::pipe()?;
+        let (received, sent) = thread::scope(|scope| {
+            let sender =
+                scope.spawn(move || self.worker.snapshot_game_metadata(&mut writer, budget));
+            let received =
+                self.engine
+                    .unpack_metadata(&mut reader, destination, full_manifest, budget);
+            drop(reader);
+            (received, sender.join())
+        });
+        let received = received?;
+        let sent = sent.map_err(|_| {
+            CoordinatorError::Refused("The snapshot metadata transport stopped".to_owned())
+        })??;
+        let sent = receipts::parse(sent.as_bytes())?;
+        require(
+            received["bytes"] == sent["bytes"] && received["sha256"] == sent["sha256"],
+            "Snapshot transport differs",
+        )?;
+        Ok(received["manifest"].clone())
+    }
+
+    fn stream_selected_files(
+        &self,
+        selection_list: &Path,
+        destination: &Path,
+        selection: &std::collections::BTreeSet<String>,
+        budget: u64,
+    ) -> Outcome<()> {
+        let (mut reader, mut writer) = io::pipe()?;
+        let (received, sent) = thread::scope(|scope| {
+            let sender = scope.spawn(move || {
+                self.worker
+                    .snapshot_game_files(selection_list, &mut writer, budget)
+            });
+            let received =
+                self.engine
+                    .unpack_selected_files(&mut reader, destination, selection, budget);
+            drop(reader);
+            (received, sender.join())
+        });
+        let received = received?;
+        let sent = sent.map_err(|_| {
+            CoordinatorError::Refused("The snapshot files transport stopped".to_owned())
         })??;
         let sent = receipts::parse(sent.as_bytes())?;
         require(
             received["bytes"] == sent["bytes"] && received["sha256"] == sent["sha256"],
             "Snapshot transport differs",
         )
+    }
+
+    /// Resolve the newest eligible retired snapshot directory owned by this run, if still on disk.
+    fn latest_retired_snapshot(
+        &self,
+        journal: &SessionJournal,
+        run: &Run,
+    ) -> Outcome<Option<PathBuf>> {
+        let candidates = RetiredSnapshots::releasable(&journal.snapshot());
+        if candidates.is_empty() {
+            return Ok(None);
+        }
+        let base = self.files_dir.canonicalize()?;
+        let session = base.join("sessions").join(journal.id());
+        for id in candidates.into_iter().rev() {
+            let attempt_dir = session.join("snapshot-attempts").join(&id);
+            let retired = attempt_dir.join("retired");
+            if !present(&retired) {
+                continue;
+            }
+            safe_path(&base, &retired, true)?;
+            let owner = attempt_dir.join("attempt-owner.json");
+            safe_path(&base, &owner, false)?;
+            let record = receipts::parse(&fs::read(&owner)?)?;
+            require(
+                record["run_id"] == run.id.as_str() && record["stage"] == SNAPSHOT_STAGE,
+                "Retired snapshot owner differs",
+            )?;
+            return Ok(Some(retired));
+        }
+        Ok(None)
     }
 
     /// The snapshot belongs to this run only through its saved attempt and rename intent.
@@ -630,7 +909,8 @@ impl PatchCoordinator<'_> {
                 run,
                 manifest: &manifest,
             };
-            let (id, plan) = match plans.plan_redownload(journal, inputs) {
+            let (id, plan) =
+                match plans.plan_redownload(journal, inputs, self.engine.mixed_cache()) {
                 Ok(measured) => measured,
                 Err(error) => {
                     self.report(&format!(

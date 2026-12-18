@@ -304,6 +304,20 @@ def scripts(vectors: dict) -> list[tuple[str, list[dict]]]:
                                         cp(identity, "run-1", True), {"op": "unlink", "path": f"{snap}/manifest.json"},
                                         cp(identity, "run-1", True), {"op": "mkdir", "path": f"{snap}/manifest.json"},
                                         cp(identity, "run-1", True)]))
+    s2_manifest = {
+        "schema": 2,
+        "files": {name: {"bytes": info["size"], "sha256": info["sha256"]} for name, info in _game_files().items()},
+        "stored": sorted(name for name in _game_files() if name != "packages/10/10.db"),
+        "directories": ["Watchdog", "packages", "packages/1", "packages/10"],
+        "bytes": sum(info["size"] for info in _game_files().values()),
+        "game_info": {"version": "9.1.1"},
+    }
+    s2_bytes = json.dumps(s2_manifest, indent=2, sort_keys=True).encode("utf-8")
+    out.append(("schema2", [extract, {"op": "unlink", "path": f"{snap}/packages/10/10.db"},
+                            w("manifest.json", s2_bytes), read, verify,
+                            cp(identity, "run-s2", True), cp(identity, "run-s2"),
+                            cp(changed, "run-s2"),
+                            w("packages/10/10.db", b""), verify]))
     return out
 
 

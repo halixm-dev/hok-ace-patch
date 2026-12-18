@@ -137,6 +137,7 @@ pub(super) fn require(holds: bool, message: &str) -> Outcome<()> {
 
 /// The offline engine steps of one saved action. Paths always name the session that owns them.
 pub trait CoordinatorEngine: Send + Sync {
+    fn mixed_cache(&self) -> &Cache;
     fn preflight(&self, engine: &Path) -> Result<(), PyError>;
     /// Build `normal.apk` and `access.apk` of `source` in the new folder `destination`.
     fn prepare_game_apks(
@@ -146,6 +147,43 @@ pub trait CoordinatorEngine: Send + Sync {
         destination: &Path,
     ) -> Result<Value, PyError>;
     fn keep_delta(&self, result: &Path, keep: &Path) -> Result<Value, PyError>;
+    fn parse_hash_stream(
+        &self,
+        stream: &mut dyn Read,
+        budget: u64,
+    ) -> Result<Value, PyError>;
+    fn unpack_metadata(
+        &self,
+        stream: &mut dyn Read,
+        destination: &Path,
+        full_manifest: &Value,
+        budget: u64,
+    ) -> Result<Value, PyError>;
+    #[allow(clippy::too_many_arguments)]
+    fn select_snapshot_files(
+        &self,
+        snapshot: &Path,
+        manifest: &Value,
+        engine: &Path,
+        language: &str,
+        apk: &Path,
+        keep: Option<&Path>,
+        session: Option<&Path>,
+        scratch: &Path,
+    ) -> Result<Value, PyError>;
+    fn unpack_selected_files(
+        &self,
+        stream: &mut dyn Read,
+        destination: &Path,
+        selection: &std::collections::BTreeSet<String>,
+        budget: u64,
+    ) -> Result<Value, PyError>;
+    fn reuse_snapshot_shards(
+        &self,
+        retired: &Path,
+        destination: &Path,
+        selection: &std::collections::BTreeSet<String>,
+    ) -> Result<Value, PyError>;
     fn unpack(
         &self,
         stream: &mut dyn Read,
@@ -208,6 +246,10 @@ fn damaged_delta(error: PyError, _cause: PyError) -> PyError {
 }
 
 impl CoordinatorEngine for NativeEngine {
+    fn mixed_cache(&self) -> &Cache {
+        &self.cache
+    }
+
     fn preflight(&self, engine: &Path) -> Result<(), PyError> {
         android_engine::preflight(engine).map(drop)
     }
@@ -220,6 +262,67 @@ impl CoordinatorEngine for NativeEngine {
     ) -> Result<Value, PyError> {
         let mut signer = GameSigner::new(engine)?;
         apk_preparation::android::prepare(engine, source, destination, &mut signer)
+    }
+
+    fn parse_hash_stream(
+        &self,
+        stream: &mut dyn Read,
+        budget: u64,
+    ) -> Result<Value, PyError> {
+        mobile_snapshot::parse_hash_stream(stream, budget)
+    }
+
+    fn unpack_metadata(
+        &self,
+        stream: &mut dyn Read,
+        destination: &Path,
+        full_manifest: &Value,
+        budget: u64,
+    ) -> Result<Value, PyError> {
+        mobile_snapshot::extract_metadata_stream(stream, destination, full_manifest, budget)
+    }
+
+    fn select_snapshot_files(
+        &self,
+        snapshot: &Path,
+        manifest: &Value,
+        engine: &Path,
+        language: &str,
+        apk: &Path,
+        keep: Option<&Path>,
+        session: Option<&Path>,
+        scratch: &Path,
+    ) -> Result<Value, PyError> {
+        let plan = mobile_snapshot::select_snapshot_files(&mobile_snapshot::SelectionInputs {
+            manifest,
+            snapshot_dir: snapshot,
+            engine,
+            language,
+            apk,
+            keep,
+            session,
+            scratch,
+        })?;
+        Ok(plan.to_json())
+    }
+
+    fn unpack_selected_files(
+        &self,
+        stream: &mut dyn Read,
+        destination: &Path,
+        selection: &std::collections::BTreeSet<String>,
+        budget: u64,
+    ) -> Result<Value, PyError> {
+        mobile_snapshot::extract_selected_files_stream(stream, destination, selection, budget)
+    }
+
+    fn reuse_snapshot_shards(
+        &self,
+        retired: &Path,
+        destination: &Path,
+        selection: &std::collections::BTreeSet<String>,
+    ) -> Result<Value, PyError> {
+        mobile_snapshot::reuse_shards_from_snapshot(retired, destination, selection)
     }
 
     fn keep_delta(&self, result: &Path, keep: &Path) -> Result<Value, PyError> {

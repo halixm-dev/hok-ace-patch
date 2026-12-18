@@ -29,5 +29,8 @@ interface IPrivilegedDeviceService {
     String reconcileGameFiles(String session, String operation, String relative, in ParcelFileDescriptor policy,
         in ParcelFileDescriptor source, long length, String sha256) = 22;
     boolean copyS2Update(in @nullable ParcelFileDescriptor destination) = 23;
+    String hashGameSnapshot(in ParcelFileDescriptor destination, long maximumBytes) = 24;
+    String snapshotGameMetadata(in ParcelFileDescriptor destination, long maximumBytes) = 25;
+    String snapshotGameFiles(in ParcelFileDescriptor selection, in ParcelFileDescriptor destination, long maximumBytes) = 26;
     void destroy() = 16777114;
 }

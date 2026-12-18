@@ -25,6 +25,7 @@ impl PatchCoordinator<'_> {
     /// through the kind of provider that started it. It never continues a saved action.
     pub fn recover(&self, session: &str, root: bool) -> Outcome<Value> {
         self.exclusive(|| {
+            self.clear_applied_verification();
             require(is_valid_uuid(session), "Invalid session")?;
             let mut journal = SessionJournal::load(&self.sessions.join(session))?;
             require(journal.is_root() == root, OTHER_PROVIDER)?;
@@ -85,7 +86,10 @@ impl PatchCoordinator<'_> {
     /// normal APK, and no game file is mid-change: the run is over. Left open, its refusal would read
     /// as recovery and never offer Re-download.
     pub(super) fn close_if_nothing_to_recover(&self, journal: &mut SessionJournal) -> Outcome<()> {
-        if journal.dirty_packages() || journal.payload_verified() {
+        if journal.dirty_packages()
+            || journal.payload_verified()
+            || journal.has_pending_forced_redownload()
+        {
             return Ok(());
         }
         let blocked = journal.snapshot()["last_error"]
@@ -174,6 +178,7 @@ impl PatchCoordinator<'_> {
     /// Finish a verified payload forward, or roll unfinished file changes back, then leave the normal
     /// app verified. Under Root nothing is installed (ADR 0007).
     pub(super) fn recover_locked(&self, journal: &mut SessionJournal) -> Outcome<()> {
+        self.clear_applied_verification();
         require(!is_resolved(journal), "Session already resolved")?;
         let root = journal.root_installed();
         let normal = match &root {
@@ -193,8 +198,19 @@ impl PatchCoordinator<'_> {
             self.release_replaced_game_apks();
             Some(access)
         };
-        let unconfirmed = if journal.dirty_packages() {
+        let unconfirmed = if journal.dirty_packages() || journal.has_pending_forced_redownload() {
             self.roll_back(journal, &normal, access.as_ref())?;
+            if journal.forced_redownload_stage() == Some("deleted")
+                && let Some(run_id) = journal.run_id().map(str::to_owned)
+                && let Some(digest) = journal
+                    .forced_redownload()
+                    .and_then(|m| m.get("manifest_sha256"))
+                    .and_then(Value::as_str)
+                    .map(str::to_owned)
+            {
+                self.runs
+                    .require_source_downloads(&run_id, &self.target, &digest)?;
+            }
             None
         } else if journal.payload_verified() {
             self.audit_applied(journal, &normal, access.as_ref())?
