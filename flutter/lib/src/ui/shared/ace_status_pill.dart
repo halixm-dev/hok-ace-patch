@@ -11,6 +11,7 @@ class AceStatusPill extends StatelessWidget {
     this.tone = AceTone.neutral,
     this.background,
     this.foreground,
+    this.borderColor,
     this.liveRegion = false,
     this.textStyle,
     this.alignment = Alignment.centerLeft,
@@ -20,6 +21,7 @@ class AceStatusPill extends StatelessWidget {
   final AceTone tone;
   final Color? background;
   final Color? foreground;
+  final Color? borderColor;
   final bool liveRegion;
   final TextStyle? textStyle;
   final AlignmentGeometry? alignment;
@@ -34,6 +36,7 @@ class AceStatusPill extends StatelessWidget {
       decoration: BoxDecoration(
         color: background ?? tone.background,
         borderRadius: BorderRadius.circular(AceRadius.button),
+        border: borderColor == null ? null : Border.all(color: borderColor!),
       ),
       child: Text(
         label,

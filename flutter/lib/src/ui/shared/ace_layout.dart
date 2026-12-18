@@ -2,6 +2,21 @@ import 'package:flutter/material.dart';
 
 import '../../generated/tokens.g.dart';
 
+/// Exposes the actual allocated width of an [AceResponsiveTwoColumn] column
+/// so descendants can make responsive decisions without relying on
+/// [LayoutBuilder] inside [IntrinsicHeight].
+class AceColumnWidth extends InheritedWidget {
+  const AceColumnWidth({super.key, required this.width, required super.child});
+
+  final double width;
+
+  static double? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<AceColumnWidth>()?.width;
+
+  @override
+  bool updateShouldNotify(AceColumnWidth oldWidget) => width != oldWidget.width;
+}
+
 /// Responsive two-column workspace layout with a 3:2 split on wide screens.
 class AceResponsiveTwoColumn extends StatelessWidget {
   const AceResponsiveTwoColumn({
@@ -28,13 +43,29 @@ class AceResponsiveTwoColumn extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         if (constraints.maxWidth >= breakpoint) {
+          final available = (constraints.maxWidth - horizontalGap).clamp(
+            0.0,
+            double.infinity,
+          );
+          final totalFlex = primaryFlex + secondaryFlex;
+          final primaryWidth = available * primaryFlex / totalFlex;
+          final secondaryWidth = available * secondaryFlex / totalFlex;
           return IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(flex: primaryFlex, child: primary),
+                Expanded(
+                  flex: primaryFlex,
+                  child: AceColumnWidth(width: primaryWidth, child: primary),
+                ),
                 SizedBox(width: horizontalGap),
-                Expanded(flex: secondaryFlex, child: secondary),
+                Expanded(
+                  flex: secondaryFlex,
+                  child: AceColumnWidth(
+                    width: secondaryWidth,
+                    child: secondary,
+                  ),
+                ),
               ],
             ),
           );
@@ -42,9 +73,9 @@ class AceResponsiveTwoColumn extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            primary,
+            AceColumnWidth(width: constraints.maxWidth, child: primary),
             SizedBox(height: verticalGap),
-            secondary,
+            AceColumnWidth(width: constraints.maxWidth, child: secondary),
           ],
         );
       },

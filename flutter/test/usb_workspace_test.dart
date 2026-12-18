@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hokace_bridge/hokace_bridge.dart';
 
@@ -12,6 +13,7 @@ import 'package:hokace_patcher/src/generated/strings.g.dart';
 import 'package:hokace_patcher/src/pc/pc_controller.dart';
 import 'package:hokace_patcher/src/platform/windows_host.dart';
 import 'package:hokace_patcher/src/settings/app_settings.dart';
+import 'package:hokace_patcher/src/ui/shared/ace_feedback.dart';
 import 'package:hokace_patcher/src/usb/adb_driver.dart';
 import 'package:hokace_patcher/src/usb/usb_controller.dart';
 
@@ -725,7 +727,18 @@ void main() {
         await tester.pump(const Duration(milliseconds: 100));
 
         expect(find.text(en.targetLocked), findsOneWidget);
-        expect(find.text(en.abortSavedWork), findsOneWidget);
+        expect(
+          find.widgetWithText(TextButton, en.abortSavedWork),
+          findsOneWidget,
+        );
+        final activityCard = tester.widget<AceActivityCard>(
+          find.byType(AceActivityCard),
+        );
+        expect(
+          activityCard.placeholder,
+          equals(en.newMessagesAppearHereAsWeWork),
+        );
+        expect(activityCard.showScrollbar, isTrue);
 
         await tester.ensureVisible(find.text(en.abortSavedWork));
         await tester.pump();

@@ -207,9 +207,12 @@ PcViewState projectPcView({
       PcAction.status || null => strings.pcChecking,
     };
     detail = strings.pcBusyNote;
-    stateText = activeAction == PcAction.status
-        ? strings.pcStateChecking
-        : strings.pcStateWorking;
+    stateText = switch (activeAction) {
+      PcAction.install => strings.pcStateInstalling,
+      PcAction.restore => strings.pcStateRemoving,
+      PcAction.status => strings.pcStateChecking,
+      null => strings.pcStateWorking,
+    };
     stateTone = PcStateTone.muted;
   } else {
     final finished = strings.pcFinishedIn(elapsed: elapsedText(resultDuration));
@@ -250,7 +253,7 @@ PcViewState projectPcView({
     resultKind: visibleResult,
     resultText: resultText,
     attentionHeading: attentionHeading,
-    showHeading: visibleResult != PcResultKind.failed,
+    showHeading: true,
     showStateLabel: visibleResult == null && !attentionHeading,
     showChecklist:
         !busy &&

@@ -7,7 +7,8 @@ import 'ace_tone.dart';
 class AceNoticeBanner extends StatelessWidget {
   const AceNoticeBanner({
     super.key,
-    required this.text,
+    this.text,
+    this.child,
     this.tone = AceTone.neutral,
     this.backgroundColor,
     this.foregroundColor,
@@ -17,9 +18,10 @@ class AceNoticeBanner extends StatelessWidget {
     this.borderRadius = AceRadius.field,
     this.textStyle,
     this.width,
-  });
+  }) : assert(text != null || child != null, 'Provide text or child');
 
-  final String text;
+  final String? text;
+  final Widget? child;
   final AceTone tone;
   final Color? backgroundColor;
   final Color? foregroundColor;
@@ -40,12 +42,14 @@ class AceNoticeBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(borderRadius),
         border: bordered ? Border.all(color: borderColor ?? tone.border) : null,
       ),
-      child: Text(
-        text,
-        style: (textStyle ?? AceType.body).copyWith(
-          color: foregroundColor ?? tone.foreground,
-        ),
-      ),
+      child:
+          child ??
+          Text(
+            text!,
+            style: (textStyle ?? AceType.body).copyWith(
+              color: foregroundColor ?? tone.foreground,
+            ),
+          ),
     );
   }
 }

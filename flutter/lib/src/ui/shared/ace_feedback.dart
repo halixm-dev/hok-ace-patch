@@ -48,16 +48,18 @@ class AceLogBox extends StatelessWidget {
     required this.text,
     this.isPlaceholder = false,
     this.height,
+    this.maxHeight,
     this.scrollController,
-    this.showScrollbar = false,
+    this.showScrollbar = true,
     this.selectable = true,
-    this.bordered = false,
+    this.bordered = true,
     this.borderRadius = AceRadius.field,
   });
 
   final String text;
   final bool isPlaceholder;
   final double? height;
+  final double? maxHeight;
   final ScrollController? scrollController;
   final bool showScrollbar;
   final bool selectable;
@@ -72,17 +74,24 @@ class AceLogBox extends StatelessWidget {
     Widget content = selectable
         ? SelectableText(text, style: style)
         : Text(text, style: style);
-    if (height != null) {
-      content = SizedBox(
-        height: height,
-        child: SingleChildScrollView(
-          controller: scrollController,
-          child: content,
-        ),
+    if (height != null || maxHeight != null) {
+      Widget scrollable = SingleChildScrollView(
+        controller: scrollController,
+        primary: false,
+        child: content,
       );
-    }
-    if (showScrollbar && scrollController != null) {
-      content = Scrollbar(controller: scrollController, child: content);
+      if (showScrollbar && scrollController != null) {
+        scrollable = Scrollbar(
+          controller: scrollController,
+          child: scrollable,
+        );
+      }
+      content = height != null
+          ? SizedBox(height: height, child: scrollable)
+          : ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: maxHeight!),
+              child: scrollable,
+            );
     }
     return Container(
       padding: const EdgeInsets.all(AceSpace.sm),
@@ -107,8 +116,9 @@ class AceActivityCard extends StatelessWidget {
     this.saveLogLabel = '',
     this.onSaveLog,
     this.scrollController,
-    this.showScrollbar = false,
+    this.showScrollbar = true,
     this.logBorderRadius = AceRadius.field,
+    this.maxHeight,
   });
 
   final String title;
@@ -120,6 +130,7 @@ class AceActivityCard extends StatelessWidget {
   final ScrollController? scrollController;
   final bool showScrollbar;
   final double logBorderRadius;
+  final double? maxHeight;
 
   @override
   Widget build(BuildContext context) {
@@ -129,9 +140,13 @@ class AceActivityCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+          Wrap(
+            spacing: AceSpace.xs,
+            runSpacing: AceSpace.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.spaceBetween,
             children: [
-              Expanded(child: Text(title, style: AceType.heading)),
+              Text(title, style: AceType.heading),
               if (showSaveLog)
                 OutlinedButton(onPressed: onSaveLog, child: Text(saveLogLabel)),
             ],
@@ -140,7 +155,8 @@ class AceActivityCard extends StatelessWidget {
           AceLogBox(
             text: shownText,
             isPlaceholder: empty && placeholder != null,
-            height: 170,
+            height: maxHeight == null ? 170 : null,
+            maxHeight: maxHeight,
             scrollController: scrollController,
             showScrollbar: showScrollbar,
             borderRadius: logBorderRadius,
@@ -157,9 +173,9 @@ class AceProgressBar extends StatelessWidget {
     super.key,
     this.value,
     this.minHeight = 8,
-    this.color = AceColors.ink,
-    this.backgroundColor = AceColors.disabledFill,
-    this.clipRadius,
+    this.color = AceColors.panelBottom,
+    this.backgroundColor = AceColors.surfaceSubtle,
+    this.clipRadius = 999,
   });
 
   final double? value;
@@ -192,9 +208,9 @@ class AceProgressSection extends StatelessWidget {
     super.key,
     this.value,
     this.minHeight = 8,
-    this.clipRadius,
-    this.color = AceColors.ink,
-    this.backgroundColor = AceColors.disabledFill,
+    this.clipRadius = 999,
+    this.color = AceColors.panelBottom,
+    this.backgroundColor = AceColors.surfaceSubtle,
     required this.primaryLine,
     this.secondaryLine = '',
     this.stopLabel,

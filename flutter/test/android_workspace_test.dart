@@ -12,6 +12,7 @@ import 'package:hokace_patcher/src/android/android_models.dart';
 import 'package:hokace_patcher/src/bridge/bridge_client.dart';
 import 'package:hokace_patcher/src/generated/strings.g.dart';
 import 'package:hokace_patcher/src/generated/tokens.g.dart';
+import 'package:hokace_patcher/src/ui/shared/ace_widgets.dart';
 import 'package:hokace_patcher/src/ui/status_shell_screen.dart';
 
 class _FakeAndroidHost implements AndroidHostClient {
@@ -45,6 +46,7 @@ class _FakeAndroidHost implements AndroidHostClient {
   bool askForPairingCodeResult = true;
   bool askNotificationResult = true;
   bool openWirelessSettingsResult = true;
+  bool openUrlResult = true;
 
   Map<String, dynamic> reopenPayload = _reopenJson();
   final Map<String, Map<String, dynamic>> flowResponses =
@@ -294,6 +296,9 @@ class _FakeAndroidHost implements AndroidHostClient {
   @override
   Future<bool> openUrl(String url) async {
     openedUrls.add(url);
+    if (!openUrlResult) {
+      return false;
+    }
     return true;
   }
 
@@ -878,8 +883,10 @@ void main() {
     expect(find.byKey(const ValueKey<String>('android-result-card')), findsOneWidget);
     expect(find.text(en.spaceFreed), findsOneWidget);
     expect(find.text(en.freedKept), findsOneWidget);
-    expect(find.text('Freed: 2.5 GB'), findsOneWidget);
-    expect(find.text('Free now: 5.0 GB'), findsOneWidget);
+    expect(find.text('Freed'), findsOneWidget);
+    expect(find.text('2.5 GB'), findsOneWidget);
+    expect(find.text('Free now'), findsOneWidget);
+    expect(find.text('5.0 GB'), findsOneWidget);
     expect(find.text(en.translationAdded), findsNothing);
     expect(
       find.byKey(const ValueKey<String>('android-result-open-game-button')),
@@ -1207,15 +1214,28 @@ void main() {
     expect(find.byKey(const ValueKey<String>('android-overflow-menu-badge')), findsNothing);
     expect(find.byTooltip(en.overflowMenu), findsOneWidget);
 
-    // Open menu and verify EN labels (exactly 3 items, no Save log for help).
+    // Open menu and verify EN labels (5 entries, no Save log for help, normal update color).
     await _openOverflowMenu(tester);
     expect(find.text(en.freeUpSpace), findsOneWidget);
     expect(find.text(en.checkForUpdates), findsOneWidget);
     expect(find.text(en.removeTranslation), findsOneWidget);
+    expect(find.text(en.reportToDiscord), findsOneWidget);
+    expect(find.text(en.githubSource), findsOneWidget);
     expect(find.text(en.saveLogForHelp), findsNothing);
     expect(find.byKey(const ValueKey<String>('android-export-log-button')), findsNothing);
 
-    // Trigger update check and verify checking state disables item & updates label.
+    // Check normal update text color, then tap Report to Discord and GitHub source.
+    final normalUpdateText = tester.widget<Text>(find.text(en.checkForUpdates));
+    expect(normalUpdateText.style?.color, isNot(AceColors.warning));
+    await tester.tap(find.byKey(const ValueKey<String>('android-report-discord-button')));
+    await tester.pumpAndSettle();
+    await _openOverflowMenu(tester);
+    await tester.tap(find.byKey(const ValueKey<String>('android-github-source-button')));
+    await tester.pumpAndSettle();
+    expect(host.openedUrls, <String>[discordSupportUrl, githubSourceUrl]);
+
+    // Trigger update check and verify checking state disables item, updates label, and avoids warning color.
+    await _openOverflowMenu(tester);
     await tester.tap(find.byKey(const ValueKey<String>('android-check-updates-button')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 250));
@@ -1225,6 +1245,8 @@ void main() {
     );
     expect(checkingItem.enabled, isFalse);
     expect(find.text(en.checkingForUpdates), findsOneWidget);
+    final checkingText = tester.widget<Text>(find.text(en.checkingForUpdates));
+    expect(checkingText.style?.color, isNot(AceColors.warning));
     await tester.tapAt(Offset.zero);
     await tester.pumpAndSettle();
 
@@ -1242,6 +1264,13 @@ void main() {
     expect(find.byKey(const ValueKey<String>('android-overflow-menu-badge')), findsOneWidget);
     expect(find.byTooltip(en.overflowMenuUpdateAvailable), findsOneWidget);
 
+    // Verify EN available update menu text uses warning color.
+    await _openOverflowMenu(tester);
+    final availableEnText = tester.widget<Text>(find.text(en.updateAvailable));
+    expect(availableEnText.style?.color, AceColors.warning);
+    await tester.tapAt(Offset.zero);
+    await tester.pumpAndSettle();
+
     // Switch locale to ID and verify localized menu labels.
     await tester.ensureVisible(find.byKey(const ValueKey<String>('android-language-id')));
     await tester.tap(find.byKey(const ValueKey<String>('android-language-id')));
@@ -1251,10 +1280,261 @@ void main() {
     expect(find.text(id.freeUpSpace), findsOneWidget);
     expect(find.text(id.updateAvailable), findsOneWidget);
     expect(find.text(id.removeTranslation), findsOneWidget);
+    expect(find.text(id.reportToDiscord), findsOneWidget);
+    expect(find.text(id.githubSource), findsOneWidget);
+    final availableIdText = tester.widget<Text>(find.text(id.updateAvailable));
+    expect(availableIdText.style?.color, AceColors.warning);
     expect(find.text(id.saveLogForHelp), findsNothing);
+    // Keep failure assertions below after closing the menu.
     expect(find.byKey(const ValueKey<String>('android-export-log-button')), findsNothing);
     await tester.tapAt(Offset.zero);
     await tester.pumpAndSettle();
+  });
+
+  _testAndroidWidgets(
+    'lays out primary and setup cards side by side on wide Android view and stacks when narrow',
+    (tester) async {
+      final host = _FakeAndroidHost();
+      addTearDown(host.dispose);
+      final controller = AndroidController(host: host);
+      addTearDown(controller.dispose);
+      await controller.initialize(language: AceLocale.en, autoResume: false);
+
+      tester.view.physicalSize = const Size(960, 720);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(_Harness(controller: controller));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const ValueKey<String>('ace-shell-backdrop')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('ace-backdrop-watermark')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('ace-masthead-wordmark')), findsOneWidget);
+
+      final statusRect = tester.getRect(
+        find.byKey(const ValueKey<String>('android-status-card')),
+      );
+      final setupRect = tester.getRect(
+        find.byKey(const ValueKey<String>('android-setup-card')),
+      );
+      expect(setupRect.left, greaterThan(statusRect.left));
+      expect(statusRect.left, closeTo(16, 0.1));
+      expect(setupRect.right, closeTo(960 - 16, 0.1));
+      expect(statusRect.top, closeTo(setupRect.top, 0.1));
+      expect(statusRect.height, closeTo(setupRect.height, 0.1));
+
+      // Language selector keeps Android keys and switches locale.
+      expect(find.byKey(const ValueKey<String>('android-language-en')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('android-language-id')), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const ValueKey<String>('android-language-id')));
+      await tester.tap(find.byKey(const ValueKey<String>('android-language-id')));
+      await tester.pumpAndSettle();
+      expect(find.text(const AceStrings(AceLocale.id).translationLanguage), findsOneWidget);
+
+      // Narrow screen with large text scale stacks cards without overflow.
+      tester.view.physicalSize = const Size(320, 640);
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2.0)),
+          child: _Harness(controller: controller),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const ValueKey<String>('ace-masthead-wordmark')), findsOneWidget);
+      final narrowStatus = tester.getRect(
+        find.byKey(const ValueKey<String>('android-status-card')),
+      );
+      final narrowSetup = tester.getRect(
+        find.byKey(const ValueKey<String>('android-setup-card')),
+      );
+      expect(narrowSetup.top, greaterThan(narrowStatus.bottom - 0.1));
+      expect(narrowSetup.left, closeTo(narrowStatus.left, 0.1));
+    },
+  );
+
+  _testAndroidWidgets(
+    'keeps primary card single-column full width while running on wide Android view',
+    (tester) async {
+      final host = _FakeAndroidHost()
+        ..flowResponses['launch'] = <String, dynamic>{
+          'step': 'start',
+          'request': <String, dynamic>{
+            'action': 'free_space',
+            'remove_saved_apks': false,
+            'flow': 'flow-free',
+          },
+        }
+        ..flowResponses['advance'] = <String, dynamic>{
+          'step': 'end',
+          'end': 'result',
+        };
+      addTearDown(host.dispose);
+      final controller = AndroidController(host: host);
+      addTearDown(controller.dispose);
+      await controller.initialize(language: AceLocale.en, autoResume: false);
+      await controller.launchFreeSpace();
+      expect(controller.route, AndroidScreenRoute.running);
+
+      tester.view.physicalSize = const Size(960, 720);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(_Harness(controller: controller));
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(
+        find.byKey(const ValueKey<String>('android-setup-card')),
+        findsNothing,
+      );
+      final runningRect = tester.getRect(
+        find.byKey(const ValueKey<String>('android-status-card')),
+      );
+      expect(runningRect.left, closeTo(16, 0.1));
+      expect(runningRect.right, closeTo(960 - 16, 0.1));
+    },
+  );
+
+  _testAndroidWidgets('stage pills omit numbered prefixes and hide on READY and NEEDS ACCESS', (
+    tester,
+  ) async {
+    const en = AceStrings(AceLocale.en);
+    final host = _FakeAndroidHost();
+    addTearDown(host.dispose);
+    final controller = AndroidController(host: host);
+    addTearDown(controller.dispose);
+    await controller.initialize(language: AceLocale.en, autoResume: false);
+
+    // READY state: no stage pill.
+    await tester.pumpWidget(_Harness(controller: controller));
+    await tester.pumpAndSettle();
+    expect(find.text(en.s03ReadyToPlay), findsNothing);
+    expect(find.text(en.statusReady), findsNothing);
+    expect(find.text(en.readyWhenYouAre), findsOneWidget);
+
+    // NEEDS ACCESS state: no stage pill, amber heading.
+    host.environment = const ProviderEnvironment(
+      sdkInt: 35,
+      release: '15',
+      manufacturer: 'Xiaomi',
+      model: 'Redmi Note 9 Pro',
+      shizukuInstalled: false,
+      shizukuAlive: false,
+      shizukuPermission: false,
+      shizukuUid: 0,
+      wifiConnected: true,
+      wirelessPaired: false,
+      wirelessSwitchedOn: false,
+    );
+    await controller.refreshState();
+    await tester.pumpAndSettle();
+    expect(find.text(en.s03NeedsAccess), findsNothing);
+    expect(find.text(en.statusNeedsAccess), findsNothing);
+    final accessHeading = tester.widget<Text>(find.text(en.installShizuku));
+    expect(accessHeading.style?.color, AceColors.warning);
+
+    // WORKING state: unnumbered IN PROGRESS pill.
+    host.environment = const ProviderEnvironment(
+      sdkInt: 35,
+      release: '15',
+      manufacturer: 'Xiaomi',
+      model: 'Redmi Note 9 Pro',
+      shizukuInstalled: true,
+      shizukuAlive: true,
+      shizukuPermission: true,
+      shizukuUid: 2000,
+      wifiConnected: true,
+      wirelessPaired: false,
+      wirelessSwitchedOn: false,
+    );
+    host.flowResponses['launch'] = <String, dynamic>{
+      'step': 'start',
+      'request': <String, dynamic>{
+        'action': 'free_space',
+        'remove_saved_apks': false,
+        'flow': 'flow-free',
+      },
+    };
+    await controller.refreshState();
+    await controller.launchFreeSpace();
+    await tester.pump();
+    expect(find.text(en.s03Working), findsNothing);
+    expect(find.text(en.statusWorking), findsOneWidget);
+  });
+
+  _testAndroidWidgets('DONE and NEEDS ATTENTION cards show unnumbered stage pills', (
+    tester,
+  ) async {
+    const en = AceStrings(AceLocale.en);
+    final host = _FakeAndroidHost();
+    host.flowResponses['remove'] = <String, dynamic>{
+      'step': 'end',
+      'end': 'result',
+      'record': <String, dynamic>{
+        'status': 'done',
+        'action': 'remove',
+        'launch_allowed': true,
+      },
+    };
+    addTearDown(host.dispose);
+    final controller = AndroidController(host: host);
+    addTearDown(controller.dispose);
+    await controller.initialize(language: AceLocale.en, autoResume: false);
+    await controller.startRemove();
+    expect(controller.route, AndroidScreenRoute.completed);
+    await tester.pumpWidget(_Harness(controller: controller));
+    await tester.pumpAndSettle();
+    expect(find.text(en.s03Done), findsNothing);
+    expect(find.text(en.statusDone), findsOneWidget);
+
+    final stopHost = _FakeAndroidHost()
+      ..reopenPayload = _FakeAndroidHost._reopenJson(pendingWork: true);
+    addTearDown(stopHost.dispose);
+    final stopController = AndroidController(host: stopHost);
+    addTearDown(stopController.dispose);
+    await stopController.initialize(language: AceLocale.en, autoResume: false);
+    expect(stopController.route, AndroidScreenRoute.stopCard);
+    await tester.pumpWidget(_Harness(controller: stopController));
+    await tester.pumpAndSettle();
+    expect(find.text(en.s03NeedsAttention), findsNothing);
+    expect(find.text(en.statusNeedsAttention), findsOneWidget);
+    final stopPill = tester.widget<AceStatusPill>(
+      find.descendant(
+        of: find.byKey(const ValueKey<String>('android-stop-card')),
+        matching: find.byType(AceStatusPill),
+      ),
+    );
+    expect(stopPill.background, AceColors.surface);
+    expect(stopPill.foreground, AceColors.warning);
+    expect(stopPill.borderColor, AceColors.warning);
+    expect(stopPill.background, isNot(AceColors.errorSurface));
+  });
+
+  _testAndroidWidgets('overflow menu surfaces localized link-unavailable errors', (
+    tester,
+  ) async {
+    const id = AceStrings(AceLocale.id);
+    final host = _FakeAndroidHost()..openUrlResult = false;
+    addTearDown(host.dispose);
+    final controller = AndroidController(host: host);
+    addTearDown(controller.dispose);
+    await controller.initialize(language: AceLocale.id, autoResume: false);
+    await tester.pumpWidget(_Harness(controller: controller));
+    await tester.pumpAndSettle();
+
+    await _openOverflowMenu(tester);
+    await tester.tap(find.byKey(const ValueKey<String>('android-report-discord-button')));
+    await tester.pumpAndSettle();
+    expect(find.text(id.helpLinkUnavailable), findsOneWidget);
+    await _openOverflowMenu(tester);
+    await tester.tap(find.byKey(const ValueKey<String>('android-github-source-button')));
+    await tester.pumpAndSettle();
+    expect(find.text(id.sourceLinkUnavailable), findsOneWidget);
   });
 
   _testAndroidWidgets('hides overflow menu on fallback shell when rust is not ready', (

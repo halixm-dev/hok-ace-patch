@@ -2,6 +2,30 @@ import 'package:flutter/material.dart';
 
 import '../../generated/tokens.g.dart';
 
+const double _kAceDialogMaxWidth = 440.0;
+const EdgeInsets _kAceDialogInsetPadding = EdgeInsets.symmetric(
+  horizontal: AceSpace.lg,
+  vertical: AceSpace.xl,
+);
+const EdgeInsets _kAceDialogTitlePadding = EdgeInsets.fromLTRB(
+  AceSpace.xl,
+  AceSpace.xl,
+  AceSpace.xl,
+  AceSpace.xs,
+);
+const EdgeInsets _kAceDialogContentPadding = EdgeInsets.fromLTRB(
+  AceSpace.xl,
+  AceSpace.xs,
+  AceSpace.xl,
+  AceSpace.lg,
+);
+const EdgeInsets _kAceDialogActionsPadding = EdgeInsets.fromLTRB(
+  AceSpace.xl,
+  0,
+  AceSpace.xl,
+  AceSpace.lg,
+);
+
 /// Shared confirmation dialog used by PC, USB, and Android workspaces.
 Future<bool?> showAceConfirmDialog(
   BuildContext context, {
@@ -24,16 +48,28 @@ Future<bool?> showAceConfirmDialog(
       onDialogContext?.call(dialogContext);
       return AlertDialog(
         backgroundColor: AceColors.cardSolid,
+        insetPadding: _kAceDialogInsetPadding,
+        titlePadding: _kAceDialogTitlePadding,
+        contentPadding: _kAceDialogContentPadding,
+        actionsPadding: _kAceDialogActionsPadding,
+        actionsAlignment: MainAxisAlignment.end,
+        actionsOverflowButtonSpacing: AceSpace.xs,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AceRadius.card),
         ),
-        title: Text(title, style: AceType.heading),
-        content:
-            content ??
-            Text(
-              message ?? '',
-              style: AceType.body.copyWith(color: AceColors.textMuted),
-            ),
+        title: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: _kAceDialogMaxWidth),
+          child: Text(title, style: AceType.heading),
+        ),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: _kAceDialogMaxWidth),
+          child:
+              content ??
+              Text(
+                message ?? '',
+                style: AceType.body.copyWith(color: AceColors.textMuted),
+              ),
+        ),
         actions: [
           if (cancelLabel != null)
             OutlinedButton(
@@ -70,13 +106,25 @@ Future<void> showAceMessageDialog({
     builder: (dialogContext) {
       return AlertDialog(
         backgroundColor: AceColors.cardSolid,
+        insetPadding: _kAceDialogInsetPadding,
+        titlePadding: _kAceDialogTitlePadding,
+        contentPadding: _kAceDialogContentPadding,
+        actionsPadding: _kAceDialogActionsPadding,
+        actionsAlignment: MainAxisAlignment.end,
+        actionsOverflowButtonSpacing: AceSpace.xs,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AceRadius.card),
         ),
-        title: Text(title, style: AceType.heading),
-        content: Text(
-          message,
-          style: AceType.body.copyWith(color: AceColors.textMuted),
+        title: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: _kAceDialogMaxWidth),
+          child: Text(title, style: AceType.heading),
+        ),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: _kAceDialogMaxWidth),
+          child: Text(
+            message,
+            style: AceType.body.copyWith(color: AceColors.textMuted),
+          ),
         ),
         actions: [
           FilledButton(

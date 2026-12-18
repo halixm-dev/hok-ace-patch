@@ -9,6 +9,7 @@ import 'package:hokace_bridge/hokace_bridge.dart';
 import 'package:hokace_patcher/src/app/hok_ace_app.dart';
 import 'package:hokace_patcher/src/bridge/bridge_client.dart';
 import 'package:hokace_patcher/src/generated/strings.g.dart';
+import 'package:hokace_patcher/src/generated/tokens.g.dart';
 import 'package:hokace_patcher/src/platform/windows_host.dart';
 import 'package:hokace_patcher/src/settings/app_settings.dart';
 import 'package:hokace_patcher/src/ui/shared/ace_surface_card.dart';
@@ -257,6 +258,14 @@ void main() {
     expect(find.text(r'D:\Games\WXQ'), findsOneWidget);
     expect(find.text('Not checked yet'), findsOneWidget);
     expect(find.text('Save log for help'), findsOneWidget);
+    expect(find.text('Remove translation'), findsNothing);
+
+    // Language selector sits side-by-side at 1040px wide
+    final enRect = tester.getRect(find.widgetWithText(OutlinedButton, 'English'));
+    final idRect = tester.getRect(
+      find.widgetWithText(OutlinedButton, 'Bahasa Indonesia'),
+    );
+    expect(enRect.top, closeTo(idRect.top, 0.5));
 
     // Check
     await tester.tap(find.text('Check'));
@@ -267,8 +276,14 @@ void main() {
     await tester.tap(find.text('Install'));
     await tester.pumpAndSettle();
     expect(find.text('SUCCESS'), findsOneWidget);
+    final successText = tester.widget<Text>(find.text('SUCCESS'));
+    expect(successText.style?.fontSize, equals(AceType.label.fontSize));
+    expect(successText.style?.fontSize, isNot(equals(AceType.title.fontSize)));
     expect(find.text('Translation added'), findsOneWidget);
-    expect(find.text('Remove translation'), findsOneWidget);
+    expect(
+      find.widgetWithText(TextButton, 'Remove translation'),
+      findsOneWidget,
+    );
 
     // Switch to Indonesian
     await tester.tap(find.text('Bahasa Indonesia'));
@@ -303,11 +318,14 @@ void main() {
     }
   });
 
-  testWidgets('fills the desktop viewport and keeps cards equal height',
+  testWidgets('centers at maxWidth 1200 and keeps cards equal height',
       (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;
     try {
       const width = 1400.0;
+      const maxWidth = 1200.0;
+      const expectedLeft = (width - maxWidth) / 2;
+      const expectedRight = width - expectedLeft;
       tester.view.physicalSize = const Size(width, 800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -329,13 +347,13 @@ void main() {
       final setup = tester.getRect(cards.at(1));
       final activity = tester.getRect(cards.at(2));
 
-      expect(status.left, closeTo(16, 0.1));
+      expect(status.left, closeTo(expectedLeft, 0.1));
       expect(status.right, closeTo(setup.left - 16, 0.1));
-      expect(setup.right, closeTo(width - 16, 0.1));
+      expect(setup.right, closeTo(expectedRight, 0.1));
       expect(status.top, closeTo(setup.top, 0.1));
       expect(status.height, closeTo(setup.height, 0.1));
-      expect(activity.left, closeTo(16, 0.1));
-      expect(activity.right, closeTo(width - 16, 0.1));
+      expect(activity.left, closeTo(expectedLeft, 0.1));
+      expect(activity.right, closeTo(expectedRight, 0.1));
 
       final install = tester.getRect(
         find.widgetWithText(FilledButton, 'Install'),
@@ -389,6 +407,8 @@ void main() {
     bridge.runningProcesses = const ['WXQ.exe'];
     await tester.tap(find.text('Check'));
     await tester.pumpAndSettle();
+    expect(find.text('FAILED'), findsOneWidget);
+    expect(find.text('Work stopped'), findsOneWidget);
     expect(find.textContaining('WXQ.exe'), findsWidgets);
     } finally {
       debugDefaultTargetPlatformOverride = null;
@@ -421,6 +441,8 @@ void main() {
     await tester.tap(find.text('Recover and install'));
     await tester.pump();
     expect(host.preventClose, isTrue);
+    expect(find.text('Installing…'), findsOneWidget);
+    expect(find.text('Installing the translation'), findsOneWidget);
 
     host.onCloseRequested?.call();
     await tester.pump();

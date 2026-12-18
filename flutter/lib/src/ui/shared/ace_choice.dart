@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../generated/strings.g.dart';
 import '../../generated/tokens.g.dart';
+import 'ace_layout.dart';
 import 'ace_tone.dart';
 
 /// Outlined segmented button with the shared selected/disabled styling.
@@ -133,14 +134,20 @@ class AceChoiceTile extends StatelessWidget {
   }
 }
 
+/// Control style for [AceLanguageSelector].
+enum AceLanguageSelectorStyle { segmented, tile }
+
 /// Two-choice language selector with the responsive two-column rule shared by
-/// the PC, USB, and fallback shell cards.
+/// PC, USB, Android, and the fallback shell.
 class AceLanguageSelector extends StatelessWidget {
   const AceLanguageSelector({
     super.key,
     required this.locale,
     required this.onLocaleChanged,
     this.locked = false,
+    this.style = AceLanguageSelectorStyle.segmented,
+    this.itemKeyPrefix,
+    this.itemKeys,
     this.minButtonHeight = 48,
     this.twoColumnBreakpoint = 360,
     this.maxTwoColumnTextScale = 1.15,
@@ -149,57 +156,70 @@ class AceLanguageSelector extends StatelessWidget {
   final AceLocale locale;
   final ValueChanged<AceLocale> onLocaleChanged;
   final bool locked;
+  final AceLanguageSelectorStyle style;
+  final String? itemKeyPrefix;
+  final Map<AceLocale, Key>? itemKeys;
   final double minButtonHeight;
   final double twoColumnBreakpoint;
   final double maxTwoColumnTextScale;
+
+  Key? _keyFor(AceLocale choice) =>
+      itemKeys?[choice] ??
+      (itemKeyPrefix != null
+          ? ValueKey<String>('$itemKeyPrefix-${choice.code}')
+          : null);
+
+  Widget _buildOption(AceLocale choice) {
+    if (style == AceLanguageSelectorStyle.tile) {
+      return AceChoiceTile(
+        key: _keyFor(choice),
+        title: aceLanguageLabels[choice]!,
+        selected: locale == choice,
+        enabled: !locked,
+        onTap: () => onLocaleChanged(choice),
+      );
+    }
+    return AceSegmentedButton(
+      key: _keyFor(choice),
+      label: aceLanguageLabels[choice]!,
+      selected: locale == choice,
+      minHeight: minButtonHeight,
+      onPressed: locked ? null : () => onLocaleChanged(choice),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
     final textScale = media.textScaler.scale(14.0) / 14.0;
-    // Read the viewport instead of using LayoutBuilder so this selector keeps
-    // supporting intrinsic height queries used by equal-height card rows.
-    // Card surfaces sit inside the shell gutter and their own padding.
-    final contentWidth = media.size.width - 2 * AceSpace.md - 2 * AceSpace.lg;
+    // Prefer the column width exposed by AceResponsiveTwoColumn instead of
+    // using LayoutBuilder so this selector keeps supporting intrinsic height
+    // queries used by equal-height card rows.
+    final columnWidth = AceColumnWidth.maybeOf(context);
+    final containerWidth = columnWidth ?? (media.size.width - 2 * AceSpace.md);
+    final contentWidth = containerWidth - 2 * AceSpace.lg;
     final twoColumns =
         contentWidth >= twoColumnBreakpoint &&
         textScale <= maxTwoColumnTextScale;
-    Widget option(AceLocale choice) {
-      return Expanded(
-        child: AceSegmentedButton(
-          label: aceLanguageLabels[choice]!,
-          selected: locale == choice,
-          minHeight: minButtonHeight,
-          onPressed: locked ? null : () => onLocaleChanged(choice),
-        ),
-      );
-    }
 
     if (twoColumns) {
-      return Row(
-        children: [
-          option(AceLocale.en),
-          const SizedBox(width: AceSpace.xs),
-          option(AceLocale.id),
-        ],
+      return IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: _buildOption(AceLocale.en)),
+            const SizedBox(width: AceSpace.xs),
+            Expanded(child: _buildOption(AceLocale.id)),
+          ],
+        ),
       );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AceSegmentedButton(
-          label: aceLanguageLabels[AceLocale.en]!,
-          selected: locale == AceLocale.en,
-          minHeight: minButtonHeight,
-          onPressed: locked ? null : () => onLocaleChanged(AceLocale.en),
-        ),
+        _buildOption(AceLocale.en),
         const SizedBox(height: AceSpace.xs),
-        AceSegmentedButton(
-          label: aceLanguageLabels[AceLocale.id]!,
-          selected: locale == AceLocale.id,
-          minHeight: minButtonHeight,
-          onPressed: locked ? null : () => onLocaleChanged(AceLocale.id),
-        ),
+        _buildOption(AceLocale.id),
       ],
     );
   }

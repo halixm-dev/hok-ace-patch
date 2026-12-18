@@ -204,7 +204,6 @@ class _UsbWorkspaceState extends State<UsbWorkspace> {
             AceResponsiveTwoColumn(
               primary: statusCard,
               secondary: setupCard,
-              horizontalGap: AceSpace.sm,
             ),
             if (view.errorText != null) ...[
               const SizedBox(height: AceSpace.md),
@@ -220,11 +219,11 @@ class _UsbWorkspaceState extends State<UsbWorkspace> {
             AceActivityCard(
               title: strings.patchingActivity,
               text: ctrl.logText,
+              placeholder: strings.newMessagesAppearHereAsWeWork,
               showSaveLog: view.showActivitySaveLog,
               saveLogLabel: strings.saveLogForHelp,
               scrollController: _logScrollController,
               showScrollbar: true,
-              logBorderRadius: AceRadius.button,
               onSaveLog: () => ctrl.saveLog(strings),
             ),
           ],
@@ -287,11 +286,11 @@ class _UsbStatusCard extends StatelessWidget {
                   tone: tone,
                   alignment: Alignment.centerLeft,
                 ),
-                const SizedBox(height: AceSpace.md),
+                const SizedBox(height: AceSpace.sm),
               ],
               Text(view.heading, style: AceType.heading),
               if (view.detail.isNotEmpty) ...[
-                const SizedBox(height: AceSpace.xxs),
+                const SizedBox(height: AceSpace.xs),
                 Text(
                   view.detail,
                   style: AceType.body.copyWith(color: AceColors.textMuted),
@@ -299,7 +298,11 @@ class _UsbStatusCard extends StatelessWidget {
               ],
               if (view.items.isNotEmpty) ...[
                 const SizedBox(height: AceSpace.xs),
-                for (final item in view.items) _CountRow(item: item),
+                for (final item in view.items)
+                  AceMetricRow.fromLine(
+                    item,
+                    margin: const EdgeInsets.only(bottom: AceSpace.xxs),
+                  ),
               ],
               if (view.note.isNotEmpty) ...[
                 const SizedBox(height: AceSpace.xs),
@@ -323,39 +326,34 @@ class _UsbStatusCard extends StatelessWidget {
               children: [
                 const SizedBox(height: AceSpace.md),
                 if (view.showActions) ...[
-                  Row(
+                  Wrap(
+                    spacing: AceSpace.xs,
+                    runSpacing: AceSpace.xs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Expanded(
-                        child: FilledButton(
-                          onPressed: view.buttonEnabled ? onMainAction : null,
-                          child: Text(view.buttonText),
-                        ),
+                      FilledButton(
+                        onPressed: view.buttonEnabled ? onMainAction : null,
+                        child: Text(view.buttonText),
                       ),
-                      if (view.showRecoverySave) ...[
-                        const SizedBox(width: AceSpace.xs),
+                      if (view.showRecoverySave)
                         OutlinedButton(
                           onPressed: onSaveLog,
                           child: Text(strings.saveLogForHelp),
                         ),
-                      ],
+                      if (view.showDiscardMissing)
+                        TextButton(
+                          onPressed: driverBusy ? null : onDiscardMissing,
+                          style: TextButton.styleFrom(
+                            foregroundColor: AceColors.error,
+                          ),
+                          child: Text(strings.abortSavedWork),
+                        ),
                     ],
                   ),
-                  if (view.showDiscardMissing) ...[
-                    const SizedBox(height: AceSpace.xs),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton(
-                        onPressed: driverBusy ? null : onDiscardMissing,
-                        child: Text(strings.abortSavedWork),
-                      ),
-                    ),
-                  ],
                 ],
                 if (view.showProgress)
                   AceProgressSection(
                     value: progressFraction,
-                    minHeight: 8,
-                    clipRadius: 4,
                     primaryLine: stepLine,
                     secondaryLine: operationLine,
                     stopLabel: stopButtonText,
@@ -364,37 +362,6 @@ class _UsbStatusCard extends StatelessWidget {
                   ),
               ],
             ),
-        ],
-      ),
-    );
-  }
-}
-
-class _CountRow extends StatelessWidget {
-  const _CountRow({required this.item});
-
-  final String item;
-
-  @override
-  Widget build(BuildContext context) {
-    final idx = item.lastIndexOf(': ');
-    final label = idx >= 0 ? item.substring(0, idx) : item;
-    final value = idx >= 0 ? item.substring(idx + 2) : '';
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: AceSpace.xxs),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AceSpace.sm,
-        vertical: AceSpace.xxs,
-      ),
-      decoration: BoxDecoration(
-        color: AceColors.surface,
-        borderRadius: BorderRadius.circular(AceRadius.button),
-      ),
-      child: Row(
-        children: [
-          Expanded(child: Text(label, style: AceType.body)),
-          if (idx >= 0) Text(value, style: AceType.button),
         ],
       ),
     );
@@ -449,9 +416,14 @@ class _UsbSetupCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AceSpace.xs),
-          OutlinedButton(
-            onPressed: (ctrl.busy || ctrl.driverBusy) ? null : onInstallDriver,
-            child: Text(strings.usbDriverInstall),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton(
+              onPressed: (ctrl.busy || ctrl.driverBusy)
+                  ? null
+                  : onInstallDriver,
+              child: Text(strings.usbDriverInstall),
+            ),
           ),
           if (driverText != null && !ctrl.busy) ...[
             const SizedBox(height: AceSpace.xxs),
@@ -489,6 +461,7 @@ class _UsbSetupCard extends StatelessWidget {
             locale: locale,
             onLocaleChanged: onLocaleChanged,
             locked: locked,
+            minButtonHeight: 40,
             twoColumnBreakpoint: 320,
           ),
           const SizedBox(height: AceSpace.xxs),

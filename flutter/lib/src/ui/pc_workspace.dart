@@ -109,6 +109,7 @@ class _PcWorkspaceState extends State<PcWorkspace> {
               showSaveLog: view.showActivitySaveLog,
               saveLogLabel: strings.saveLogForHelp,
               scrollController: _logScrollController,
+              showScrollbar: true,
               onSaveLog: () => ctrl.saveLog(strings),
             ),
           ],
@@ -160,7 +161,6 @@ class _PcStatusCard extends StatelessWidget {
                   tone: view.resultKind == PcResultKind.failed
                       ? AceTone.error
                       : AceTone.success,
-                  textStyle: AceType.title,
                 )
               else if (view.showStateLabel)
                 AceStatusPill(
@@ -169,7 +169,7 @@ class _PcStatusCard extends StatelessWidget {
                   liveRegion: true,
                 ),
               if (view.showHeading) ...[
-                const SizedBox(height: AceSpace.md),
+                const SizedBox(height: AceSpace.sm),
                 Text(
                   view.heading,
                   style: AceType.heading.copyWith(
@@ -200,7 +200,6 @@ class _PcStatusCard extends StatelessWidget {
                 const SizedBox(height: AceSpace.md),
                 if (view.showProgress)
                   AceProgressSection(
-                    minHeight: 6,
                     primaryLine: view.elapsedLine,
                     secondaryLine: lastOperationLine,
                   )
@@ -208,6 +207,7 @@ class _PcStatusCard extends StatelessWidget {
                   Wrap(
                     spacing: AceSpace.xs,
                     runSpacing: AceSpace.xs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       FilledButton(
                         onPressed: view.installEnabled ? onInstall : null,
@@ -217,10 +217,14 @@ class _PcStatusCard extends StatelessWidget {
                         onPressed: view.checkEnabled ? onCheck : null,
                         child: Text(strings.pcCheck),
                       ),
-                      OutlinedButton(
-                        onPressed: view.removeEnabled ? onRemove : null,
-                        child: Text(strings.removeTranslation),
-                      ),
+                      if (view.removeEnabled)
+                        TextButton(
+                          onPressed: onRemove,
+                          style: TextButton.styleFrom(
+                            foregroundColor: AceColors.error,
+                          ),
+                          child: Text(strings.removeTranslation),
+                        ),
                     ],
                   ),
               ],
@@ -298,6 +302,7 @@ class _PcSetupCard extends StatelessWidget {
             onLocaleChanged: onLocaleChanged,
             locked: locked,
             minButtonHeight: 40,
+            twoColumnBreakpoint: 320,
           ),
         ],
       ),

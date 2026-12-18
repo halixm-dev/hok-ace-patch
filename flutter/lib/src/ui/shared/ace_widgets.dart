@@ -3,6 +3,8 @@ export 'ace_dialogs.dart';
 export 'ace_feedback.dart';
 export 'ace_folder_field.dart';
 export 'ace_layout.dart';
+export 'ace_masthead.dart';
+export 'ace_metric.dart';
 export 'ace_notice_banner.dart';
 export 'ace_status_pill.dart';
 export 'ace_surface_card.dart';
