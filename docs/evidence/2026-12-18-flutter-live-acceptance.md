@@ -1,13 +1,13 @@
 # 2026-12-18 — Ticket 13 live acceptance of the Flutter builds
 
-Branch: `feat/flutter-cutover` (base commit `0697ac1` plus the uncommitted Ticket 13 fixes and shared UI refactor described below). Ticket: [13-live-acceptance](../../.scratch/flutter-cutover/issues/13-live-acceptance.md).
+Branch: `feat/flutter-cutover` (base commit `0697ac1`; Ticket 13 fixes, shared UI refactor, and design docs committed on the branch). Ticket: [13-live-acceptance](../../.scratch/flutter-cutover/issues/13-live-acceptance.md).
 
 ## Builds and inputs
 
 | Item | Value |
 |---|---|
 | Repository `VERSION` | `2.1.4.2` |
-| Windows release | `flutter/build/windows/x64/runner/Release/hokace_patcher.exe`, rebuilt after the shared UI refactor; portable zip `artifacts/hok-ace-patch-windows-x64.zip` (681 entries) SHA-256 `D3D71DB0BB6CABC0FD02FA1892653AC4EEB6952D981923A275588E868625ACD9` |
+| Windows release | `flutter/build/windows/x64/runner/Release/hokace_patcher.exe`, rebuilt after the shared UI refactor; live-cycle portable zip `artifacts/hok-ace-patch-windows-x64.zip` (681 entries) SHA-256 `D3D71DB0BB6CABC0FD02FA1892653AC4EEB6952D981923A275588E868625ACD9`; after the final UI-polish commits it was rebuilt and verified again (683 entries) SHA-256 `78B4214806B21BE383D78A581F9FCCAEA488CA152090172EE45B81DCE5E60B47` |
 | Android release APK | `artifacts/hok-ace-patch.apk`, `versionCode=314`, `versionName=2.1.4.2`, SHA-256 `4D18E453F4F9FA5391913DBDE7D5B08E82C6A0EF0043D25515751EB1B537E28C`, signer `CN=HOK ACE Patch` SHA-256 `555f2ff48b44a98395f6c305df13f74122545ab4eb57bb8f8d4267bf300b8ae5`. The earlier Shizuku, Root, Wireless, and upgrade cycles below used `versionCode=313`, SHA-256 `FA7929B866910BA65429AF602DB9A96E7C44A9355F8253DA7661FCA2FF662FC2`. |
 | Legacy Kotlin app APK | `D:\tmp\ticket13-installed-base.apk` (saved from the phone before the cutover), `versionCode=308`, `versionName=2.1.4.2`, release-signed with the same `CN=HOK ACE Patch` key, SHA-256 `379D9B7BE6D89D5B111C6E8550993795A98DD3DDA94AEB69DCF6D9F7AA22D508` |
 | Android phone | Redmi Note 9 Pro `ebad528e`, Android 15 (API 35), game `com.tencent.tmgp.osgame` `versionCode=856397`, `versionName=2.0.1` |
@@ -25,13 +25,13 @@ Branch: `feat/flutter-cutover` (base commit `0697ac1` plus the uncommitted Ticke
 - Flutter gates after the refactor: `flutter analyze` produced only 20 pre-existing/deprecation info diagnostics (0 errors and 0 warnings; exit code 1 only because of those info lints); `flutter test` passed 40 tests with 3 pre-existing opt-in skips. Rechecked after the final edits with the same results.
 - Windows release rebuilt after the refactor; zip verified with 681 entries (full hash above).
 
-## PC edition live cycle — install, launcher, Check, screen walk, Remove passed (launcher re-acceptance pending)
+## PC edition live cycle — PASS (install, launcher, Check, screen walk, Remove, launcher re-acceptance)
 
 - **Install (`Reapply translation` on the rebuilt Flutter patcher, PID 18148):** completed `SUCCESS — Translation added` in `5:01` (`pc-v313-install-success.png`). Receipt `D:\HOK ACE Patcher Data\pc\receipts\dd68449755176798c59093de\1797529951878363100-6f9349bd\receipt.json`: `state: complete`, `action: install`, 14 files with before/after hashes; `pc/dd68449755176798c59093de/state.json` reports `language: en`. `LocalFileList.json` was unchanged (`651BDB57...`).
 - **Launcher:** started from the updated `26121.0.2.30004` launcher folder with the translated files in place; reached the home screen and `启动游戏` start button with no repair or file-check prompt (`pc-v313-launcher-start.png`, `pc-v313-launcher-home.png`). The launcher banner reports `v2.1.1`.
 - **Check:** after closing the launcher, clicking **Check** showed `Installed: English` and `Translation installed` (`pc-v313-check-installed-en.png`). The stale bottom activity line still showed the older `CHECKED: replaced_by_update (en)` line; the current card and state report `installed`.
-- **User screen walk:** passed — on 2026-12-18 the user confirmed after WeChat/QQ login that the PC game shows the English result. The translation remains installed on `D:\WXQ`.
-- **Remove:** passed on 2026-12-18 — the user confirmed **Remove translation** completed successfully. The launcher has not yet been started again to confirm it accepts the restored files without a repair.
+- **User screen walk:** passed — on 2026-12-18 the user confirmed after WeChat/QQ login that the PC game shows the English result. The translation was installed on `D:\WXQ` for this check; **Remove** followed.
+- **Remove and launcher re-acceptance:** passed on 2026-12-18 — the user confirmed **Remove translation** completed successfully. After Remove, the user started the launcher once more; it accepted the restored files with no repair prompt, and the game returned to Chinese.
 
 ## Android device cycle — Shizuku (Flutter APK v311)
 
@@ -87,4 +87,10 @@ Evidence archives are under `D:\tmp\ticket13-evidence\kotlin-boundary-v313-*` an
 ## Verdict status
 
 - **Android and upgrade gates:** passed as recorded above.
-- **PC gate:** install, launcher start, launcher file acceptance, Check (`Installed: English`), the human in-game screen walk (user confirmed English result), and Remove translation all passed; only the post-Remove launcher re-acceptance (no repair prompt) remains pending, so the PC cycle and Ticket 13 do not yet have a final pass verdict.
+- **PC gate:** install, launcher start, launcher file acceptance, Check (`Installed: English`), the human in-game screen walk (user confirmed English result), Remove translation, post-Remove launcher re-acceptance without a repair prompt, and the restored Chinese game all passed on 2026-12-18. **PC cycle: PASS.**
+- **Ticket 13:** all live gates passed; versioned verdicts and rollback evidence are recorded below and indexed in the [lab notebook](../lab-notebook.md).
+
+## Versioned verdicts and rollback evidence
+
+- **PC cycle — PASS:** Patcher `2.1.4.2`; launcher `26121.0.2.30004`; PC game data `Version = 2.1.0.1`, `Revision = 876834`; `LocalFileList.json` unchanged (`651BDB57A04F79C36059AF80270361A7D7D20DB3762A31D08E83018E8B9FC9DE`). English install, launcher start, Check (`Installed: English`), user-confirmed English screens, Remove translation, launcher re-acceptance without repair, and return to Chinese passed. Rollback evidence: the install receipts under `D:\HOK ACE Patcher Data\pc\receipts\` (`dd68449755176798c59093de\1797529951878363100-6f9349bd\receipt.json`: `state: complete`, `action: install`, 14 files with before/after hashes) are the rollback record; **Remove translation** restored the files and the launcher accepted them without a repair.
+- **Android and upgrade cycle — PASS:** Patcher `2.1.4.2`; Flutter APK v313 (`FA7929B866910BA65429AF602DB9A96E7C44A9355F8253DA7661FCA2FF662FC2`) for Root, Shizuku, Wireless and the Kotlin-308-to-Flutter upgrade replay; v314 (`4D18E453F4F9FA5391913DBDE7D5B08E82C6A0EF0043D25515751EB1B537E28C`) for Free up space and Stop safely; Redmi Note 9 Pro `ebad528e`, Android 15, game `com.tencent.tmgp.osgame` `2.0.1` (`versionCode=856397`). Rollback evidence: every Root, Shizuku, and Wireless Remove run completed with `removed: 6` and `The original game files are back; no pristine delta is kept`; interrupted runs ended `stopped_consistent` with the normal game APK restored; the normal game APK hash stayed `ca34e87561a4de19ea4028e9bd5c255458102004a3da89356f8dc0e71c3fac25` across all runs. Raw archives are under `D:\tmp\ticket13-evidence\`.
