@@ -218,8 +218,8 @@ def _check_flutter(strings: dict) -> list[str]:
                 failures.append(f"{name}:{line}: key {key!r} fills {sorted(filled)}, the string has {sorted(wanted)}")
         for match in DART_SINKS.finditer(source):
             arguments = _arguments(source, match.end())
-            for quote_match in re.finditer(r"(['\"])((?:\\.|(?!\1).)*)\1", arguments):
-                raw = quote_match.group(2)
+            for quote_match in re.finditer(r"'((?:\\.|[^'\\])*)'|\"((?:\\.|[^\"\\])*)\"", arguments):
+                raw = quote_match.group(1) if quote_match.group(1) is not None else quote_match.group(2)
                 if "$" in raw:
                     continue
                 text = _unescape(raw)

@@ -55,7 +55,9 @@ jobs:
       - name: Check FRB codegen and generated Flutter UI
         run: |
           ./tools/ci/check_bridge_codegen.ps1
+          python rust/generators/flutter_ui.py
           python rust/generators/flutter_ui.py --check
+          git diff --exit-code -- flutter/lib/src/generated flutter/assets
       - name: Analyze and test Flutter app
         working-directory: flutter
         run: |
