@@ -10,7 +10,7 @@ How CI builds the patchers, how to cut a release, and how patch versions are num
 | Push to `master`, pull request, or **Actions → Flutter Windows Release → Run workflow** | Primary Flutter Windows single-file portable exe (`hok-ace-patch-windows-x64.exe`, plus its portable zip), `hokace-cli` smoke test, bootstrap extraction smoke test, and Flutter analyze/test |
 | Push to `master`, pull request, or **Actions → Android APK → Run workflow** | All repository checks (`checks` job) and legacy Kotlin/Chaquopy fallback APK with check reports |
 | Push to `master`, pull request, or **Actions → Windows exe → Run workflow** | Legacy PyInstaller Windows fallback exe build and smoke test |
-| Push a tag matching `VERSION`, such as `android-v2.1.4.2` | [Release workflow](../../.github/workflows/release.yml) runs all four workflows in parallel, gates on `checks`, and drafts one GitHub release with primary Flutter Android APK (`hok-ace-patch.apk`), primary Flutter Windows single-file portable exe (`hok-ace-patch-windows-x64.exe`), legacy fallback assets (`hok-ace-patch-legacy-android.apk`, `hok-ace-patch-legacy-windows-x64.exe`, `hok-ace-patch-codec-sources.zip`), and combined `SHA256SUMS` |
+| Push a tag matching `VERSION`, such as `android-v2.1.4.3` | [Release workflow](../../.github/workflows/release.yml) runs all four workflows in parallel, gates on `checks`, and drafts one GitHub release with primary Flutter Android APK (`hok-ace-patch.apk`), primary Flutter Windows single-file portable exe (`hok-ace-patch-windows-x64.exe`), legacy fallback assets (`hok-ace-patch-legacy-android.apk`, `hok-ace-patch-legacy-windows-x64.exe`, `hok-ace-patch-codec-sources.zip`), and combined `SHA256SUMS` |
 | Publish an `android-v` release draft | Discord post with the release title, link and notes, sent to the `DISCORD_WEBHOOK_URL` repository secret ([workflow](../../.github/workflows/discord-release.yml)); skipped with a warning when the secret is unset. To resend the post for a published release, run `gh workflow run discord-release.yml -f tag=android-v<version>` |
 
 - CI runs Flutter analyze (`--no-fatal-infos`), Flutter tests, FRB/UI codegen checks, `hokace-cli` tests and `--smoketest`, Android 16 KiB ELF/ZIP alignment, zero-Python verification, and signer verification, alongside the legacy Android/Windows fallback checks.
@@ -21,6 +21,9 @@ How CI builds the patchers, how to cut a release, and how patch versions are num
 - A draft's notes start from `tools/ci/release_notes.sh`: a player-facing changelog seeded with the
   `feat:` and `fix:` subjects since the previous `android-v` tag. Rewrite it for players before
   publishing.
+- To publish a preview build, mark the draft as a pre-release when publishing
+  (`gh release edit <tag> --draft=false --prerelease`). The in-app updater reads GitHub's latest
+  stable release, so pre-releases are for manual testing and are ignored by the update prompt.
 
 Review every release draft before publishing. Live Flutter PC and Android acceptance is recorded in [2026-12-18 live acceptance](../evidence/2026-12-18-flutter-live-acceptance.md); review legacy
 [Android dependency notices](../../android/native/THIRD_PARTY.md) while fallback downloads remain attached, and read
