@@ -25,13 +25,13 @@ Branch: `feat/flutter-cutover` (base commit `0697ac1` plus the uncommitted Ticke
 - Flutter gates after the refactor: `flutter analyze` produced only 20 pre-existing/deprecation info diagnostics (0 errors and 0 warnings; exit code 1 only because of those info lints); `flutter test` passed 40 tests with 3 pre-existing opt-in skips. Rechecked after the final edits with the same results.
 - Windows release rebuilt after the refactor; zip verified with 681 entries (full hash above).
 
-## PC edition live cycle — install, launcher, Check, user screen walk passed (Remove pending)
+## PC edition live cycle — install, launcher, Check, screen walk, Remove passed (launcher re-acceptance pending)
 
 - **Install (`Reapply translation` on the rebuilt Flutter patcher, PID 18148):** completed `SUCCESS — Translation added` in `5:01` (`pc-v313-install-success.png`). Receipt `D:\HOK ACE Patcher Data\pc\receipts\dd68449755176798c59093de\1797529951878363100-6f9349bd\receipt.json`: `state: complete`, `action: install`, 14 files with before/after hashes; `pc/dd68449755176798c59093de/state.json` reports `language: en`. `LocalFileList.json` was unchanged (`651BDB57...`).
 - **Launcher:** started from the updated `26121.0.2.30004` launcher folder with the translated files in place; reached the home screen and `启动游戏` start button with no repair or file-check prompt (`pc-v313-launcher-start.png`, `pc-v313-launcher-home.png`). The launcher banner reports `v2.1.1`.
 - **Check:** after closing the launcher, clicking **Check** showed `Installed: English` and `Translation installed` (`pc-v313-check-installed-en.png`). The stale bottom activity line still showed the older `CHECKED: replaced_by_update (en)` line; the current card and state report `installed`.
 - **User screen walk:** passed — on 2026-12-18 the user confirmed after WeChat/QQ login that the PC game shows the English result. The translation remains installed on `D:\WXQ`.
-- **Remove:** pending — remove the translation, then start the launcher once more to confirm it accepts the restored files without a repair.
+- **Remove:** passed on 2026-12-18 — the user confirmed **Remove translation** completed successfully. The launcher has not yet been started again to confirm it accepts the restored files without a repair.
 
 ## Android device cycle — Shizuku (Flutter APK v311)
 
@@ -87,4 +87,4 @@ Evidence archives are under `D:\tmp\ticket13-evidence\kotlin-boundary-v313-*` an
 ## Verdict status
 
 - **Android and upgrade gates:** passed as recorded above.
-- **PC gate:** install, launcher start, launcher file acceptance, Check (`Installed: English`), and the human in-game screen walk (user confirmed English result) passed; Remove translation and launcher re-acceptance remain pending, so the PC cycle and Ticket 13 do not yet have a final pass verdict. The translation remains installed on `D:\WXQ` until Remove is run.
+- **PC gate:** install, launcher start, launcher file acceptance, Check (`Installed: English`), the human in-game screen walk (user confirmed English result), and Remove translation all passed; only the post-Remove launcher re-acceptance (no repair prompt) remains pending, so the PC cycle and Ticket 13 do not yet have a final pass verdict.
