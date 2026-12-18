@@ -215,6 +215,9 @@ For the Flutter app's `android/app/build.gradle.kts`:
 - **What replaces PyInstaller's one-file exe**: a zipped portable folder (`HOK ACE Language Patcher\` with
   the exe inside), optionally with an Inno Setup installer. A self-extracting wrapper would reproduce
   PyInstaller's extract-to-temp behaviour and its antivirus false positives, so it is not recommended.
+  The 2026-12-18 release lift nevertheless ships a single-file portable exe (`hokace-bootstrap`): it
+  extracts the verified portable bundle once to `%LOCALAPPDATA%\HOK ACE Language Patcher\app` and
+  launches `hokace_patcher.exe`, keeping the default `HOK ACE Patcher Data` folder stable across updates.
 - **Headless modes and the PC job child.** `--selftest`, `--smoketest`, `--pc-selftest` and the `--pc-job`
   child (AGENTS.md "Jobs run in the `--pc-job` child") cannot stay flags of the Flutter runner, which is a
   GUI-subsystem exe. Ship a Rust `hokace-cli.exe` beside it for those modes. The GUI's core spawns

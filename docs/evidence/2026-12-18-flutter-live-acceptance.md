@@ -1,6 +1,6 @@
 # 2026-12-18 — Ticket 13 live acceptance of the Flutter builds
 
-Branch: `feat/flutter-cutover` (base commit `0697ac1`; Ticket 13 fixes, shared UI refactor, and design docs committed on the branch). Ticket: [13-live-acceptance](../../.scratch/flutter-cutover/issues/13-live-acceptance.md).
+Branch: `feat/flutter-cutover` (base commit `0697ac1`; Ticket 13 fixes, shared UI refactor, and design docs committed on the branch). Feature record: [Flutter cutover](../features/flutter-cutover.md).
 
 ## Builds and inputs
 

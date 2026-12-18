@@ -16,7 +16,7 @@ import org.junit.Test
 
 /**
  * Captures authentic, sanitized Kotlin saved-state fixtures on a real Android device across
- * all durable boundaries listed in Ticket 06 (`.scratch/flutter-cutover/issues/06-saved-state-fixtures.md`).
+ * all durable boundaries listed in Ticket 06 (`docs/features/flutter-cutover.md`).
  *
  * Uses an isolated `cacheDir/saved-state-fixtures/<boundary>/files` root via [ContextWrapper] so the
  * device's real `filesDir` and `shared_prefs` are never modified.

@@ -1,9 +1,31 @@
 # Build from source
 
-Set up, run and build the Windows patcher, and choose between its Rust and Python paths. For the
-Android app, see the [Android setup and build guide](../../android/README.md).
+Set up, run and build the primary Flutter + Rust patchers, and use the Python reference, verification harness, and legacy fallback paths. See the [Flutter guide](../../flutter/README.md) and the
+[legacy Android guide](../../android/README.md).
 
-## Set up
+## Primary Flutter + Rust build
+
+Install Flutter (stable), Rust ([rustup](https://rustup.rs)), Visual Studio C++ Build Tools (for Windows), and Android SDK platform 35 / NDK `28.2.13676358` / JDK 17 (for Android). Run these from the repository root in PowerShell:
+
+| Goal | Command | Result |
+|---|---|---|
+| Build Flutter Windows release | `.\tools\ci\build_flutter_windows.ps1` | Builds `hokace_bridge.dll`, `hokace-cli.exe`, and the Flutter Windows runner, stages VC++ DLLs and resources, runs `hokace-cli.exe --smoketest`, packages the portable folder zip, and wraps it in the single-file portable exe `artifacts/hok-ace-patch-windows-x64.exe` (extracts to `%LOCALAPPDATA%\HOK ACE Language Patcher\app`) |
+| Build Flutter Android release | `.\tools\ci\build_flutter_android.ps1` | Cross-compiles `libhokace_bridge.so` and `libhokace_adb_rs.so`, builds the arm64 APK, verifies 16 KiB alignment and zero Python, and writes `artifacts/hok-ace-patch.apk` |
+| Run Flutter UI from source | `flutter run` (in `flutter/`) | Launches the Flutter desktop or Android shell |
+| Analyze and test Flutter UI | `flutter analyze --no-fatal-infos` and `flutter test` (in `flutter/`) | Runs static analysis and Dart/widget tests |
+| Check generated Flutter UI assets | `.venv\Scripts\python.exe rust\generators\flutter_ui.py --check` | Verifies generated theme, strings, and branding assets match `resources/` |
+| Check FRB bindings | `.\tools\ci\check_bridge_codegen.ps1` | Verifies `flutter_rust_bridge` generated Dart/Rust code is current |
+| Test `hokace-cli` | `cargo test --manifest-path rust\hokace\Cargo.toml -p hokace-cli` | Runs CLI unit tests |
+
+To smoke-test the packaged Flutter Windows release without a phone or game dump, run the extracted `hokace-cli.exe` (after launching `hok-ace-patch-windows-x64.exe` once, or from the portable zip):
+
+```bat
+"%LOCALAPPDATA%\HOK ACE Language Patcher\app\hokace-cli.exe" --smoketest <out-dir>
+```
+
+## Python reference, verification harness, and legacy fallback
+
+### Set up
 
 Use **Python 3.12**; the compiled translation runtime does not load on any other version. Run these
 commands from the repository root in Windows Command Prompt:
@@ -35,7 +57,7 @@ It imports the pipeline and runtime, reads both catalogs, runs each codec once a
 `<out-dir>\smoketest.json`. The **Windows exe** workflow runs it on every push to `master` and every
 pull request.
 
-## Native components
+### Native components
 
 `build.bat` also needs Rust ([rustup](https://rustup.rs)). Each native component has a Python
 fallback, so source runs work without Rust.
@@ -49,7 +71,7 @@ fallback, so source runs work without Rust.
 
 The Leviathan decoder's source and license are in its [notice](../../rust/hokace/oodle/NOTICE.md).
 
-## Runtime switches
+### Runtime switches
 
 Environment variables choose between the Rust and Python paths. The whole-unit switches stay on
 Python by default until a device cycle clears them.

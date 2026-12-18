@@ -1,14 +1,15 @@
 # HOK ACE Language Patcher
 
-Installs English or Indonesian for 王者万象棋 on Windows or Android. The Windows app supports the PC edition and USB installs to Android. The Android app runs the phone pipeline on-device.
+Installs English or Indonesian for 王者万象棋 on Windows or Android. The primary release is the Flutter app (`flutter/`) on the shared Rust core (`rust/hokace/`): Windows supports the PC edition and USB installs to Android, and Android runs the phone pipeline on-device. Python stays in the repository as the reference implementation, verification harness, and legacy fallback toolchain.
 
 ## Start here
 
 | Task | Read first |
 |---|---|
+| Primary Flutter app (Windows PC, Windows USB, Android) | [Flutter guide](flutter/README.md), [Flutter cutover](docs/features/flutter-cutover.md), [Release](docs/runbooks/release.md) |
 | Find how the pieces fit | [Workspace map](CONTEXT.md) |
-| Windows GUI, USB workflow, PC install or restore, executable build | [Windows patcher](app/CONTEXT.md) |
-| Android app, Shizuku, Root, APK build, mobile install rules | [Android patcher](android/CONTEXT.md) |
+| Legacy/reference Windows GUI, USB workflow, PC install or restore, PyInstaller exe | [Windows patcher (legacy/reference)](app/CONTEXT.md) |
+| Legacy/reference Kotlin Android app, Shizuku, Root, APK build, mobile install rules | [Android patcher (legacy/reference)](android/CONTEXT.md) |
 | Translation staging, tables, Lua, config bins, textures, QTS | [Translation pipeline](tools/CONTEXT.md) |
 | Catalog imports, translations, sprite art, UI resources, runtime | [Shared resources](resources/CONTEXT.md) |
 | Native bindings, codec parity | [Native bindings](crates/CONTEXT.md) |

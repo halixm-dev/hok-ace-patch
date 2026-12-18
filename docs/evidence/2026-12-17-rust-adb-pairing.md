@@ -1,6 +1,6 @@
 # 2026-12-17 — Rust ADB wireless-debugging pairing on two phones
 
-Ticket: [10-rust-adb-pairing](../../.scratch/flutter-cutover/issues/10-rust-adb-pairing.md).
+Feature record: [Flutter cutover](../features/flutter-cutover.md).
 
 ## Device and setup
 

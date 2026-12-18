@@ -3,8 +3,8 @@
 **Goal:** the whole repo as a Rust core with one Flutter UI for Windows and Android (ADR-001, ADR-009,
 ADR-012). Python stays the reference and the fallback until the lift (ADR-019).
 
-**Core port milestone: done (2026-11-30). Release cutover: open.** The 2.1.2.2 release builds
-embed Python on Windows and Android. Wave entries record the progress and parity evidence at each
+**Core port milestone: done (2026-11-30). Release cutover: lifted (2026-12-18).** The primary release builds are now the Flutter Windows single-file portable exe and Flutter Android APK on the Rust core ([Flutter cutover](../docs/features/flutter-cutover.md)); the legacy Python/Kotlin apps ship beside the first Flutter release as fallback downloads.
+Wave entries record the progress and parity evidence at each
 checkpoint. Use the release inventory below for current packaging and default behavior.
 
 Start a session here, then read `HANDOFF.md` when there is one. Claim a unit before starting it
@@ -50,8 +50,8 @@ Tracked since `328bafb` (`android-v2.1.2.2`) through PR #78 ([architecture deepe
 - **Open Python-to-Rust drift:**
   - `080791d`: `tools/research/pixel_diff/__init__.py` changed its unported `sprite_diff` helper; re-record `mean-abs-diff-rs` and `outside-ranges-rs` with `--inputs <crate>/test-inputs.jsonl` when refreshing those research crates.
 
-[Flutter cutover](../.scratch/flutter-cutover/spec.md) tickets 11–14 cover packaging, offline parity,
-live acceptance and the release switch. Acceptance requires a Flutter APK without Chaquopy and a
+[Flutter cutover](../docs/features/flutter-cutover.md) completed packaging, offline parity,
+live acceptance and the release lift. The primary Flutter APK carries no Chaquopy and the primary
 Windows build without PyInstaller, with patch and recovery workflows running without Python. The
 first Flutter release still offers both Python apps as fallback downloads under ADR-019. Python
 reference code, research checks and build-time generators can stay in the repo.
@@ -174,7 +174,7 @@ with launcher `26111.0.4.30004` and game data `1.12.0.3`. The Wave 2 checkpoint 
 | Android APK preparation | `HOK_APK_PREPARATION=native` wires APK role preparation and v2 signing in Rust with the existing Java stable-key signer. All 14 bridge cases matched Python, and Android SDK signature verification passed for both roles. With `-PnativeEngineHost=true`, Android calls Rust directly with its Java signer. On ARM64, both prepared fixture APKs matched reference ZIP entries and passed Android SDK signature verification. A second-signature failure preserved the Java exception and removed the partial output. Live device apply remains pending. |
 | Android build checkpoint | `HOK_BUILD_CHECKPOINT=native` measures reusable build identity from the verified snapshot and the coordinator's game file, readiness, APK and producer evidence. The 16 identity cases matched Python. Rust audits the engine, snapshot, kept records and APK during staging and reuse, verifies final output, commits the manifest and receipt, produces the finalization plan, inspects and copies completed output, resets owned incomplete attempts and publishes kept records after coordinator verification. Snapshot attempt creation and receipt publication also run in Rust. With native scratch or removal and native mixed decisions selected, Rust stages fresh checkpoints and measures elapsed time. The host supplies local time for delta metadata and receives mixed-package counters. Three real staging flows matched Python on a private fixture. All 18 checkpoint orchestration and 11 reset and snapshot attempt cases passed in both modes. ARM64 cross-check passed. An earlier ARM64 build passed the snapshot, delta restore and removal checkpoint instrumentation test on the Redmi Note 9 Pro. The live game cycle remains pending. |
 | Android Re-download | `HOK_REDOWNLOAD=native` uses Rust to verify the snapshot, combine current relocation evidence, Watchdog failures and mixed-package refusals, inspect texture slots for both catalogs, and rebuild suspect packages in private copies before including them. Rust writes the review scope and staged hashes, reads the retained evidence, and publishes the kept marker after the coordinator reports completion. Eleven private package cases matched Python through the bridge and direct JNI. The ARM64 probe matched the combined Watchdog and texture review and its kept marker with Python stopped. Kotlin owns approval, deletion and recovery. Live apply remains pending. |
-| Wireless-debugging pairing (SPAKE2, TLS key export; ADR-016) | The active C++ implementation stays under ADR-025. The Rust port and its interoperability gate are [Flutter cutover ticket 10](../.scratch/flutter-cutover/issues/10-rust-adb-pairing.md), which blocks nothing. |
+| Wireless-debugging pairing (SPAKE2, TLS key export; ADR-016) | Done (2026-12-17): ported to `hokace-adb` and `hokace-adb-jni` (`libhokace_adb_rs.so`), verified on two phones, and C++/BoringSSL pairing removed; see [Flutter cutover](../docs/features/flutter-cutover.md). |
 
 ### Wave 6: Windows core (ADR-017)
 
@@ -215,11 +215,11 @@ with launcher `26111.0.4.30004` and game data `1.12.0.3`. The Wave 2 checkpoint 
 
 | Unit | State |
 |---|---|
-| Flutter app on the core (Windows and Android) | Planned in [cutover](../.scratch/flutter-cutover/spec.md) tickets 01 and 03, then the workflows in 04 (PC edition), 05 (Windows phone) and 09 (Android). |
-| Android coordinator and stores into the core | Tickets 06 (saved-state fixtures) and 07 (stores) are done. Ticket 08's run state machine is in `hokace-core::android_host` and runs on a desktop fake worker. It prepares and signs the game APKs itself. `hokace-bridge::android_worker` connects it to Android over JNI, and `RustWorkerBridge.runWorker` runs one action; [the app does not call it yet, and a phone run is open](../.scratch/flutter-cutover/issues/08-android-run-state-machine.md). |
-| Kotlin plugin: Shizuku, Binder user service, package installer | Planned in ticket 02. Rust pairing is ticket 10. |
-| Theme, fonts and strings generated from `resources/ui` | Planned in ticket 03. |
-| Lift: make Python-free builds primary; same `applicationId` and key | Release builds in ticket 11, offline parity in 12, live acceptance in 13, then the lift in 14. Both Python apps are fallback downloads for the first Flutter release. |
+| Flutter app on the core (Windows and Android) | Done (2026-12-18): bridge, shared Flutter shell, PC edition, Windows USB, and Android workflows shipped; see [Flutter cutover](../docs/features/flutter-cutover.md). |
+| Android coordinator and stores into the core | Done (2026-12-18): saved-state fixtures, stores, journals, and the run state machine (`hokace-core::android_host`) are live in the Flutter Android app and verified across Shizuku, Root, Wireless, and Kotlin-to-Flutter upgrade cycles; see [Flutter cutover](../docs/features/flutter-cutover.md). |
+| Kotlin plugin: Shizuku, Binder user service, package installer | Done (2026-12-18): `flutter/packages/hokace_android/` plus Rust pairing (`hokace-adb-jni`). |
+| Theme, fonts and strings generated from `resources/ui` | Done (2026-12-18): generated via `rust/generators/flutter_ui.py` and checked in CI. |
+| Lift: make Python-free builds primary; same `applicationId` and key | Done (2026-12-18): release builds, offline parity, live acceptance, and release lift (`release.yml`) complete; both legacy apps ship as fallback downloads for the first Flutter release. |
 
 ### Wave 9: research checks (ADR-011)
 

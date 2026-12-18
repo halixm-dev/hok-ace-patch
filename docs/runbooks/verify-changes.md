@@ -5,7 +5,12 @@ repository root after [setting up from source](build-from-source.md).
 
 | Change | Check | Needs |
 |---|---|---|
-| Windows GUI or device workflow | `run.bat` | A phone for device operations |
+| Flutter/Rust bridge bindings | `.\tools\ci\check_bridge_codegen.ps1` | Repository only (pinned `flutter_rust_bridge_codegen`) |
+| Generated Flutter theme, strings, and branding | `.venv\Scripts\python.exe rust\generators\flutter_ui.py --check` | Repository only |
+| Flutter UI and view models | `flutter analyze --no-fatal-infos` and `flutter test` (in `flutter/`) | Repository only |
+| Flutter Windows CLI unit tests and smoke | `cargo test --manifest-path rust\hokace\Cargo.toml -p hokace-cli` and `hokace-cli.exe --smoketest <out-dir>` | Repository only |
+| Flutter Windows offline selftests | `hokace-cli.exe --selftest <game-dir> <out-dir>` or `--pc-selftest <game-copy> <out-dir>` | Game dump or PC game copy |
+| Legacy Windows GUI or device workflow | `run.bat` | A phone for device operations |
 | Documentation or paths | `.venv\Scripts\python.exe tools\research\check_references.py` | Repository only |
 | User-facing strings (either patcher) | `.venv\Scripts\python.exe tools\research\check_ui_strings.py` | Repository only |
 | Staging contract | `.venv\Scripts\python.exe tools\research\check_staging_contract.py` | Repository only |
@@ -47,7 +52,15 @@ For Indonesian, use `--catalog resources\catalog_id`. Read `device_patch_summary
 counts and skipped assets. The package builder is needed only when `REBUILD_PACKAGES` names a
 package; the normal append path does not use it.
 
-## Check the frozen runtime
+## Check the packaged runtime
+
+Primary Flutter Windows release (the bundled `hokace-cli.exe` extracted by `hok-ace-patch-windows-x64.exe`, or from the portable zip):
+
+```bat
+"%LOCALAPPDATA%\HOK ACE Language Patcher\app\hokace-cli.exe" --selftest <game-dir> <out-dir>
+```
+
+Legacy PyInstaller Windows fallback:
 
 ```bat
 "dist\HOK ACE Language Patcher.exe" --selftest <game-dir> <out-dir>
@@ -64,6 +77,12 @@ its launcher closed.
 
 `--pc-selftest` builds both languages' per-install catalogs and has the engine stage and verify them
 without writing to the copy. It writes `<out-dir>\pc_selftest.json` and `<out-dir>.log`:
+
+```bat
+"%LOCALAPPDATA%\HOK ACE Language Patcher\app\hokace-cli.exe" --pc-selftest <game-copy> <out-dir>
+```
+
+Legacy PyInstaller Windows fallback:
 
 ```bat
 "dist\HOK ACE Language Patcher.exe" --pc-selftest <game-copy> <out-dir>

@@ -6,24 +6,32 @@ How CI builds the patchers, how to cut a release, and how patch versions are num
 
 | Trigger | Result |
 |---|---|
-| Push to `master`, pull request, or **Actions → Android APK → Run workflow** | Full-codec development APK and check reports in the run's artifacts |
-| Push to `master`, pull request, or **Actions → Windows exe → Run workflow** | Windows exe build and smoke test |
-| Push a tag matching `VERSION`, such as `android-v1.6.1.1` | One draft GitHub release with the signed Android APK, smoke-tested Windows exe, codec source companion and SHA-256 checksums |
+| Push to `master`, pull request, or **Actions → Flutter Android APK → Run workflow** | Primary Flutter Android APK (arm64, 16 KiB aligned, zero Python), Flutter analyze/test, and FRB/UI checks |
+| Push to `master`, pull request, or **Actions → Flutter Windows Release → Run workflow** | Primary Flutter Windows single-file portable exe (`hok-ace-patch-windows-x64.exe`, plus its portable zip), `hokace-cli` smoke test, bootstrap extraction smoke test, and Flutter analyze/test |
+| Push to `master`, pull request, or **Actions → Android APK → Run workflow** | All repository checks (`checks` job) and legacy Kotlin/Chaquopy fallback APK with check reports |
+| Push to `master`, pull request, or **Actions → Windows exe → Run workflow** | Legacy PyInstaller Windows fallback exe build and smoke test |
+| Push a tag matching `VERSION`, such as `android-v2.1.4.2` | [Release workflow](../../.github/workflows/release.yml) runs all four workflows in parallel, gates on `checks`, and drafts one GitHub release with primary Flutter Android APK (`hok-ace-patch.apk`), primary Flutter Windows single-file portable exe (`hok-ace-patch-windows-x64.exe`), legacy fallback assets (`hok-ace-patch-legacy-android.apk`, `hok-ace-patch-legacy-windows-x64.exe`, `hok-ace-patch-codec-sources.zip`), and combined `SHA256SUMS` |
 | Publish an `android-v` release draft | Discord post with the release title, link and notes, sent to the `DISCORD_WEBHOOK_URL` repository secret ([workflow](../../.github/workflows/discord-release.yml)); skipped with a warning when the secret is unset. To resend the post for a published release, run `gh workflow run discord-release.yml -f tag=android-v<version>` |
 
-- CI runs Android unit tests, lint, native ELF alignment, APK ZIP alignment and signer verification.
+- CI runs Flutter analyze (`--no-fatal-infos`), Flutter tests, FRB/UI codegen checks, `hokace-cli` tests and `--smoketest`, Android 16 KiB ELF/ZIP alignment, zero-Python verification, and signer verification, alongside the legacy Android/Windows fallback checks.
 - A separate `checks` job runs every repository-only check in [Verify changes](verify-changes.md) on
-  each push and pull request. A tagged release waits for those checks and both platform builds.
-- `SHA256SUMS` covers the APK, exe and codec source companion. Native alignment and runtime
-  dependency reports stay in the run's artifacts.
+  each push and pull request. A tagged release (`release.yml`) calls `android.yml` so it waits for those checks and all four platform builds.
+- `SHA256SUMS` covers all five release files (`hok-ace-patch.apk`, `hok-ace-patch-windows-x64.exe`, `hok-ace-patch-legacy-android.apk`, `hok-ace-patch-legacy-windows-x64.exe`, and `hok-ace-patch-codec-sources.zip`). The Windows exe is the `hokace-bootstrap` single-file wrapper around the verified Flutter portable folder; on first launch it extracts to `%LOCALAPPDATA%\HOK ACE Language Patcher\app` and runs `hokace_patcher.exe`. Native alignment and runtime dependency reports stay in the run's artifacts.
 - Artifacts expire after 14 days; draft release attachments stay.
 - A draft's notes start from `tools/ci/release_notes.sh`: a player-facing changelog seeded with the
   `feat:` and `fix:` subjects since the previous `android-v` tag. Rewrite it for players before
   publishing.
 
-Review every release draft before publishing: device acceptance and the redistribution checks in
-[Android dependency notices](../../android/native/THIRD_PARTY.md) are still open. Read
-[signing and security](../../SECURITY.md) before switching from a development APK.
+Review every release draft before publishing. Live Flutter PC and Android acceptance is recorded in [2026-12-18 live acceptance](../evidence/2026-12-18-flutter-live-acceptance.md); review legacy
+[Android dependency notices](../../android/native/THIRD_PARTY.md) while fallback downloads remain attached, and read
+[signing and security](../../SECURITY.md) before changing signing keys.
+
+### First-release fallback and tag format
+
+- Keep the `android-v<VERSION>` tag format so the Android in-app updater continues to recognize releases.
+- Both Android apps' in-app updaters fetch the primary `hok-ace-patch.apk`, which is the Flutter build; an existing Kotlin install therefore updates in place to Flutter when it downloads and installs that asset.
+- Legacy workflows (`android.yml`, `windows.yml`) remain active through the first Flutter release so `release.yml` attaches `hok-ace-patch-legacy-android.apk`, `hok-ace-patch-legacy-windows-x64.exe`, and `hok-ace-patch-codec-sources.zip` beside the primary Flutter downloads.
+- To fall back from Flutter to the legacy apps, finish or remove active patching work first. On Android, install the legacy APK over Flutter with `adb install -r -d hok-ace-patch-legacy-android.apk` or uninstall Flutter first (uninstalling clears patcher-saved data).
 
 ## Patch versions
 

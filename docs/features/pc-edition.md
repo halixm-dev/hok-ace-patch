@@ -8,6 +8,8 @@ commits: 4b01ed9..291404f
 
 # PC edition: the Windows patcher installs the translation into the game on the same computer
 
+> **Release status (2026-12-18):** The Flutter Windows app (`hok-ace-patch-windows-x64.exe`, [Flutter cutover](flutter-cutover.md)) is now the primary release for the PC edition; the legacy PyInstaller Windows exe ships alongside the first Flutter release as a fallback download.
+
 Vocabulary: **PC edition**, **mobile edition**, **receipt**, **PC cycle** in [`GLOSSARY.md`](../../GLOSSARY.md).
 Decision record: [ADR 0011](../adr/0011-keep-every-file-the-pc-launcher-lists-at-its-listed-size.md).
 Runbook: [PC cycle](../runbooks/pc-cycle.md). Receipts and the language switch:

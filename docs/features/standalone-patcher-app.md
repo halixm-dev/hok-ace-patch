@@ -8,6 +8,8 @@ commits: 7b9769b..9f151a8
 
 # Standalone Patcher App
 
+> **Release status (2026-12-18):** The Flutter app on the shared Rust core ([Flutter cutover](flutter-cutover.md)) is now the primary Windows and Android release. The legacy Python/PyInstaller Windows exe and Kotlin/Chaquopy Android APK documented here ship alongside the first Flutter release as fallback downloads.
+
 ## Report
 
 ### S2 APK recovery over USB (2026-12-10)

@@ -609,8 +609,8 @@ file snapshots. The live Windows workflow cycle is still pending.
 ## Rust port closeout
 
 The Rust port milestone closed on 2026-11-30 after the live English PC cycle passed. The
-[Flutter cutover tickets](../.scratch/flutter-cutover/spec.md) record the standalone host work and
-track Android pairing, device acceptance, and research checks. Keep the existing apps available
+[Flutter cutover record](../docs/features/flutter-cutover.md) documents the standalone host work,
+tracking Android pairing, device acceptance, and research checks. Keep the existing apps available
 until the Flutter acceptance and release gates pass.
 
 ### Standalone host work (2026-12-02)
@@ -643,7 +643,7 @@ until the Flutter acceptance and release gates pass.
 
 #### Cutover ticket 01 progress
 
-Moved from the Flutter cutover's first ticket on 2026-12-02, when the tickets were re-sliced. What remains is in [ticket 01](../.scratch/flutter-cutover/issues/01-bridge-api.md) and, for Android, [ticket 08](../.scratch/flutter-cutover/issues/08-android-run-state-machine.md).
+Moved from the Flutter cutover's first ticket on 2026-12-02, when the tickets were re-sliced. The completed cutover is recorded in [Flutter cutover](../docs/features/flutter-cutover.md).
 
 The complete Rust PC catalog build is wired into the opt-in PC workflow. It matched 483 files per language and warm cache reuse using the restored game as a read-only source.
 

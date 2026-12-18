@@ -1,5 +1,7 @@
 # Android patcher update checker
 
+> **Release status (2026-12-18):** The Flutter Android app ([Flutter cutover](flutter-cutover.md)) is now the primary Android release and preserves this `android-v<VERSION>` release-tag contract; the legacy Kotlin app ships alongside the first Flutter release as a fallback download.
+
 ## Report
 
 The patcher checks for updates when the home screen opens. A newer APK adds a gold badge to

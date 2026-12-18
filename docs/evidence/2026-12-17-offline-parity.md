@@ -1,6 +1,6 @@
 # 2026-12-17 — Ticket 12 offline parity of the Flutter builds
 
-Branch: `feat/flutter-cutover` (`a4b98fd` at start; Ticket 12 Slice 1 committed as `7ca9e16`, bridge codegen comment sync as `ee2a40f`). Ticket: [12-offline-parity](../../.scratch/flutter-cutover/issues/12-offline-parity.md).
+Branch: `feat/flutter-cutover` (`a4b98fd` at start; Ticket 12 Slice 1 committed as `7ca9e16`, bridge codegen comment sync as `ee2a40f`). Feature record: [Flutter cutover](../features/flutter-cutover.md).
 
 ## Toolchain and inputs
 

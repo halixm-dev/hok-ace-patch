@@ -7,6 +7,8 @@ branch: master
 
 # One design for both patchers
 
+> **Release status (2026-12-18):** The unified Flutter app ([Flutter cutover](flutter-cutover.md)) is now the primary Windows and Android release, while the legacy Python and Kotlin apps ship alongside the first Flutter release as fallback downloads.
+
 ## English interface copy
 
 The English instructions, consent dialogs, and recovery messages use ASD-STE100 Issue 9

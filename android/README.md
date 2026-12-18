@@ -1,5 +1,7 @@
 # HOK ACE Language Patcher for Android
 
+> **Legacy fallback:** `android/` is the legacy Kotlin/Chaquopy Android app, retained as a first-release fallback download and reference implementation. For the primary Flutter Android app, see [`flutter/README.md`](../flutter/README.md) and the [Flutter cutover record](../docs/features/flutter-cutover.md).
+
 Launcher name: **HOK ACE Language Patcher**. Application ID: `dev.halixm.hokacepatcher`.
 The attached foreground artwork is packaged unchanged, inset 15% for adaptive-mask headroom;
 its background is white (`#FFFFFF`). The home screen no longer has the Test version badge.

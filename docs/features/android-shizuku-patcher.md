@@ -6,6 +6,8 @@ updated: 2026-10-19
 
 # Android patcher using Shizuku
 
+> **Release status (2026-12-18):** The Flutter Android app (`hok-ace-patch.apk`, [Flutter cutover](flutter-cutover.md)) is now the primary Android release. The legacy Kotlin/Chaquopy Android app documented here ships alongside the first Flutter release as a fallback download (`hok-ace-patch-legacy-android.apk`).
+
 ## Report
 
 ### Durable Start integration (2026-11-12, unverified)

@@ -1,0 +1,69 @@
+---
+feature: flutter-cutover
+status: delivered; offline parity and live acceptance passed, release workflow lifted
+updated: 2026-12-18
+branch: feat/flutter-cutover
+---
+
+# Flutter cutover
+
+## Report
+
+### What landed
+
+One Flutter app (`flutter/`) on the shared Rust core (`rust/hokace/`) is now the primary release for both Windows (PC edition and Android USB) and Android (on-device patching), replacing the PyInstaller Windows executable (`app/`) and the Chaquopy/Kotlin Android APK (`android/`).
+
+- **Bridge and platform plugin:** `flutter_rust_bridge` v2.13.0 exposes the Rust core (`hokace-bridge`) to Dart with streaming progress, logs, and cancellation. A thin Kotlin plugin (`flutter/packages/hokace_android/`) owns Shizuku, Root, and Wireless debugging worker binding, foreground service lifecycle, package-installer intents, mDNS discovery, and the pairing notification, with Rust calling the worker directly over JNI.
+- **Rust Android stores, state machine, and ADB pairing:** All Kotlin saved-state formats, journals, receipts, and run orchestration were ported into `hokace-core::android_host` against sanitized device fixtures ([`tools/research/fixtures/kotlin_saved_state/README.md`](../../tools/research/fixtures/kotlin_saved_state/README.md)). Wireless-debugging SPAKE2 pairing was ported to Rust (`hokace-adb`, `hokace-adb-jni`, `libhokace_adb_rs.so`), removing the C++/BoringSSL pairing code from both Android builds.
+- **Shared Flutter UI and design generation:** Theme tokens, localized English/Indonesian strings, fonts, and branding assets are generated from `resources/ui` and `resources/fonts` via `rust/generators/flutter_ui.py` and checked by `tools/research/check_ui_strings.py`. Shared widgets (`flutter/lib/src/ui/shared/`) and the pure `android_view_model.dart` projection serve PC, USB, and Android workspaces (see [shared design](shared-design.md)).
+- **Release pipeline and cutover:** Dedicated [`.github/workflows/release.yml`](../../.github/workflows/release.yml) owns `android-v*` tags, calling `flutter-android.yml`, `flutter-windows.yml`, `android.yml` (repository `checks` plus legacy Android fallback), and `windows.yml` (legacy Windows fallback) in parallel. Primary downloads are `hok-ace-patch.apk` (Flutter arm64, 16 KiB aligned, zero Python) and `hok-ace-patch-windows-x64.exe` (single-file portable exe built by `hokace-bootstrap` from the verified Flutter Windows bundle, which extracts to `%LOCALAPPDATA%\HOK ACE Language Patcher\app` and holds `hokace_patcher.exe`, `hokace-cli.exe`, `hokace_bridge.dll`, VC++ runtime DLLs, `resources/`, and notices). Both Android apps' in-app updaters fetch `hok-ace-patch.apk`, so an existing Kotlin install updates in place to Flutter. The legacy Kotlin APK (`hok-ace-patch-legacy-android.apk`), PyInstaller Windows exe (`hok-ace-patch-legacy-windows-x64.exe`), and `hok-ace-patch-codec-sources.zip` ship beside the first Flutter release as fallback downloads, with fallback instructions in `tools/ci/release_notes.sh` and [the release runbook](../runbooks/release.md).
+
+### Verification
+
+- **Rust ADB pairing (2026-12-17):** Paired against real `adbd` on Redmi Note 9 Pro (Android 15) and Mi 10T Pro (Android 12/MIUI 14); `cargo test -p hokace-adb -p hokace-adb-jni` passed (20 passed, 0 failed); Flutter arm64 release APK verified with `libhokace_bridge.so` + `libhokace_adb_rs.so`, 16 KiB ELF/ZIP alignment, and 0 Python/Chaquopy entries. See [2026-12-17 Rust ADB pairing evidence](../evidence/2026-12-17-rust-adb-pairing.md).
+- **Offline parity (2026-12-17):** `build_flutter_windows.ps1` passed `hokace-cli.exe --smoketest` (`ok: true`, including `catalogs` and `catalog supplement`) and zip verification (0 forbidden/Python entries); paired Python-vs-release-Rust pipeline runs on clean 2.1.0.1 Android dump matched `identical` in both `en` and `id` after porting the 3 S2 card dictionary chunk keys and native chunk expansion (`cargo test -p hokace-core`: 313 passed, 0 failed). See [2026-12-17 offline parity evidence](../evidence/2026-12-17-offline-parity.md).
+- **Live acceptance (2026-12-18):** Full PC live cycle (Install, launcher acceptance, Check, user-confirmed English screens, Remove, launcher re-acceptance without repair, restored Chinese) passed on `D:\WXQ` (launcher `26121.0.2.30004`, data `2.1.0.1`). Full Android live cycles passed on Redmi Note 9 Pro (Android 15) across Shizuku, Root, and Wireless debugging (including fresh notification pairing, Translate, Switch, Remove, and Stop safely recovery), plus in-place upgrade from release-signed Kotlin `versionCode=308` stopped at `STAGED` to Flutter `versionCode=313` continuing the saved run without re-prompting Shizuku, and Free up space / Stop safely verification on Flutter `versionCode=314`. See [2026-12-18 live acceptance evidence](../evidence/2026-12-18-flutter-live-acceptance.md) and the [lab notebook](../lab-notebook.md).
+- **Final Ticket 14 release-lift checks (2026-12-18):** `build_flutter_windows.ps1` passed with all `hokace-cli --smoketest` checks `ok`, a `683`-entry Windows zip with `0` forbidden/Python entries, and a single-file exe extraction + GUI launch smoke test (SHA-256 `5DE1EE7E...FA52C3C`); `check_references.py`, `check_staging_contract.py`, `check_bridge_codegen.ps1`, Flutter UI/string checks, `flutter test` (`62` passed, `4` skipped), `flutter analyze --no-fatal-infos`, and targeted Rust tests all passed. See [2026-12-18 release lift evidence](../evidence/2026-12-18-flutter-release-lift.md) and the [lab notebook](../lab-notebook.md).
+
+### Journey log
+
+- **Bridge, plugin, and saved-state foundations (Tickets 01–02, 06–08):** Pinned `flutter_rust_bridge` v2.13.0; built the thin Kotlin Shizuku/worker/installer/pairing plugin; captured sanitized Kotlin saved-state fixtures on an ARM64 phone; ported Android stores, journals, receipts, and the run state machine into `hokace-core::android_host`.
+- **Shared Flutter shell and workflows (Tickets 03–05, 09):** Generated theme, strings, and fonts from `resources/ui` and `resources/fonts`; wired PC edition, Windows USB, and Android workflows on the Rust core.
+- **Rust ADB pairing (Ticket 10):** Ported SPAKE2 + TLS 1.3 pairing into `hokace-adb` and `hokace-adb-jni`, verified on two physical phones, and removed C++/BoringSSL pairing from both Android builds.
+- **Release build pipeline and offline parity (Tickets 11–12):** Added `build_flutter_windows.ps1`, `build_flutter_android.ps1`, and CI workflows; caught and fixed a 2-file S2 card-dictionary chunk-layout divergence (`1/1.db`, `1/1_0.db`) so release `hokace-cli.exe` matched Python byte-for-byte on 2.1.0.1 in both languages.
+- **Live acceptance and UI polish (Ticket 13):** Fixed Root shared-symlink canonicalization (`RustWorkerBridge.privateRoot` and `patch_coordinator/mod.rs`), refactored shared desktop/Android UI widgets, fixed `space_freed` terminal handling in `automatic_flow.rs` and `route.rs`, and passed all PC, Android (Shizuku/Root/Wireless), and Kotlin-to-Flutter upgrade live gates.
+- **Release lift (Ticket 14):** Promoted Flutter workflows into `.github/workflows/release.yml`, added the `hokace-bootstrap` single-file portable Windows exe, kept legacy Kotlin/PyInstaller builds as first-release fallback downloads while the legacy Android in-app updater still fetches the primary Flutter APK, updated `tools/ci/release_notes.sh` and contributor/release documentation, and promoted this record.
+
+### Still owed
+
+- Push the first `android-v<VERSION>` release tag and publish the CI-drafted GitHub release after reviewing the draft notes and legacy `android/native/THIRD_PARTY.md`.
+- Retire the legacy Kotlin/Chaquopy and PyInstaller fallback downloads and workflows in a later release once the first Flutter release has settled.
+
+## [S1] Problem
+
+The Rust port milestone closed on 2026-11-30. The core ran the pipeline, staging, apply, recovery, APK preparation, and the PC job, and the existing apps reached it through opt-in switches (`HOK_*=native`) or standalone entry points. Both shipped front ends still embedded Python: about 7,300 lines of Kotlin orchestration and state plus Chaquopy on Android, and tkinter plus PyInstaller on Windows. Two UIs shared one design but were built twice.
+
+The cutover replaces both shipped front ends with one Flutter app on the shared Rust core while preserving:
+
+1. **No Python at runtime.** No Chaquopy in the Android APK and no PyInstaller in the Windows build; Python stays in the repository as the reference and verification harness.
+2. **Workflow parity.** Android (Shizuku, Root, Wireless debugging, first setup, Translate, Switch, Remove, Re-download consent, Stop/Close with continuation, emergency restore, log export, update check) and Windows (Android USB and PC edition Check, Install, Switch, Restore) in English and Indonesian.
+3. **In-place upgrade.** Same application ID (`dev.halixm.hokacepatcher`), same lineage-signed key, higher `versionCode`, preserving runs, journals, receipts, pristine delta, preferences, and Shizuku permission across upgrades.
+4. **One design source.** Theme, strings, and fonts generated from `resources/ui` and `resources/fonts`, covered by `tools/research/check_ui_strings.py` and documented in `DESIGN.md`.
+5. **Live gates passed.** Phone cycle, PC cycle, and mid-recovery in-place upgrade verified and recorded.
+6. **Safe release.** First Flutter release ships the legacy apps beside it as fallback downloads with documented fallback steps.
+
+## [S2] Design
+
+- Use `flutter_rust_bridge` v2 pinned to one version across Dart, Rust, and codegen (ADR-015). Progress, logs, and cancellation cross as streams; paths cross the bridge rather than large byte arrays.
+- Keep a thin Kotlin plugin (`flutter/packages/hokace_android/`) for Shizuku, the Binder user service and worker, foreground-service lifecycle, package-installer intents, mDNS, and the pairing notification (ADR-016). Rust calls the worker over JNI so runs do not require a live Dart isolate.
+- Move Android orchestration, stores, and journals into `hokace-core` while reading every on-disk format and preference key written by the Kotlin app unchanged.
+- Replace C++ pairing with Rust SPAKE2 (`hokace-adb`, `hokace-adb-jni`) once real-device pairing passes (ADR-016, ADR-025).
+- Generate theme, strings, and fonts from `resources/ui` and `resources/fonts` (ADR-018), keeping `PRODUCT.md`'s voice unchanged.
+- Preserve `applicationId`, signing identity, `MainActivity` component name, provider authorities, and `minSdk` 29; check 16 KiB ELF and ZIP alignment on every release build.
+- Ship the existing Android and Windows apps beside the first Flutter release (ADR-019) and retain Python reference code and verification harnesses in the repository.
+
+## [S3] Out of Scope
+
+Translation expansion, changes to the game signing key, a UI redesign beyond `DESIGN.md`, and retiring the first-release fallback downloads. Moving the worker's shell scripts into a Rust executable changes the worker protocol and stays out. Remaining research-check ports stay in their own effort, separate from the Flutter release.
+
+See [Rust migration decisions](../../rust/DECISIONS.md), [port map](../../rust/MAP.md), [handoff](../../rust/HANDOFF.md), and [Flutter research](../../rust/research/flutter-app.md).
