@@ -34,9 +34,9 @@ result, the UI shows its exit code. The job log is kept beside the expected resu
 
 ## Report
 
-The PC status card shows one large **SUCCESS** or **FAILED** label for a finished translation job,
-with **SUKSES** or **GAGAL** in Indonesian. When an automatic Check runs, it finishes before the label appears.
-A standalone Check reports the measured installation state or shows **FAILED** if Check itself fails.
+The PC status card uses the shared small status pill for state and result labels, showing **SUCCESS** or **FAILED**
+(**SUKSES** or **GAGAL** in Indonesian) for a finished translation job with the heading (**Work stopped** on failure) and details below. While work runs, the pill shows action-specific progress (**Installing…**, **Removing…**, or **Checking…**). When an automatic Check runs, it finishes before the result pill appears.
+A standalone Check reports the measured installation state (such as **Installed: English**) or shows **FAILED** if Check itself fails.
 The Windows UI was checked with simulated install, remove, failure, running and idle states in both languages.
 
 ### S2 Lua layouts
