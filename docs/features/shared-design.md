@@ -65,6 +65,12 @@ Windows runner opens with a 1040 × 660 client area like the Tk build. The Andro
 wide viewports, and side-by-side `AceResponsiveTwoColumn` cards share the tallest card's height while
 their bottom actions stay aligned. The tests cover the wide fill and equal-height cards.
 
+The Flutter Android masthead restores the pre-cutover Kotlin three-dot overflow menu with Free up
+space, Check for updates, Remove translation, and Save log for help, replacing the always-visible
+tools row above the primary card. A gold dot badge and updated accessibility label mark an available
+update, and the Check for updates item updates its label dynamically while checking or when an update
+is available.
+
 ## Original design report (2026-10-23)
 
 Both patchers now follow one design, taken from the rendered wxq.qq.com page and recorded in

@@ -154,6 +154,10 @@ class _StatusShellScreenState extends State<StatusShellScreen> {
                               showTargetSwitch: false,
                               target: widget.target,
                               targetLocked: false,
+                              trailingAction: AndroidOverflowMenuButton(
+                                controller: widget.androidController!,
+                                strings: widget.strings,
+                              ),
                             ),
                             const SizedBox(height: AceSpace.md),
                             AndroidWorkspace(
@@ -228,6 +232,7 @@ class _Masthead extends StatelessWidget {
     required this.targetLocked,
     this.showTargetLockedNote = false,
     this.onTargetChanged,
+    this.trailingAction,
   });
 
   final AceStrings strings;
@@ -237,6 +242,7 @@ class _Masthead extends StatelessWidget {
   final bool targetLocked;
   final bool showTargetLockedNote;
   final ValueChanged<AppTarget>? onTargetChanged;
+  final Widget? trailingAction;
 
   @override
   Widget build(BuildContext context) {
@@ -285,6 +291,10 @@ class _Masthead extends StatelessWidget {
                     ),
                   ],
                 ),
+              ],
+              if (trailingAction != null) ...[
+                const SizedBox(width: AceSpace.xs),
+                trailingAction!,
               ],
             ],
           ),

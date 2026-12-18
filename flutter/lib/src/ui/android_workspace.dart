@@ -11,6 +11,211 @@ import '../generated/strings.g.dart';
 import '../generated/tokens.g.dart';
 import 'shared/ace_widgets.dart';
 
+/// Shows the Remove translation confirmation dialog and starts removal if confirmed.
+Future<void> showAndroidRemoveConfirmationDialog(
+  BuildContext context,
+  AndroidController controller,
+  AceStrings strings,
+) async {
+  final isRoot = controller.provider == ShellProviderKind.root;
+  final confirmed = await showAceConfirmDialog(
+    context,
+    title: strings.removeTranslation,
+    message: isRoot
+        ? strings.removeConfirmationRoot
+        : strings.removeConfirmation,
+    confirmLabel: strings.removeTheTranslation,
+    cancelLabel: strings.cancel,
+    cancelKey: const ValueKey<String>('remove-dialog-cancel'),
+    confirmKey: const ValueKey<String>('remove-dialog-confirm'),
+  );
+  if (confirmed == true && context.mounted) {
+    await controller.startRemove();
+  }
+}
+
+/// Shows the Free up space confirmation dialog with optional saved APK removal.
+Future<void> showAndroidFreeSpaceConfirmationDialog(
+  BuildContext context,
+  AndroidController controller,
+  AceStrings strings,
+) async {
+  final hasSavedApk =
+      controller.reopenState?.recoveryMaterial.savedApk ?? false;
+  var removeSavedApks = false;
+  final confirmed = await showAceConfirmDialog(
+    context,
+    title: strings.freeUpSpaceQuestion,
+    confirmLabel: strings.freeSpace,
+    cancelLabel: strings.cancel,
+    cancelKey: const ValueKey<String>('free-space-dialog-cancel'),
+    confirmKey: const ValueKey<String>('free-space-dialog-confirm'),
+    content: StatefulBuilder(
+      builder: (dialogContext, setDialogState) {
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              strings.freeUpSpaceConfirmation,
+              style: AceType.body.copyWith(color: AceColors.textMuted),
+            ),
+            if (hasSavedApk) ...[
+              const SizedBox(height: AceSpace.sm),
+              CheckboxListTile(
+                key: const ValueKey<String>(
+                  'free-space-remove-apks-checkbox',
+                ),
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                value: removeSavedApks,
+                onChanged: (value) {
+                  setDialogState(() {
+                    removeSavedApks = value ?? false;
+                  });
+                },
+                title: Text(strings.savedApk, style: AceType.body),
+              ),
+            ],
+          ],
+        );
+      },
+    ),
+  );
+  if (confirmed == true && context.mounted) {
+    await controller.launchFreeSpace(removeSavedApks: removeSavedApks);
+  }
+}
+
+enum _AndroidOverflowAction { freeSpace, checkUpdates, remove, exportLog }
+
+/// Masthead kebab overflow menu for Android tool actions.
+class AndroidOverflowMenuButton extends StatelessWidget {
+  const AndroidOverflowMenuButton({
+    super.key,
+    required this.controller,
+    required this.strings,
+  });
+
+  final AndroidController controller;
+  final AceStrings strings;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) {
+        final updateAvailable = controller.updateInfo?.available ?? false;
+        final tooltip = updateAvailable
+            ? strings.overflowMenuUpdateAvailable
+            : strings.overflowMenu;
+        return PopupMenuButton<_AndroidOverflowAction>(
+          key: const ValueKey<String>('android-overflow-menu-button'),
+          tooltip: tooltip,
+          color: AceColors.card,
+          surfaceTintColor: Colors.transparent,
+          elevation: 4,
+          position: PopupMenuPosition.under,
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(AceRadius.card)),
+            side: BorderSide(color: AceColors.cardEdge),
+          ),
+          onSelected: (action) {
+            switch (action) {
+              case _AndroidOverflowAction.freeSpace:
+                unawaited(
+                  showAndroidFreeSpaceConfirmationDialog(
+                    context,
+                    controller,
+                    strings,
+                  ),
+                );
+              case _AndroidOverflowAction.checkUpdates:
+                unawaited(controller.checkForUpdates());
+              case _AndroidOverflowAction.remove:
+                unawaited(
+                  showAndroidRemoveConfirmationDialog(
+                    context,
+                    controller,
+                    strings,
+                  ),
+                );
+              case _AndroidOverflowAction.exportLog:
+                unawaited(controller.exportDiagnosticLog());
+            }
+          },
+          itemBuilder: (menuContext) {
+            final isChecking = controller.updateChecking;
+            final isUpdateAvailable = controller.updateInfo?.available ?? false;
+            final updateLabel = isChecking
+                ? strings.checkingForUpdates
+                : isUpdateAvailable
+                ? strings.updateAvailable
+                : strings.checkForUpdates;
+            return <PopupMenuEntry<_AndroidOverflowAction>>[
+              PopupMenuItem<_AndroidOverflowAction>(
+                key: const ValueKey<String>('android-free-space-button'),
+                value: _AndroidOverflowAction.freeSpace,
+                enabled: !controller.busy,
+                child: Text(strings.freeUpSpace),
+              ),
+              PopupMenuItem<_AndroidOverflowAction>(
+                key: const ValueKey<String>('android-check-updates-button'),
+                value: _AndroidOverflowAction.checkUpdates,
+                enabled: !isChecking,
+                child: Text(updateLabel),
+              ),
+              PopupMenuItem<_AndroidOverflowAction>(
+                key: const ValueKey<String>('android-remove-button'),
+                value: _AndroidOverflowAction.remove,
+                enabled: !controller.choicesLocked,
+                child: Text(strings.removeTranslation),
+              ),
+              PopupMenuItem<_AndroidOverflowAction>(
+                key: const ValueKey<String>('android-export-log-button'),
+                value: _AndroidOverflowAction.exportLog,
+                enabled: !controller.exportBusy,
+                child: Text(strings.saveLogForHelp),
+              ),
+            ];
+          },
+          child: Semantics(
+            button: true,
+            child: SizedBox(
+              width: 48,
+              height: 48,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  const Icon(Icons.more_vert, color: AceColors.onPanel),
+                  if (updateAvailable)
+                    Positioned(
+                      top: 10,
+                      right: 10,
+                      child: ExcludeSemantics(
+                        child: Container(
+                          key: const ValueKey<String>(
+                            'android-overflow-menu-badge',
+                          ),
+                          width: 8,
+                          height: 8,
+                          decoration: const BoxDecoration(
+                            color: AceColors.accentGold,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
 /// Android-native workspace for HOK ACE Language Patcher.
 ///
 /// Slice 3 covers the Provider Picker (Wireless debugging with 6-digit pairing,
@@ -133,7 +338,6 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
           key: const ValueKey<String>('android-workspace'),
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _buildToolsRow(controller, strings),
             if (controller.updateInfo != null) ...[
               const SizedBox(height: AceSpace.sm),
               _buildUpdatePromptCard(controller, strings),
@@ -152,123 +356,6 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
         );
       },
     );
-  }
-
-  Widget _buildToolsRow(AndroidController controller, AceStrings strings) {
-    final updateAvailable = controller.updateInfo?.available ?? false;
-    return Wrap(
-      key: const ValueKey<String>('android-tools-row'),
-      spacing: AceSpace.xs,
-      runSpacing: AceSpace.xs,
-      children: [
-        OutlinedButton(
-          key: const ValueKey<String>('android-check-updates-button'),
-          onPressed: controller.updateChecking
-              ? null
-              : controller.checkForUpdates,
-          child: Text(
-            controller.updateChecking
-                ? strings.checkingForUpdates
-                : updateAvailable
-                ? strings.updateAvailable
-                : strings.checkForUpdates,
-          ),
-        ),
-        OutlinedButton(
-          key: const ValueKey<String>('android-remove-button'),
-          onPressed: controller.choicesLocked
-              ? null
-              : () => _showRemoveConfirmationDialog(controller, strings),
-          child: Text(strings.removeTranslation),
-        ),
-        OutlinedButton(
-          key: const ValueKey<String>('android-free-space-button'),
-          onPressed: controller.busy
-              ? null
-              : () => _showFreeSpaceConfirmationDialog(controller, strings),
-          child: Text(strings.freeUpSpace),
-        ),
-        OutlinedButton(
-          key: const ValueKey<String>('android-export-log-button'),
-          onPressed: controller.exportBusy
-              ? null
-              : controller.exportDiagnosticLog,
-          child: Text(strings.saveLogForHelp),
-        ),
-      ],
-    );
-  }
-
-  Future<void> _showRemoveConfirmationDialog(
-    AndroidController controller,
-    AceStrings strings,
-  ) async {
-    final isRoot = controller.provider == ShellProviderKind.root;
-    final confirmed = await showAceConfirmDialog(
-      context,
-      title: strings.removeTranslation,
-      message: isRoot
-          ? strings.removeConfirmationRoot
-          : strings.removeConfirmation,
-      confirmLabel: strings.removeTheTranslation,
-      cancelLabel: strings.cancel,
-      cancelKey: const ValueKey<String>('remove-dialog-cancel'),
-      confirmKey: const ValueKey<String>('remove-dialog-confirm'),
-    );
-    if (confirmed == true && mounted) {
-      await controller.startRemove();
-    }
-  }
-
-  Future<void> _showFreeSpaceConfirmationDialog(
-    AndroidController controller,
-    AceStrings strings,
-  ) async {
-    final hasSavedApk =
-        controller.reopenState?.recoveryMaterial.savedApk ?? false;
-    var removeSavedApks = false;
-    final confirmed = await showAceConfirmDialog(
-      context,
-      title: strings.freeUpSpaceQuestion,
-      confirmLabel: strings.freeSpace,
-      cancelLabel: strings.cancel,
-      cancelKey: const ValueKey<String>('free-space-dialog-cancel'),
-      confirmKey: const ValueKey<String>('free-space-dialog-confirm'),
-      content: StatefulBuilder(
-        builder: (dialogContext, setDialogState) {
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                strings.freeUpSpaceConfirmation,
-                style: AceType.body.copyWith(color: AceColors.textMuted),
-              ),
-              if (hasSavedApk) ...[
-                const SizedBox(height: AceSpace.sm),
-                CheckboxListTile(
-                  key: const ValueKey<String>(
-                    'free-space-remove-apks-checkbox',
-                  ),
-                  contentPadding: EdgeInsets.zero,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  value: removeSavedApks,
-                  onChanged: (value) {
-                    setDialogState(() {
-                      removeSavedApks = value ?? false;
-                    });
-                  },
-                  title: Text(strings.savedApk, style: AceType.body),
-                ),
-              ],
-            ],
-          );
-        },
-      ),
-    );
-    if (confirmed == true && mounted) {
-      await controller.launchFreeSpace(removeSavedApks: removeSavedApks);
-    }
   }
 
   Widget _buildUpdatePromptCard(

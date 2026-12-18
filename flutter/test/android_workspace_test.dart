@@ -1,15 +1,18 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hokace_android/hokace_android.dart';
+import 'package:hokace_bridge/hokace_bridge.dart';
 
 import 'package:hokace_patcher/src/android/android_controller.dart';
 import 'package:hokace_patcher/src/android/android_models.dart';
+import 'package:hokace_patcher/src/bridge/bridge_client.dart';
 import 'package:hokace_patcher/src/generated/strings.g.dart';
 import 'package:hokace_patcher/src/generated/tokens.g.dart';
-import 'package:hokace_patcher/src/ui/android_workspace.dart';
+import 'package:hokace_patcher/src/ui/status_shell_screen.dart';
 
 class _FakeAndroidHost implements AndroidHostClient {
   final StreamController<AndroidPlatformEvent> eventController =
@@ -295,6 +298,87 @@ class _FakeAndroidHost implements AndroidHostClient {
   Future<void> dispose() => eventController.close();
 }
 
+class _FakeBridgeClient implements BridgeClient {
+  @override
+  Future<BridgeStatus> loadStatus() async {
+    return const BridgeStatus(
+      coreVersion: '0.1.0',
+      runningGameProcesses: [],
+      discoveredGames: [],
+      bridgeReady: true,
+    );
+  }
+
+  @override
+  Future<List<String>> discoverPcGames({
+    String? rememberedDir,
+    List<String> extraRoots = const [],
+  }) async =>
+      const [];
+
+  @override
+  Future<String> resolvePcGameRoot(String folder) async => folder;
+
+  @override
+  Future<List<String>> runningPcProcesses() async => const [];
+
+  @override
+  Future<bool> hasPendingPcRecovery({
+    required String workDir,
+    required String gameDir,
+  }) async =>
+      false;
+
+  @override
+  Stream<JobEvent> runPcJob(PcJobRequest request) => const Stream.empty();
+
+  @override
+  Future<String?> pollUsbStatus({
+    required String workDir,
+    required String resourcesDir,
+    String? adbPathOverride,
+  }) async =>
+      'missing';
+
+  @override
+  Future<List<PendingRunSummary>> discoverPendingRuns({
+    required String stateDir,
+    String? workDir,
+  }) async =>
+      const [];
+
+  @override
+  Future<List<String>> discardMissingRuns({required String stateDir}) async =>
+      const [];
+
+  @override
+  Future<bool> requestWindowsStop(String jobId) async => false;
+
+  @override
+  Future<bool> requestWindowsClose(String jobId) async => false;
+
+  @override
+  Future<bool> respondWindowsPrompt({
+    required String jobId,
+    required String promptId,
+    required bool approved,
+  }) async =>
+      false;
+
+  @override
+  Stream<JobEvent> runWindowsPhoneWorkflow({
+    required String jobId,
+    required WindowsPhoneRequest request,
+  }) =>
+      const Stream.empty();
+
+  @override
+  Future<String> sha256File(String path) async => '';
+
+  @override
+  Future<Map<String, int>> resultCounts(String summaryJson) async => const {};
+}
+
 class _Harness extends StatefulWidget {
   const _Harness({
     required this.controller,
@@ -310,31 +394,52 @@ class _Harness extends StatefulWidget {
 
 class _HarnessState extends State<_Harness> {
   late AceLocale _locale = widget.initialLocale;
+  final _FakeBridgeClient _bridge = _FakeBridgeClient();
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       theme: aceTheme(),
-      home: Scaffold(
-        body: SingleChildScrollView(
-          padding: const EdgeInsets.all(AceSpace.md),
-          child: AndroidWorkspace(
-            controller: widget.controller,
-            strings: AceStrings(_locale),
-            locale: _locale,
-            onLocaleChanged: (next) async {
-              setState(() => _locale = next);
-              await widget.controller.syncLocale(next);
-            },
-          ),
-        ),
+      home: StatusShellScreen(
+        bridge: _bridge,
+        strings: AceStrings(_locale),
+        locale: _locale,
+        onLocaleChanged: (next) async {
+          setState(() => _locale = next);
+          await widget.controller.syncLocale(next);
+        },
+        androidController: widget.controller,
       ),
     );
   }
 }
 
+Future<void> _openOverflowMenu(WidgetTester tester) async {
+  final trigger = find.byKey(
+    const ValueKey<String>('android-overflow-menu-button'),
+  );
+  await tester.ensureVisible(trigger);
+  await tester.tap(trigger);
+  await tester.pumpAndSettle();
+}
+
+void _testAndroidWidgets(
+  String description,
+  WidgetTesterCallback callback,
+) {
+  testWidgets(description, (tester) async {
+    final previous = debugDefaultTargetPlatformOverride;
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    try {
+      await callback(tester);
+    } finally {
+      debugDefaultTargetPlatformOverride = previous;
+    }
+  });
+}
+
 void main() {
-  testWidgets('renders provider picker in EN and ID and toggles guides', (
+  _testAndroidWidgets('renders provider picker in EN and ID and toggles guides', (
     tester,
   ) async {
     final host = _FakeAndroidHost();
@@ -377,7 +482,7 @@ void main() {
     expect(find.text(id.rootGuideRoot), findsOneWidget);
   });
 
-  testWidgets('shows Shizuku readiness actions for missing, stopped, and unauthorized states', (
+  _testAndroidWidgets('shows Shizuku readiness actions for missing, stopped, and unauthorized states', (
     tester,
   ) async {
     final host = _FakeAndroidHost()
@@ -432,7 +537,7 @@ void main() {
     expect(host.requestShizukuCalls, 1);
   });
 
-  testWidgets('validates 6-digit Wireless pairing code and submits pairing', (
+  _testAndroidWidgets('validates 6-digit Wireless pairing code and submits pairing', (
     tester,
   ) async {
     final host = _FakeAndroidHost()
@@ -491,7 +596,7 @@ void main() {
     expect(host.forgetWirelessPairingCalls, 1);
   });
 
-  testWidgets('locks language and provider choices while saved work is pending', (
+  _testAndroidWidgets('locks language and provider choices while saved work is pending', (
     tester,
   ) async {
     final host = _FakeAndroidHost()
@@ -516,7 +621,7 @@ void main() {
     expect(controller.provider, ShellProviderKind.shizuku);
   });
 
-  testWidgets('gates First Setup consent behind both checkboxes in EN and ID', (
+  _testAndroidWidgets('gates First Setup consent behind both checkboxes in EN and ID', (
     tester,
   ) async {
     final host = _FakeAndroidHost()
@@ -584,7 +689,7 @@ void main() {
     expect(controller.route, AndroidScreenRoute.running);
   });
 
-  testWidgets('handles First Setup download wait Open game and Confirm updates', (
+  _testAndroidWidgets('handles First Setup download wait Open game and Confirm updates', (
     tester,
   ) async {
     final host = _FakeAndroidHost()
@@ -645,7 +750,7 @@ void main() {
     expect(controller.route, AndroidScreenRoute.running);
   });
 
-  testWidgets('confirms Remove translation dialog and renders completed result card', (
+  _testAndroidWidgets('confirms Remove translation dialog and renders completed result card', (
     tester,
   ) async {
     final host = _FakeAndroidHost();
@@ -667,6 +772,7 @@ void main() {
     await tester.pumpAndSettle();
 
     const en = AceStrings(AceLocale.en);
+    await _openOverflowMenu(tester);
     await tester.tap(find.byKey(const ValueKey<String>('android-remove-button')));
     await tester.pumpAndSettle();
 
@@ -691,7 +797,7 @@ void main() {
     expect(host.flowCalls.any((c) => c['op'] == 'end'), isTrue);
   });
 
-  testWidgets('renders StopCard, storage wait, and re-download consent/wait routes', (
+  _testAndroidWidgets('renders StopCard, storage wait, and re-download consent/wait routes', (
     tester,
   ) async {
     final host = _FakeAndroidHost()
@@ -825,7 +931,7 @@ void main() {
     );
   });
 
-  testWidgets('handles emergency restore, SAF log export, free space dialog, and update prompt', (
+  _testAndroidWidgets('handles emergency restore, SAF log export, free space dialog, and update prompt', (
     tester,
   ) async {
     final recoverySha = 'a' * 64;
@@ -865,7 +971,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(host.recoveryInstallerIds, <String>[recoverySha]);
 
-    // Tools row Free up space shows confirmation dialog with saved APK opt-in.
+    // Overflow menu Free up space shows confirmation dialog with saved APK opt-in.
+    await _openOverflowMenu(tester);
     await tester.tap(
       find.byKey(const ValueKey<String>('android-free-space-button')),
     );
@@ -890,7 +997,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(host.flowCalls.any((c) => c['op'] == 'recover'), isTrue);
 
-    // Export diagnostic log via SAF.
+    // Export diagnostic log via SAF from overflow menu.
+    await _openOverflowMenu(tester);
     await tester.tap(
       find.byKey(const ValueKey<String>('android-export-log-button')),
     );
@@ -899,7 +1007,8 @@ void main() {
     expect(host.exportedLogs.single['content'], contains('2026-12-17 trace line'));
     expect(host.exportedLogs.single['content'], contains('worker-state.json'));
 
-    // Check for updates and trigger download URL.
+    // Check for updates via overflow menu and trigger download URL.
+    await _openOverflowMenu(tester);
     await tester.tap(
       find.byKey(const ValueKey<String>('android-check-updates-button')),
     );
@@ -907,6 +1016,18 @@ void main() {
     expect(find.byKey(const ValueKey<String>('android-update-card')), findsOneWidget);
     expect(find.textContaining('1.12.0.0'), findsOneWidget);
     expect(find.text('- Faster Android patching'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('android-overflow-menu-badge')),
+      findsOneWidget,
+    );
+    expect(
+      find.byTooltip(const AceStrings(AceLocale.en).overflowMenuUpdateAvailable),
+      findsOneWidget,
+    );
+    await _openOverflowMenu(tester);
+    expect(find.text(const AceStrings(AceLocale.en).updateAvailable), findsOneWidget);
+    await tester.tapAt(Offset.zero);
+    await tester.pumpAndSettle();
 
     await tester.tap(
       find.byKey(const ValueKey<String>('android-download-update-button')),
@@ -925,4 +1046,124 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey<String>('android-update-card')), findsNothing);
   });
+
+  _testAndroidWidgets('replaces tools row with masthead overflow menu in EN and ID and reflects live states', (
+    tester,
+  ) async {
+    final updateCompleter = Completer<AndroidUpdateInfo>();
+    final exportCompleter = Completer<bool>();
+    final host = _ExportHoldingAndroidHost(exportCompleter);
+    addTearDown(host.dispose);
+    final controller = AndroidController(
+      host: host,
+      onCheckUpdate: (_) => updateCompleter.future,
+    );
+    addTearDown(controller.dispose);
+    await controller.initialize(language: AceLocale.en, autoResume: false);
+
+    await tester.pumpWidget(_Harness(controller: controller));
+    await tester.pumpAndSettle();
+
+    const en = AceStrings(AceLocale.en);
+    const id = AceStrings(AceLocale.id);
+
+    // Old visible tools row and inline action buttons are gone.
+    expect(find.byKey(const ValueKey<String>('android-tools-row')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('android-free-space-button')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('android-check-updates-button')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('android-remove-button')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('android-export-log-button')), findsNothing);
+    expect(find.byKey(const ValueKey<String>('android-overflow-menu-badge')), findsNothing);
+    expect(find.byTooltip(en.overflowMenu), findsOneWidget);
+
+    // Open menu and verify EN labels.
+    await _openOverflowMenu(tester);
+    expect(find.text(en.freeUpSpace), findsOneWidget);
+    expect(find.text(en.checkForUpdates), findsOneWidget);
+    expect(find.text(en.removeTranslation), findsOneWidget);
+    expect(find.text(en.saveLogForHelp), findsOneWidget);
+
+    // Trigger update check and verify checking state disables item & updates label.
+    await tester.tap(find.byKey(const ValueKey<String>('android-check-updates-button')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    await _openOverflowMenu(tester);
+    final checkingItem = tester.widget<PopupMenuItem<Object?>>(
+      find.byKey(const ValueKey<String>('android-check-updates-button')),
+    );
+    expect(checkingItem.enabled, isFalse);
+    expect(find.text(en.checkingForUpdates), findsOneWidget);
+    await tester.tapAt(Offset.zero);
+    await tester.pumpAndSettle();
+
+    // Complete update check with available update; verify badge & tooltip.
+    updateCompleter.complete(
+      const AndroidUpdateInfo(
+        available: true,
+        latestVersion: '2.9.0.0',
+        changelog: '- Test update',
+        downloadUrl: 'https://example.invalid/app.apk',
+        message: 'Update ready.',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('android-overflow-menu-badge')), findsOneWidget);
+    expect(find.byTooltip(en.overflowMenuUpdateAvailable), findsOneWidget);
+
+    // Switch locale to ID and verify localized menu labels.
+    await tester.ensureVisible(find.byKey(const ValueKey<String>('android-language-id')));
+    await tester.tap(find.byKey(const ValueKey<String>('android-language-id')));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip(id.overflowMenuUpdateAvailable), findsOneWidget);
+    await _openOverflowMenu(tester);
+    expect(find.text(id.freeUpSpace), findsOneWidget);
+    expect(find.text(id.updateAvailable), findsOneWidget);
+    expect(find.text(id.removeTranslation), findsOneWidget);
+    expect(find.text(id.saveLogForHelp), findsOneWidget);
+
+    // Trigger export log and verify exportBusy disables Save log for help.
+    await tester.tap(find.byKey(const ValueKey<String>('android-export-log-button')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    await _openOverflowMenu(tester);
+    final exportItem = tester.widget<PopupMenuItem<Object?>>(
+      find.byKey(const ValueKey<String>('android-export-log-button')),
+    );
+    expect(exportItem.enabled, isFalse);
+    await tester.tapAt(Offset.zero);
+    await tester.pumpAndSettle();
+    exportCompleter.complete(true);
+    await tester.pumpAndSettle();
+  });
+
+  _testAndroidWidgets('hides overflow menu on fallback shell when rust is not ready', (
+    tester,
+  ) async {
+    final host = _FakeAndroidHost()..rustReady = false;
+    addTearDown(host.dispose);
+    final controller = AndroidController(host: host);
+    addTearDown(controller.dispose);
+    await controller.initialize(language: AceLocale.en, autoResume: false);
+
+    await tester.pumpWidget(_Harness(controller: controller));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey<String>('android-overflow-menu-button')),
+      findsNothing,
+    );
+  });
+}
+
+class _ExportHoldingAndroidHost extends _FakeAndroidHost {
+  _ExportHoldingAndroidHost(this._exportCompleter);
+
+  final Completer<bool> _exportCompleter;
+
+  @override
+  Future<bool> exportLogDocument({
+    required String fileName,
+    required String content,
+  }) =>
+      _exportCompleter.future;
 }

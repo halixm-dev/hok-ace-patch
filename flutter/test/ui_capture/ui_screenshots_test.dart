@@ -1178,10 +1178,15 @@ void main() {
         controllerOverride: controller,
         beforePump: (c) => c.initialize(language: AceLocale.en, autoResume: false),
         act: (t) async {
+          final menu = find.byKey(
+            const ValueKey<String>('android-overflow-menu-button'),
+          );
+          await t.tap(menu);
+          await t.pump();
+          await t.pump(const Duration(milliseconds: 250));
           final btn = find.byKey(
             const ValueKey<String>('android-check-updates-button'),
           );
-          await t.ensureVisible(btn);
           await t.tap(btn);
           await t.pump();
           await t.pump(const Duration(milliseconds: 150));
@@ -1497,21 +1502,69 @@ void main() {
       );
     });
 
+    testWidgets('android_overflow_menu_en', (tester) async {
+      final host = CaptureAndroidHost();
+      await runAndroidScenario(
+        tester,
+        id: 'android_overflow_menu_en',
+        title: 'Android — Overflow menu (EN)',
+        description: 'Masthead kebab menu open in English showing tool actions.',
+        locale: AceLocale.en,
+        routeState: 'overflow_menu',
+        host: host,
+        captureFullPage: false,
+        beforePump: (c) => c.initialize(language: AceLocale.en, autoResume: false),
+        act: (t) async {
+          await t.tap(
+            find.byKey(const ValueKey<String>('android-overflow-menu-button')),
+          );
+          await t.pump();
+          await t.pump(const Duration(milliseconds: 250));
+        },
+      );
+    });
+
+    testWidgets('android_overflow_menu_id', (tester) async {
+      final host = CaptureAndroidHost()..savedLanguage = 'id';
+      await runAndroidScenario(
+        tester,
+        id: 'android_overflow_menu_id',
+        title: 'Android — Overflow menu (ID)',
+        description: 'Masthead kebab menu open in Bahasa Indonesia.',
+        locale: AceLocale.id,
+        routeState: 'overflow_menu',
+        host: host,
+        captureFullPage: false,
+        beforePump: (c) => c.initialize(language: AceLocale.id, autoResume: false),
+        act: (t) async {
+          await t.tap(
+            find.byKey(const ValueKey<String>('android-overflow-menu-button')),
+          );
+          await t.pump();
+          await t.pump(const Duration(milliseconds: 250));
+        },
+      );
+    });
+
     testWidgets('android_remove_dialog_en', (tester) async {
       final host = CaptureAndroidHost();
       await runAndroidScenario(
         tester,
         id: 'android_remove_dialog_en',
         title: 'Android — Remove confirmation dialog',
-        description: 'Confirmation dialog opened from the Remove button.',
+        description: 'Confirmation dialog opened from the overflow menu.',
         locale: AceLocale.en,
         routeState: 'remove_dialog',
         host: host,
         captureFullPage: false,
         beforePump: (c) => c.initialize(language: AceLocale.en, autoResume: false),
         act: (t) async {
+          await t.tap(
+            find.byKey(const ValueKey<String>('android-overflow-menu-button')),
+          );
+          await t.pump();
+          await t.pump(const Duration(milliseconds: 250));
           final btn = find.byKey(const ValueKey<String>('android-remove-button'));
-          await t.ensureVisible(btn);
           await t.tap(btn);
           await t.pump();
           await t.pump(const Duration(milliseconds: 250));
@@ -1539,10 +1592,14 @@ void main() {
         captureFullPage: false,
         beforePump: (c) => c.initialize(language: AceLocale.en, autoResume: false),
         act: (t) async {
+          await t.tap(
+            find.byKey(const ValueKey<String>('android-overflow-menu-button')),
+          );
+          await t.pump();
+          await t.pump(const Duration(milliseconds: 250));
           final btn = find.byKey(
             const ValueKey<String>('android-free-space-button'),
           );
-          await t.ensureVisible(btn);
           await t.tap(btn);
           await t.pump();
           await t.pump(const Duration(milliseconds: 250));
