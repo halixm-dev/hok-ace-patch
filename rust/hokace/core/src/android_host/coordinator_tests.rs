@@ -931,6 +931,45 @@ fn free_up_space_refuses_an_open_action_and_runs_without_one() {
 }
 
 #[test]
+fn a_flow_launched_free_up_space_ends_with_its_result() {
+    let world = World::new("coordinator-flow-free-result");
+    let mut flow = world.flow("en");
+    let action = WorkerAction::FreeSpace {
+        remove_saved_apks: false,
+    };
+    let FlowStep::Start(request) = flow.launch(action, world.now()).unwrap() else {
+        panic!("free_space should start a worker");
+    };
+    let freed = world.serve(&request);
+    assert_eq!(freed["status"], "space_freed");
+    assert_eq!(freed["flow"], request.flow.as_str());
+    assert_eq!(
+        flow.advance(world.now()).unwrap(),
+        FlowStep::End(FlowEnd::Result)
+    );
+    assert!(!flow.active());
+    assert!(!flow.stopping());
+}
+
+#[test]
+fn stop_safely_closes_a_finished_free_up_space_flow_without_waiting_for_a_tick() {
+    let world = World::new("coordinator-flow-free-stop");
+    let mut flow = world.flow("en");
+    let action = WorkerAction::FreeSpace {
+        remove_saved_apks: true,
+    };
+    let FlowStep::Start(request) = flow.launch(action, world.now()).unwrap() else {
+        panic!("free_space should start a worker");
+    };
+    assert_eq!(world.serve(&request)["status"], "space_freed");
+    let (step, saved) = flow.stop(world.now()).unwrap();
+    assert!(saved);
+    assert_eq!(step, FlowStep::End(FlowEnd::Result));
+    assert!(!flow.active());
+    assert!(!flow.stopping());
+}
+
+#[test]
 fn damaged_files_are_deleted_then_translated_once_the_game_downloads_them() {
     let world = World::new("coordinator-redownload");
     world.translate("en");

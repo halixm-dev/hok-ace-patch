@@ -72,6 +72,10 @@ always-visible tools row above the primary card. A gold dot badge and updated ac
 mark an available update, and the Check for updates item updates its label dynamically while
 checking or when an update is available.
 
+The Flutter Android Space freed result card uses the pre-cutover heading, kept/removed summary,
+decimal Freed and Free now amounts, and Start action. Free up space during a storage wait shows the
+freed amount on the storage wait card, and Space freed posts no completion notification.
+
 ## Original design report (2026-10-23)
 
 Both patchers now follow one design, taken from the rendered wxq.qq.com page and recorded in

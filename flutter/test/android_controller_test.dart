@@ -149,6 +149,13 @@ class _FakeAndroidHostClient implements AndroidHostClient {
     }
     final canned = flowResponses[op];
     if (canned != null) {
+      if (op == 'launch' && canned['step'] == 'start') {
+        reopenPayload['active'] = true;
+      }
+      if ((op == 'advance' || op == 'stop') && canned['step'] == 'end') {
+        reopenPayload['active'] = false;
+        reopenPayload['stopping'] = false;
+      }
       return jsonEncode(canned);
     }
     return jsonEncode(const <String, dynamic>{'step': 'wait'});
@@ -556,6 +563,70 @@ void main() {
 
       await controller.endFlow();
       expect(controller.liveMessages, isEmpty);
+    });
+
+    test('free up space result and Stop safely both clear running and polling state', () async {
+      final host = _FakeAndroidHostClient()
+        ..flowResponses['launch'] = <String, dynamic>{
+          'step': 'start',
+          'request': <String, dynamic>{
+            'action': 'free_space',
+            'flow': 'flow-free',
+          },
+        }
+        ..flowResponses['advance'] = <String, dynamic>{
+          'step': 'end',
+          'end': 'result',
+        }
+        ..flowResponses['stop'] = <String, dynamic>{
+          'step': 'end',
+          'end': 'result',
+          'stop_saved': true,
+        };
+      final controller = AndroidController(host: host);
+      addTearDown(() async {
+        controller.dispose();
+        await host.close();
+      });
+
+      await controller.initialize(language: AceLocale.en, autoResume: false);
+      await controller.launchFreeSpace(removeSavedApks: true);
+      expect(controller.route, AndroidScreenRoute.running);
+      expect(controller.busy, isTrue);
+      expect(controller.needsPolling, isTrue);
+
+      host.serviceWorking = false;
+      host.eventController.add(
+        const AndroidPlatformEvent(
+          type: AndroidEventType.workerFinished,
+          record:
+              '{"status":"space_freed","action":"free_space","flow":"flow-free",'
+              '"freed_bytes":2500000000,"free_bytes":5000000000,'
+              '"removed_saved_apks":true}',
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+
+      expect(controller.route, AndroidScreenRoute.completed);
+      expect(controller.busy, isFalse);
+      expect(controller.needsPolling, isFalse);
+      expect(controller.flowActive, isFalse);
+      expect(controller.workerRecord?.status, 'space_freed');
+      expect(controller.workerRecord?.freedBytes, 2500000000);
+      expect(controller.workerRecord?.freeBytes, 5000000000);
+      expect(controller.workerRecord?.removedSavedApks, isTrue);
+      expect(host.resultNotifications, isEmpty);
+
+      // Stop safely on a second free-space run also ends the flow cleanly.
+      await controller.launchFreeSpace();
+      expect(controller.route, AndroidScreenRoute.running);
+      host.serviceWorking = false;
+      await controller.requestStop();
+      expect(controller.route, AndroidScreenRoute.completed);
+      expect(controller.stopping, isFalse);
+      expect(controller.busy, isFalse);
+      expect(controller.needsPolling, isFalse);
+      expect(host.cancelCalls, 1);
     });
 
     test('switches provider when idle, blocks when pendingWork is true, and syncs locale', () async {

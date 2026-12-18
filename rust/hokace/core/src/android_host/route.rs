@@ -238,6 +238,7 @@ pub fn finished(value: Option<&Value>, token: Option<&str>, worker_alive: bool) 
                 | "recovery_required"
                 | "waiting"
                 | "stopped_consistent"
+                | "space_freed"
         )
     )
 }
@@ -561,6 +562,9 @@ mod tests {
         assert!(finished(Some(&done), Some("tok-1"), false));
         assert!(!finished(Some(&done), Some("tok-1"), true));
         assert!(!finished(Some(&done), Some("tok-2"), false));
+        let freed = json!({"flow": "tok-1", "status": "space_freed"});
+        assert!(finished(Some(&freed), Some("tok-1"), false));
+        assert!(!finished(Some(&freed), Some("tok-1"), true));
         assert!(!finished(
             Some(&json!({"flow": "tok-1", "status": "running"})),
             Some("tok-1"),

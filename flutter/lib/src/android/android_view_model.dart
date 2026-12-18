@@ -176,6 +176,22 @@ List<String> androidGuideLines({
   }
 }
 
+/// Decimal size label matching Rust `storage_budget::free_space_label`.
+String formatAndroidFreeSpaceLabel(int bytes) {
+  const gb = 1000000000;
+  const tenthGb = 100000000;
+  const mb = 1000000;
+  final value = bytes < 0 ? 0 : bytes;
+  if (value >= gb) {
+    final tenths = value ~/ tenthGb;
+    return '${tenths ~/ 10}.${tenths % 10} GB';
+  }
+  if (value > 0 && value < mb) {
+    return '<1 MB';
+  }
+  return '${value ~/ mb} MB';
+}
+
 String formatAndroidBytes(int bytes) {
   if (bytes <= 0) {
     return '0 B';

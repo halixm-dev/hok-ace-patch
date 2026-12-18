@@ -193,6 +193,18 @@ void main() {
       );
     });
 
+    test('formatAndroidFreeSpaceLabel matches Rust decimal labels', () {
+      expect(formatAndroidFreeSpaceLabel(-5), '0 MB');
+      expect(formatAndroidFreeSpaceLabel(0), '0 MB');
+      expect(formatAndroidFreeSpaceLabel(1), '<1 MB');
+      expect(formatAndroidFreeSpaceLabel(1000000), '1 MB');
+      expect(formatAndroidFreeSpaceLabel(37896229), '37 MB');
+      expect(formatAndroidFreeSpaceLabel(999999999), '999 MB');
+      expect(formatAndroidFreeSpaceLabel(1000000000), '1.0 GB');
+      expect(formatAndroidFreeSpaceLabel(2500000000), '2.5 GB');
+      expect(formatAndroidFreeSpaceLabel(2499999999), '2.4 GB');
+    });
+
     test('formatAndroidBytes renders B, KB, and MB', () {
       expect(formatAndroidBytes(0), '0 B');
       expect(formatAndroidBytes(512), '512 B');

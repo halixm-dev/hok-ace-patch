@@ -1253,6 +1253,10 @@ class AndroidController extends ChangeNotifier {
     try {
       if (step.endReason == 'result') {
         final record = step.record ?? _workerRecord;
+        // Space freed leaves the game closed and is shown on the result card only.
+        if (record?.status == 'space_freed') {
+          return;
+        }
         final isRemove = record?.action == 'remove';
         final isRoot = _provider == ShellProviderKind.root;
         final title =

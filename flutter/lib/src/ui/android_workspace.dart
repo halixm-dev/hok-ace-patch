@@ -424,7 +424,9 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
       case AndroidScreenRoute.running:
         return _buildRunningCard(controller, strings);
       case AndroidScreenRoute.completed:
-        return _buildCompletedCard(controller, strings);
+        return controller.workerRecord?.status == 'space_freed'
+            ? _buildSpaceFreedCard(controller, strings)
+            : _buildCompletedCard(controller, strings);
       case AndroidScreenRoute.stopCard:
         return _buildStopCard(controller, strings);
       case AndroidScreenRoute.storageWait:
@@ -501,6 +503,64 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
     );
   }
 
+  Widget _buildSpaceFreedCard(AndroidController controller, AceStrings strings) {
+    final record = controller.workerRecord;
+    final summary = record?.removedSavedApks == true
+        ? strings.freedRemovedApks
+        : strings.freedKept;
+    final amounts = strings
+        .freedAmounts(
+          freed: formatAndroidFreeSpaceLabel(record?.freedBytes ?? 0),
+          free: formatAndroidFreeSpaceLabel(record?.freeBytes ?? 0),
+        )
+        .split('\n');
+
+    return AceSurfaceCard(
+      key: const ValueKey<String>('android-result-card'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          AceStatusPill(
+            label: strings.s03Done,
+            background: AceColors.successSurface,
+            foreground: AceColors.success,
+          ),
+          const SizedBox(height: AceSpace.sm),
+          Text(strings.spaceFreed, style: AceType.heading),
+          const SizedBox(height: AceSpace.xs),
+          Text(
+            summary,
+            style: AceType.body.copyWith(color: AceColors.textMuted),
+          ),
+          const SizedBox(height: AceSpace.sm),
+          Container(
+            padding: const EdgeInsets.all(AceSpace.sm),
+            decoration: BoxDecoration(
+              color: AceColors.surfaceSubtle,
+              borderRadius: BorderRadius.circular(AceRadius.field),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final line in amounts)
+                  Text(
+                    line,
+                    style: AceType.body.copyWith(color: AceColors.ink),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AceSpace.md),
+          FilledButton(
+            key: const ValueKey<String>('android-result-start-button'),
+            onPressed: controller.busy ? null : controller.startTranslate,
+            child: Text(strings.start),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildStopCard(AndroidController controller, AceStrings strings) {
     final step = controller.reopenState?.decisionStep;
     final isManual = step == AndroidRouteStep.manual;
@@ -562,6 +622,16 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
     AndroidController controller,
     AceStrings strings,
   ) {
+    final record = controller.workerRecord;
+    final reclaimResult =
+        record?.status == 'space_freed' && record?.storageWait == true;
+    final detail = reclaimResult
+        ? (record!.freedBytes > 0
+            ? strings.storageWaitFreed(
+                size: formatAndroidFreeSpaceLabel(record.freedBytes),
+              )
+            : strings.storageWaitNothingFreed)
+        : strings.thePhoneDidNotReportHowMuchMore;
     return AceSurfaceCard(
       key: const ValueKey<String>('android-storage-wait-card'),
       background: AceColors.warningSurface,
@@ -578,7 +648,7 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace> {
           Text(strings.freeUpSpace, style: AceType.heading),
           const SizedBox(height: AceSpace.xs),
           Text(
-            strings.thePhoneDidNotReportHowMuchMore,
+            detail,
             style: AceType.body.copyWith(color: AceColors.ink),
           ),
           const SizedBox(height: AceSpace.md),

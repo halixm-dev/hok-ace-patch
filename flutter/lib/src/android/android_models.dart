@@ -219,9 +219,20 @@ class AndroidWorkerRecord {
       status == 'complete' ||
       status == 'recovered_unconfirmed' ||
       status == 'stopped_consistent' ||
+      status == 'space_freed' ||
       status == 'done' ||
       status == 'ok' ||
       status == 'success';
+
+  int get freedBytes => _intValue('freed_bytes');
+  int get freeBytes => _intValue('free_bytes');
+  bool get removedSavedApks => raw['removed_saved_apks'] == true;
+  bool get storageWait => raw['storage_wait'] == true;
+
+  int _intValue(String key) {
+    final value = raw[key];
+    return value is num ? value.toInt() : 0;
+  }
 }
 
 /// Scoped Re-download plan metadata surfaced from `RunStore` via `flow({"op": "reopen"})`.

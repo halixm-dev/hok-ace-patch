@@ -1389,6 +1389,48 @@ void main() {
       );
     });
 
+    testWidgets('android_space_freed_en', (tester) async {
+      final host = CaptureAndroidHost()
+        ..flowResponses['launch'] = <String, dynamic>{
+          'step': 'start',
+          'request': <String, dynamic>{
+            'action': 'free_space',
+            'remove_saved_apks': false,
+            'flow': 'flow-free',
+          },
+        }
+        ..flowResponses['advance'] = <String, dynamic>{
+          'step': 'end',
+          'end': 'result',
+        };
+      await runAndroidScenario(
+        tester,
+        id: 'android_space_freed_en',
+        title: 'Android - Space freed result',
+        description: 'Result card shown after Free up space completes.',
+        locale: AceLocale.en,
+        routeState: 'spaceFreed',
+        host: host,
+        beforePump: (c) async {
+          await c.initialize(language: AceLocale.en, autoResume: false);
+          await c.launchFreeSpace();
+          host.serviceWorking = false;
+          host.eventController.add(
+            const AndroidPlatformEvent(
+              type: AndroidEventType.workerFinished,
+              record:
+                  '{"status":"space_freed","action":"free_space","flow":"flow-free",'
+                  '"freed_bytes":2500000000,"free_bytes":5000000000,'
+                  '"removed_saved_apks":false}',
+            ),
+          );
+          for (var i = 0; i < 20 && c.route != AndroidScreenRoute.completed; i++) {
+            await Future<void>.microtask(() {});
+          }
+        },
+      );
+    });
+
     testWidgets('android_stop_card_en', (tester) async {
       final host = CaptureAndroidHost()
         ..reopenPayload = CaptureAndroidHost.reopenJson(

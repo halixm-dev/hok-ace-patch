@@ -377,6 +377,16 @@ impl<'a> AutomaticFlow<'a> {
         FlowStep::End(end)
     }
 
+    /// The terminal record of the awaiting worker once it stopped running.
+    fn finished_awaiting(&self, worker_running: bool) -> Option<Value> {
+        let awaiting = self.awaiting.as_ref()?;
+        if worker_running {
+            return None;
+        }
+        let result = read_worker_state(&self.files_dir).ok().flatten()?;
+        route::finished(Some(&result), Some(&awaiting.flow), false).then_some(result)
+    }
+
     fn saved_run(&self) -> Result<Option<Run>, StoreError> {
         let mut pending = self.runs.pending()?;
         Ok(if pending.len() == 1 {
@@ -446,6 +456,10 @@ impl<'a> AutomaticFlow<'a> {
     /// The second value is whether the Stop was saved. The app cancels a running worker either way.
     pub fn stop(&mut self, now: Moment) -> Outcome<(FlowStep, bool)> {
         if self.stopping {
+            if let Some(result) = self.finished_awaiting(now.worker_running) {
+                self.awaiting = None;
+                return Ok((self.continue_stop(result, now)?, true));
+            }
             return Ok((FlowStep::Wait, true));
         }
         let run = self.saved_run()?;
@@ -459,7 +473,14 @@ impl<'a> AutomaticFlow<'a> {
         self.waiting_for_downloads = false;
         self.stopping = true;
         self.automatic = true;
-        if now.worker_running || self.awaiting.is_some() {
+        if now.worker_running {
+            return Ok((FlowStep::Wait, saved));
+        }
+        if self.awaiting.is_some() {
+            if let Some(result) = self.finished_awaiting(false) {
+                self.awaiting = None;
+                return Ok((self.continue_stop(result, now)?, saved));
+            }
             return Ok((FlowStep::Wait, saved));
         }
         Ok((self.route(now)?, saved))
@@ -762,7 +783,7 @@ impl<'a> AutomaticFlow<'a> {
             "verified" | "recovered" | "setup_ready" | "setup_waiting" => self.route(now),
             // The official app is still installed and this consent is used up: ask again.
             "setup_cancelled" => self.ask_first_setup_again(result),
-            "recovered_unconfirmed" | "complete" | "stopped_consistent" => {
+            "recovered_unconfirmed" | "complete" | "stopped_consistent" | "space_freed" => {
                 Ok(self.finish(FlowEnd::Result))
             }
             "waiting" => Ok(self.finish(FlowEnd::Waiting)),
@@ -850,7 +871,9 @@ impl<'a> AutomaticFlow<'a> {
         match result["status"].as_str() {
             Some("error" | "recovery_required") => Ok(self.finish(FlowEnd::Failed(result))),
             // The action finished before the Stop reached a boundary.
-            Some("complete" | "recovered_unconfirmed") => Ok(self.finish(FlowEnd::Result)),
+            Some("complete" | "recovered_unconfirmed" | "space_freed") => {
+                Ok(self.finish(FlowEnd::Result))
+            }
             _ => self.route(now),
         }
     }

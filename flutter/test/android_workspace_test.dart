@@ -143,7 +143,15 @@ class _FakeAndroidHost implements AndroidHostClient {
       return jsonEncode(reopenPayload);
     }
     if (flowResponses.containsKey(op)) {
-      return jsonEncode(flowResponses[op]);
+      final canned = flowResponses[op]!;
+      if (op == 'launch' && canned['step'] == 'start') {
+        reopenPayload['active'] = true;
+      }
+      if ((op == 'advance' || op == 'stop') && canned['step'] == 'end') {
+        reopenPayload['active'] = false;
+        reopenPayload['stopping'] = false;
+      }
+      return jsonEncode(canned);
     }
     return jsonEncode(<String, dynamic>{'step': 'wait'});
   }
@@ -795,6 +803,97 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(host.flowCalls.any((c) => c['op'] == 'end'), isTrue);
+  });
+
+  _testAndroidWidgets('renders Space freed result card and cleared loading state after free up space', (
+    tester,
+  ) async {
+    final host = _FakeAndroidHost()
+      ..flowResponses['launch'] = <String, dynamic>{
+        'step': 'start',
+        'request': <String, dynamic>{
+          'action': 'free_space',
+          'remove_saved_apks': false,
+          'flow': 'flow-free',
+        },
+      }
+      ..flowResponses['advance'] = <String, dynamic>{
+        'step': 'end',
+        'end': 'result',
+      };
+    addTearDown(host.dispose);
+    final controller = AndroidController(host: host);
+    addTearDown(controller.dispose);
+    await controller.initialize(language: AceLocale.en, autoResume: false);
+    await controller.launchFreeSpace();
+    expect(controller.route, AndroidScreenRoute.running);
+
+    await tester.pumpWidget(_Harness(controller: controller));
+    await tester.pump();
+    host.serviceWorking = false;
+    host.eventController.add(
+      const AndroidPlatformEvent(
+        type: AndroidEventType.workerFinished,
+        record:
+            '{"status":"space_freed","action":"free_space","flow":"flow-free",'
+            '"freed_bytes":2500000000,"free_bytes":5000000000,'
+            '"removed_saved_apks":false}',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    const en = AceStrings(AceLocale.en);
+    expect(controller.route, AndroidScreenRoute.completed);
+    expect(controller.busy, isFalse);
+    expect(controller.needsPolling, isFalse);
+    expect(find.byKey(const ValueKey<String>('android-result-card')), findsOneWidget);
+    expect(find.text(en.spaceFreed), findsOneWidget);
+    expect(find.text(en.freedKept), findsOneWidget);
+    expect(find.text('Freed: 2.5 GB'), findsOneWidget);
+    expect(find.text('Free now: 5.0 GB'), findsOneWidget);
+    expect(find.text(en.translationAdded), findsNothing);
+    expect(
+      find.byKey(const ValueKey<String>('android-result-open-game-button')),
+      findsNothing,
+    );
+
+    await tester.tap(
+      find.byKey(const ValueKey<String>('android-result-start-button')),
+    );
+    await tester.pumpAndSettle();
+    expect(host.flowCalls.any((c) => c['op'] == 'start'), isTrue);
+  });
+
+  _testAndroidWidgets('shows freed amount on storage wait card after Free up space', (
+    tester,
+  ) async {
+    final host = _FakeAndroidHost()
+      ..reopenPayload = _FakeAndroidHost._reopenJson(
+        pendingWork: true,
+        wait: 'STORAGE',
+        workerState: <String, dynamic>{
+          'status': 'space_freed',
+          'action': 'free_space',
+          'freed_bytes': 2500000000,
+          'free_bytes': 5000000000,
+          'removed_saved_apks': false,
+          'storage_wait': true,
+        },
+      );
+    addTearDown(host.dispose);
+    final controller = AndroidController(host: host);
+    addTearDown(controller.dispose);
+    await controller.initialize(language: AceLocale.en, autoResume: false);
+
+    await tester.pumpWidget(_Harness(controller: controller));
+    await tester.pumpAndSettle();
+
+    const en = AceStrings(AceLocale.en);
+    expect(
+      find.byKey(const ValueKey<String>('android-storage-wait-card')),
+      findsOneWidget,
+    );
+    expect(find.text(en.storageWaitFreed(size: '2.5 GB')), findsOneWidget);
   });
 
   _testAndroidWidgets('renders StopCard, storage wait, and re-download consent/wait routes', (
