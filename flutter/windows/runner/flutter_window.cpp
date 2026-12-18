@@ -2,6 +2,7 @@
 
 #include <flutter/standard_method_codec.h>
 #include <shobjidl.h>
+#include <shellapi.h>
 #include <windows.h>
 
 #include <optional>
@@ -160,6 +161,24 @@ std::optional<int64_t> FreeSpaceBytes(const std::wstring& raw_path) {
   return static_cast<int64_t>(available.QuadPart);
 }
 
+bool OpenHttpsUrl(HWND owner, const std::string& raw_url) {
+  if (raw_url.size() <= 8 || raw_url.rfind("https://", 0) != 0) {
+    return false;
+  }
+  for (unsigned char ch : raw_url) {
+    if (ch <= 0x20 || ch == 0x7f) {
+      return false;
+    }
+  }
+  std::wstring wide_url = Utf16FromUtf8(raw_url);
+  if (wide_url.empty()) {
+    return false;
+  }
+  HINSTANCE handle = ::ShellExecuteW(owner, L"open", wide_url.c_str(), nullptr,
+                                     nullptr, SW_SHOWNORMAL);
+  return reinterpret_cast<intptr_t>(handle) > 32;
+}
+
 }  // namespace
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
@@ -247,6 +266,11 @@ bool FlutterWindow::OnCreate() {
           }
           prevent_close_ = prevent;
           result->Success(flutter::EncodableValue(true));
+        } else if (call.method_name() == "openUrl") {
+          std::string url =
+              args ? LookupStringArg(*args, "url") : std::string();
+          bool opened = OpenHttpsUrl(GetHandle(), url);
+          result->Success(flutter::EncodableValue(opened));
         } else if (call.method_name() == "closeWindow") {
           prevent_close_ = false;
           ::PostMessageW(GetHandle(), WM_CLOSE, 0, 0);

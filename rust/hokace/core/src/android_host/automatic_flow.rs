@@ -951,16 +951,7 @@ pub fn dispatch_flow(
             .ok_or_else(invalid)?;
         let body = value["body"].as_str().ok_or_else(invalid)?;
         let parsed = super::update_checker::parse(installed, body);
-        let outcome = if parsed.apk.is_some() {
-            "available"
-        } else {
-            match parsed.message.as_str() {
-                "You have the latest patcher version." => "up_to_date",
-                "Your patcher version is newer than the latest release." => "newer_installed",
-                "A newer release has no downloadable Android APK yet. Try again later." => "no_apk",
-                _ => "invalid",
-            }
-        };
+        let outcome = super::update_checker::outcome_code(&parsed);
         return Ok(json!({
             "available": parsed.apk.is_some(),
             "outcome": outcome,

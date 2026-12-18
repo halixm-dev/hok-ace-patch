@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 #[cfg(windows)]
 use hokace_core::pc_edition::job;
+use hokace_core::android_host::update_checker;
 use hokace_core::pc_edition;
 #[cfg(windows)]
 use hokace_qtsvfs::DllLoader;
@@ -55,6 +56,45 @@ pub struct PcDiscoveryResult {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PcProcessGuardResult {
     pub running: Vec<String>,
+}
+
+/// Parsed Windows release metadata returned by `parse_windows_update_release`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UpdateReleaseParse {
+    pub outcome: String,
+    pub available: bool,
+    pub latest_version: Option<String>,
+    pub download_url: Option<String>,
+    pub bytes: Option<i64>,
+    pub sha256: Option<String>,
+    pub changelog: String,
+}
+
+/// Parse a GitHub latest-release JSON payload for the Windows single-file executable.
+#[flutter_rust_bridge::frb(sync)]
+pub fn parse_windows_update_release(installed: String, body: String) -> UpdateReleaseParse {
+    let result = update_checker::parse_windows(&installed, &body);
+    let outcome = update_checker::outcome_code(&result).to_owned();
+    match result.apk {
+        Some(asset) => UpdateReleaseParse {
+            outcome,
+            available: true,
+            latest_version: Some(asset.version),
+            download_url: Some(asset.download_url),
+            bytes: Some(asset.bytes),
+            sha256: asset.sha256,
+            changelog: result.changelog,
+        },
+        None => UpdateReleaseParse {
+            outcome,
+            available: false,
+            latest_version: None,
+            download_url: None,
+            bytes: None,
+            sha256: None,
+            changelog: result.changelog,
+        },
+    }
 }
 
 /// Compute the deterministic 24-hex PC game identifier for a resolved installation path.

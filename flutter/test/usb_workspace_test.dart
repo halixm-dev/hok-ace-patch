@@ -128,6 +128,18 @@ class _MockUsbBridge implements BridgeClient {
 
   @override
   Future<Map<String, int>> resultCounts(String summaryJson) async => counts;
+
+  @override
+  Future<UpdateReleaseParse> parseWindowsUpdate({
+    required String installed,
+    required String body,
+  }) async {
+    return const UpdateReleaseParse(
+      outcome: 'up_to_date',
+      available: false,
+      changelog: '',
+    );
+  }
 }
 
 class _MockHost implements HostPlatform {
@@ -153,6 +165,9 @@ class _MockHost implements HostPlatform {
     required String defaultExt,
   }) async =>
       null;
+
+  @override
+  Future<bool> openUrl(String url) async => true;
 
   @override
   void setOnCloseRequested(VoidCallback? callback) {

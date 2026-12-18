@@ -7,8 +7,10 @@ import '../generated/strings.g.dart';
 import '../generated/tokens.g.dart';
 import '../pc/pc_controller.dart';
 import '../settings/app_settings.dart';
+import '../update/desktop_update_controller.dart';
 import '../usb/usb_controller.dart';
 import 'android_workspace.dart';
+import 'desktop_update_widgets.dart';
 import 'pc_workspace.dart';
 import 'shared/ace_widgets.dart';
 import 'usb_workspace.dart';
@@ -25,6 +27,7 @@ class StatusShellScreen extends StatefulWidget {
     this.pcController,
     this.usbController,
     this.androidController,
+    this.desktopUpdateController,
   });
 
   final BridgeClient bridge;
@@ -36,6 +39,7 @@ class StatusShellScreen extends StatefulWidget {
   final PcController? pcController;
   final UsbController? usbController;
   final AndroidController? androidController;
+  final DesktopUpdateController? desktopUpdateController;
 
   @override
   State<StatusShellScreen> createState() => _StatusShellScreenState();
@@ -74,14 +78,20 @@ class _StatusShellScreenState extends State<StatusShellScreen> {
                           widget.pcController!,
                           if (widget.usbController != null)
                             widget.usbController!,
+                          if (widget.desktopUpdateController != null)
+                            widget.desktopUpdateController!,
                         ]),
                         builder: (context, _) {
                           final usb = widget.usbController;
-                          final targetLocked =
+                          final workBusy =
                               widget.pcController!.busy ||
                               (usb?.busy ?? false) ||
                               (usb?.pendingWork ?? false) ||
                               (usb?.driverBusy ?? false);
+                          final targetLocked =
+                              workBusy ||
+                              (widget.desktopUpdateController?.installing ??
+                                  false);
                           final showTargetLockedNote =
                               (usb?.pendingWork ?? false) &&
                               !(usb?.busy ?? false);
@@ -99,7 +109,21 @@ class _StatusShellScreenState extends State<StatusShellScreen> {
                                 targetLocked: targetLocked,
                                 showTargetLockedNote: showTargetLockedNote,
                                 onTargetChanged: widget.onTargetChanged,
+                                trailingAction:
+                                    widget.desktopUpdateController != null
+                                    ? DesktopOverflowMenuButton(
+                                        controller:
+                                            widget.desktopUpdateController!,
+                                        strings: widget.strings,
+                                      )
+                                    : null,
                               ),
+                              if (widget.desktopUpdateController != null)
+                                DesktopUpdateSection(
+                                  controller: widget.desktopUpdateController!,
+                                  strings: widget.strings,
+                                  workBusy: workBusy,
+                                ),
                               const SizedBox(height: AceSpace.md),
                               if (widget.target == AppTarget.pc)
                                 PcWorkspace(

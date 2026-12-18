@@ -396,6 +396,18 @@ class _FakeBridgeClient implements BridgeClient {
 
   @override
   Future<Map<String, int>> resultCounts(String summaryJson) async => const {};
+
+  @override
+  Future<UpdateReleaseParse> parseWindowsUpdate({
+    required String installed,
+    required String body,
+  }) async {
+    return const UpdateReleaseParse(
+      outcome: 'up_to_date',
+      available: false,
+      changelog: '',
+    );
+  }
 }
 
 class _Harness extends StatefulWidget {

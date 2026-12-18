@@ -31,6 +31,9 @@ class _FixtureHost implements HostPlatform {
       null;
 
   @override
+  Future<bool> openUrl(String url) async => true;
+
+  @override
   void setOnCloseRequested(VoidCallback? callback) {}
 
   @override

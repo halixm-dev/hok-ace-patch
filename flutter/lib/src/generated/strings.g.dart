@@ -58,10 +58,14 @@ class AceStrings {
   String get sourceLinkUnavailable => lookup('source_link_unavailable');
   String get updateAvailable => lookup('update_available');
   String get downloadingUpdate => lookup('downloading_update');
+  String downloadingUpdateProgress({required String percent}) => lookup('downloading_update_progress', {'percent': percent});
   String get verifyingUpdate => lookup('verifying_update');
+  String get preparingUpdateRestart => lookup('preparing_update_restart');
   String get selfUpdateStorage => lookup('self_update_storage');
   String get selfUpdateIncompatible => lookup('self_update_incompatible');
   String get selfUpdateDownloadFailed => lookup('self_update_download_failed');
+  String get windowsUpdateVerifyFailed => lookup('windows_update_verify_failed');
+  String get windowsUpdateInstallFailed => lookup('windows_update_install_failed');
   String get selfUpdateAllowInstall => lookup('self_update_allow_install');
   String get selfUpdateOpenSettings => lookup('self_update_open_settings');
   String get selfUpdateInstallFailed => lookup('self_update_install_failed');
@@ -75,6 +79,7 @@ class AceStrings {
   String get cannotReachGithubCheckYourInternet => lookup('cannot_reach_github_check_your_internet');
   String get theReleaseInformationCouldNotBe => lookup('the_release_information_could_not_be');
   String get aNewerReleaseHasNoDownloadable => lookup('a_newer_release_has_no_downloadable');
+  String get aNewerReleaseHasNoDownloadableWindows => lookup('a_newer_release_has_no_downloadable_windows');
   String get finishPatchingOrRecoveryBefore => lookup('finish_patching_or_recovery_before');
   String get selfUpdateInstallerUnavailable => lookup('self_update_installer_unavailable');
   String get freeNow => lookup('free_now');
@@ -588,10 +593,14 @@ class AceStrings {
     'source_link_unavailable': {AceLocale.en: 'Install a browser to open the GitHub link.', AceLocale.id: 'Instal browser untuk membuka tautan GitHub.'},
     'update_available': {AceLocale.en: 'Update available', AceLocale.id: 'Pembaruan tersedia'},
     'downloading_update': {AceLocale.en: 'Downloading update…', AceLocale.id: 'Mengunduh pembaruan…'},
+    'downloading_update_progress': {AceLocale.en: 'Downloading update ({percent}%)…', AceLocale.id: 'Mengunduh pembaruan ({percent}%)…'},
     'verifying_update': {AceLocale.en: 'Verifying update…', AceLocale.id: 'Memverifikasi pembaruan…'},
+    'preparing_update_restart': {AceLocale.en: 'Preparing update and restarting…', AceLocale.id: 'Menyiapkan pembaruan dan memulai ulang…'},
     'self_update_storage': {AceLocale.en: 'Make more space available on the phone. Then, try again.', AceLocale.id: 'Kosongkan ruang di ponsel. Coba lagi.'},
     'self_update_incompatible': {AceLocale.en: 'This APK cannot update your installed patcher.', AceLocale.id: 'APK ini tidak dapat memperbarui patcher yang terpasang.'},
     'self_update_download_failed': {AceLocale.en: 'The patcher could not download the update. Try again.', AceLocale.id: 'Pembaruan gagal diunduh. Coba lagi.'},
+    'windows_update_verify_failed': {AceLocale.en: 'The downloaded update could not be verified. Try again.', AceLocale.id: 'Pembaruan yang diunduh tidak dapat diverifikasi. Coba lagi.'},
+    'windows_update_install_failed': {AceLocale.en: 'The patcher could not apply the update. Try again.', AceLocale.id: 'Patcher gagal menerapkan pembaruan. Coba lagi.'},
     'self_update_allow_install': {AceLocale.en: 'Allow this patcher to install apps. Then, return to the patcher to complete the update.', AceLocale.id: 'Izinkan patcher memasang aplikasi. Kembali ke patcher untuk menyelesaikan pembaruan.'},
     'self_update_open_settings': {AceLocale.en: 'Open settings', AceLocale.id: 'Buka pengaturan'},
     'self_update_install_failed': {AceLocale.en: 'Android could not install the update. Try again.', AceLocale.id: 'Android gagal memasang pembaruan. Coba lagi.'},
@@ -605,6 +614,7 @@ class AceStrings {
     'cannot_reach_github_check_your_internet': {AceLocale.en: 'The patcher cannot connect to GitHub. Check your internet connection. Then, try again.', AceLocale.id: 'Patcher tidak bisa terhubung ke GitHub. Periksa koneksi internet. Coba lagi.'},
     'the_release_information_could_not_be': {AceLocale.en: 'The release information could not be read. Try again later.', AceLocale.id: 'Informasi rilis tidak dapat dibaca. Coba lagi nanti.'},
     'a_newer_release_has_no_downloadable': {AceLocale.en: 'A newer release has no downloadable Android APK yet. Try again later.', AceLocale.id: 'Rilis terbaru belum menyediakan APK Android untuk diunduh. Coba lagi nanti.'},
+    'a_newer_release_has_no_downloadable_windows': {AceLocale.en: 'A newer release has no downloadable Windows update yet. Try again later.', AceLocale.id: 'Rilis terbaru belum menyediakan pembaruan Windows untuk diunduh. Coba lagi nanti.'},
     'finish_patching_or_recovery_before': {AceLocale.en: 'Finish patching or recovery before updating the patcher.', AceLocale.id: 'Selesaikan patch atau pemulihan sebelum memperbarui patcher.'},
     'self_update_installer_unavailable': {AceLocale.en: 'Android could not open the update installer. Try again.', AceLocale.id: 'Android gagal membuka penginstal pembaruan. Coba lagi.'},
     'free_now': {AceLocale.en: 'Free now:', AceLocale.id: 'Ruang tersedia:'},

@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -519632781;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1872051879;
 
 // Section: executor
 
@@ -313,6 +313,40 @@ fn wire__crate__api__init_bridge_impl(
                     std::result::Result::Ok(output_ok)
                 })())
             }
+        },
+    )
+}
+fn wire__crate__api__pc__parse_windows_update_release_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "parse_windows_update_release",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_installed = <String>::sse_decode(&mut deserializer);
+            let api_body = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::pc::parse_windows_update_release(
+                    api_installed,
+                    api_body,
+                ))?;
+                std::result::Result::Ok(output_ok)
+            })())
         },
     )
 }
@@ -934,6 +968,13 @@ impl SseDecode for i32 {
     }
 }
 
+impl SseDecode for i64 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_i64::<NativeEndian>().unwrap()
+    }
+}
+
 impl SseDecode for crate::api::types::JobEvent {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1098,6 +1139,17 @@ impl SseDecode for Option<crate::api::types::BridgeProgressStep> {
     }
 }
 
+impl SseDecode for Option<i64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<i64>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<u32> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1243,6 +1295,28 @@ impl SseDecode for () {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {}
 }
 
+impl SseDecode for crate::api::pc::UpdateReleaseParse {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_outcome = <String>::sse_decode(deserializer);
+        let mut var_available = <bool>::sse_decode(deserializer);
+        let mut var_latestVersion = <Option<String>>::sse_decode(deserializer);
+        let mut var_downloadUrl = <Option<String>>::sse_decode(deserializer);
+        let mut var_bytes = <Option<i64>>::sse_decode(deserializer);
+        let mut var_sha256 = <Option<String>>::sse_decode(deserializer);
+        let mut var_changelog = <String>::sse_decode(deserializer);
+        return crate::api::pc::UpdateReleaseParse {
+            outcome: var_outcome,
+            available: var_available,
+            latest_version: var_latestVersion,
+            download_url: var_downloadUrl,
+            bytes: var_bytes,
+            sha256: var_sha256,
+            changelog: var_changelog,
+        };
+    }
+}
+
 impl SseDecode for crate::api::windows_phone::UsbPollResult {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1311,50 +1385,50 @@ fn pde_ffi_dispatcher_primary_impl(
             wire__crate__api__android__android_removal_bytes_impl(port, ptr, rust_vec_len, data_len)
         }
         8 => wire__crate__api__init_bridge_impl(port, ptr, rust_vec_len, data_len),
-        9 => wire__crate__api__pc__pc_discover_games_impl(port, ptr, rust_vec_len, data_len),
-        11 => wire__crate__api__pc__pc_pending_recovery_impl(port, ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__pc__pc_resolve_game_root_impl(port, ptr, rust_vec_len, data_len),
-        13 => wire__crate__api__pc__pc_run_job_impl(port, ptr, rust_vec_len, data_len),
-        14 => {
+        10 => wire__crate__api__pc__pc_discover_games_impl(port, ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__pc__pc_pending_recovery_impl(port, ptr, rust_vec_len, data_len),
+        13 => wire__crate__api__pc__pc_resolve_game_root_impl(port, ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__pc__pc_run_job_impl(port, ptr, rust_vec_len, data_len),
+        15 => {
             wire__crate__api__pc__pc_running_game_processes_impl(port, ptr, rust_vec_len, data_len)
         }
-        15 => wire__crate__api__windows_phone__windows_discard_missing_runs_impl(
+        16 => wire__crate__api__windows_phone__windows_discard_missing_runs_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        16 => wire__crate__api__windows_phone__windows_discover_pending_runs_impl(
+        17 => wire__crate__api__windows_phone__windows_discover_pending_runs_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        17 => wire__crate__api__windows_phone__windows_poll_usb_status_impl(
+        18 => wire__crate__api__windows_phone__windows_poll_usb_status_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        18 => wire__crate__api__windows_phone__windows_request_close_impl(
+        19 => wire__crate__api__windows_phone__windows_request_close_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        19 => wire__crate__api__windows_phone__windows_request_stop_impl(
+        20 => wire__crate__api__windows_phone__windows_request_stop_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        20 => wire__crate__api__windows_phone__windows_respond_prompt_impl(
+        21 => wire__crate__api__windows_phone__windows_respond_prompt_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        21 => wire__crate__api__windows_phone__windows_run_phone_workflow_impl(
+        22 => wire__crate__api__windows_phone__windows_run_phone_workflow_impl(
             port,
             ptr,
             rust_vec_len,
@@ -1377,8 +1451,9 @@ fn pde_ffi_dispatcher_sync_impl(
         }
         6 => wire__crate__api__android__android_result_counts_impl(ptr, rust_vec_len, data_len),
         7 => wire__crate__api__core_version_impl(ptr, rust_vec_len, data_len),
-        10 => wire__crate__api__pc__pc_game_id_impl(ptr, rust_vec_len, data_len),
-        22 => {
+        9 => wire__crate__api__pc__parse_windows_update_release_impl(ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__pc__pc_game_id_impl(ptr, rust_vec_len, data_len),
+        23 => {
             wire__crate__api__windows_phone__windows_sha256_file_impl(ptr, rust_vec_len, data_len)
         }
         _ => unreachable!(),
@@ -1713,6 +1788,32 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::types::StringPair>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::pc::UpdateReleaseParse {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.outcome.into_into_dart().into_dart(),
+            self.available.into_into_dart().into_dart(),
+            self.latest_version.into_into_dart().into_dart(),
+            self.download_url.into_into_dart().into_dart(),
+            self.bytes.into_into_dart().into_dart(),
+            self.sha256.into_into_dart().into_dart(),
+            self.changelog.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::pc::UpdateReleaseParse
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::pc::UpdateReleaseParse>
+    for crate::api::pc::UpdateReleaseParse
+{
+    fn into_into_dart(self) -> crate::api::pc::UpdateReleaseParse {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::windows_phone::UsbPollResult {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [self.status.into_into_dart().into_dart()].into_dart()
@@ -1889,6 +1990,13 @@ impl SseEncode for i32 {
     }
 }
 
+impl SseEncode for i64 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer.cursor.write_i64::<NativeEndian>(self).unwrap();
+    }
+}
+
 impl SseEncode for crate::api::types::JobEvent {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -2027,6 +2135,16 @@ impl SseEncode for Option<crate::api::types::BridgeProgressStep> {
     }
 }
 
+impl SseEncode for Option<i64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <i64>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<u32> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -2140,6 +2258,19 @@ impl SseEncode for u8 {
 impl SseEncode for () {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {}
+}
+
+impl SseEncode for crate::api::pc::UpdateReleaseParse {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.outcome, serializer);
+        <bool>::sse_encode(self.available, serializer);
+        <Option<String>>::sse_encode(self.latest_version, serializer);
+        <Option<String>>::sse_encode(self.download_url, serializer);
+        <Option<i64>>::sse_encode(self.bytes, serializer);
+        <Option<String>>::sse_encode(self.sha256, serializer);
+        <String>::sse_encode(self.changelog, serializer);
+    }
 }
 
 impl SseEncode for crate::api::windows_phone::UsbPollResult {

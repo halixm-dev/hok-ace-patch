@@ -75,8 +75,12 @@ pub use storage_budget::{
     ANDROID_LOW_STORAGE_BYTES, REPLACED_APK_MIN_BYTES, StorageBudgetError, StorageShortage,
 };
 pub use update_checker::{
-    API_URL, INVALID_RELEASE, MAX_APK_BYTES, MAX_CHANGELOG_CHARS, MAX_RESPONSE_BYTES, UpdateApk,
-    UpdateCheckResult, UpdateTransportError,
+    ANDROID_ASSET_NAME, API_URL, AVAILABLE_MESSAGE, INVALID_RELEASE, MAX_APK_BYTES,
+    MAX_ASSET_BYTES, MAX_CHANGELOG_CHARS, MAX_RESPONSE_BYTES, MISSING_ANDROID_ASSET,
+    MISSING_WINDOWS_ASSET, NEWER_THAN_RELEASE_MESSAGE, OUTCOME_AVAILABLE, OUTCOME_INVALID,
+    OUTCOME_NEWER_INSTALLED, OUTCOME_NO_APK, OUTCOME_UP_TO_DATE, UP_TO_DATE_MESSAGE, UpdateApk,
+    UpdateCheckResult, UpdateTransportError, WINDOWS_ASSET_NAME, outcome_code, parse_for_asset,
+    parse_windows,
 };
 pub use worker::{
     AndroidWorker, FakeAndroidWorker, FakeWorkerState, InstalledPackageMeta,

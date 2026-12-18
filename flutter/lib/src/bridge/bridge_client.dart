@@ -72,6 +72,11 @@ abstract interface class BridgeClient {
   Future<String> sha256File(String path);
 
   Future<Map<String, int>> resultCounts(String summaryJson);
+
+  Future<UpdateReleaseParse> parseWindowsUpdate({
+    required String installed,
+    required String body,
+  });
 }
 
 class LiveBridgeClient implements BridgeClient {
@@ -264,5 +269,14 @@ class LiveBridgeClient implements BridgeClient {
     return decoded.map(
       (key, value) => MapEntry(key, (value as num).toInt()),
     );
+  }
+
+  @override
+  Future<UpdateReleaseParse> parseWindowsUpdate({
+    required String installed,
+    required String body,
+  }) async {
+    await _ensureInitialized();
+    return parseWindowsUpdateRelease(installed: installed, body: body);
   }
 }

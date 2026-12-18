@@ -29,7 +29,7 @@ Review every release draft before publishing. Live Flutter PC and Android accept
 ### First-release fallback and tag format
 
 - Keep the `android-v<VERSION>` tag format so the Android in-app updater continues to recognize releases.
-- Both Android apps' in-app updaters fetch the primary `hok-ace-patch.apk`, which is the Flutter build; an existing Kotlin install therefore updates in place to Flutter when it downloads and installs that asset.
+- Both Android apps' in-app updaters fetch the primary `hok-ace-patch.apk`, which is the Flutter build; an existing Kotlin install therefore updates in place to Flutter when it downloads and installs that asset. The Flutter Windows app's in-app updater fetches `hok-ace-patch-windows-x64.exe` from the same `android-v<VERSION>` release and self-replaces the running bootstrap executable via `--hokace-apply-update`.
 - Legacy workflows (`android.yml`, `windows.yml`) remain active through the first Flutter release so `release.yml` attaches `hok-ace-patch-legacy-android.apk`, `hok-ace-patch-legacy-windows-x64.exe`, and `hok-ace-patch-codec-sources.zip` beside the primary Flutter downloads.
 - To fall back from Flutter to the legacy apps, finish or remove active patching work first. On Android, install the legacy APK over Flutter with `adb install -r -d hok-ace-patch-legacy-android.apk` or uninstall Flutter first (uninstalling clears patcher-saved data).
 

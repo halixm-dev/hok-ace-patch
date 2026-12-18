@@ -40,6 +40,7 @@ The PC status card uses the shared small status pill for state and result labels
 (**SUKSES** or **GAGAL** in Indonesian) for a finished translation job with the heading (**Work stopped** on failure) and details below. While work runs, the pill shows action-specific progress (**Installing…**, **Removing…**, or **Checking…**). When an automatic Check runs, it finishes before the result pill appears.
 A standalone Check reports the measured installation state (such as **Installed: English**) or shows **FAILED** if Check itself fails.
 The Windows UI was checked with simulated install, remove, failure, running and idle states in both languages.
+The desktop masthead also includes a three-dot overflow menu (`Check for updates`, `Report to Discord`, and `GitHub source`) shared across the Windows PC and Android USB targets. Checking for updates queries the repository's latest `android-v<VERSION>` GitHub release for `hok-ace-patch-windows-x64.exe`, verifies the download byte count and SHA-256 digest, and restarts through the bootstrap's `--hokace-apply-update` self-replacement helper (or opens the verified GitHub download link when running outside the single-file bootstrap).
 
 ### S2 Lua layouts
 

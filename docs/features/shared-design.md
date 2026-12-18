@@ -74,7 +74,10 @@ while their bottom actions stay aligned.
 
 The Flutter Android masthead three-dot overflow menu has Free up space, Check for updates, Remove
 translation, Report to Discord (`https://discord.gg/GczA2RfVg`), and GitHub source
-(`https://github.com/halixm-dev/hok-ace-patch`). Save log for help stays on the contextual stop and
+(`https://github.com/halixm-dev/hok-ace-patch`). The Windows desktop masthead shares the same
+three-dot overflow menu pattern (Check for updates, Report to Discord, GitHub source), gold update
+dot badge, and update prompt card below the masthead across both Windows PC and Android USB targets.
+Save log for help stays on the contextual stop and
 emergency cards rather than in the kebab menu. A gold dot badge, updated accessibility label, and
 warning-colored `Update available` menu text mark an available update (avoiding `accentGold` for text
 on light surfaces), and the Check for updates item updates its label dynamically while checking or

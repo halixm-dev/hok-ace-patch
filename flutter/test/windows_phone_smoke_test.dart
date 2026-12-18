@@ -37,6 +37,9 @@ class _FixtureHost implements HostPlatform {
       null;
 
   @override
+  Future<bool> openUrl(String url) async => true;
+
+  @override
   void setOnCloseRequested(VoidCallback? callback) {
     onCloseRequested = callback;
   }
@@ -177,6 +180,12 @@ class _ObservingBridge implements BridgeClient {
   @override
   Future<Map<String, int>> resultCounts(String summaryJson) =>
       inner.resultCounts(summaryJson);
+
+  @override
+  Future<UpdateReleaseParse> parseWindowsUpdate({
+    required String installed,
+    required String body,
+  }) => inner.parseWindowsUpdate(installed: installed, body: body);
 }
 
 void main() {

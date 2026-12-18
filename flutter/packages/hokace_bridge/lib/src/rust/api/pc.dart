@@ -8,7 +8,16 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'types.dart';
 
 // These functions are ignored because they are not marked as `pub`: `as_str`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+
+/// Parse a GitHub latest-release JSON payload for the Windows single-file executable.
+UpdateReleaseParse parseWindowsUpdateRelease({
+  required String installed,
+  required String body,
+}) => RustLib.instance.api.crateApiPcParseWindowsUpdateRelease(
+  installed: installed,
+  body: body,
+);
 
 /// Compute the deterministic 24-hex PC game identifier for a resolved installation path.
 String pcGameId({required String resolvedPath}) =>
@@ -133,4 +142,48 @@ class PcProcessGuardResult {
       other is PcProcessGuardResult &&
           runtimeType == other.runtimeType &&
           running == other.running;
+}
+
+/// Parsed Windows release metadata returned by `parse_windows_update_release`.
+class UpdateReleaseParse {
+  final String outcome;
+  final bool available;
+  final String? latestVersion;
+  final String? downloadUrl;
+  final PlatformInt64? bytes;
+  final String? sha256;
+  final String changelog;
+
+  const UpdateReleaseParse({
+    required this.outcome,
+    required this.available,
+    this.latestVersion,
+    this.downloadUrl,
+    this.bytes,
+    this.sha256,
+    required this.changelog,
+  });
+
+  @override
+  int get hashCode =>
+      outcome.hashCode ^
+      available.hashCode ^
+      latestVersion.hashCode ^
+      downloadUrl.hashCode ^
+      bytes.hashCode ^
+      sha256.hashCode ^
+      changelog.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is UpdateReleaseParse &&
+          runtimeType == other.runtimeType &&
+          outcome == other.outcome &&
+          available == other.available &&
+          latestVersion == other.latestVersion &&
+          downloadUrl == other.downloadUrl &&
+          bytes == other.bytes &&
+          sha256 == other.sha256 &&
+          changelog == other.changelog;
 }

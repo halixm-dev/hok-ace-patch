@@ -11,6 +11,7 @@ import '../platform/windows_host.dart';
 import '../settings/app_settings.dart';
 import '../ui/shared/ace_dialogs.dart';
 import '../ui/status_shell_screen.dart';
+import '../update/desktop_update_controller.dart';
 import '../usb/adb_driver.dart';
 import '../usb/usb_controller.dart';
 
@@ -23,6 +24,7 @@ class HokAceApp extends StatefulWidget {
     this.environment,
     this.usbDriverInstaller,
     this.androidHost,
+    this.desktopUpdateController,
     this.initialLocale = AceLocale.en,
     this.initialTarget,
   });
@@ -33,6 +35,7 @@ class HokAceApp extends StatefulWidget {
   final AppEnvironment? environment;
   final AdbDriverInstaller? usbDriverInstaller;
   final AndroidHostClient? androidHost;
+  final DesktopUpdateController? desktopUpdateController;
   final AceLocale initialLocale;
   final AppTarget? initialTarget;
 
@@ -81,6 +84,20 @@ class _HokAceAppState extends State<HokAceApp> {
     },
   );
 
+  late final DesktopUpdateController _desktopUpdateController =
+      widget.desktopUpdateController ??
+      DesktopUpdateController(
+        bridge: widget.bridge,
+        host: _host,
+        appVersion: _environment.appVersion,
+        isWorkBusy: () =>
+            _pcController.busy ||
+            _usbController.busy ||
+            _usbController.pendingWork ||
+            _usbController.driverBusy,
+        initialLocale: _locale,
+      );
+
   late AceLocale _locale = widget.initialLocale;
   late AppTarget _target = widget.initialTarget ?? AppTarget.phone;
 
@@ -90,12 +107,16 @@ class _HokAceAppState extends State<HokAceApp> {
     _host.setOnCloseRequested(_handleCloseRequested);
     _pcController.addListener(_syncPreventClose);
     _usbController.addListener(_syncPreventClose);
+    _desktopUpdateController.addListener(_syncPreventClose);
     _restoreSettings();
   }
 
   void _syncPreventClose() {
     final prevent =
-        _pcController.busy || _usbController.busy || _usbController.driverBusy;
+        _pcController.busy ||
+        _usbController.busy ||
+        _usbController.driverBusy ||
+        _desktopUpdateController.installing;
     _host.setPreventClose(prevent);
   }
 
@@ -126,6 +147,7 @@ class _HokAceAppState extends State<HokAceApp> {
       }
       _locale = snapshot.language;
     });
+    _desktopUpdateController.syncLocale(_locale);
     await _usbController.initialize(
       workDir: snapshot.workDir,
       language: _locale,
@@ -145,6 +167,9 @@ class _HokAceAppState extends State<HokAceApp> {
   }
 
   void _handleCloseRequested() {
+    if (_desktopUpdateController.installing) {
+      return;
+    }
     if (_pcController.busy) {
       final navContext = _navigatorKey.currentContext;
       if (navContext == null) {
@@ -173,7 +198,8 @@ class _HokAceAppState extends State<HokAceApp> {
         _usbController.pendingWork ||
         _usbController.driverBusy ||
         _androidController.busy ||
-        _androidController.pendingWork) {
+        _androidController.pendingWork ||
+        _desktopUpdateController.installing) {
       return;
     }
     if (defaultTargetPlatform == TargetPlatform.windows &&
@@ -191,6 +217,7 @@ class _HokAceAppState extends State<HokAceApp> {
       return;
     }
     _usbController.syncLocale(next);
+    _desktopUpdateController.syncLocale(next);
     await _settings.save(language: next);
   }
 
@@ -199,7 +226,8 @@ class _HokAceAppState extends State<HokAceApp> {
         _pcController.busy ||
         _usbController.busy ||
         _usbController.pendingWork ||
-        _usbController.driverBusy) {
+        _usbController.driverBusy ||
+        _desktopUpdateController.installing) {
       return;
     }
     if (defaultTargetPlatform == TargetPlatform.windows &&
@@ -228,6 +256,10 @@ class _HokAceAppState extends State<HokAceApp> {
     _host.setOnCloseRequested(null);
     _pcController.removeListener(_syncPreventClose);
     _usbController.removeListener(_syncPreventClose);
+    _desktopUpdateController.removeListener(_syncPreventClose);
+    if (widget.desktopUpdateController == null) {
+      _desktopUpdateController.dispose();
+    }
     _pcController.dispose();
     _usbController.dispose();
     _androidController.dispose();
@@ -255,6 +287,7 @@ class _HokAceAppState extends State<HokAceApp> {
         pcController: _pcController,
         usbController: _usbController,
         androidController: _androidController,
+        desktopUpdateController: _desktopUpdateController,
       ),
     );
   }

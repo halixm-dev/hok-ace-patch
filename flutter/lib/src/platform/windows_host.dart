@@ -20,6 +20,8 @@ abstract interface class HostPlatform {
 
   Future<void> closeWindow();
 
+  Future<bool> openUrl(String url);
+
   void setOnCloseRequested(VoidCallback? callback);
 }
 
@@ -90,6 +92,15 @@ class MethodChannelHostPlatform implements HostPlatform {
       return;
     }
     await _channel.invokeMethod<bool>('closeWindow');
+  }
+
+  @override
+  Future<bool> openUrl(String url) async {
+    if (!Platform.isWindows) {
+      return false;
+    }
+    final opened = await _channel.invokeMethod<bool>('openUrl', {'url': url});
+    return opened ?? false;
   }
 
   @override

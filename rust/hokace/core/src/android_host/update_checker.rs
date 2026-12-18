@@ -17,6 +17,25 @@ pub const MAX_APK_BYTES: i64 = 1024 * 1024 * 1024;
 pub const INVALID_RELEASE: &str =
     "The release information could not be read. Try again later.";
 pub const MAX_CHANGELOG_CHARS: usize = 4_000;
+pub const ANDROID_ASSET_NAME: &str = "hok-ace-patch.apk";
+pub const WINDOWS_ASSET_NAME: &str = "hok-ace-patch-windows-x64.exe";
+pub const MAX_ASSET_BYTES: i64 = MAX_APK_BYTES;
+pub const MISSING_ANDROID_ASSET: &str =
+    "A newer release has no downloadable Android APK yet. Try again later.";
+pub const MISSING_WINDOWS_ASSET: &str =
+    "A newer release has no downloadable Windows update yet. Try again later.";
+pub const AVAILABLE_MESSAGE: &str = "A newer patcher version is available.";
+pub const UP_TO_DATE_MESSAGE: &str = "You have the latest patcher version.";
+pub const NEWER_THAN_RELEASE_MESSAGE: &str =
+    "Your patcher version is newer than the latest release.";
+pub const OUTCOME_AVAILABLE: &str = "available";
+pub const OUTCOME_UP_TO_DATE: &str = "up_to_date";
+/// Kept as `newer_installed` for parity with the Android `parse_update` flow contract.
+pub const OUTCOME_NEWER_INSTALLED: &str = "newer_installed";
+/// Kept as `no_apk` for parity with the Android `parse_update` flow contract; on Windows it means
+/// the newer release has no downloadable executable asset yet.
+pub const OUTCOME_NO_APK: &str = "no_apk";
+pub const OUTCOME_INVALID: &str = "invalid";
 
 /// Verified release APK metadata offered for download.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -173,10 +192,46 @@ pub fn changelog(markdown: &str) -> String {
 
 /// Parse a GitHub latest-release JSON payload against `installed` version.
 pub fn parse(installed: &str, body: &str) -> UpdateCheckResult {
-    parse_inner(installed, body).unwrap_or_else(|| UpdateCheckResult::message_only(INVALID_RELEASE))
+    parse_for_asset(installed, body, ANDROID_ASSET_NAME, MISSING_ANDROID_ASSET)
 }
 
-fn parse_inner(installed: &str, body: &str) -> Option<UpdateCheckResult> {
+/// Parse a GitHub latest-release JSON payload for the Windows single-file executable.
+pub fn parse_windows(installed: &str, body: &str) -> UpdateCheckResult {
+    parse_for_asset(installed, body, WINDOWS_ASSET_NAME, MISSING_WINDOWS_ASSET)
+}
+
+/// Parse a GitHub latest-release JSON payload for a specific release asset filename.
+pub fn parse_for_asset(
+    installed: &str,
+    body: &str,
+    asset_name: &str,
+    missing_asset_message: &str,
+) -> UpdateCheckResult {
+    parse_for_asset_inner(installed, body, asset_name, missing_asset_message)
+        .unwrap_or_else(|| UpdateCheckResult::message_only(INVALID_RELEASE))
+}
+
+/// Classify a parsed `UpdateCheckResult` into a stable machine-readable outcome code.
+pub fn outcome_code(result: &UpdateCheckResult) -> &'static str {
+    if result.apk.is_some() {
+        OUTCOME_AVAILABLE
+    } else if result.message == UP_TO_DATE_MESSAGE {
+        OUTCOME_UP_TO_DATE
+    } else if result.message == NEWER_THAN_RELEASE_MESSAGE {
+        OUTCOME_NEWER_INSTALLED
+    } else if result.message == MISSING_ANDROID_ASSET || result.message == MISSING_WINDOWS_ASSET {
+        OUTCOME_NO_APK
+    } else {
+        OUTCOME_INVALID
+    }
+}
+
+fn parse_for_asset_inner(
+    installed: &str,
+    body: &str,
+    asset_name: &str,
+    missing_asset_message: &str,
+) -> Option<UpdateCheckResult> {
     let release: Value = serde_json::from_str(body).ok()?;
     let obj = release.as_object()?;
     let tag = obj.get("tag_name")?.as_str()?;
@@ -185,14 +240,10 @@ fn parse_inner(installed: &str, body: &str) -> Option<UpdateCheckResult> {
         return None;
     }
     match compare_versions(version, installed).ok()? {
-        Ordering::Equal => Some(UpdateCheckResult::message_only(
-            "You have the latest patcher version.",
-        )),
-        Ordering::Less => Some(UpdateCheckResult::message_only(
-            "Your patcher version is newer than the latest release.",
-        )),
+        Ordering::Equal => Some(UpdateCheckResult::message_only(UP_TO_DATE_MESSAGE)),
+        Ordering::Less => Some(UpdateCheckResult::message_only(NEWER_THAN_RELEASE_MESSAGE)),
         Ordering::Greater => {
-            let expected_url = format!("{RELEASE_ROOT}{tag}/hok-ace-patch.apk");
+            let expected_url = format!("{RELEASE_ROOT}{tag}/{asset_name}");
             let assets = obj.get("assets")?.as_array()?;
             let asset = assets.iter().find_map(|item| {
                 let a = item.as_object()?;
@@ -200,9 +251,9 @@ fn parse_inner(installed: &str, body: &str) -> Option<UpdateCheckResult> {
                 let state = a.get("state").and_then(Value::as_str)?;
                 let size = a.get("size").and_then(Value::as_i64)?;
                 let url = a.get("browser_download_url").and_then(Value::as_str)?;
-                if name == "hok-ace-patch.apk"
+                if name == asset_name
                     && state == "uploaded"
-                    && (1..=MAX_APK_BYTES).contains(&size)
+                    && (1..=MAX_ASSET_BYTES).contains(&size)
                     && url == expected_url
                 {
                     Some((a, size))
@@ -212,7 +263,7 @@ fn parse_inner(installed: &str, body: &str) -> Option<UpdateCheckResult> {
             });
             let Some((asset_obj, size)) = asset else {
                 return Some(UpdateCheckResult::message_only(
-                    "A newer release has no downloadable Android APK yet. Try again later.",
+                    missing_asset_message,
                 ));
             };
             let sha256 = match asset_obj.get("digest") {
@@ -228,7 +279,7 @@ fn parse_inner(installed: &str, body: &str) -> Option<UpdateCheckResult> {
                 _ => String::new(),
             };
             Some(UpdateCheckResult {
-                message: "A newer patcher version is available.".to_owned(),
+                message: AVAILABLE_MESSAGE.to_owned(),
                 apk: Some(UpdateApk {
                     version: version.to_owned(),
                     download_url: expected_url,
@@ -487,5 +538,65 @@ mod tests {
         });
         assert!(offline.apk.is_none());
         assert!(offline.message.contains("internet"));
+    }
+
+    fn windows_release(version: &str, digest: Option<&str>, body: &str) -> String {
+        let digest_field = match digest {
+            Some(d) => format!(r#","digest":"{d}""#),
+            None => String::new(),
+        };
+        let body_json = serde_json::to_string(body).expect("json string");
+        format!(
+            r#"{{"tag_name":"android-v{version}","draft":false,"prerelease":false,"body":{body_json},"assets":[{{"name":"hok-ace-patch.apk","state":"uploaded","size":42,"browser_download_url":"https://github.com/halixm-dev/hok-ace-patch/releases/download/android-v{version}/hok-ace-patch.apk"}},{{"name":"hok-ace-patch-windows-x64.exe","state":"uploaded","size":123456,"browser_download_url":"https://github.com/halixm-dev/hok-ace-patch/releases/download/android-v{version}/hok-ace-patch-windows-x64.exe"{digest_field}}}]}}"#
+        )
+    }
+
+    #[test]
+    fn windows_release_matches_exe_asset_digest_and_changelog() {
+        let digest = format!("sha256:{}", "a".repeat(64));
+        let payload = windows_release(NEWER, Some(&digest), "## Highlights\n- Faster PC patching");
+        let res = parse_windows(CURRENT, &payload);
+        assert_eq!(outcome_code(&res), OUTCOME_AVAILABLE);
+        let asset = res.apk.as_ref().expect("windows asset");
+        assert_eq!(asset.version, NEWER);
+        assert_eq!(asset.bytes, 123_456);
+        assert_eq!(
+            asset.download_url,
+            format!("{RELEASE_ROOT}android-v{NEWER}/{WINDOWS_ASSET_NAME}")
+        );
+        assert_eq!(asset.sha256.as_deref(), Some("a".repeat(64).as_str()));
+        assert_eq!(res.changelog, "Highlights\n• Faster PC patching");
+    }
+
+    #[test]
+    fn windows_release_rejects_missing_exe_and_invalid_digest() {
+        let apk_only = release(NEWER, true);
+        let missing = parse_windows(CURRENT, &apk_only);
+        assert!(missing.apk.is_none());
+        assert_eq!(missing.message, MISSING_WINDOWS_ASSET);
+        assert_eq!(outcome_code(&missing), OUTCOME_NO_APK);
+
+        let bad_digest = windows_release(NEWER, Some("sha256:nothex"), "");
+        let invalid = parse_windows(CURRENT, &bad_digest);
+        assert!(invalid.apk.is_none());
+        assert_eq!(invalid.message, INVALID_RELEASE);
+        assert_eq!(outcome_code(&invalid), OUTCOME_INVALID);
+
+        let wrong_url = windows_release(NEWER, None, "")
+            .replace("github.com/", "example.com/");
+        let invalid_url = parse_windows(CURRENT, &wrong_url);
+        assert!(invalid_url.apk.is_none());
+        assert_eq!(outcome_code(&invalid_url), OUTCOME_NO_APK);
+    }
+
+    #[test]
+    fn windows_release_handles_equal_and_older_versions() {
+        let equal = parse_windows(CURRENT, &windows_release(CURRENT, None, ""));
+        assert!(equal.apk.is_none());
+        assert_eq!(outcome_code(&equal), OUTCOME_UP_TO_DATE);
+
+        let older = parse_windows(NEWER, &windows_release(CURRENT, None, ""));
+        assert!(older.apk.is_none());
+        assert_eq!(outcome_code(&older), OUTCOME_NEWER_INSTALLED);
     }
 }
