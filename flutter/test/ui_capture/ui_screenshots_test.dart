@@ -1157,7 +1157,10 @@ void main() {
     });
 
     testWidgets('android_overflow_menu_update_available_en', (tester) async {
-      final host = CaptureAndroidHost();
+      final host = CaptureAndroidHost()
+        ..reopenPayload = CaptureAndroidHost.reopenJson(
+          pristineDeltaHeld: true,
+        );
       final controller = AndroidController(
         host: host,
         onCheckUpdate: (_) async => const AndroidUpdateInfo(
@@ -1587,7 +1590,10 @@ void main() {
     });
 
     testWidgets('android_overflow_menu_en', (tester) async {
-      final host = CaptureAndroidHost();
+      final host = CaptureAndroidHost()
+        ..reopenPayload = CaptureAndroidHost.reopenJson(
+          pristineDeltaHeld: true,
+        );
       await runAndroidScenario(
         tester,
         id: 'android_overflow_menu_en',
@@ -1609,7 +1615,11 @@ void main() {
     });
 
     testWidgets('android_overflow_menu_id', (tester) async {
-      final host = CaptureAndroidHost()..savedLanguage = 'id';
+      final host = CaptureAndroidHost()
+        ..savedLanguage = 'id'
+        ..reopenPayload = CaptureAndroidHost.reopenJson(
+          pristineDeltaHeld: true,
+        );
       await runAndroidScenario(
         tester,
         id: 'android_overflow_menu_id',
@@ -1631,7 +1641,10 @@ void main() {
     });
 
     testWidgets('android_remove_dialog_en', (tester) async {
-      final host = CaptureAndroidHost();
+      final host = CaptureAndroidHost()
+        ..reopenPayload = CaptureAndroidHost.reopenJson(
+          pristineDeltaHeld: true,
+        );
       await runAndroidScenario(
         tester,
         id: 'android_remove_dialog_en',

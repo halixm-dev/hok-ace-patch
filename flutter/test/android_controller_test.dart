@@ -70,6 +70,7 @@ class _FakeAndroidHostClient implements AndroidHostClient {
     String? id,
     bool pendingWork = false,
     String? wait,
+    bool pristineDeltaHeld = false,
     bool recoveryPatch = false,
     bool recoverySetup = false,
     bool recoveryApk = false,
@@ -89,6 +90,7 @@ class _FakeAndroidHostClient implements AndroidHostClient {
       },
       'pending_work': pendingWork,
       'wait': wait,
+      'pristine_delta_held': pristineDeltaHeld,
       'recovery_material': <String, dynamic>{
         'patch': recoveryPatch,
         'setup': recoverySetup,
@@ -550,6 +552,27 @@ void main() {
         ),
         AndroidScreenRoute.completed,
       );
+    });
+
+    test('tracks pristineDeltaHeld from reopen state across refreshes', () async {
+      final host = _FakeAndroidHostClient()
+        ..reopenPayload = _FakeAndroidHostClient._reopenJson(
+          pristineDeltaHeld: true,
+        );
+      final controller = AndroidController(host: host);
+      addTearDown(() async {
+        controller.dispose();
+        await host.close();
+      });
+
+      await controller.initialize(language: AceLocale.en, autoResume: false);
+      expect(controller.pristineDeltaHeld, isTrue);
+
+      host.reopenPayload = _FakeAndroidHostClient._reopenJson(
+        pristineDeltaHeld: false,
+      );
+      await controller.refreshState();
+      expect(controller.pristineDeltaHeld, isFalse);
     });
   });
 

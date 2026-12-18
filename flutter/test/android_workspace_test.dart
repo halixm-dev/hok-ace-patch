@@ -79,6 +79,7 @@ class _FakeAndroidHost implements AndroidHostClient {
     String? id,
     bool pendingWork = false,
     String? wait,
+    bool pristineDeltaHeld = false,
     bool recoveryPatch = false,
     bool recoverySetup = false,
     bool recoveryApk = false,
@@ -95,6 +96,7 @@ class _FakeAndroidHost implements AndroidHostClient {
       'decision': <String, dynamic>{'step': step, 'id': id},
       'pending_work': pendingWork,
       'wait': wait,
+      'pristine_delta_held': pristineDeltaHeld,
       'recovery_material': <String, dynamic>{
         'patch': recoveryPatch,
         'setup': recoverySetup,
@@ -155,6 +157,9 @@ class _FakeAndroidHost implements AndroidHostClient {
       if ((op == 'advance' || op == 'stop') && canned['step'] == 'end') {
         reopenPayload['active'] = false;
         reopenPayload['stopping'] = false;
+      }
+      if (op == 'remove') {
+        reopenPayload['pristine_delta_held'] = false;
       }
       return jsonEncode(canned);
     }
@@ -807,7 +812,8 @@ void main() {
   _testAndroidWidgets('confirms Remove translation dialog and renders completed result card', (
     tester,
   ) async {
-    final host = _FakeAndroidHost();
+    final host = _FakeAndroidHost()
+      ..reopenPayload = _FakeAndroidHost._reopenJson(pristineDeltaHeld: true);
     host.flowResponses['remove'] = <String, dynamic>{
       'step': 'end',
       'end': 'result',
@@ -837,6 +843,13 @@ void main() {
     expect(host.flowCalls.any((c) => c['op'] == 'remove'), isTrue);
     expect(find.byKey(const ValueKey<String>('android-result-card')), findsOneWidget);
     expect(find.text(en.translationRemoved), findsOneWidget);
+    expect(controller.pristineDeltaHeld, isFalse);
+
+    await _openOverflowMenu(tester);
+    expect(find.byKey(const ValueKey<String>('android-remove-button')), findsNothing);
+    expect(find.text(en.removeTranslation), findsNothing);
+    await tester.tapAt(Offset.zero);
+    await tester.pumpAndSettle();
 
     await tester.tap(
       find.byKey(const ValueKey<String>('android-result-open-game-button')),
@@ -1202,7 +1215,8 @@ void main() {
     tester,
   ) async {
     final updateCompleter = Completer<AndroidUpdateInfo>();
-    final host = _FakeAndroidHost();
+    final host = _FakeAndroidHost()
+      ..reopenPayload = _FakeAndroidHost._reopenJson(pristineDeltaHeld: true);
     addTearDown(host.dispose);
     final controller = AndroidController(
       host: host,
@@ -1225,6 +1239,7 @@ void main() {
     expect(find.byKey(const ValueKey<String>('android-export-log-button')), findsNothing);
     expect(find.byKey(const ValueKey<String>('android-overflow-menu-badge')), findsNothing);
     expect(find.byTooltip(en.overflowMenu), findsOneWidget);
+    expect(find.text(en.languageNoteNoClear), findsOneWidget);
 
     // Open menu and verify EN labels (5 entries, no Save log for help, normal update color).
     await _openOverflowMenu(tester);
@@ -1547,6 +1562,26 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('android-github-source-button')));
     await tester.pumpAndSettle();
     expect(find.text(id.sourceLinkUnavailable), findsOneWidget);
+  });
+
+  _testAndroidWidgets('hides Remove translation in overflow menu when no pristine delta is held', (
+    tester,
+  ) async {
+    final host = _FakeAndroidHost();
+    addTearDown(host.dispose);
+    final controller = AndroidController(host: host);
+    addTearDown(controller.dispose);
+    await controller.initialize(language: AceLocale.en, autoResume: false);
+
+    await tester.pumpWidget(_Harness(controller: controller));
+    await tester.pumpAndSettle();
+
+    const en = AceStrings(AceLocale.en);
+    expect(find.text(en.languageNoteClearFirst), findsOneWidget);
+    await _openOverflowMenu(tester);
+    expect(find.text(en.removeTranslation), findsNothing);
+    expect(find.byKey(const ValueKey<String>('android-remove-button')), findsNothing);
+    expect(find.text(en.freeUpSpace), findsOneWidget);
   });
 
   _testAndroidWidgets('hides overflow menu on fallback shell when rust is not ready', (

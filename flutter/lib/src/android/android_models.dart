@@ -321,6 +321,7 @@ class AndroidReopenState {
     this.decisionId,
     required this.pendingWork,
     this.wait,
+    this.pristineDeltaHeld = false,
     this.recoveryMaterial = const AndroidRecoveryMaterial(),
     this.recoveryApkId,
     this.savedRun,
@@ -347,6 +348,7 @@ class AndroidReopenState {
       decisionId: decisionMap['id'] as String?,
       pendingWork: (json['pending_work'] as bool?) ?? false,
       wait: AndroidSavedWait.fromWire(json['wait'] as String?),
+      pristineDeltaHeld: (json['pristine_delta_held'] as bool?) ?? false,
       recoveryMaterial: AndroidRecoveryMaterial.fromJson(
         recovery is Map<String, dynamic> ? recovery : null,
       ),
@@ -369,6 +371,7 @@ class AndroidReopenState {
   final String? decisionId;
   final bool pendingWork;
   final AndroidSavedWait? wait;
+  final bool pristineDeltaHeld;
   final AndroidRecoveryMaterial recoveryMaterial;
   final String? recoveryApkId;
   final AndroidSavedRun? savedRun;

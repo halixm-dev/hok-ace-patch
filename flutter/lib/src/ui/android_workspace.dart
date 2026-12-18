@@ -177,12 +177,13 @@ class AndroidOverflowMenuButton extends StatelessWidget {
                       : null,
                 ),
               ),
-              PopupMenuItem<_AndroidOverflowAction>(
-                key: const ValueKey<String>('android-remove-button'),
-                value: _AndroidOverflowAction.remove,
-                enabled: !controller.choicesLocked,
-                child: Text(strings.removeTranslation),
-              ),
+              if (controller.pristineDeltaHeld)
+                PopupMenuItem<_AndroidOverflowAction>(
+                  key: const ValueKey<String>('android-remove-button'),
+                  value: _AndroidOverflowAction.remove,
+                  enabled: !controller.choicesLocked,
+                  child: Text(strings.removeTranslation),
+                ),
               PopupMenuItem<_AndroidOverflowAction>(
                 key: const ValueKey<String>('android-report-discord-button'),
                 value: _AndroidOverflowAction.reportDiscord,
@@ -1358,7 +1359,11 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
           Text(strings.translationLanguage, style: AceType.heading),
           const SizedBox(height: AceSpace.xxs),
           Text(
-            locked ? strings.choicesLocked : strings.languageNoteClearFirst,
+            locked
+                ? strings.choicesLocked
+                : controller.pristineDeltaHeld
+                ? strings.languageNoteNoClear
+                : strings.languageNoteClearFirst,
             key: const ValueKey<String>('android-language-note'),
             style: AceType.body.copyWith(color: AceColors.textMuted),
           ),

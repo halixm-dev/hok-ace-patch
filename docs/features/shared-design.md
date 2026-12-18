@@ -1,6 +1,6 @@
 ---
 feature: shared-design
-status: built; Android phone-checked, Windows checked from source; Flutter cutover shared UI phone- and PC-install-checked
+status: built; Android phone-checked, Windows checked from source; Flutter cutover shared UI phone- and PC-install-checked; Remove translation menu visibility and language note parity checked in Flutter tests 2026-12-18
 updated: 2026-12-18
 branch: master
 ---
@@ -73,9 +73,11 @@ while running), and side-by-side `AceResponsiveTwoColumn` cards share the talles
 while their bottom actions stay aligned.
 
 The Flutter Android masthead three-dot overflow menu has Free up space, Check for updates, Remove
-translation, Report to Discord (`https://discord.gg/GczA2RfVg`), and GitHub source
-(`https://github.com/halixm-dev/hok-ace-patch`). The Windows desktop masthead shares the same
-three-dot overflow menu pattern (Check for updates, Report to Discord, GitHub source), gold update
+translation (only while a pristine delta is held, matching the legacy Kotlin menu), Report to Discord
+(`https://discord.gg/GczA2RfVg`), and GitHub source
+(`https://github.com/halixm-dev/hok-ace-patch`). The Android language note also switches between the
+kept-delta and clear-data-first copy from the same `pristine_delta_held` reopen state. The Windows
+desktop masthead shares the same three-dot overflow menu pattern (Check for updates, Report to Discord, GitHub source), gold update
 dot badge, and update prompt card below the masthead across both Windows PC and Android USB targets.
 Save log for help stays on the contextual stop and
 emergency cards rather than in the kebab menu. A gold dot badge, updated accessibility label, and

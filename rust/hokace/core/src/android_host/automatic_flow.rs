@@ -18,8 +18,8 @@ use super::{
 };
 use crate::android_stores::{
     EmergencyRestoreStatus, EmergencyRestoreStore, FirstSetupJournal, FirstSetupPhase,
-    FirstSetupRequestStore, PatchRequestStore, RedownloadState, Run, RunStore, SessionJournal,
-    ShellProvider, StoreError, Target, durable_files,
+    FirstSetupRequestStore, PatchRequestStore, PristineDeltaStore, RedownloadState, Run, RunStore,
+    SessionJournal, ShellProvider, StoreError, Target, durable_files,
 };
 
 const CHOICES_CHANGED: &str = "Stop or finish the saved action before changing choices";
@@ -1014,6 +1014,7 @@ pub fn dispatch_flow(
                 },
                 "pending_work": evaluation.pending_work,
                 "wait": evaluation.wait.map(|w| w.as_str()),
+                "pristine_delta_held": PristineDeltaStore::held(&flow.files_dir),
                 "recovery_material": {
                     "patch": recovery.patch,
                     "setup": recovery.setup,
@@ -1314,8 +1315,20 @@ mod tests {
         assert_eq!(reopened["decision"]["id"], Value::Null);
         assert_eq!(reopened["pending_work"], false);
         assert_eq!(reopened["wait"], Value::Null);
+        assert_eq!(reopened["pristine_delta_held"], false);
         assert_eq!(reopened["recovery_material"]["any"], false);
         assert_eq!(reopened["worker_state"], Value::Null);
+
+        let delta = files.join("pristine").join("delta.bin");
+        std::fs::create_dir_all(delta.parent().expect("pristine dir")).expect("create pristine");
+        std::fs::write(&delta, b"delta").expect("write delta");
+        let held = dispatch_flow(files.clone(), &platform, &mut state, r#"{"op":"reopen"}"#)
+            .expect("reopen held");
+        assert_eq!(held["pristine_delta_held"], true);
+        std::fs::remove_file(&delta).expect("remove delta");
+        let cleared = dispatch_flow(files.clone(), &platform, &mut state, r#"{"op":"reopen"}"#)
+            .expect("reopen cleared");
+        assert_eq!(cleared["pristine_delta_held"], false);
 
         let _ = dispatch_flow(
             files.clone(),

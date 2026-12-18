@@ -383,6 +383,7 @@ class CaptureAndroidHost implements AndroidHostClient {
     String? id,
     bool pendingWork = false,
     String? wait,
+    bool pristineDeltaHeld = false,
     bool recoveryPatch = false,
     bool recoverySetup = false,
     bool recoveryApk = false,
@@ -399,6 +400,7 @@ class CaptureAndroidHost implements AndroidHostClient {
       'decision': <String, dynamic>{'step': step, 'id': id},
       'pending_work': pendingWork,
       'wait': wait,
+      'pristine_delta_held': pristineDeltaHeld,
       'recovery_material': <String, dynamic>{
         'patch': recoveryPatch,
         'setup': recoverySetup,

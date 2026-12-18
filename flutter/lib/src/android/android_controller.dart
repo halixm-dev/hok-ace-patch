@@ -271,6 +271,7 @@ class AndroidController extends ChangeNotifier {
       _dispatching ||
       (_flowActive && !awaitingUserConfirmation);
   bool get pendingWork => _reopenState?.pendingWork ?? false;
+  bool get pristineDeltaHeld => _reopenState?.pristineDeltaHeld ?? false;
   bool get choicesLocked => busy || pendingWork || _flowActive;
   bool get needsPolling =>
       _rustReady &&
