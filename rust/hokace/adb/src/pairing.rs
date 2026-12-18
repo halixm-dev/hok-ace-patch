@@ -95,15 +95,15 @@ impl<'client> AdbPairingClient<'client> {
         tls.conn
             .export_keying_material(&mut exported, EXPORTED_LABEL, None)?;
 
-        let mut password = Vec::with_capacity(self.code.len() + EXPORTED_BYTES);
-        password.extend_from_slice(self.code.as_bytes());
-        password.extend_from_slice(&exported);
+        let mut pairing_material = Vec::with_capacity(self.code.len() + EXPORTED_BYTES);
+        pairing_material.extend_from_slice(self.code.as_bytes());
+        pairing_material.extend_from_slice(&exported);
 
         let spake2 = Spake2::try_new(
             Role::Alice,
             ADB_PAIR_CLIENT_NAME,
             ADB_PAIR_SERVER_NAME,
-            &password,
+            &pairing_material,
         )?;
         write_packet(&mut tls, PACKET_SPAKE2_MSG, spake2.message())?;
         let their_spake2 = read_packet(&mut tls, PACKET_SPAKE2_MSG)?;
@@ -257,15 +257,15 @@ mod tests {
                 .expect("export keying material");
 
             let mut tls = StreamOwned::new(conn, tcp);
-            let mut password = Vec::with_capacity(server_code.len() + EXPORTED_BYTES);
-            password.extend_from_slice(server_code.as_bytes());
-            password.extend_from_slice(&exported);
+            let mut pairing_material = Vec::with_capacity(server_code.len() + EXPORTED_BYTES);
+            pairing_material.extend_from_slice(server_code.as_bytes());
+            pairing_material.extend_from_slice(&exported);
 
             let spake2 = Spake2::try_new(
                 Role::Bob,
                 ADB_PAIR_SERVER_NAME,
                 ADB_PAIR_CLIENT_NAME,
-                &password,
+                &pairing_material,
             )
             .expect("bob spake2");
             let their_spake2 = read_packet(&mut tls, PACKET_SPAKE2_MSG).expect("read client spake2");

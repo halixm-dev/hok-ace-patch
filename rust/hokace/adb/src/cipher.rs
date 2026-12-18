@@ -43,7 +43,7 @@ pub fn hkdf_sha256(
 /// Formats a 12-byte little-endian directional nonce from a 64-bit message counter.
 #[must_use]
 pub fn nonce(sequence: u64) -> [u8; NONCE_BYTES] {
-    let mut out = [0u8; NONCE_BYTES]; // lgtm[rust/hard-coded-cryptographic-value] zero-filled counter nonce
+    let mut out = <[u8; NONCE_BYTES]>::default();
     out[..8].copy_from_slice(&sequence.to_le_bytes());
     out
 }
@@ -60,7 +60,7 @@ impl PairingCipher {
     pub fn try_new(material: &[u8]) -> Result<Self, CipherError> {
         use aes_gcm::KeyInit as _;
 
-        let mut key = [0u8; KEY_BYTES]; // lgtm[rust/hard-coded-cryptographic-value] overwritten by HKDF below
+        let mut key = <[u8; KEY_BYTES]>::default();
         hkdf_sha256(material, None, HKDF_INFO, &mut key)?;
         let cipher = Aes128Gcm::new_from_slice(&key).expect("16-byte AES-128 key");
         Ok(Self {

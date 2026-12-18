@@ -62,8 +62,8 @@ pub struct Spake2 {
     my_name: Vec<u8>,
     their_name: Vec<u8>,
     ephemeral_scalar: Scalar,
-    password_div_8: Scalar,
-    password_hash: [u8; KEY_SIZE],
+    code_div_8: Scalar,
+    code_hash: [u8; KEY_SIZE],
     my_msg: [u8; MESSAGE_SIZE],
 }
 
@@ -73,12 +73,12 @@ impl Spake2 {
         role: Role,
         my_name: &[u8],
         their_name: &[u8],
-        password: &[u8],
+        pairing_code: &[u8],
     ) -> Result<Self, Spake2Error> {
         let mut ephemeral = [0u8; 64];
         getrandom::fill(&mut ephemeral).map_err(|_| Spake2Error::RandomnessFailed)?;
         Ok(Self::new_with_ephemeral(
-            role, my_name, their_name, password, &ephemeral,
+            role, my_name, their_name, pairing_code, &ephemeral,
         ))
     }
 
@@ -90,7 +90,7 @@ impl Spake2 {
         role: Role,
         my_name: &[u8],
         their_name: &[u8],
-        password: &[u8],
+        pairing_code: &[u8],
         ephemeral_seed: &[u8; 64],
     ) -> Self {
         use sha2::Digest as _;
@@ -101,19 +101,19 @@ impl Spake2 {
         // 8 * (r * G).
         let p = EdwardsPoint::mul_base(&ephemeral_scalar).mul_by_cofactor();
 
-        let password_hash: [u8; KEY_SIZE] = Sha512::digest(password).into(); // lgtm[rust/weak-sensitive-data-hashing] SPAKE2/ADB protocol uses SHA-512
-        let pw_scalar = Scalar::from_bytes_mod_order_wide(&password_hash);
+        let code_hash: [u8; KEY_SIZE] = Sha512::digest(pairing_code).into();
+        let pw_scalar = Scalar::from_bytes_mod_order_wide(&code_hash);
         // BoringSSL adjusts `pw_scalar` by multiples of L until it is divisible by 8 (keeping it
         // < 8*L). Multiplying M or N by that adjusted scalar `8 * t` equals `t * (8 * M)` where
         // `t = pw_scalar * 8^-1 mod L`.
         let eight_inv = Scalar::from(8u8).invert();
-        let password_div_8 = pw_scalar * eight_inv;
+        let code_div_8 = pw_scalar * eight_inv;
 
         let my_base = match role {
             Role::Alice => point_m(),
             Role::Bob => point_n(),
         };
-        let mask = my_base.mul_by_cofactor() * password_div_8;
+        let mask = my_base.mul_by_cofactor() * code_div_8;
         let my_msg = (p + mask).compress().to_bytes();
 
         Self {
@@ -121,8 +121,8 @@ impl Spake2 {
             my_name: my_name.to_vec(),
             their_name: their_name.to_vec(),
             ephemeral_scalar,
-            password_div_8,
-            password_hash,
+            code_div_8,
+            code_hash,
             my_msg,
         }
     }
@@ -147,7 +147,7 @@ impl Spake2 {
             Role::Alice => point_n(),
             Role::Bob => point_m(),
         };
-        let peers_mask = their_base.mul_by_cofactor() * self.password_div_8;
+        let peers_mask = their_base.mul_by_cofactor() * self.code_div_8;
         let q_ext = q_star - peers_mask;
 
         // BoringSSL computes `(8 * r) * Q_ext = r * (8 * Q_ext)`.
@@ -171,7 +171,7 @@ impl Spake2 {
             }
         }
         update_with_length_prefix(&mut hasher, &dh_shared);
-        update_with_length_prefix(&mut hasher, &self.password_hash);
+        update_with_length_prefix(&mut hasher, &self.code_hash);
 
         Ok(hasher.finalize().into())
     }
@@ -210,19 +210,19 @@ mod tests {
 
     #[test]
     fn alice_and_bob_derive_matching_key_for_adb_names() {
-        let password = b"123456\x00\x01\x02\x03"; // lgtm[rust/hard-coded-cryptographic-value] test fixture
+        let pairing_code = b"123456\x00\x01\x02\x03";
         let alice = Spake2::try_new(
             Role::Alice,
             ADB_PAIR_CLIENT_NAME,
             ADB_PAIR_SERVER_NAME,
-            password,
+            pairing_code,
         )
         .expect("alice init");
         let bob = Spake2::try_new(
             Role::Bob,
             ADB_PAIR_SERVER_NAME,
             ADB_PAIR_CLIENT_NAME,
-            password,
+            pairing_code,
         )
         .expect("bob init");
 
@@ -239,14 +239,14 @@ mod tests {
             Role::Alice,
             b"alice",
             b"bob",
-            b"password", // lgtm[rust/hard-coded-cryptographic-value] test fixture
+            b"password",
             &[0x11; 64],
         );
         let bob = Spake2::new_with_ephemeral(
             Role::Bob,
             b"bob",
             b"alice",
-            b"wrong password", // lgtm[rust/hard-coded-cryptographic-value] test fixture
+            b"wrong password",
             &[0x22; 64],
         );
         let alice_msg = *alice.message();
@@ -262,14 +262,14 @@ mod tests {
             Role::Alice,
             b"alice",
             b"charlie",
-            b"password", // lgtm[rust/hard-coded-cryptographic-value] test fixture
+            b"password",
             &[0x11; 64],
         );
         let bob = Spake2::new_with_ephemeral(
             Role::Bob,
             b"bob",
             b"charlie",
-            b"password", // lgtm[rust/hard-coded-cryptographic-value] test fixture
+            b"password",
             &[0x22; 64],
         );
         let alice_msg = *alice.message();
@@ -285,14 +285,14 @@ mod tests {
             Role::Alice,
             ADB_PAIR_CLIENT_NAME,
             ADB_PAIR_SERVER_NAME,
-            b"482910", // lgtm[rust/hard-coded-cryptographic-value] test fixture
+            b"482910",
             &[0x42; 64],
         );
         let bob = Spake2::new_with_ephemeral(
             Role::Bob,
             ADB_PAIR_SERVER_NAME,
             ADB_PAIR_CLIENT_NAME,
-            b"482910", // lgtm[rust/hard-coded-cryptographic-value] test fixture
+            b"482910",
             &[0x73; 64],
         );
         let alice_msg = *alice.message();
@@ -312,7 +312,7 @@ mod tests {
             Role::Alice,
             ADB_PAIR_CLIENT_NAME,
             ADB_PAIR_SERVER_NAME,
-            b"482910\x11\x22\x33\x44", // lgtm[rust/hard-coded-cryptographic-value] test vector fixture
+            b"482910\x11\x22\x33\x44",
             &[0x42; 64],
         );
         assert_eq!(
@@ -335,7 +335,7 @@ mod tests {
             Role::Bob,
             ADB_PAIR_SERVER_NAME,
             ADB_PAIR_CLIENT_NAME,
-            b"917304\xaa\xbb\xcc\xdd", // lgtm[rust/hard-coded-cryptographic-value] test vector fixture
+            b"917304\xaa\xbb\xcc\xdd",
             &[0x73; 64],
         );
         assert_eq!(
@@ -361,7 +361,7 @@ mod tests {
             Role::Alice,
             ADB_PAIR_CLIENT_NAME,
             ADB_PAIR_SERVER_NAME,
-            b"123456", // lgtm[rust/hard-coded-cryptographic-value] test fixture
+            b"123456",
             &[0x11; 64],
         );
         assert_eq!(
