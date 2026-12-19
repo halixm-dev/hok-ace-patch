@@ -284,6 +284,76 @@ $bootstrapExe = 'rust/hokace/target/x86_64-pc-windows-msvc/release/hokace-bootst
 if (-not (Test-Path -LiteralPath $bootstrapExe)) { throw "Missing built single-file bootstrap: $bootstrapExe" }
 Copy-Item -LiteralPath $bootstrapExe -Destination 'artifacts/hok-ace-patch-windows-x64.exe' -Force
 
+# 7.5. Verify the single-file bootstrap exe embeds Windows PE icon resources (RT_ICON=3, RT_GROUP_ICON=14, IDI_APP_ICON=101).
+function Assert-PeHasAppIcon([string]$ExePath) {
+    $bytes = [IO.File]::ReadAllBytes($ExePath)
+    if ($bytes.Length -lt 0x40 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) {
+        throw "Not a valid PE executable: $ExePath"
+    }
+    $peOffset = [BitConverter]::ToInt32($bytes, 0x3C)
+    if ($bytes[$peOffset] -ne 0x50 -or $bytes[$peOffset + 1] -ne 0x45 -or $bytes[$peOffset + 2] -ne 0 -or $bytes[$peOffset + 3] -ne 0) {
+        throw "Missing PE signature in $ExePath"
+    }
+    $coff = $peOffset + 4
+    $numSections = [BitConverter]::ToUInt16($bytes, $coff + 2)
+    $optSize = [BitConverter]::ToUInt16($bytes, $coff + 16)
+    $opt = $coff + 20
+    $magic = [BitConverter]::ToUInt16($bytes, $opt)
+    $dataDirs = if ($magic -eq 0x10B) { $opt + 96 } elseif ($magic -eq 0x20B) { $opt + 112 } else { throw "Unsupported PE optional header magic 0x$($magic.ToString('X')) in $ExePath" }
+    $rsrcRva = [BitConverter]::ToUInt32($bytes, $dataDirs + 16)
+    $rsrcSize = [BitConverter]::ToUInt32($bytes, $dataDirs + 20)
+    if ($rsrcRva -eq 0 -or $rsrcSize -eq 0) {
+        throw "Single-file Windows bootstrap has no PE resource table (missing icon): $ExePath"
+    }
+    $secTable = $opt + $optSize
+    $rsrcBase = -1
+    for ($i = 0; $i -lt $numSections; $i++) {
+        $sec = $secTable + ($i * 40)
+        $virtSize = [BitConverter]::ToUInt32($bytes, $sec + 8)
+        $virtAddr = [BitConverter]::ToUInt32($bytes, $sec + 12)
+        $rawSize = [BitConverter]::ToUInt32($bytes, $sec + 16)
+        $rawPtr = [BitConverter]::ToUInt32($bytes, $sec + 20)
+        $span = [Math]::Max($virtSize, $rawSize)
+        if ($rsrcRva -ge $virtAddr -and $rsrcRva -lt ($virtAddr + $span)) {
+            $rsrcBase = [int]($rawPtr + ($rsrcRva - $virtAddr))
+            break
+        }
+    }
+    if ($rsrcBase -lt 0) {
+        throw "Could not map PE resource directory RVA in $ExePath"
+    }
+    $numNamed = [BitConverter]::ToUInt16($bytes, $rsrcBase + 12)
+    $numId = [BitConverter]::ToUInt16($bytes, $rsrcBase + 14)
+    $hasRtIcon = $false
+    $hasRtGroupIcon = $false
+    $hasAppIconId = $false
+    for ($i = $numNamed; $i -lt ($numNamed + $numId); $i++) {
+        $entry = $rsrcBase + 16 + ($i * 8)
+        $typeId = [BitConverter]::ToUInt32($bytes, $entry)
+        $dataOrSubdir = [BitConverter]::ToUInt32($bytes, $entry + 4)
+        if ($typeId -eq 3) { $hasRtIcon = $true }
+        if ($typeId -eq 14) {
+            $hasRtGroupIcon = $true
+            if (([int64]$dataOrSubdir -band 0x80000000L) -ne 0) {
+                $subdir = $rsrcBase + [int]([int64]$dataOrSubdir -band 0x7FFFFFFFL)
+                $subNamed = [BitConverter]::ToUInt16($bytes, $subdir + 12)
+                $subId = [BitConverter]::ToUInt16($bytes, $subdir + 14)
+                for ($j = $subNamed; $j -lt ($subNamed + $subId); $j++) {
+                    $subEntry = $subdir + 16 + ($j * 8)
+                    if ([BitConverter]::ToUInt32($bytes, $subEntry) -eq 101) {
+                        $hasAppIconId = $true
+                    }
+                }
+            }
+        }
+    }
+    if (-not ($hasRtIcon -and $hasRtGroupIcon -and $hasAppIconId)) {
+        throw "Single-file Windows bootstrap is missing expected PE icon resources (RT_ICON=$hasRtIcon, RT_GROUP_ICON=$hasRtGroupIcon, IDI_APP_ICON=$hasAppIconId): $ExePath"
+    }
+}
+Assert-PeHasAppIcon (Resolve-Path 'artifacts/hok-ace-patch-windows-x64.exe').Path
+Write-Host 'Verified single-file Windows exe embeds PE icon resources (RT_ICON, RT_GROUP_ICON, IDI_APP_ICON=101).'
+
 # 8. Smoke-test the single-file exe by extracting it into a temporary LOCALAPPDATA
 #    and running the extracted hokace-cli --smoketest.
 $sfxSmokeRoot = Join-Path ([IO.Path]::GetTempPath()) ("hokace-sfx-smoke-" + [Guid]::NewGuid().ToString('N'))

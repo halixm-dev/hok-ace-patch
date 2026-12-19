@@ -321,4 +321,109 @@ mod tests {
 
         let _ = std::fs::remove_dir_all(&app_root);
     }
+
+    #[cfg(windows)]
+    #[test]
+    fn executable_embeds_app_icon_resources() {
+        const RT_ICON: u32 = 3;
+        const RT_GROUP_ICON: u32 = 14;
+        const IDI_APP_ICON: u32 = 101;
+
+        let exe = std::env::current_exe().expect("current test executable path");
+        let bytes = std::fs::read(&exe).expect("read current test executable");
+        let (type_ids, group_icon_ids) =
+            pe_icon_resource_ids(&bytes).expect("parse PE resource directory");
+        assert!(
+            type_ids.contains(&RT_ICON),
+            "expected RT_ICON (3) in PE resources, found types: {type_ids:?}"
+        );
+        assert!(
+            type_ids.contains(&RT_GROUP_ICON),
+            "expected RT_GROUP_ICON (14) in PE resources, found types: {type_ids:?}"
+        );
+        assert!(
+            group_icon_ids.contains(&IDI_APP_ICON),
+            "expected IDI_APP_ICON (101) in RT_GROUP_ICON resources, found IDs: {group_icon_ids:?}"
+        );
+    }
+
+    #[cfg(windows)]
+    fn pe_icon_resource_ids(bytes: &[u8]) -> Option<(Vec<u32>, Vec<u32>)> {
+        let read_u16 = |offset: usize| -> Option<u16> {
+            let slice = bytes.get(offset..offset + 2)?;
+            Some(u16::from_le_bytes([slice[0], slice[1]]))
+        };
+        let read_u32 = |offset: usize| -> Option<u32> {
+            let slice = bytes.get(offset..offset + 4)?;
+            Some(u32::from_le_bytes([slice[0], slice[1], slice[2], slice[3]]))
+        };
+
+        if bytes.get(0..2) != Some(b"MZ") {
+            return None;
+        }
+        let pe_offset = read_u32(0x3C)? as usize;
+        if bytes.get(pe_offset..pe_offset + 4) != Some(b"PE\0\0") {
+            return None;
+        }
+
+        let coff = pe_offset + 4;
+        let num_sections = usize::from(read_u16(coff + 2)?);
+        let opt_size = usize::from(read_u16(coff + 16)?);
+        let opt = coff + 20;
+        let data_dirs = match read_u16(opt)? {
+            0x10b => opt + 96,
+            0x20b => opt + 112,
+            _ => return None,
+        };
+        if data_dirs + 24 > opt + opt_size {
+            return None;
+        }
+
+        let rsrc_rva = read_u32(data_dirs + 16)?;
+        let rsrc_size = read_u32(data_dirs + 20)?;
+        if rsrc_rva == 0 || rsrc_size == 0 {
+            return Some((Vec::new(), Vec::new()));
+        }
+
+        let sec_table = opt + opt_size;
+        let mut rsrc_base = None;
+        for index in 0..num_sections {
+            let sec = sec_table + index * 40;
+            let virt_size = read_u32(sec + 8)?;
+            let virt_addr = read_u32(sec + 12)?;
+            let raw_size = read_u32(sec + 16)?;
+            let raw_ptr = read_u32(sec + 20)?;
+            let span = virt_size.max(raw_size);
+            if rsrc_rva >= virt_addr && rsrc_rva < virt_addr.saturating_add(span) {
+                rsrc_base = Some((raw_ptr + (rsrc_rva - virt_addr)) as usize);
+                break;
+            }
+        }
+        let rsrc_base = rsrc_base?;
+
+        let read_id_entries = |dir_offset: usize| -> Option<Vec<(u32, u32)>> {
+            let num_named = usize::from(read_u16(dir_offset + 12)?);
+            let num_id = usize::from(read_u16(dir_offset + 14)?);
+            let mut entries = Vec::with_capacity(num_id);
+            for idx in num_named..(num_named + num_id) {
+                let entry = dir_offset + 16 + idx * 8;
+                entries.push((read_u32(entry)?, read_u32(entry + 4)?));
+            }
+            Some(entries)
+        };
+
+        let root_entries = read_id_entries(rsrc_base)?;
+        let mut type_ids = Vec::with_capacity(root_entries.len());
+        let mut group_icon_ids = Vec::new();
+        for (type_id, data_or_subdir) in root_entries {
+            type_ids.push(type_id);
+            if type_id == 14 && (data_or_subdir & 0x8000_0000) != 0 {
+                let subdir = rsrc_base + (data_or_subdir & 0x7FFF_FFFF) as usize;
+                for (icon_id, _) in read_id_entries(subdir)? {
+                    group_icon_ids.push(icon_id);
+                }
+            }
+        }
+        Some((type_ids, group_icon_ids))
+    }
 }
