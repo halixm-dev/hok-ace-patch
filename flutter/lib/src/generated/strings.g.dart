@@ -1084,7 +1084,7 @@ class AceStrings {
     'connection_method': {AceLocale.en: 'Connection method', AceLocale.id: 'Metode koneksi'},
     'connection_wireless_description': {AceLocale.en: 'Pair over Wi-Fi. You do not need another app.', AceLocale.id: 'Pasangkan lewat Wi-Fi. Tidak perlu aplikasi tambahan.'},
     'connection_shizuku_description': {AceLocale.en: 'Start Shizuku before you use this connection.', AceLocale.id: 'Aplikasi Shizuku harus berjalan.'},
-    'connection_root_description': {AceLocale.en: 'This connection requires root access. The patcher keeps the installed game app.', AceLocale.id: 'Perlu root. Aplikasi game tetap terpasang.'},
+    'connection_root_description': {AceLocale.en: 'This connection requires root access. Patches faster and you can log in directly with WeChat and QQ.', AceLocale.id: 'Perlu akses root. Patching lebih cepat dan Anda bisa login langsung dengan WeChat dan QQ.'},
     'show_connection_guide': {AceLocale.en: 'Show connection guide', AceLocale.id: 'Tampilkan panduan koneksi'},
     'hide_connection_guide': {AceLocale.en: 'Hide connection guide', AceLocale.id: 'Sembunyikan panduan koneksi'},
     'windows_edition': {AceLocale.en: 'Windows edition', AceLocale.id: 'Edisi Windows'},

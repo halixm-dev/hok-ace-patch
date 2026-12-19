@@ -3900,8 +3900,8 @@
       "platforms": ["android"]
     },
     "connection_root_description": {
-      "en": "This connection requires root access. The patcher keeps the installed game app.",
-      "id": "Perlu root. Aplikasi game tetap terpasang.",
+      "en": "This connection requires root access. Patches faster and you can log in directly with WeChat and QQ.",
+      "id": "Perlu akses root. Patching lebih cepat dan Anda bisa login langsung dengan WeChat dan QQ.",
       "platforms": ["android"]
     },
     "show_connection_guide": {
