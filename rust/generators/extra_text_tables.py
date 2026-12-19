@@ -24,6 +24,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.append(str(ROOT / "resources" / "runtime"))
 
 import extra_text as et  # noqa: E402
+import lua_edits as le  # noqa: E402
 import s2_lua  # noqa: E402
 
 TABLE = ROOT / "rust" / "hokace" / "core" / "data" / "extra_text.json"
@@ -75,15 +76,15 @@ def table_bytes() -> bytes:
         "config_pc_package": et.CONFIG_PC_PACKAGE,
         "candidate_assets": [[_hex(h), note] for h, note in et.CANDIDATE_ASSETS.items()],
         "skipped_strings": sorted(et.SKIPPED_STRINGS),
-        "unity_text_packages": sorted(et.UNITY_TEXT_PACKAGES),
+        "unity_text_packages": [],
         "official_fixes": [[k, v] for k, v in et.OFFICIAL_FIXES.items()],
         "excluded_packages": sorted(et.EXCLUDED_PACKAGES),
-        "script_labels": [[_hex(h), [list(pair) for pair in pairs]] for h, pairs in et.SCRIPT_LABELS.items()],
-        "script_edits": [[_hex(h), [list(pair) for pair in pairs]] for h, pairs in et.SCRIPT_EDITS.items()],
+        "script_labels": [[_hex(h), [list(pair) for pair in pairs]] for h, pairs in le.SCRIPT_LABELS.items()],
+        "script_edits": [[_hex(h), [list(pair) for pair in pairs]] for h, pairs in le.SCRIPT_EDITS.items()],
         "script_translations": [[_hex(h), name, list(sources)]
-                                for h, (name, sources) in et.SCRIPT_TRANSLATIONS.items()],
-        "script_assets": [_hex(h) for h in et.SCRIPT_ASSETS],
-        "script_pc_package": et.SCRIPT_PC_PACKAGE,
+                                for h, (name, sources) in le.SCRIPT_TRANSLATIONS.items()],
+        "script_assets": [_hex(h) for h in le.SCRIPT_ASSETS],
+        "script_pc_package": le.SCRIPT_PC_PACKAGE,
         "s2_scripts": _s2_scripts(),
     }
     return (json.dumps(data, ensure_ascii=False, indent=1) + "\n").encode("utf-8")

@@ -46,6 +46,20 @@ after `_RefreshLayout` in `OnSwitchOperationType` runs `_LORD_DETAIL_SPACING` on
 Overview, Skill and Combat Power tabs share one size and split the panel's width, and the chessplayer
 and skin names fit beside each other.
 
+The in-match selected-hero detail panel (`6D6744A220C53F50`, `UIHeroDetailInfo_Refresh`) and page
+(`FEC4D3A07AE34A12`, `UIHeroDetailInfo`) are the next two measured S2 scripts. A hook before the final
+return of `Repaint` and `SetTipsData` runs `_HERO_ROLE_FIT`. The role label ("Marksman") uses a
+zero-width rect and a base font that overflowed into the physical-attack value beside `PropSplit`. The
+hook restores the role item's prefab centre and base font before measuring that role's own box, pins
+the item's left edge at the prefab position, and shrinks the label only if it still crosses `PropSplit`
+minus 8 units. Short roles keep the prefab size, and repeated repaint or timer passes measure from the
+same baseline instead of creeping right and shrinking further. The shared `UIHeroTypeAndPosTipItem`
+prefab (`55652462FC869E70`) is untouched. `tools/research/check_s2_lua.py`'s mock models the item's
+recentering and repeated passes, and `rust/hokace/core/data/extra_text.json` carries the hook bytes.
+Device-verified on 2026-12-19 (Redmi `ebad528e`, data 2.1.0.1, signed 2.1.4.4 APK): the device's
+package 10 scripts match `s2_lua.rewrite()` output byte-for-byte, and the live match panel shows
+"Marksman" readable and clear of the stat divider.
+
 **2026-11-21: `9E924AAB5066EE19`, the Super Weekend room perks, cleared on the mobile edition.** The first
 sealed config bin outside the lineup bins to be rewritten: `rewrite_config` now reseals any sealed bin
 after the generic `pb_text` rewrite and token expansion (`_resealed`), and refuses one that does not read
