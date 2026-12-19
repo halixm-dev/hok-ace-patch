@@ -8,6 +8,7 @@ use std::path::PathBuf;
 
 use serde_json::{Value, json};
 
+pub use super::route::redownload_waits;
 use super::{
     engine::{CoordinatorPlatform, Outcome, require},
     route::{
@@ -18,7 +19,7 @@ use super::{
 };
 use crate::android_stores::{
     EmergencyRestoreStatus, EmergencyRestoreStore, FirstSetupJournal, FirstSetupPhase,
-    FirstSetupRequestStore, PatchRequestStore, PristineDeltaStore, RedownloadState, Run, RunStore,
+    FirstSetupRequestStore, PatchRequestStore, PristineDeltaStore, Run, RunStore,
     SessionJournal, ShellProvider, StoreError, Target, durable_files,
 };
 
@@ -273,19 +274,6 @@ pub fn failure_class(result: &Value) -> &'static str {
     }
 }
 
-/// Whether `run` waits for the game's downloads or for the player's Re-download answer.
-pub fn redownload_waits(run: &Run) -> bool {
-    run.source_downloads.as_deref() == Some("required")
-        || run.redownload.as_ref().is_some_and(|consent| {
-            matches!(
-                consent.state,
-                RedownloadState::AwaitingConsent
-                    | RedownloadState::Declined
-                    | RedownloadState::Deleted
-            )
-        })
-}
-
 fn saved_id(result: &Value, key: &str) -> Outcome<String> {
     let id = result[key].as_str().unwrap_or_default();
     require(!id.is_empty(), "The saved progress is incomplete")?;
@@ -419,6 +407,10 @@ impl<'a> AutomaticFlow<'a> {
     pub fn recover(&mut self, now: Moment) -> Outcome<FlowStep> {
         if !self.automatic {
             self.recovery_only = true;
+            if let Some(run) = self.saved_run()? {
+                self.stopping = run.stop_requested;
+                self.removing = run.action == "remove";
+            }
         }
         self.begin(now, true)
     }
@@ -507,6 +499,7 @@ impl<'a> AutomaticFlow<'a> {
             .into_iter()
             .map(|run| RouteRun {
                 may_continue: run.may_continue(),
+                redownload_waits: redownload_waits(&run),
                 id: run.id,
                 lifecycle: run.lifecycle,
                 session_id: run.session_id,
@@ -1120,7 +1113,7 @@ mod tests {
 
     use super::*;
     use crate::android_stores::{
-        ApkIdentity, GAME_PACKAGE, PreparedPreparation, RootPrepared,
+        ApkIdentity, GAME_PACKAGE, PreparedPreparation, RedownloadState, RootPrepared,
         boundary_fixtures::temp_dir,
     };
 
@@ -1415,6 +1408,155 @@ mod tests {
             dispatch_flow(files, &platform, &mut state, r#"{"op":"reopen"}"#)
                 .expect("reopen root");
         assert_eq!(reopened_root["recovery_apk_id"], Value::Null);
+    }
+
+    #[test]
+    fn flow_dispatch_recovers_pending_patch_while_run_waits_on_redownload() {
+        let sha = "d".repeat(64);
+        let engine_sha = "e".repeat(64);
+        let plan_sha = "f".repeat(64);
+        let plan_id = "11111111-1111-4111-8111-111111111111";
+        let binding = json!({
+            "id": "22222222-2222-4222-8222-222222222222",
+            "receipt_sha256": sha,
+            "root": false,
+            "source": {"bytes": 1, "sha256": sha, "package": GAME_PACKAGE, "version_code": 1, "version_name": "1.0", "certificate_sha256": sha, "debuggable": false},
+            "normal": {"bytes": 1, "sha256": sha, "package": GAME_PACKAGE, "version_code": 1, "version_name": "1.0", "certificate_sha256": sha, "debuggable": false},
+            "access": {"bytes": 1, "sha256": sha, "package": GAME_PACKAGE, "version_code": 1, "version_name": "1.0", "certificate_sha256": sha, "debuggable": true}
+        });
+
+        // Case 1: RedownloadState::Deleted with a pending SessionJournal.
+        {
+            let files = temp_dir("flow-recover-redownload-deleted");
+            let platform = StubPlatform;
+            let mut state = FlowState::default();
+            let runs = RunStore::new(&files).expect("run store");
+            let target = platform.local_target().expect("target");
+            let run = runs
+                .start("translate", "en", ShellProvider::Shizuku, &target, &target, false)
+                .expect("start run");
+            runs.coordinator(|| {
+                runs.bind(&run.id, &target, binding.clone())?;
+                runs.claim(&run.id, &target, "translate", ShellProvider::Shizuku)?;
+                runs.propose_redownload(
+                    &run.id,
+                    &target,
+                    plan_id,
+                    &plan_sha,
+                    2,
+                    vec!["15".to_owned()],
+                    4096,
+                    false,
+                )?;
+                runs.approve_redownload(&run.id, &target, &plan_sha)?;
+                runs.redownload_progress(&run.id, &target, &plan_sha, RedownloadState::Deleting)?;
+                runs.redownload_progress(&run.id, &target, &plan_sha, RedownloadState::Deleted)?;
+                Ok(())
+            })
+            .expect("seed deleted redownload");
+            let sessions_dir = files.join("sessions");
+            std::fs::create_dir_all(&sessions_dir).expect("mkdir sessions");
+            let journal = SessionJournal::create(
+                &sessions_dir,
+                &sha,
+                &engine_sha,
+                None,
+                Some(&run.id),
+                Some(&run.authorization_key),
+            )
+            .expect("create pending session");
+            assert_eq!(journal.id(), run.session_id);
+
+            let reopened = dispatch_flow(files.clone(), &platform, &mut state, r#"{"op":"reopen"}"#)
+                .expect("reopen");
+            assert_eq!(reopened["decision"]["step"], "RECOVER_PATCH");
+            assert_eq!(reopened["decision"]["id"], run.session_id);
+            assert_eq!(reopened["pending_work"], true);
+            assert_eq!(reopened["wait"], Value::Null);
+
+            let recovered = dispatch_flow(
+                files,
+                &platform,
+                &mut state,
+                r#"{"op":"recover","moment":{"provider":"ready","worker_running":false,"elapsed_ms":100}}"#,
+            )
+            .expect("recover");
+            assert_eq!(recovered["step"], "start");
+            assert_eq!(recovered["request"]["action"], "recover");
+            assert_eq!(recovered["request"]["session"], run.session_id);
+        }
+
+        // Case 2: source_downloads == "required" with a pending SessionJournal.
+        {
+            let files = temp_dir("flow-recover-source-downloads");
+            let platform = StubPlatform;
+            let mut state = FlowState::default();
+            let runs = RunStore::new(&files).expect("run store");
+            let target = platform.local_target().expect("target");
+            let run = runs
+                .start("translate", "en", ShellProvider::Shizuku, &target, &target, false)
+                .expect("start run");
+            runs.coordinator(|| {
+                runs.bind(&run.id, &target, binding)?;
+                runs.claim(&run.id, &target, "translate", ShellProvider::Shizuku)?;
+                runs.require_source_downloads(&run.id, &target, &sha)?;
+                Ok(())
+            })
+            .expect("seed source downloads");
+            let sessions_dir = files.join("sessions");
+            std::fs::create_dir_all(&sessions_dir).expect("mkdir sessions");
+            let journal = SessionJournal::create(
+                &sessions_dir,
+                &sha,
+                &engine_sha,
+                None,
+                Some(&run.id),
+                Some(&run.authorization_key),
+            )
+            .expect("create pending session");
+            assert_eq!(journal.id(), run.session_id);
+
+            let reopened = dispatch_flow(files.clone(), &platform, &mut state, r#"{"op":"reopen"}"#)
+                .expect("reopen");
+            assert_eq!(reopened["decision"]["step"], "RECOVER_PATCH");
+            assert_eq!(reopened["decision"]["id"], run.session_id);
+            assert_eq!(reopened["pending_work"], true);
+            assert_eq!(reopened["wait"], Value::Null);
+
+            let recovered = dispatch_flow(
+                files,
+                &platform,
+                &mut state,
+                r#"{"op":"recover","moment":{"provider":"ready","worker_running":false,"elapsed_ms":100}}"#,
+            )
+            .expect("recover");
+            assert_eq!(recovered["step"], "start");
+            assert_eq!(recovered["request"]["action"], "recover");
+            assert_eq!(recovered["request"]["session"], run.session_id);
+        }
+    }
+
+    #[test]
+    fn recover_resolves_stopped_run_as_stopped_safely() {
+        let files = temp_dir("flow-recover-stopped-run");
+        let platform = StubPlatform;
+        let mut state = FlowState::default();
+        let runs = RunStore::new(&files).expect("run store");
+        let target = platform.local_target().expect("target");
+        let run = runs
+            .start("translate", "en", ShellProvider::Shizuku, &target, &target, false)
+            .expect("start run");
+        runs.stop(&run.id, &target).expect("stop run");
+
+        let recovered = dispatch_flow(
+            files,
+            &platform,
+            &mut state,
+            r#"{"op":"recover","moment":{"provider":"ready","worker_running":false,"elapsed_ms":100}}"#,
+        )
+        .expect("recover stopped run");
+        assert_eq!(recovered["step"], "end");
+        assert_eq!(recovered["end"], "stopped_safely");
     }
 
     #[test]

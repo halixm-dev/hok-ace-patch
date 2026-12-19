@@ -7,8 +7,9 @@ use std::path::Path;
 use serde_json::Value;
 
 use crate::android_stores::{
-    EmergencyRestoreStatus, EmergencyRestoreStore, FirstSetupJournal, FirstSetupPhase, Run,
-    RunStore, SessionJournal, StoreError, durable_files, policy::is_valid_sha256,
+    EmergencyRestoreStatus, EmergencyRestoreStore, FirstSetupJournal, FirstSetupPhase,
+    RedownloadState, Run, RunStore, SessionJournal, StoreError, durable_files,
+    policy::is_valid_sha256,
 };
 
 use super::stop_card::{self, SavedWait};
@@ -55,6 +56,20 @@ pub struct RouteRun {
     pub lifecycle: String,
     pub may_continue: bool,
     pub session_id: String,
+    pub redownload_waits: bool,
+}
+
+/// Whether `run` waits for the game's downloads or for the player's Re-download answer.
+pub fn redownload_waits(run: &Run) -> bool {
+    run.source_downloads.as_deref() == Some("required")
+        || run.redownload.as_ref().is_some_and(|consent| {
+            matches!(
+                consent.state,
+                RedownloadState::AwaitingConsent
+                    | RedownloadState::Declined
+                    | RedownloadState::Deleted
+            )
+        })
 }
 
 /// Output of `choose`.
@@ -102,7 +117,8 @@ pub struct SavedLaunchRun {
 }
 
 /// Safety first: emergency verification, then one unfinished patch session, then setup.
-/// A patch session linked to the one pending Start that may continue goes to `ContinueRun`;
+/// A patch session linked to the one pending Start that may continue and is not waiting on
+/// downloads or re-download consent goes to `ContinueRun`;
 /// any other session gets `RecoverPatch`. More than one candidate never guesses (`Manual`).
 pub fn choose(
     emergency: Option<&str>,
@@ -128,6 +144,7 @@ pub fn choose(
             && run.session_id == *patch_id
             && run.may_continue
             && run.lifecycle == "claimed"
+            && !run.redownload_waits
         {
             return RouteDecision::new(RouteStep::ContinueRun, Some(run.id.clone()));
         }
@@ -428,6 +445,7 @@ pub fn evaluate_saved_state(
             lifecycle: r.lifecycle.clone(),
             may_continue: r.may_continue(),
             session_id: r.session_id.clone(),
+            redownload_waits: redownload_waits(r),
         })
         .collect();
 
@@ -506,6 +524,7 @@ mod tests {
                 lifecycle: "claimed".to_owned(),
                 may_continue: false,
                 session_id: "session".to_owned(),
+                redownload_waits: false,
             }],
         );
         assert_eq!(
@@ -526,6 +545,7 @@ mod tests {
                 lifecycle: "claimed".to_owned(),
                 may_continue: false,
                 session_id: "session".to_owned(),
+                redownload_waits: false,
             }],
         );
         assert_eq!(
@@ -534,6 +554,66 @@ mod tests {
                 RouteStep::RecoverPatch,
                 Some("unknown-session".to_owned())
             )
+        );
+    }
+
+    #[test]
+    fn pending_patch_with_redownload_wait_routes_to_recover_patch() {
+        let decision = choose(
+            None,
+            &["session".to_owned()],
+            &[],
+            &[RouteRun {
+                id: "run-1".to_owned(),
+                lifecycle: "claimed".to_owned(),
+                may_continue: true,
+                session_id: "session".to_owned(),
+                redownload_waits: true,
+            }],
+        );
+        assert_eq!(
+            decision,
+            RouteDecision::new(RouteStep::RecoverPatch, Some("session".to_owned()))
+        );
+    }
+
+    #[test]
+    fn pending_patch_without_redownload_wait_routes_to_continue_run() {
+        let decision = choose(
+            None,
+            &["session".to_owned()],
+            &[],
+            &[RouteRun {
+                id: "run-1".to_owned(),
+                lifecycle: "claimed".to_owned(),
+                may_continue: true,
+                session_id: "session".to_owned(),
+                redownload_waits: false,
+            }],
+        );
+        assert_eq!(
+            decision,
+            RouteDecision::new(RouteStep::ContinueRun, Some("run-1".to_owned()))
+        );
+    }
+
+    #[test]
+    fn claimed_run_with_redownload_wait_and_no_patch_routes_to_continue_run() {
+        let decision = choose(
+            None,
+            &[],
+            &[],
+            &[RouteRun {
+                id: "run-1".to_owned(),
+                lifecycle: "claimed".to_owned(),
+                may_continue: true,
+                session_id: "session".to_owned(),
+                redownload_waits: true,
+            }],
+        );
+        assert_eq!(
+            decision,
+            RouteDecision::new(RouteStep::ContinueRun, Some("run-1".to_owned()))
         );
     }
 

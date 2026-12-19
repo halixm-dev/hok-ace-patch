@@ -1,0 +1,7 @@
+# 2026-12-19 - "Restore interrupted patch" no-op after disconnected re-download restore
+
+- **Symptom**: After a worker disconnected during normal APK restore (`EOFException`, `recovery_required`, pending session with `normal_verified: false`, run still `claimed` with `RedownloadState::Deleted`), tapping "Restore interrupted patch" did nothing: no worker started, no trace entry, no error banner. "Stop safely" recovered the phone.
+- **Cause**: `route::choose` routed the pending patch session to `ContinueRun` because `may_continue` and `lifecycle == "claimed"` still held; `AutomaticFlow::route` then short-circuited to `FlowEnd::Waiting` for `redownload_waits(&run)`, leaving the pending session unrecovered.
+- **Fix**: Added `redownload_waits` to `RouteRun`, populated from the saved run, so `route::choose` returns `RecoverPatch` for a pending session while the run waits on downloads or re-download consent. `AutomaticFlow::recover` also seeds `stopping`/`removing` from the saved run to match legacy Kotlin stop recovery (`StoppedSafely` instead of `NothingLeftToRecover`).
+- **Scope**: Rust Android host flow routing (`rust/hokace/core/src/android_host/route.rs`, `automatic_flow.rs`); regression tests cover deleted redownload, required source downloads, and stopped-run recovery. Legacy Kotlin `AutomaticRoute` still has the pending-session/redownload-wait routing gap.
+- **Source**: Device `f15a72e` log (`.gemlatch/hok-ace-log-20261219-091737.txt`) and GemLatch recon report `task_20261219_092526_0541e0`.

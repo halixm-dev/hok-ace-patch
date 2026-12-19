@@ -994,7 +994,7 @@ fn stop_after_claim_before_the_journal_closes_the_stopped_action() {
     let mut recovery = world.flow("en");
     assert_eq!(
         recovery.recover(world.now()).unwrap(),
-        FlowStep::End(FlowEnd::NothingLeftToRecover)
+        FlowStep::End(FlowEnd::StoppedSafely)
     );
     assert!(world.runs().pending().unwrap().is_empty());
     assert_eq!(world.live(PACKAGE), PRISTINE);
