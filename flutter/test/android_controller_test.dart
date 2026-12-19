@@ -1037,5 +1037,113 @@ void main() {
       clock = clock.add(const Duration(seconds: 10));
       await tester.pump(const Duration(seconds: 1));
     });
+
+    test('parses typed counts/removed/redownloaded and posts completion notification with counts', () async {
+      const en = AceStrings(AceLocale.en);
+      final host = _FakeAndroidHostClient();
+      final controller = AndroidController(host: host);
+      addTearDown(() async {
+        controller.dispose();
+        await host.close();
+      });
+
+      await controller.initialize(language: AceLocale.en, autoResume: false);
+
+      // Patch completion with valid counts posts completedCounts.
+      host.flowResponses['advance'] = <String, dynamic>{
+        'step': 'end',
+        'end': 'result',
+        'record': <String, dynamic>{
+          'status': 'complete',
+          'action': 'patch',
+          'launch_allowed': true,
+          'counts': <String, dynamic>{
+            'text_tables': 120,
+            'applied_textures': 34,
+            'skipped_tables': 5,
+            'skipped_textures': 2,
+          },
+        },
+      };
+      await controller.advanceFlow();
+      expect(controller.workerRecord?.counts?.textTables, 120);
+      expect(controller.workerRecord?.counts?.appliedTextures, 34);
+      expect(controller.workerRecord?.counts?.skippedTables, 5);
+      expect(controller.workerRecord?.counts?.skippedTextures, 2);
+      expect(host.resultNotifications, hasLength(1));
+      expect(
+        host.resultNotifications.last['text'],
+        en.completedCounts(
+          textTables: '120',
+          appliedTextures: '34',
+          skippedTables: '5',
+          skippedTextures: '2',
+        ),
+      );
+
+      // Root patch completion with valid counts posts completedCountsRoot.
+      host.flowResponses['advance'] = <String, dynamic>{
+        'step': 'end',
+        'end': 'result',
+        'record': <String, dynamic>{
+          'status': 'complete',
+          'action': 'patch',
+          'root': true,
+          'launch_allowed': true,
+          'counts': <String, dynamic>{
+            'text_tables': 10,
+            'applied_textures': 4,
+            'skipped_tables': 1,
+            'skipped_textures': 0,
+          },
+        },
+      };
+      await controller.advanceFlow();
+      expect(controller.workerRecord?.root, isTrue);
+      expect(
+        host.resultNotifications.last['text'],
+        en.completedCountsRoot(
+          textTables: '10',
+          appliedTextures: '4',
+          skippedTables: '1',
+          skippedTextures: '0',
+        ),
+      );
+
+      // Patch completion without valid counts falls back to completedNoCounts.
+      host.flowResponses['advance'] = <String, dynamic>{
+        'step': 'end',
+        'end': 'result',
+        'record': <String, dynamic>{
+          'status': 'complete',
+          'action': 'patch',
+          'launch_allowed': true,
+          'counts': <String, dynamic>{
+            'text_tables': 10,
+            'applied_textures': 4,
+          },
+        },
+      };
+      await controller.advanceFlow();
+      expect(controller.workerRecord?.counts, isNull);
+      expect(host.resultNotifications.last['text'], en.completedNoCounts);
+
+      // Remove completion parses removed/redownloaded and keeps removalVerified.
+      host.flowResponses['advance'] = <String, dynamic>{
+        'step': 'end',
+        'end': 'result',
+        'record': <String, dynamic>{
+          'status': 'complete',
+          'action': 'remove',
+          'removed': 7,
+          'redownloaded': 2,
+          'launch_allowed': true,
+        },
+      };
+      await controller.advanceFlow();
+      expect(controller.workerRecord?.removed, 7);
+      expect(controller.workerRecord?.redownloaded, 2);
+      expect(host.resultNotifications.last['text'], en.removalVerified);
+    });
   });
 }

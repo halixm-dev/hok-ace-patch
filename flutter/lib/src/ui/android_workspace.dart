@@ -525,13 +525,18 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
   Widget _buildCompletedCard(AndroidController controller, AceStrings strings) {
     final record = controller.workerRecord;
     final isRemove = record?.action == 'remove';
-    final isRoot = controller.provider == ShellProviderKind.root;
     final heading = isRemove
         ? strings.translationRemoved
         : strings.translationAdded;
-    final detail = isRemove
-        ? (isRoot ? strings.removalVerifiedRoot : strings.removalVerified)
-        : (isRoot ? strings.completedNoCountsRoot : strings.completedNoCounts);
+    final completionLines = formatAndroidCompletionText(
+      record: record,
+      provider: controller.provider,
+      strings: strings,
+    ).split('\n');
+    final detail = completionLines.first;
+    final metricLines = completionLines.length > 1
+        ? completionLines.sublist(1)
+        : const <String>[];
     final finished = strings.pcFinishedIn(
       elapsed: elapsedText(controller.resultDuration),
     );
@@ -557,6 +562,14 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
             detailWithElapsed,
             style: AceType.body.copyWith(color: AceColors.textMuted),
           ),
+          if (metricLines.isNotEmpty) ...[
+            const SizedBox(height: AceSpace.sm),
+            for (final line in metricLines)
+              AceMetricRow.fromLine(
+                line,
+                margin: const EdgeInsets.only(bottom: AceSpace.xxs),
+              ),
+          ],
           const SizedBox(height: AceSpace.sm),
           AceNoticeBanner(
             text: note,

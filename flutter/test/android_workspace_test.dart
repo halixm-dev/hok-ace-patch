@@ -1818,4 +1818,240 @@ void main() {
     expect(find.byKey(const ValueKey<String>('android-recovery-card')), findsOneWidget);
     expect(find.textContaining('Finished in'), findsNothing);
   });
+
+  _testAndroidWidgets('shows patch result counts and finished duration on completed card in EN and ID', (
+    tester,
+  ) async {
+    const en = AceStrings(AceLocale.en);
+    const id = AceStrings(AceLocale.id);
+    final countsRecord = <String, dynamic>{
+      'status': 'complete',
+      'action': 'patch',
+      'launch_allowed': true,
+      'counts': <String, dynamic>{
+        'text_tables': 120,
+        'applied_textures': 34,
+        'skipped_tables': 5,
+        'skipped_textures': 2,
+      },
+    };
+    final host = _FakeAndroidHost()
+      ..flowResponses['start'] = <String, dynamic>{
+        'step': 'start',
+        'request': <String, dynamic>{
+          'action': 'patch',
+          'run': 'run-counts',
+          'flow': 'flow-counts',
+        },
+      }
+      ..flowResponses['advance'] = <String, dynamic>{
+        'step': 'end',
+        'end': 'result',
+        'record': countsRecord,
+      };
+    addTearDown(host.dispose);
+    var clock = DateTime(2026, 12, 19, 12, 0, 0);
+    final controller = AndroidController(host: host, now: () => clock);
+    addTearDown(controller.dispose);
+    await controller.initialize(language: AceLocale.en, autoResume: false);
+    await controller.startTranslate();
+
+    await tester.pumpWidget(_Harness(controller: controller));
+    await tester.pump();
+    clock = clock.add(const Duration(seconds: 45));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    host.serviceWorking = false;
+    host.eventController.add(
+      const AndroidPlatformEvent(
+        type: AndroidEventType.workerFinished,
+        record:
+            '{"status":"complete","action":"patch","launch_allowed":true,'
+            '"counts":{"text_tables":120,"applied_textures":34,'
+            '"skipped_tables":5,"skipped_textures":2}}',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final enSummary = en
+        .completedCounts(
+          textTables: '120',
+          appliedTextures: '34',
+          skippedTables: '5',
+          skippedTextures: '2',
+        )
+        .split('\n')
+        .first;
+    expect(find.byKey(const ValueKey<String>('android-result-card')), findsOneWidget);
+    expect(
+      find.text('$enSummary ${en.pcFinishedIn(elapsed: '0:45')}'),
+      findsOneWidget,
+    );
+    expect(find.textContaining(en.completedNoCounts), findsNothing);
+    expect(find.text('Text tables applied'), findsOneWidget);
+    expect(find.text('120'), findsOneWidget);
+    expect(find.text('Images applied'), findsOneWidget);
+    expect(find.text('34'), findsOneWidget);
+    expect(find.text('Text tables skipped'), findsOneWidget);
+    expect(find.text('5'), findsOneWidget);
+    expect(find.text('Images skipped'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
+
+    await tester.pumpWidget(
+      _Harness(
+        key: const ValueKey<String>('id-counts-harness'),
+        controller: controller,
+        initialLocale: AceLocale.id,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final idSummary = id
+        .completedCounts(
+          textTables: '120',
+          appliedTextures: '34',
+          skippedTables: '5',
+          skippedTextures: '2',
+        )
+        .split('\n')
+        .first;
+    expect(
+      find.text('$idSummary ${id.pcFinishedIn(elapsed: '0:45')}'),
+      findsOneWidget,
+    );
+    expect(find.text('Tabel teks diterapkan'), findsOneWidget);
+    expect(find.text('Gambar diterapkan'), findsOneWidget);
+    expect(find.text('Tabel teks dilewati'), findsOneWidget);
+    expect(find.text('Gambar dilewati'), findsOneWidget);
+  });
+
+  _testAndroidWidgets('shows root patch counts and falls back to no-counts when counts are invalid', (
+    tester,
+  ) async {
+    const en = AceStrings(AceLocale.en);
+    final rootHost = _FakeAndroidHost()
+      ..reopenPayload = _FakeAndroidHost._reopenJson(provider: 'root')
+      ..flowResponses['start'] = <String, dynamic>{
+        'step': 'start',
+        'request': <String, dynamic>{
+          'action': 'patch',
+          'run': 'run-root',
+          'flow': 'flow-root',
+        },
+      }
+      ..flowResponses['advance'] = <String, dynamic>{
+        'step': 'end',
+        'end': 'result',
+        'record': <String, dynamic>{
+          'status': 'complete',
+          'action': 'patch',
+          'root': true,
+          'launch_allowed': true,
+          'counts': <String, dynamic>{
+            'text_tables': 88,
+            'applied_textures': 19,
+            'skipped_tables': 0,
+            'skipped_textures': 1,
+          },
+        },
+      };
+    addTearDown(rootHost.dispose);
+    var clock = DateTime(2026, 12, 19, 13, 0, 0);
+    final rootController = AndroidController(host: rootHost, now: () => clock);
+    addTearDown(rootController.dispose);
+    await rootController.initialize(language: AceLocale.en, autoResume: false);
+    await rootController.startTranslate();
+
+    await tester.pumpWidget(_Harness(controller: rootController));
+    await tester.pump();
+    clock = clock.add(const Duration(seconds: 18));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    rootHost.serviceWorking = false;
+    rootHost.eventController.add(
+      const AndroidPlatformEvent(
+        type: AndroidEventType.workerFinished,
+        record:
+            '{"status":"complete","action":"patch","root":true,"launch_allowed":true,'
+            '"counts":{"text_tables":88,"applied_textures":19,'
+            '"skipped_tables":0,"skipped_textures":1}}',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final rootSummary = en
+        .completedCountsRoot(
+          textTables: '88',
+          appliedTextures: '19',
+          skippedTables: '0',
+          skippedTextures: '1',
+        )
+        .split('\n')
+        .first;
+    expect(
+      find.text('$rootSummary ${en.pcFinishedIn(elapsed: '0:18')}'),
+      findsOneWidget,
+    );
+    expect(find.text('Text tables applied'), findsOneWidget);
+    expect(find.text('88'), findsOneWidget);
+    expect(find.text('Images applied'), findsOneWidget);
+    expect(find.text('19'), findsOneWidget);
+
+    // Partial/invalid counts must fall back to completedNoCountsRoot.
+    final invalidHost = _FakeAndroidHost()
+      ..reopenPayload = _FakeAndroidHost._reopenJson(provider: 'root')
+      ..flowResponses['start'] = <String, dynamic>{
+        'step': 'start',
+        'request': <String, dynamic>{
+          'action': 'patch',
+          'run': 'run-root-invalid',
+          'flow': 'flow-root-invalid',
+        },
+      }
+      ..flowResponses['advance'] = <String, dynamic>{
+        'step': 'end',
+        'end': 'result',
+        'record': <String, dynamic>{
+          'status': 'complete',
+          'action': 'patch',
+          'root': true,
+          'launch_allowed': true,
+          'counts': <String, dynamic>{
+            'text_tables': 88,
+            'applied_textures': 'bad',
+            'skipped_tables': 0,
+          },
+        },
+      };
+    addTearDown(invalidHost.dispose);
+    final invalidController = AndroidController(host: invalidHost, now: () => clock);
+    addTearDown(invalidController.dispose);
+    await invalidController.initialize(language: AceLocale.en, autoResume: false);
+    await invalidController.startTranslate();
+    await tester.pumpWidget(
+      _Harness(
+        key: const ValueKey<String>('root-invalid-counts-harness'),
+        controller: invalidController,
+      ),
+    );
+    await tester.pump();
+    clock = clock.add(const Duration(seconds: 7));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    invalidHost.serviceWorking = false;
+    invalidHost.eventController.add(
+      const AndroidPlatformEvent(
+        type: AndroidEventType.workerFinished,
+        record:
+            '{"status":"complete","action":"patch","root":true,"launch_allowed":true,'
+            '"counts":{"text_tables":88,"applied_textures":"bad","skipped_tables":0}}',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('${en.completedNoCountsRoot} ${en.pcFinishedIn(elapsed: '0:07')}'),
+      findsOneWidget,
+    );
+    expect(find.text('Text tables applied'), findsNothing);
+  });
 }

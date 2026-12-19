@@ -145,6 +145,54 @@ class AndroidRecoveryMaterial {
   bool get any => patch || setup || savedApk;
 }
 
+/// Translation result counts written into `worker-state.json` under `counts`.
+class AndroidWorkerCounts {
+  const AndroidWorkerCounts({
+    required this.textTables,
+    required this.appliedTextures,
+    required this.skippedTables,
+    required this.skippedTextures,
+  });
+
+  /// Parses a `counts` JSON map only when all four fields are present numbers.
+  static AndroidWorkerCounts? tryFromJson(Object? value) {
+    if (value is! Map) {
+      return null;
+    }
+    final textTables = _tryParseInt(value['text_tables']);
+    final appliedTextures = _tryParseInt(value['applied_textures']);
+    final skippedTables = _tryParseInt(value['skipped_tables']);
+    final skippedTextures = _tryParseInt(value['skipped_textures']);
+    if (textTables == null ||
+        appliedTextures == null ||
+        skippedTables == null ||
+        skippedTextures == null) {
+      return null;
+    }
+    return AndroidWorkerCounts(
+      textTables: textTables,
+      appliedTextures: appliedTextures,
+      skippedTables: skippedTables,
+      skippedTextures: skippedTextures,
+    );
+  }
+
+  final int textTables;
+  final int appliedTextures;
+  final int skippedTables;
+  final int skippedTextures;
+}
+
+int? _tryParseInt(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is double && value.isFinite) {
+    return value.toInt();
+  }
+  return null;
+}
+
 /// Snapshot of `worker-state.json`.
 class AndroidWorkerRecord {
   const AndroidWorkerRecord({
@@ -159,6 +207,10 @@ class AndroidWorkerRecord {
     this.error,
     this.errorType,
     this.launchAllowed,
+    this.root,
+    this.counts,
+    this.removed,
+    this.redownloaded,
     this.messages = const <String>[],
     this.raw = const <String, dynamic>{},
   });
@@ -180,6 +232,10 @@ class AndroidWorkerRecord {
       error: json['error'] as String?,
       errorType: json['error_type'] as String?,
       launchAllowed: json['launch_allowed'] as bool?,
+      root: json['root'] as bool?,
+      counts: AndroidWorkerCounts.tryFromJson(json['counts']),
+      removed: _tryParseInt(json['removed']),
+      redownloaded: _tryParseInt(json['redownloaded']),
       messages: messages,
       raw: json,
     );
@@ -211,6 +267,10 @@ class AndroidWorkerRecord {
   final String? error;
   final String? errorType;
   final bool? launchAllowed;
+  final bool? root;
+  final AndroidWorkerCounts? counts;
+  final int? removed;
+  final int? redownloaded;
   final List<String> messages;
   final Map<String, dynamic> raw;
 

@@ -1287,14 +1287,13 @@ class AndroidController extends ChangeNotifier {
           return;
         }
         final isRemove = record?.action == 'remove';
-        final isRoot = _provider == ShellProviderKind.root;
         final title =
             isRemove ? strings.translationRemoved : strings.translationAdded;
-        final text = isRemove
-            ? (isRoot ? strings.removalVerifiedRoot : strings.removalVerified)
-            : (isRoot
-                ? strings.completedNoCountsRoot
-                : strings.completedNoCounts);
+        final text = formatAndroidCompletionText(
+          record: record,
+          provider: _provider,
+          strings: strings,
+        );
         await _host.postResultNotification(
           title: title,
           text: text,
@@ -1512,4 +1511,41 @@ class AndroidController extends ChangeNotifier {
     _eventSub = null;
     super.dispose();
   }
+}
+
+/// Formats the localized completion text for an Android patch or remove result.
+///
+/// For patch runs with valid [AndroidWorkerRecord.counts], returns the
+/// multi-line `completedCounts` / `completedCountsRoot` string (line 0 is the
+/// verification summary; lines 1..4 are `"Label: Value"` count lines). When
+/// counts are unavailable, falls back to `completedNoCounts` /
+/// `completedNoCountsRoot`. Remove runs keep `removalVerified` /
+/// `removalVerifiedRoot`.
+String formatAndroidCompletionText({
+  required AndroidWorkerRecord? record,
+  required ShellProviderKind provider,
+  required AceStrings strings,
+}) {
+  final isRemove = record?.action == 'remove';
+  final isRoot = record?.root ?? (provider == ShellProviderKind.root);
+  if (isRemove) {
+    return isRoot ? strings.removalVerifiedRoot : strings.removalVerified;
+  }
+  final counts = record?.counts;
+  if (counts != null) {
+    return isRoot
+        ? strings.completedCountsRoot(
+            textTables: '${counts.textTables}',
+            appliedTextures: '${counts.appliedTextures}',
+            skippedTables: '${counts.skippedTables}',
+            skippedTextures: '${counts.skippedTextures}',
+          )
+        : strings.completedCounts(
+            textTables: '${counts.textTables}',
+            appliedTextures: '${counts.appliedTextures}',
+            skippedTables: '${counts.skippedTables}',
+            skippedTextures: '${counts.skippedTextures}',
+          );
+  }
+  return isRoot ? strings.completedNoCountsRoot : strings.completedNoCounts;
 }
