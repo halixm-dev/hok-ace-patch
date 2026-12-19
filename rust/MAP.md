@@ -58,7 +58,7 @@ reference code, research checks and build-time generators can stay in the repo.
 
 ## Decisions
 
-`DECISIONS.md`, ADR-001 to ADR-028:
+`DECISIONS.md`, ADR-001 to ADR-029:
 
 | ADR | Settles |
 |---|---|
@@ -84,6 +84,7 @@ reference code, research checks and build-time generators can stay in the repo.
 | 025 | C++ pairing until the Rust port passes |
 | 026, 027 | ASTC and BC7 judged after decoding, against Python |
 | 028 | Title sizes as data |
+| 029 | Flutter stays the UI; finish remaining Rust consolidation (wireless ADB shell in Rust, dead Kotlin cleanup) |
 
 Terms: `GLOSSARY.md`. Port rules: `RULES.md`. Research: `research/`.
 
@@ -220,6 +221,17 @@ with launcher `26111.0.4.30004` and game data `1.12.0.3`. The Wave 2 checkpoint 
 | Kotlin plugin: Shizuku, Binder user service, package installer | Done (2026-12-18): `flutter/packages/hokace_android/` plus Rust pairing (`hokace-adb-jni`). |
 | Theme, fonts and strings generated from `resources/ui` | Done (2026-12-18): generated via `rust/generators/flutter_ui.py` and checked in CI. |
 | Lift: make Python-free builds primary; same `applicationId` and key | Done (2026-12-18): release builds, offline parity, live acceptance, and release lift (`release.yml`) complete; both legacy apps ship as fallback downloads for the first Flutter release. |
+| Remaining Rust consolidation after Flutter cutover (ADR-029) | Done (2026-12-19): Flutter stays the UI. Wireless `adbd` shell connections, key checks, and mDNS TLS probing now run through `hokace-adb`/`hokace-adb-jni`, replacing Kotlin `AdbClient`/`AdbKey`/`AdbProtocol` and Conscrypt; dead `WorkerStatus.kt` deleted. Kotlin keeps platform glue and mDNS NSD discovery. |
+
+### What remains non-Rust (ADR-029)
+
+| Area | Status |
+|---|---|
+| Flutter/Dart UI (`flutter/lib/`) | Core app UI for Windows and Android; intentional, not being ported. |
+| Android Kotlin plugin (`flutter/packages/hokace_android/`) | Thin platform glue: Shizuku/Root user service (`PrivilegedDeviceService.kt` and policies/starters), worker binding, foreground service, package installer, notifications, mDNS NSD discovery. Wireless ADB pairing, key, TLS probe, and shell stream are Rust (`hokace-adb-jni`, `libhokace_adb_rs.so`). |
+| Windows runner C++ (`flutter/windows/`) | Flutter platform runner; stays C++. |
+| Build-time checks | Only `rust/generators/flutter_ui.py --check` (UI generator check) remains Python in the Flutter release scripts. The Android recipe's APK alignment check calls the Rust `check_android_native` binary (byte-identical report to Python) and its ZIP audit is PowerShell/.NET. |
+| Reference/harness/legacy | `tools/`, `tools/research/`, `rust/harness/`, `app/`, `android/`, `resources/runtime/` unchanged as reference, verification harness, and fallback downloads. Legacy `rust/*-rs` unit crates are stale-flagged and unused by Flutter builds; their logic is already in `hokace-core`. |
 
 ### Wave 9: research checks (ADR-011)
 

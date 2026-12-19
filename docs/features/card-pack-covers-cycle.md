@@ -1,12 +1,16 @@
 ---
 feature: card-pack-covers-cycle
-status: withdrawn
-updated: 2026-10-16
+status: active
+updated: 2026-12-20
 ---
 
 # Card-Pack Covers Device Cycle
 
 ## Report
+
+**2026-12-20: re-enabled on `SAFE_ASSETS` — device cycle PASS on patcher 2.1.4.7.** Fresh release APK `2.1.4.7` (`versionCode 2010407`, SHA-256 `66fea5fb…4fc05b`) built from the current tree and installed on Redmi `ebad528e` (game data 2.1.0.2). Fresh Translate run `903dfdb8-51b0-49c8-bce6-013b7dd961bb` (build attempt `f2178b6c`, `written_files: 4`, `written_bytes: 90603520`) logged `package 1: 2 extra assets translated` (was `1` on the pre-re-enable 2.1.4.6 build) and no `sealed config bin not translated`; staged `result/out/1/1_0.db` equals the live applied `QtsVFSCache/packages/1/1_0.db` (SHA-256 `415fde7f…d5ab5`). On device, Lobby > Lineup > Encyclopedia > Diamond Frenzy > Starting Lineup draws the full grid: header **Defy Fate Card Pack** (also Grassroots Frenzy Card Pack, Steal Card Pack, Skill Breakthrough Pack on scroll), hero labels Xuance, Shen Mengxi, Di Renjie, Kaizer, Marco Polo, … and the detail panel "Defy Fate (Xuance)" in English — not the withdrawn 2026-10-16 empty grid. Residual Chinese: card art in the cover images and a few in-panel captions (`卡包`, `英雄`); English was not re-checked in a full Diamond Frenzy match. Screenshots: `C:\Users\M1n3r4I5\AppData\Local\Temp\opencode\covers-cycle\starting-lineup.png`, `g06-starting-lineup.png`; record also in `.scratch/HANDOFF.md` Test Results.
+
+The 2026-12-20 re-enable note (device cycle previously pending): re-enabled on `SAFE_ASSETS`; `rewrite_config` reseals the bin and the supplement contract labels were derived. `rewrite_config` now reseals sealed config bins (`_resealed`, which cleared `9E924AAB5066EE19` on 2026-11-21). On S2 2.1.0.1 offline, `rewrite_config` reseals `9E45602F1857539D` (`is_sealed` True) and translates all 350 fields (100%, after adding the derived `<Faction>: <Name>` → `<Name> (<Faction>)` contract-label rule and `同行(建木)` in `catalog_supplement`). Device cycle pending.
 
 **Verdict, 2026-10-16: withdrawn.** With the bin appended, Diamond Frenzy's Starting Lineup grid draws
 **empty**: no section header and no covers, only the search and filter bar. The control, the same build

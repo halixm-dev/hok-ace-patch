@@ -47,7 +47,13 @@ BOT_NAME_ASSETS = {0x2D1113B0AD51A562}
 #                        limit", the counter advanced over the matches played, a match ended without the
 #                        QTS-failure popup, and no package was repaired. Mobile edition only: no PC cycle
 #                        yet, so it is not on `PC_SAFE_ASSETS` and stays on `CANDIDATE_ASSETS` for one.
-SAFE_ASSETS: frozenset[int] = frozenset({0xF79FB1A213A9DA90, 0x9E924AAB5066EE19})
+#   0x9E45602F1857539D   card-pack covers (Encyclopedia > Diamond Frenzy > Starting Lineup: the
+#                        `逆天改命卡包` header and cover labels): rows translated through the catalog
+#                        and supplement, fields 1 and 4 resealed (`_resealed`). Re-enabled 2026-12-20
+#                        for S2 2.1.0.x after `rewrite_config` gained `config_bin.reseal` (offline
+#                        check: `is_sealed(rewrite_config(...))` is True, 0 CJK strings left);
+#                        device cycle pending.
+SAFE_ASSETS: frozenset[int] = frozenset({0xF79FB1A213A9DA90, 0x9E924AAB5066EE19, 0x9E45602F1857539D})
 # The PC edition's own allowlist (AGENTS.md, "Allowlist per edition"): a config bin a device cycle cleared
 # stays untranslated on the PC edition until a PC cycle clears it there, so `pc_catalog` carries only
 # these, plus a PC cycle's one candidate (`resolve_candidates`). Empty: neither mobile bin has had a PC
@@ -82,13 +88,12 @@ CONFIG_PC_PACKAGE = "1"
 #                        bins that store an MD5 the rewrite leaves stale, and the 2026-10-01 verdicts
 #                        that cleared them watched the replay crash only.
 #   0x9E45602F1857539D   card-pack covers (Encyclopedia > Diamond Frenzy > Starting Lineup: the
-#                        `逆天改命卡包` header and each cover's hero label). Prime-only, so the cycle
-#                        appended it (`transform.config`). Rewritten 60 of 60 strings, the grid draws
-#                        **empty**: no header, no covers. The same build without it (the control,
-#                        pushed first) draws the grid, and pushing the control's package 1 back brought
-#                        it back. Device cycle 2026-10-16, English, data 1.6.0.1, Infinix X6853. The
-#                        same reseal failure as the encyclopedia withdrawals above: the bin's content
-#                        is fine, its stored checksum is not.
+#                        `逆天改命卡包` header and each cover's hero label). Withdrawn 2026-10-16
+#                        (English, data 1.6.0.1, Infinix X6853) when the cycle predated
+#                        `rewrite_config`'s `_resealed` (`config_bin.reseal`) path and left the
+#                        checksum stale, drawing the grid empty. Re-enabled 2026-12-20 on
+#                        `SAFE_ASSETS` for S2 2.1.0.x: the bin now reseals (offline check:
+#                        `is_sealed(rewrite_config(...))` is True, 0 CJK left); device cycle pending.
 # The same class of edit broke the login screen (a Chinese string there is a lookup key rather than a
 # label), the Card menu (grey placeholder cards: hero role guide DD11D75B / CA340C43 / BBFD4BE9 /
 # CAC6E38D), and every package-19 prefab label tried (initial loading stalls; faction names rewrite as

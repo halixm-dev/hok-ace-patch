@@ -60,6 +60,10 @@ Device-verified on 2026-12-19 (Redmi `ebad528e`, data 2.1.0.1, signed 2.1.4.4 AP
 package 10 scripts match `s2_lua.rewrite()` output byte-for-byte, and the live match panel shows
 "Marksman" readable and clear of the stat divider.
 
+**2026-12-20: Encyclopedia mode tabs (`FE5A2BCACD864638`, `UIGameAtlasClass:InitMainMenu`)** is the twenty-first measured S2 script. A hook at pc 29 (before the final `RETURN` of proto path `(15,)`) runs the 1.x `_ENCYCLOPEDIA_TAB_SPACING` body so "ACE Tournament" and "Diamond Frenzy" do not collide. Offline-verified with `tools/research/check_s2_lua.py`'s mock and exported to `rust/hokace/core/data/extra_text.json`; device check pending.
+
+**2026-12-20: `9E45602F1857539D` (card-pack covers) re-enabled on `SAFE_ASSETS` — device PASS.** Now that `rewrite_config` reseals sealed config bins (`_resealed`), the bin reseals cleanly on S2 2.1.0.1 and a derived rule in `catalog_supplement` (`<Faction>: <Name>` → `<Name> (<Faction>)`, plus `同行(建木)`) covers the remaining 10 contract cover labels. Fresh patcher 2.1.4.7 (2010407) on `ebad528e`, fresh Translate run `903dfdb8` (`written_files: 4`): `package 1: 2 extra assets translated`, live `1_0.db` equals staged (SHA-256 `415fde7f…d5ab5`), and Diamond Frenzy > Starting Lineup shows **Defy Fate Card Pack** with English hero labels (Xuance, Shen Mengxi, Di Renjie, …) instead of the 2026-10-16 empty grid. The 02:15 Chinese run was the old 2.1.4.6 build (`1 extra assets translated`, no-op re-translate). Offline Rust tests added (`extra_text::tests::covers_config_rewrite_end_to_end`, `catalog_supplement::tests::covers_contract_labels_derive_for_english_and_indonesian`, `tables_load` safe-assets assert; `cargo test -p hokace-core --lib extra_text catalog_supplement` pass). Residual: text inside cover art and `卡包`/`英雄` captions. See `card-pack-covers-cycle.md`.
+
 **2026-11-21: `9E924AAB5066EE19`, the Super Weekend room perks, cleared on the mobile edition.** The first
 sealed config bin outside the lineup bins to be rewritten: `rewrite_config` now reseals any sealed bin
 after the generic `pb_text` rewrite and token expansion (`_resealed`), and refuses one that does not read

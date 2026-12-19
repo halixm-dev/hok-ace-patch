@@ -1703,4 +1703,9 @@ def s2_hook_sources() -> dict[int, str]:
         ) + "end",
         s2_lua.HERO_DETAIL: hero_role,
         s2_lua.HERO_DETAIL_PAGE: hero_role,
+        s2_lua.ATLAS_TABS: "function(self)\n" + _between(
+            _ENCYCLOPEDIA_TAB_SPACING,
+            "    self.mainMenu:SetOptions(optionList)\n",
+            "    self.submenuListTimiList:SetSingleSelectMode()\n",
+        ) + "end",
     }

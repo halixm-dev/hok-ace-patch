@@ -215,3 +215,26 @@ have a fixed size, so file sizes do not change (repo ADR 0011).
 Status: accepted (2026-11-27); refines ADR-011 for `atlas_sprites.py`
 Context: No pure-Rust font library reproduces FreeType's hinting (`research/texture-codecs.md`).
 Decision: Record the title sizes as data so `layout --check` needs no font; `ab_glyph` draws drafts only.
+
+## ADR-029: Flutter stays the UI; finish the remaining Rust consolidation
+Status: accepted (2026-12-19); reaffirms ADR-009, ADR-015 and ADR-018; refines ADR-016
+Context: After the Flutter cutover, runtime translation, codecs, patch/recovery workflows, PC and USB
+hosts, and wireless-debugging pairing already ran in `rust/hokace/`. The earlier pure-Rust UI
+exploration (`research/pure-rust-ui-options.md`) is not taken up. The remaining non-Rust code was
+inventoried per file: the Flutter/Dart UI, thin Android platform glue, and two duplicated runtime
+pieces: the Kotlin wireless ADB client (`AdbClient`/`AdbKey`/`AdbProtocol`) and a dead
+`WorkerStatus.kt`, plus build-time Python checks.
+Decision: Keep Flutter (`flutter/`) as the single UI for Windows and Android; do not build a
+pure-Rust UI, `rust/app` front door, or adopt Slint/egui/Makepad. Keep the Android Kotlin plugin
+thin: Shizuku/Root/user-service, worker binding, notifications, mDNS NSD discovery, and package
+installer glue stay Kotlin (ADR-016), while the wireless `adbd` shell connection moves into
+`hokace-adb`/`hokace-adb-jni` alongside pairing. Delete the dead Kotlin `WorkerStatus` (already
+ported to `hokace-core::android_host::worker_status`). The Android release recipe now uses the Rust
+`check_android_native` binary and a PowerShell/.NET APK audit; `rust/generators/flutter_ui.py --check`
+remains a documented build-time generator exception. `tools/`, `rust/harness/`, `app/`, and the
+legacy `android/` app stay as reference, harness, and fallback downloads. Legacy unit crates
+(`rust/*-rs`) are unused by Flutter builds and already ported into `hokace-core`.
+Consequences: Android release builds drop Conscrypt and the Kotlin ADB protocol; one Rust ADB client
+serves pairing, mDNS port probing, and shell streams. Platform glue and the Windows C++ runner stay
+as platform code. No new UI framework work. On-device wireless run remains the live gate after the
+JNI swap.

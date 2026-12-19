@@ -749,11 +749,19 @@ pub fn extend_text(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::config_bin::{
+        CHECKSUM_FIELD, DIGEST_FIELD, Field, INDEX_FIELD, ROW_FIELD, Value as ConfigValue,
+        put_varint,
+    };
+    use std::path::PathBuf;
+
+    const COVERS_HASH: u64 = 0x9E45_602F_1857_539D;
 
     #[test]
     fn tables_load() {
         assert!(TABLES.script_assets.len() >= TABLES.script_edits.len());
         assert_eq!(TABLES.script_pc_package, "10");
+        assert!(TABLES.safe_assets.contains(&COVERS_HASH));
     }
 
     #[test]
@@ -761,5 +769,118 @@ mod tests {
         assert_eq!(format_one("name = \"{}\"", "x"), "name = \"x\"");
         assert_eq!(count(b"aaaa", b"aa"), 2);
         assert_eq!(py_repr("it's"), "\"it's\"");
+    }
+
+    fn varint(value: u128) -> Vec<u8> {
+        let mut out = Vec::new();
+        put_varint(value, &mut out);
+        out
+    }
+
+    fn field_varint(field: u128, value: u128) -> Vec<u8> {
+        [varint(field << 3), varint(value)].concat()
+    }
+
+    fn field_bytes(field: u128, bytes: &[u8]) -> Vec<u8> {
+        [
+            varint((field << 3) | 2),
+            varint(bytes.len() as u128),
+            bytes.to_vec(),
+        ]
+        .concat()
+    }
+
+    fn field_str(field: u128, text: &str) -> Vec<u8> {
+        field_bytes(field, text.as_bytes())
+    }
+
+    /// The real supplement folder (texts.json + leaderboards.json) at the repo root.
+    fn supplement_folder() -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../resources/catalog_supplement")
+    }
+
+    /// The English catalog folder (`resources/catalog`) at the repo root.
+    fn catalog_folder() -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../resources/catalog")
+    }
+
+    /// A sealed config bin row fixture through the full covers rewrite path: the real English
+    /// catalog (with the supplement applied) over the two covers contract labels that changed in
+    /// 2026-12-20 (`冰寒(三分)` derived, `同行(建木)` literal), the sealed config bin rewritten, and
+    /// the output re-read. Uses the card-pack covers bin's hash (not a lineup bin).
+    #[test]
+    fn covers_config_rewrite_end_to_end() {
+        let row = [
+            field_str(1, "\u{51B0}\u{5BD2}(\u{4E09}\u{5206})"),
+            field_str(1, "\u{540C}\u{884C}(\u{5EFA}\u{6728})"),
+            field_varint(2, 1001),
+        ]
+        .concat();
+        let index = field_bytes(1, &1001u32.to_le_bytes());
+        let entries = vec![
+            Field {
+                number: DIGEST_FIELD,
+                wire: 2,
+                value: ConfigValue::Bytes(Vec::new()),
+            },
+            Field {
+                number: ROW_FIELD,
+                wire: 2,
+                value: ConfigValue::Bytes(row),
+            },
+            Field {
+                number: INDEX_FIELD,
+                wire: 2,
+                value: ConfigValue::Bytes(index),
+            },
+            Field {
+                number: CHECKSUM_FIELD,
+                wire: 0,
+                value: ConfigValue::Int(0),
+            },
+        ];
+        let sealed = config_bin::reseal(&entries).expect("reseal");
+        let input = config_bin::encode(&sealed).expect("encode");
+        assert!(
+            config_bin::is_sealed(&input).expect("sealed"),
+            "the fixture must start sealed"
+        );
+
+        let catalog = crate::build_device_patch::load_catalog(
+            &catalog_folder(),
+            &crate::catalog_supplement::Supplement::load(&supplement_folder()).expect("supplement"),
+        )
+        .expect("catalog")
+        .catalog;
+
+        let mut logs: Vec<String> = Vec::new();
+        let rewritten =
+            rewrite_config(COVERS_HASH, &input, &catalog, &mut |line| logs.push(line), None)
+                .expect("rewrite_config")
+                .expect("the covers bin must rewrite");
+        assert!(
+            config_bin::is_sealed(&rewritten).expect("sealed"),
+            "the output must stay sealed"
+        );
+        assert_ne!(rewritten, input);
+        assert!(logs.iter().all(|line| !line.contains("not translated")));
+
+        let fields = config_bin::fields(&rewritten).expect("fields");
+        let row = fields
+            .iter()
+            .find(|field| field.number == ROW_FIELD)
+            .expect("a row field");
+        let ConfigValue::Bytes(bytes) = &row.value else {
+            panic!("the row field must be bytes");
+        };
+        let text = String::from_utf8_lossy(bytes).into_owned();
+        assert!(!text.chars().any(pb_text::is_cjk), "CJK left in the rows: {text:?}");
+        assert!(text.contains("Bitter Frost (Three Kingdoms)"), "{text:?}");
+        assert!(text.contains("Side by Side (The First Lands)"), "{text:?}");
+        let rewritten_rows = text
+            .matches("Bitter Frost (Three Kingdoms)")
+            .count()
+            + text.matches("Side by Side (The First Lands)").count();
+        assert_eq!(rewritten_rows, 2, "rows rewritten: {text:?}");
     }
 }

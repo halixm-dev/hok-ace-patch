@@ -756,3 +756,47 @@ hashes and preserved the launcher list and all 1,256 listed file sizes. The fina
 Not installed. The user reopened the launcher after Restore and confirmed it reached Start without
 a repair prompt. The live English cycle passed. The live job results are in
 `build/pc-live-1.12.0.3/`.
+
+## Remaining non-Rust consolidation (2026-12-19)
+
+ADR-029 keeps Flutter as the single UI for Windows and Android and finishes the remaining Rust
+consolidation instead of a pure-Rust UI. A file-level inventory (Gemini Web recon plus local
+verification) found no runtime-critical unported logic: translation, codecs, patch/recovery,
+PC/USB hosts, and wireless pairing already run in `rust/hokace/`. The only duplicated runtime logic
+left in the Flutter Android plugin was the Kotlin wireless ADB client, and `WorkerStatus.kt` was dead
+(already ported to `hokace-core::android_host::worker_status`; no main-source callers).
+
+Done:
+
+- `hokace-adb` gained `open_shell_owned` / `OwnedShell` / `ShellCloser` (polled read timeout, closer
+  wakes a blocked read) and shared message framing via `AdbMessage::header_payload_length`.
+- `hokace-adb-jni` now exports `nativePair`, `nativeKeyExists`, `nativeAnswersStls`, `nativeOpenShell`,
+  `nativeReadShell`, and `nativeCloseShell`; shell handles stream through a thread-safe table and map
+  `AdbClientError::NotPaired` to `not_paired: ...`.
+- Flutter Android plugin: `AdbShellRust.kt` pumps the Rust shell into the original `InputStream`
+  contract with the same end reasons (`shell exited`, `closed by the patcher`,
+  `connection lost (...)`); `WirelessWorkerStarter` and `AdbMdns.answersStls` use Rust; deleted
+  `AdbClient.kt`, `AdbKey.kt`, `AdbProtocol.kt`, `WorkerStatus.kt`, the Conscrypt dependency, and the
+  obsolete Kotlin tests. Kotlin keeps mDNS NSD discovery, worker binding, notifications,
+  Shizuku/Root platforms, and package installer glue.
+- `tools/ci/build_flutter_android.ps1` now runs the Rust `check_android_native` binary and a
+  PowerShell/.NET ZIP audit; only `rust/generators/flutter_ui.py --check` remains Python in the
+  Flutter release scripts.
+
+Verification:
+
+- `cargo test --manifest-path rust/hokace/Cargo.toml -p hokace-adb -p hokace-adb-jni`: 20 + 5 passed,
+  0 failed (1 doc-test passed); `cargo clippy` clean; NDK `aarch64-linux-android` release build of
+  `hokace-bridge` + `hokace-adb-jni` succeeded and the `.so` exports all six JNI symbols.
+- `flutter/android/gradlew.bat -p flutter/android --no-daemon :hokace_android:testDebugUnitTest`:
+  `BUILD SUCCESSFUL`.
+- `build_flutter_android.ps1`: passed with 665 APK entries, 4 native libraries all 16 KiB aligned,
+  ZIP alignment passed, 0 Python/Chaquopy entries; APK SHA-256
+  `e516f287f3ae923d1d57eb1267c7912f29bf9f8156d004b119ec5baaa4b5f7be` (debug-signed). R8 mapping and
+  `classes.dex` keep all six native names and contain no Kotlin ADB client, `WorkerStatus`, or
+  Conscrypt references.
+- `check_references.py` and `check_staging_contract.py` pass. Evidence:
+  `docs/evidence/2026-12-19-rust-adb-shell.md`.
+
+Still owed: a live on-device wireless run (discovery, connect, shell start, worker loss/refusal) on a
+paired phone. No phone was attached for this pass. Legacy `android/` and `tools/` stay untouched.

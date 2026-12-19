@@ -17,12 +17,12 @@ In the order `analyze` suggests.
 | Unit | Status | Lines | Exports | Readiness |
 | --- | --- | ---: | ---: | ---: |
 | `tools/research/career_atlas/` | ready | 227 | 11 | 60 |
-| `rust/generators/` | ready | 308 | 10 | 61 |
 | `tools/research/latin_line_break_probe/` | ready | 73 | 5 | 79 |
-| `android/native/` | caution | 914 | 16 | 23 |
-| `rust/harness/` | caution | 13670 | 290 | 0 |
-| `tools/research/` | blocked | 16182 | 0 | 0 |
-| `tools/` | blocked | 10632 | 0 | 0 |
+| `rust/generators/` | caution | 631 | 11 | 36 |
+| `android/native/` | caution | 965 | 17 | 22 |
+| `rust/harness/` | caution | 14797 | 293 | 0 |
+| `tools/research/` | blocked | 16360 | 0 | 0 |
+| `tools/` | blocked | 10904 | 0 | 0 |
 | `android/app/src/main/python/` | blocked | 2159 | 0 | 0 |
 | `app/` | blocked | 7133 | 0 | 0 |
 

@@ -42,6 +42,7 @@ class LuaEditsSplitTest(unittest.TestCase):
             s2_lua.LORD_DETAIL,
             s2_lua.HERO_DETAIL,
             s2_lua.HERO_DETAIL_PAGE,
+            s2_lua.ATLAS_TABS,
         }
         self.assertEqual(set(sources), expected_assets)
         hooks = check_s2_lua._hooks(LuaRuntime(encoding=None))

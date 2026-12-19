@@ -1,6 +1,6 @@
 //! Rust counterpart to the package-10 S2 Lua 5.4 rewrite checks in `tools/research/check_s2_lua.py`.
 //!
-//! Covers rewriting all 20 S2 Lua 5.4 scripts from pristine package 10 via `extra_text::rewrite_script`,
+//! Covers rewriting all 21 S2 Lua 5.4 scripts from pristine package 10 via `extra_text::rewrite_script`,
 //! idempotency and digest-guard checks, `FILTER` locale/empty-catalog behavior, and structural Lua 5.4
 //! bytecode prototype walking with `-1` opcode translation.
 //!
@@ -39,6 +39,7 @@ const PRIVILEGE: u64 = 0x8972_9889_DF8F_CE3B;
 const LORD_DETAIL: u64 = 0x3EF1_BE08_6B77_011A;
 const HERO_DETAIL: u64 = 0x6D67_44A2_20C5_3F50;
 const HERO_DETAIL_PAGE: u64 = 0xFEC4_D3A0_7AE3_4A12;
+const ATLAS_TABS: u64 = 0xFE5A_2BCA_CD86_4638;
 
 const ATLAS_ITEMS: [u64; 4] = [ATLAS_EFFECT, ATLAS_HERO, ATLAS_EQUIPMENT, ATLAS_TALENT];
 
@@ -127,6 +128,10 @@ const METHODS: &[MethodSpec] = &[
     MethodSpec {
         asset: HERO_DETAIL_PAGE,
         paths: &[&[9]],
+    },
+    MethodSpec {
+        asset: ATLAS_TABS,
+        paths: &[&[15]],
     },
 ];
 
@@ -386,7 +391,7 @@ mod tests {
     }
 
     #[test]
-    fn all_20_s2_assets_refuse_mismatched_bytecode_digest() {
+    fn all_21_s2_assets_refuse_mismatched_bytecode_digest() {
         let catalog = catalog_with(Some("General"));
         let dummy = minimal_lua54_chunk(1);
         for spec in METHODS {

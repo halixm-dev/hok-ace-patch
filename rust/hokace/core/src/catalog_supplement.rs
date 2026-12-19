@@ -419,6 +419,10 @@ fn inner<'a>(target: &'a str, prefix: &str) -> Option<&'a str> {
     }
 }
 
+/// Characters that never occur in a short faction/contract label (`冰寒(三分)`); labels whose
+/// parts contain them are sentences (`开战时，...`) derived by splitting a longer translation.
+const COMBO_PUNCT: &str = "，。、；：！？…—·【】（）(){}<>%*+ \n";
+
 /// `derived`: short forms whose translation the catalog carries only inside a longer string.
 pub fn derived(unique: &Unique_) -> IndexMap<String, String> {
     let p = patterns();
@@ -473,6 +477,37 @@ pub fn derived(unique: &Unique_) -> IndexMap<String, String> {
             if !pystr::strip(text).is_empty() && markup_matches(source, text) {
                 out.entry(source.to_owned())
                     .or_insert_with(|| pystr::strip(text).to_owned());
+            }
+        }
+    }
+    for (zh, target) in strings() {
+        let Some((faction_t, name_t)) = target.split_once(": ") else {
+            continue;
+        };
+        if faction_t.is_empty()
+            || name_t.is_empty()
+            || zh
+                .chars()
+                .any(|c| matches!(c, '(' | ')' | ':' | '：' | '·' | '\n' | ' '))
+        {
+            continue;
+        }
+        for (byte_idx, _) in zh.char_indices().skip(1) {
+            let (faction_zh, name_zh) = zh.split_at(byte_idx);
+            if lookup(unique, faction_zh) == Some(faction_t) {
+                if name_zh.chars().count() > 10
+                    || (faction_zh.to_owned() + name_zh)
+                        .chars()
+                        .any(|c| COMBO_PUNCT.contains(c))
+                {
+                    break;
+                }
+                let short_zh = format!("{name_zh}({faction_zh})");
+                let short_t = format!("{name_t} ({faction_t})");
+                if !unique.contains_key(&short_zh) && markup_matches(&short_zh, &short_t) {
+                    out.entry(short_zh).or_insert(short_t);
+                }
+                break;
             }
         }
     }
@@ -544,7 +579,17 @@ pub fn entries(supplement: &Supplement, unique: &Unique_, code: &str) -> IndexMa
             );
         }
     }
-    for (zh, target) in derived(unique) {
+    // The derived short forms look up faction names and `<faction>: <name>` combos the supplement
+    // itself supplies (`三分冰寒` in texts.json), so derive against the supplement overlaid by the catalog.
+    let mut merged: Unique_ = supplement
+        .texts
+        .iter()
+        .map(|(zh, pair)| (zh.clone(), Value::String(pick(pair))))
+        .collect();
+    for (zh, value) in unique {
+        merged.insert(zh.clone(), value.clone());
+    }
+    for (zh, target) in derived(&merged) {
         out.entry(zh).or_insert(target);
     }
     out
@@ -640,5 +685,69 @@ mod tests {
             Some("%s Achievement Rank 1")
         );
         assert!(check(&pairs).is_empty());
+    }
+
+    #[test]
+    fn derived_contract_labels_flip_faction_prefix() {
+        let mut unique = Map::new();
+        unique.insert(
+            "三分".to_owned(),
+            Value::String("Three Kingdoms".to_owned()),
+        );
+        unique.insert(
+            "三分冰寒".to_owned(),
+            Value::String("Three Kingdoms: Bitter Frost".to_owned()),
+        );
+        unique.insert(
+            "建木".to_owned(),
+            Value::String("The First Lands".to_owned()),
+        );
+        unique.insert(
+            "建木风息".to_owned(),
+            Value::String("The First Lands: Wind's Breath".to_owned()),
+        );
+        let out = derived(&unique);
+        assert_eq!(
+            out.get("冰寒(三分)").map(String::as_str),
+            Some("Bitter Frost (Three Kingdoms)")
+        );
+        assert_eq!(
+            out.get("风息(建木)").map(String::as_str),
+            Some("Wind's Breath (The First Lands)")
+        );
+    }
+
+    #[test]
+    fn covers_contract_labels_derive_for_english_and_indonesian() {
+        // The real catalogs and the real supplement at the repo root, loaded as the engine does.
+        let resources = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../resources");
+        let supplement = Supplement::load(&resources.join("catalog_supplement")).expect("supplement");
+        let unique = |code: &str| -> Map<String, Value> {
+            let name = if code == "id" { "catalog_id" } else { "catalog" };
+            let catalog = crate::catalog::load_catalog(&resources.join(name)).expect("catalog");
+            catalog
+                .unique
+                .iter()
+                .map(|(zh, target)| (zh.clone(), Value::String(target.clone())))
+                .collect()
+        };
+        let en_pairs = entries(&supplement, &unique("en"), "en");
+        assert_eq!(
+            en_pairs.get("同行(建木)").map(String::as_str),
+            Some("Side by Side (The First Lands)")
+        );
+        assert_eq!(
+            en_pairs.get("冰寒(三分)").map(String::as_str),
+            Some("Bitter Frost (Three Kingdoms)")
+        );
+        let id_pairs = entries(&supplement, &unique("id"), "id");
+        assert_eq!(
+            id_pairs.get("同行(建木)").map(String::as_str),
+            Some("Berdampingan (The First Lands)")
+        );
+        assert_eq!(
+            id_pairs.get("冰寒(三分)").map(String::as_str),
+            Some("Dingin Membeku (Three Kingdoms)")
+        );
     }
 }

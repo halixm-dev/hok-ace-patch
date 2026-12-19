@@ -157,6 +157,9 @@ FACTION_HEROES = (
 # takes both from the catalog's two-line form.
 _SERIES = "系列"
 _TAG = re.compile(r"<[^<>]*>")
+# Characters that never occur in a short faction/contract label (`冰寒(三分)`); labels whose parts
+# contain them are sentences (`开战时，...`) derived by splitting a longer translation.
+_COMBO_PUNCT = set("，。、；：！？…—·【】（）(){}<>%*+\n ")
 
 
 def chinese_number(value: int) -> str:
@@ -219,6 +222,20 @@ def derived(unique: dict[str, str]) -> dict[str, str]:
         for source, text in ((body, target_body), (series, _TAG.sub("", target_head))):
             if text.strip() and not check({source: text}):
                 out.setdefault(source, text.strip())
+    for zh, target in unique.items():
+        faction_t, sep, name_t = target.partition(": ")
+        if not sep or not faction_t or not name_t or any(c in zh for c in "():：·\n "):
+            continue
+        for split in range(1, len(zh)):
+            faction_zh, name_zh = zh[:split], zh[split:]
+            if unique.get(faction_zh) == faction_t:
+                if len(name_zh) > 10 or any(c in _COMBO_PUNCT for c in faction_zh + name_zh):
+                    break
+                short_zh = f"{name_zh}({faction_zh})"
+                short_t = f"{name_t} ({faction_t})"
+                if short_zh not in unique and not check({short_zh: short_t}):
+                    out.setdefault(short_zh, short_t)
+                break
     return out
 
 
@@ -239,7 +256,11 @@ def entries(unique: dict[str, str], code: str) -> dict[str, str]:
             out.setdefault(zh, title)
         for tier in range(1, TIERS + 1):
             out[f"{zh}({chinese_number(tier)})"] = f"{title} ({_ROMAN[tier]})"
-    for zh, target in derived(unique).items():
+    # The derived short forms look up faction names and `<faction>: <name>` combos the supplement
+    # itself supplies (`三分冰寒` in texts.json), so derive against the supplement overlaid by the catalog.
+    merged = {zh: pair[index] for zh, pair in TEXTS.items()}
+    merged.update(unique)
+    for zh, target in derived(merged).items():
         out.setdefault(zh, target)
     return out
 

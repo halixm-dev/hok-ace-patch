@@ -36461,5 +36461,14 @@
         "Kumpulkan set Starry Brocade: 1 Board, 1 Nameplate, 1 Efek Teleportasi, 1 Bingkai Avatar, 1 Chat Bubble, dan 2 Emote"
       ]
     }
+  },
+  {
+    "note": "Card-pack covers bin 9E45602F1857539D: contract cover label absent from the catalog in faction+name form (matches existing 契约·同行(建木) in texts.json).",
+    "texts": {
+      "同行(建木)": [
+        "Side by Side (The First Lands)",
+        "Berdampingan (The First Lands)"
+      ]
+    }
   }
 ]
