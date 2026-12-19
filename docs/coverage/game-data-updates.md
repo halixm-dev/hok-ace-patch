@@ -161,3 +161,34 @@ on S2 data: the lobby atlas `C9F49510F2F67402` and eight in package `1050016095`
 package `19` already held this patcher's artwork, so its texture count says nothing about coverage. One
 ambiguous override asset (`4B15FC0D7596513F`) stays refused. Screen checks of the new strings are
 pending.
+
+## 2026-12-19. Game data 2.1.0.2
+
+The in-game label is `V 2.1.2`. The census reads package `1` of 2.1.0.2 revision 0 from the Android
+patcher's pre-patch session snapshot on the Redmi Note 9 Pro with the phone's APK: 101 catalogued
+override tables and 544 prime-only tables. Against the catalogs and supplement as of 2.1.4.4, it found
+**0 missing sources in 0 rows** in English and Indonesian, and 0 missing allowed Official
+recommendation lineups.
+
+Compared with 2.1.0.1, package `1`'s override layer went from 374 to 377 entries (three added, three
+changed, none removed). Two added localization tables, `5560E5A826433EFA` (154 rows) and
+`5E561806A0FFC574` (14 rows), were already in the prime layer and catalog and resolve with no missing
+sources; the third added asset, `D24F118E0973247C` (185,011 bytes), is an uncatalogued config bin with
+no CJK text. Among the changed assets, the version metadata `0A3F6BAF53C9CA9D` bumped `2.1.0.1` to
+`2.1.0.2`; the uncatalogued config bin `D9BCDC35A18163C7` (refused as a localization table) removed two
+`待分类` entries and added no CJK text; and catalogued text table `EBB4B2DDCD3E736F` went from 442 to
+423 rows (19 removed, 34 changed to `经典皮肤` or `白模测试`, 0 added), with every changed row already
+resolving in both languages. No `resources/catalog_supplement/texts.json` entry and no
+`tools/catalog_updates.py` admission were needed.
+
+| Package `1` check | English | Indonesian |
+|---|---:|---:|
+| Missing sources before | 0 (0 rows) | 0 (0 rows) |
+| Chinese rows left in staged bytes (645 tables) | 0 | 0 |
+| Allowed Official recommendation lineups missing | 0 | 0 |
+
+Offline builds of package `1` on the pristine layer with the cached APK completed in both languages:
+13 tables relocated, 435 translated assets added from the APK, and no text, graphics or append skips.
+Read-back of the staged bytes found no Chinese in the 645 catalogued tables or the allowed lineup bin.
+One ambiguous override asset (`4B15FC0D7596513F`) stayed refused, and the census covers catalogued
+tables only. Offline builds of the other packages and live screen checks on 2.1.0.2 are pending.
