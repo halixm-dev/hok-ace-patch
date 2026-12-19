@@ -187,7 +187,7 @@ class GuidedHome(private val activity: Activity, private val invoke: (String) ->
             val description = ui(when (provider) {
                 ShellProvider.WIRELESS -> "Pair over Wi-Fi. You do not need another app."
                 ShellProvider.SHIZUKU -> "Start Shizuku before you use this connection."
-                ShellProvider.ROOT -> "This connection requires root access. The patcher keeps the installed game app."
+                ShellProvider.ROOT -> "This connection requires root access. Patches faster and you can log in directly with WeChat and QQ."
             })
             addView(choice(label, "provider-${provider.key}").apply {
                 text = SpannableString("$label\n$description").apply {
