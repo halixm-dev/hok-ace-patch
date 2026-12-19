@@ -139,26 +139,24 @@ impl AdbMessage {
         Ok(())
     }
 
+    /// Returns the payload size declared by a complete 24-byte ADB header, validating magic and size.
+    pub fn header_payload_length(header: &[u8]) -> Result<usize, ProtocolError> {
+        let header: [u8; HEADER_LENGTH] = header.try_into().map_err(|_| {
+            ProtocolError::Io(io::Error::new(
+                io::ErrorKind::UnexpectedEof,
+                "short ADB message header",
+            ))
+        })?;
+        let (_, _, _, length, _) = parse_header(&header)?;
+        Ok(length as usize)
+    }
+
     /// Reads one ADB message from `reader`, validating magic, payload size, and optional checksum.
     pub fn read_from(reader: &mut impl io::Read) -> Result<Self, ProtocolError> {
         let mut header = [0u8; HEADER_LENGTH];
         reader.read_exact(&mut header)?;
 
-        let command = u32::from_le_bytes([header[0], header[1], header[2], header[3]]);
-        let arg0 = u32::from_le_bytes([header[4], header[5], header[6], header[7]]);
-        let arg1 = u32::from_le_bytes([header[8], header[9], header[10], header[11]]);
-        let length = u32::from_le_bytes([header[12], header[13], header[14], header[15]]);
-        let payload_checksum = u32::from_le_bytes([header[16], header[17], header[18], header[19]]);
-        let magic = u32::from_le_bytes([header[20], header[21], header[22], header[23]]);
-
-        if magic != !command {
-            return Err(ProtocolError::BadMagic {
-                command: Self::command_name(command).into_owned(),
-            });
-        }
-        if (length as usize) > MAX_PAYLOAD {
-            return Err(ProtocolError::BadPayloadSize(length));
-        }
+        let (command, arg0, arg1, length, payload_checksum) = parse_header(&header)?;
 
         let mut data = vec![0u8; length as usize];
         reader.read_exact(&mut data)?;
@@ -177,6 +175,25 @@ impl AdbMessage {
             data,
         })
     }
+}
+
+fn parse_header(header: &[u8; HEADER_LENGTH]) -> Result<(u32, u32, u32, u32, u32), ProtocolError> {
+    let command = u32::from_le_bytes([header[0], header[1], header[2], header[3]]);
+    let arg0 = u32::from_le_bytes([header[4], header[5], header[6], header[7]]);
+    let arg1 = u32::from_le_bytes([header[8], header[9], header[10], header[11]]);
+    let length = u32::from_le_bytes([header[12], header[13], header[14], header[15]]);
+    let payload_checksum = u32::from_le_bytes([header[16], header[17], header[18], header[19]]);
+    let magic = u32::from_le_bytes([header[20], header[21], header[22], header[23]]);
+
+    if magic != !command {
+        return Err(ProtocolError::BadMagic {
+            command: AdbMessage::command_name(command).into_owned(),
+        });
+    }
+    if (length as usize) > MAX_PAYLOAD {
+        return Err(ProtocolError::BadPayloadSize(length));
+    }
+    Ok((command, arg0, arg1, length, payload_checksum))
 }
 
 impl fmt::Display for AdbMessage {

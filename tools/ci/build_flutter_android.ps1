@@ -109,50 +109,83 @@ if ($env:ANDROID_RELEASE_KEYSTORE) {
 }
 
 # 5. Verify 16 KiB ELF alignment on every .so and 16 KiB ZIP alignment on the APK (trap T14).
-Invoke-Checked $python @('tools/research/check_android_native.py', $apk, '--report', 'artifacts/flutter-android-native-alignment.json')
+$apkPath = (Resolve-Path -LiteralPath $apk).Path
+$alignmentReport = (Join-Path (Get-Location).Path 'artifacts/flutter-android-native-alignment.json')
+Push-Location (Join-Path $root 'rust/hokace')
+try {
+    Invoke-Checked 'cargo' @(
+        'run',
+        '--locked',
+        '-p', 'hokace-core',
+        '--bin', 'check_android_native',
+        '--', $apkPath, '--report', $alignmentReport
+    )
+} finally {
+    Pop-Location
+}
 Invoke-Checked "$sdk/build-tools/35.0.0/zipalign.exe" @('-c', '-P', '16', '-v', '4', $apk)
 
 # 6. Verify libhokace_bridge.so + libhokace_adb_rs.so, engine assets (manifest + EN/ID catalogs + sprites + supplement + stable key),
 #    and zero Chaquopy/Python files are packaged.
-$verifyPy = @"
-import json, sys, zipfile
-apk = sys.argv[1]
-with zipfile.ZipFile(apk) as zf:
-    names = set(zf.namelist())
-    required = [
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$archive = [System.IO.Compression.ZipFile]::OpenRead($apkPath)
+try {
+    $names = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+    foreach ($entry in $archive.Entries) { [void]$names.Add($entry.FullName) }
+    $required = @(
         'lib/arm64-v8a/libhokace_bridge.so',
         'lib/arm64-v8a/libhokace_adb_rs.so',
         'assets/engine/manifest.json',
         'assets/engine/catalog/catalog.json.gz.payload',
         'assets/engine/catalog_id/catalog.json.gz.payload',
         'assets/engine/key/cert.der.payload',
-        'assets/engine/key/key.pk8.payload',
-    ]
-    missing = [r for r in required if r not in names]
-    if missing:
-        raise SystemExit(f'APK is missing required files: {missing}')
-    if 'lib/arm64-v8a/libhokace_adb.so' in names:
-        raise SystemExit('APK unexpectedly contains legacy libhokace_adb.so')
-    if not any(n.startswith('assets/engine/sprites/') for n in names):
-        raise SystemExit('APK is missing assets/engine/sprites/ payloads')
-    if not any(n.startswith('assets/engine/catalog_supplement/') for n in names):
-        raise SystemExit('APK is missing assets/engine/catalog_supplement/ payloads')
-    manifest = json.loads(zf.read('assets/engine/manifest.json'))
-    if manifest.get('schema') != 1 or not manifest.get('files') or not manifest.get('producer_inputs'):
-        raise SystemExit('APK assets/engine/manifest.json is invalid or empty')
-    bad = [
-        n for n in sorted(names)
-        if any(k in n.lower() for k in ('chaquopy', 'python', 'libpython'))
-        or n.lower().endswith(('.py', '.pyc', '.imy'))
-    ]
-    if bad:
-        raise SystemExit(f'APK contains unexpected Python/Chaquopy entries: {bad[:10]}')
-    print(
-        f'Verified {len(names)} APK entries: libhokace_bridge.so + libhokace_adb_rs.so + '
-        f'{len(manifest["files"])} engine manifest files present, 0 Python/Chaquopy entries.'
+        'assets/engine/key/key.pk8.payload'
     )
-"@
-Invoke-Checked $python @('-c', $verifyPy, $apk)
+    $missing = @($required | Where-Object { -not $names.Contains($_) })
+    if ($missing.Count -gt 0) { throw "APK is missing required files: $($missing -join ', ')" }
+    if ($names.Contains('lib/arm64-v8a/libhokace_adb.so')) { throw 'APK unexpectedly contains legacy libhokace_adb.so' }
+    $hasSprites = $false
+    $hasSupplement = $false
+    $bad = [System.Collections.Generic.List[string]]::new()
+    foreach ($name in $names) {
+        if ($name.StartsWith('assets/engine/sprites/')) { $hasSprites = $true }
+        if ($name.StartsWith('assets/engine/catalog_supplement/')) { $hasSupplement = $true }
+        $lower = $name.ToLowerInvariant()
+        if ($lower.Contains('chaquopy') -or $lower.Contains('python') -or $lower.Contains('libpython') -or
+            $lower.EndsWith('.py') -or $lower.EndsWith('.pyc') -or $lower.EndsWith('.imy')) {
+            $bad.Add($name)
+        }
+    }
+    if (-not $hasSprites) { throw 'APK is missing assets/engine/sprites/ payloads' }
+    if (-not $hasSupplement) { throw 'APK is missing assets/engine/catalog_supplement/ payloads' }
+    $manifestEntry = $archive.GetEntry('assets/engine/manifest.json')
+    if (-not $manifestEntry) { throw 'APK is missing assets/engine/manifest.json' }
+    $reader = [System.IO.StreamReader]::new($manifestEntry.Open())
+    try { $manifest = $reader.ReadToEnd() | ConvertFrom-Json } finally { $reader.Dispose() }
+    function Get-JsonMapCount($value) {
+        if ($null -eq $value) { return 0 }
+        if ($value -is [array]) { return $value.Count }
+        if ($value -is [string] -or $value -is [ValueType]) { return 0 }
+        return @($value.PSObject.Properties).Count
+    }
+    $schema = $manifest.PSObject.Properties['schema']
+    $schemaIsOne = $false
+    if ($schema -and ($schema.Value -is [int] -or $schema.Value -is [long])) { $schemaIsOne = ($schema.Value -eq 1) }
+    $files = $manifest.PSObject.Properties['files']
+    $inputs = $manifest.PSObject.Properties['producer_inputs']
+    $fileCount = if ($files) { Get-JsonMapCount $files.Value } else { 0 }
+    $inputCount = if ($inputs) { Get-JsonMapCount $inputs.Value } else { 0 }
+    if (-not $schemaIsOne -or $fileCount -eq 0 -or $inputCount -eq 0) {
+        throw 'APK assets/engine/manifest.json is invalid or empty'
+    }
+    if ($bad.Count -gt 0) {
+        $bad = @($bad | Sort-Object)
+        throw "APK contains unexpected Python/Chaquopy entries: $(@($bad | Select-Object -First 10) -join ', ')"
+    }
+    Write-Host "Verified $($names.Count) APK entries: libhokace_bridge.so + libhokace_adb_rs.so + $fileCount engine manifest files present, 0 Python/Chaquopy entries."
+} finally {
+    $archive.Dispose()
+}
 
 Copy-Item -LiteralPath $apk -Destination 'artifacts/hok-ace-patch.apk' -Force
 $hash = (Get-FileHash 'artifacts/hok-ace-patch.apk' -Algorithm SHA256).Hash.ToLowerInvariant()

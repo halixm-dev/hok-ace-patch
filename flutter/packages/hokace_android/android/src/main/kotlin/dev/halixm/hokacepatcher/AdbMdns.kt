@@ -3,13 +3,11 @@ package dev.halixm.hokacepatcher
 import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
-import java.io.DataInputStream
 import java.io.File
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.NetworkInterface
 import java.net.ServerSocket
-import java.net.Socket
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -23,7 +21,6 @@ import java.util.concurrent.atomic.AtomicInteger
 object AdbMdns {
     const val PAIRING = "_adb-tls-pairing._tcp"
     const val CONNECT = "_adb-tls-connect._tcp"
-    private const val PROBE_MS = 1000
 
     /** The port of <type> on this phone, or null when none is advertised within <timeoutMs>. */
     fun find(context: Context, type: String, timeoutMs: Long): Int? {
@@ -93,19 +90,7 @@ object AdbMdns {
     }.getOrDefault(32768..60999)
 
     /** True when 127.0.0.1:<port> answers CNXN with STLS, as only wireless debugging's `adbd` does. */
-    fun answersStls(port: Int): Boolean = try {
-        Socket().use { socket ->
-            socket.connect(InetSocketAddress("127.0.0.1", port), PROBE_MS)
-            socket.soTimeout = PROBE_MS
-            socket.getOutputStream().apply {
-                write(AdbMessage(AdbProtocol.A_CNXN, AdbProtocol.A_VERSION, AdbProtocol.A_MAXDATA, "host::").toByteArray())
-                flush()
-            }
-            AdbMessage.read(DataInputStream(socket.getInputStream())).command == AdbProtocol.A_STLS
-        }
-    } catch (_: IOException) {
-        false
-    }
+    fun answersStls(port: Int): Boolean = AdbPairingRust.answersStls(port)
 
     /** True when something on this phone already holds <port>: binding it here fails. */
     private fun listening(port: Int) = try {

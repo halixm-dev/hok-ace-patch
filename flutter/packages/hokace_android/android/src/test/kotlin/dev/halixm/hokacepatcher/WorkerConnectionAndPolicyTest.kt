@@ -2,16 +2,10 @@ package dev.halixm.hokacepatcher
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import org.json.JSONObject
-import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.ByteArrayInputStream
-import java.io.DataInputStream
-import java.io.IOException
 
 class WorkerConnectionAndPolicyTest {
     @Test
@@ -31,28 +25,8 @@ class WorkerConnectionAndPolicyTest {
     }
 
     @Test
-    fun adbMessageRoundTripAndValidation() {
-        val original = AdbMessage(AdbProtocol.A_CNXN, AdbProtocol.A_VERSION, AdbProtocol.A_MAXDATA, "host::")
-        val parsed = AdbMessage.read(DataInputStream(ByteArrayInputStream(original.toByteArray())))
-        assertEquals(AdbProtocol.A_CNXN, parsed.command)
-        assertEquals(AdbProtocol.A_VERSION, parsed.arg0)
-        assertArrayEquals(original.data, parsed.data)
-
-        val corrupted = original.toByteArray().also { it[20] = (it[20].toInt() xor 0xff).toByte() }
-        assertThrows(IOException::class.java) {
-            AdbMessage.read(DataInputStream(ByteArrayInputStream(corrupted)))
-        }
-    }
-
-    @Test
-    fun workerStatusAfterStopPromotesFinalizedPatch() {
-        val stopped = JSONObject().put("status", "stopped_consistent")
-        val journal = JSONObject()
-            .put("patch_payload_verified", true)
-            .put("finalized", true)
-            .put("counts", JSONObject().put("text_tables", 10).put("applied_textures", 2).put("skipped_tables", 0).put("skipped_textures", 0))
-        val promoted = WorkerStatus.afterStop(stopped, journal)
-        assertEquals("complete", promoted.getString("status"))
-        assertTrue(promoted.getBoolean("stopped_after_finish"))
+    fun wirelessShellLineQuotesEachArgument() {
+        assertEquals("'a' 'b c'", WirelessDebugging.shellLine(arrayOf("a", "b c")))
+        assertEquals("'it'\\''s'", WirelessDebugging.shellLine(arrayOf("it's")))
     }
 }

@@ -22,8 +22,8 @@ import java.net.ConnectException
  * The wireless debugging provider: pairing once through a notification, and the per-phone state it leaves.
  *
  * The player opens *Wireless debugging -> Pair device with pairing code*; the patcher's notification takes
- * the six-digit code as an inline reply, and [PairingReceiver] pairs [AdbKey] with `adbd`. The key stays in
- * no-backup storage; the paired flag only says pairing once succeeded, and a refused connection clears it.
+ * the six-digit code as an inline reply, and [PairingReceiver] pairs the Rust-held ADB key with `adbd`. The key
+ * stays in no-backup storage; the paired flag only says pairing once succeeded, and a refused connection clears it.
  * Android enables wireless debugging only on Wi-Fi, and the patcher offers no way around that.
  */
 object WirelessDebugging {
@@ -46,7 +46,7 @@ object WirelessDebugging {
 
     fun keyDirectory(context: Context) = File(context.noBackupFilesDir, "adb")
 
-    fun paired(context: Context) = preferences(context).getBoolean(PAIRED, false) && AdbKey.exists(keyDirectory(context))
+    fun paired(context: Context) = preferences(context).getBoolean(PAIRED, false) && AdbPairingRust.keyExists(keyDirectory(context).path)
 
     /** `adbd` refused the key: the player removed the pairing or reset developer options. */
     fun forget(context: Context) { preferences(context).edit().putBoolean(PAIRED, false).commit() }
@@ -169,7 +169,9 @@ class WirelessWorkerStarter(context: Context) : WorkerStarter {
         const val LOCALHOST = "127.0.0.1"
     }
     private val appContext = context.applicationContext
-    private var client: AdbClient? = null
+    private val lock = Any()
+    @Volatile private var closed = false
+    private var client: AdbShellRust? = null
     private var port = -1
 
     override fun start(link: WorkerLink) {
@@ -181,20 +183,31 @@ class WirelessWorkerStarter(context: Context) : WorkerStarter {
             ?: AdbMdns.scan()?.also { DiagnosticTrace.event("adb", "mDNS found no live port on this phone; found wireless debugging on port $it by scan") }
             ?: error(WirelessDebugging.SWITCHED_OFF)
         DiagnosticTrace.event("adb", "Connecting to wireless debugging on port $port")
-        val connection = AdbClient(LOCALHOST, port, AdbKey.load(WirelessDebugging.keyDirectory(appContext)))
-        client = connection
-        try { connection.connect() } catch (refused: AdbNotPaired) {
+        val command = WirelessDebugging.shellLine(link.ownCommand())
+        val connection = try {
+            AdbShellRust.open(LOCALHOST, port, WirelessDebugging.keyDirectory(appContext).path, command)
+        } catch (refused: AdbNotPaired) {
+            link.forgetOwnCommand()
             DiagnosticTrace.error("adb", "Wireless debugging refused the key", refused)
             WirelessDebugging.forget(appContext)
             error(WirelessDebugging.REFUSED)
-        }
-        val command = WirelessDebugging.shellLine(link.ownCommand())
-        val output = try {
-            connection.shell(command) { reason -> link.disconnected("${WirelessDebugging.LOST}: $reason") }
         } catch (error: Throwable) {
             link.forgetOwnCommand()
             throw error
         }
+        // A close() that raced the connection setup wins: never start a shell after the starter is closed.
+        val racing = synchronized(lock) {
+            if (closed) true else {
+                client = connection
+                false
+            }
+        }
+        if (racing) {
+            connection.close()
+            link.forgetOwnCommand()
+            error("Worker starter was closed")
+        }
+        val output = connection.shell { reason -> link.disconnected("${WirelessDebugging.LOST}: $reason") }
         DiagnosticTrace.event("adb", "Started the app's own worker starter over ADB after ${link.elapsed()} ms")
         link.watch(output) { null }
     }
@@ -204,7 +217,10 @@ class WirelessWorkerStarter(context: Context) : WorkerStarter {
         "Wireless debugging, ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} API ${Build.VERSION.SDK_INT}"
 
     override fun close() {
-        client?.close()
-        client = null
+        val current = synchronized(lock) {
+            closed = true
+            client.also { client = null }
+        }
+        current?.close()
     }
 }
