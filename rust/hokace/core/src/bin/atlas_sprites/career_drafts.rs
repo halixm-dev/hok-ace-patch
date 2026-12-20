@@ -168,25 +168,7 @@ pub(super) fn render() -> Result<[(&'static str, &'static str, Image); 2]> {
     let faces = glyphs(&achievement);
     let mut skins = label(117, &[("SKINS", 21)], &faces)?;
     let my = my.crop([0, 0, 117, 22])?;
-    for (dst, src) in skins
-        .rgba
-        .as_chunks_mut::<4>()
-        .0
-        .iter_mut()
-        .zip(my.rgba.as_chunks::<4>().0)
-    {
-        let src_alpha = u32::from(src[3]);
-        if src_alpha == 0 {
-            continue;
-        }
-        let other = u32::from(dst[3]) * (255 - src_alpha);
-        let alpha = src_alpha * 255 + other;
-        for channel in 0..3 {
-            let value = u32::from(src[channel]) * src_alpha * 255 + u32::from(dst[channel]) * other;
-            dst[channel] = ((value + alpha / 2) / alpha) as u8;
-        }
-        dst[3] = ((alpha + 127) / 255) as u8;
-    }
+    skins.alpha_composite(&my);
     Ok([
         ("Image_410780920", "MY SKINS", skins),
         (

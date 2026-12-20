@@ -19,7 +19,7 @@ use std::process::ExitCode;
 use flate2::bufread::GzDecoder;
 use hokace_core::{
     catalog::py_repr,
-    mobile_graphics::{Sprites, atlas_labels, decode_astc},
+    mobile_graphics::{Sprites, atlas_labels, decode_astc, png_name},
     qts_relocate::read_raw,
     scan::{Package, build_slot_map},
     sprite_table::{REGION_SPRITE_ASSETS, sprite_rects},
@@ -172,8 +172,11 @@ fn write_text(path: &Path, text: String) -> Result<()> {
     Ok(())
 }
 
-fn table(package: &Path, out: Option<&Path>) -> Result<ExitCode> {
-    let graphics = graphics()?;
+fn table(
+    package: &Path,
+    out: Option<&Path>,
+    graphics: &HashMap<String, Value>,
+) -> Result<ExitCode> {
     for (texture, sprite_table) in REGION_SPRITE_ASSETS {
         let hash = format!("{texture:016X}");
         let Some(record) = graphics.get(&hash) else {
@@ -237,9 +240,9 @@ fn restore(
     layouts: &[PathBuf],
     out: Option<&Path>,
     check: bool,
+    graphics: &HashMap<String, Value>,
 ) -> Result<ExitCode> {
     let (texture, sprite_table) = REGION_SPRITE_ASSETS[0];
-    let graphics = graphics()?;
     let graphic = Graphic::from_catalog(graphics.get(CAREER).ok_or("missing Career atlas")?)?;
     let (image, rects) = graphic.read_atlas(pristine, texture, sprite_table)?;
     let mut wanted: BTreeMap<String, usize> = graphic
@@ -285,14 +288,10 @@ fn restore(
                 let Some(filename) = path.file_name().and_then(|name| name.to_str()) else {
                     continue;
                 };
-                let (stem, extension) = filename.rsplit_once('.').unwrap_or((filename, ""));
-                let png = if cfg!(windows) {
-                    extension.eq_ignore_ascii_case("png")
-                } else {
-                    extension == "png"
+                let Some(name) = png_name(filename) else {
+                    continue;
                 };
-                let name = if stem.is_empty() { filename } else { stem };
-                if png && !wanted.contains_key(name) {
+                if !wanted.contains_key(name) {
                     extra.push(name.to_owned());
                 }
             }
@@ -370,7 +369,11 @@ fn run() -> Result<ExitCode> {
     }
     let out = out.as_deref();
     match command {
-        "table" => table(&source.ok_or("table requires --package")?, out),
+        "table" => table(
+            &source.ok_or("table requires --package")?,
+            out,
+            &graphics()?,
+        ),
         "labels" => {
             let art = source.as_deref().unwrap_or(Path::new(ART));
             if let Some(out) = out {
@@ -390,7 +393,7 @@ fn run() -> Result<ExitCode> {
                 return Err(format!("{command} requires --out when writing").into());
             }
             if command == "restore" {
-                restore(&pristine, &layouts, out, check)
+                restore(&pristine, &layouts, out, check, &graphics()?)
             } else {
                 layout::run(&pristine, out, check)
             }

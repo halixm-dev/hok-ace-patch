@@ -9,7 +9,9 @@ use std::process::ExitCode;
 use hokace_codecs::png::decode_rgba;
 use hokace_core::{
     languages::{ENGLISH, LANGUAGES},
-    mobile_graphics::{ATLAS_WORDING, GREY_LABELS, LABEL_TEXTURES, SECRET_TITLES, SHADED_LABELS},
+    mobile_graphics::{
+        ATLAS_WORDING, GREY_LABELS, LABEL_TEXTURES, SECRET_TITLES, SHADED_LABELS, png_stem,
+    },
 };
 
 use super::{CAREER, Result};
@@ -38,14 +40,9 @@ fn image_files(path: &Path) -> Result<Vec<(String, PathBuf)>> {
         let Some(filename) = path.file_name().and_then(|name| name.to_str()) else {
             continue;
         };
-        let matched = if cfg!(windows) {
-            filename.to_ascii_lowercase()
-        } else {
-            filename.to_owned()
-        };
         let prefix = if cfg!(windows) { "image_" } else { "Image_" };
-        if matched.starts_with(prefix) && matched.ends_with(".png") {
-            found.push((filename[..filename.len() - 4].to_owned(), path));
+        if let Some(stem) = png_stem(filename, prefix) {
+            found.push((stem.to_owned(), path));
         }
     }
     Ok(found)
@@ -184,6 +181,17 @@ impl Label {
 pub fn check(art: &Path) -> Result<ExitCode> {
     let mut codes: Vec<_> = LANGUAGES.iter().map(|language| language.code).collect();
     codes.sort_unstable();
+    let failed_atlases = check_atlas_labels(art, &codes)?;
+    let failed_textures = check_label_textures(art, &codes)?;
+    Ok(if failed_atlases || failed_textures {
+        ExitCode::FAILURE
+    } else {
+        ExitCode::SUCCESS
+    })
+}
+
+/// First pass: every `ATLAS_WORDING` folder and the `labels*` folders under `art`.
+fn check_atlas_labels(art: &Path, codes: &[&str]) -> Result<bool> {
     let mut folders: BTreeMap<PathBuf, &[(&str, &str)]> = ATLAS_WORDING
         .iter()
         .map(|&(atlas, wording)| (Path::new(atlas).join("labels"), wording))
@@ -218,7 +226,7 @@ pub fn check(art: &Path) -> Result<ExitCode> {
             .map(|(name, path)| (name, vec![path]))
             .collect();
         if folder.ends_with("labels") {
-            for code in &codes {
+            for code in codes {
                 for (name, path) in image_files(&directory.join(code))? {
                     shipped.entry(name).or_default().push(path);
                 }
@@ -262,10 +270,16 @@ pub fn check(art: &Path) -> Result<ExitCode> {
             }
         }
     }
+    Ok(failed)
+}
+
+/// Second pass: the standalone `LABEL_TEXTURES` labels.
+fn check_label_textures(art: &Path, codes: &[&str]) -> Result<bool> {
+    let mut failed = false;
     let mut textures = LABEL_TEXTURES;
     textures.sort_unstable_by_key(|&(texture, _)| texture);
     for (texture, (width, height, name)) in textures {
-        for code in &codes {
+        for code in codes {
             let base = format!("{texture:016X}/labels/{code}/{name}");
             let path = art.join(format!("{base}.png"));
             if !path.is_file() {
@@ -291,11 +305,7 @@ pub fn check(art: &Path) -> Result<ExitCode> {
             failed |= !faults.is_empty();
         }
     }
-    Ok(if failed {
-        ExitCode::FAILURE
-    } else {
-        ExitCode::SUCCESS
-    })
+    Ok(failed)
 }
 
 fn print_result(path: &str, width: usize, height: usize, wording: Option<&str>, faults: &[String]) {

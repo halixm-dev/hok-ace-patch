@@ -50,6 +50,30 @@ impl Image {
         }
     }
 
+    /// Composite `other` over `self` with straight-alpha source-over (same size, top-down RGBA).
+    pub fn alpha_composite(&mut self, other: &Self) {
+        for (dst, src) in self
+            .rgba
+            .as_chunks_mut::<4>()
+            .0
+            .iter_mut()
+            .zip(other.rgba.as_chunks::<4>().0)
+        {
+            let src_alpha = u32::from(src[3]);
+            if src_alpha == 0 {
+                continue;
+            }
+            let other_alpha = u32::from(dst[3]) * (255 - src_alpha);
+            let alpha = src_alpha * 255 + other_alpha;
+            for channel in 0..3 {
+                let value = u32::from(src[channel]) * src_alpha * 255
+                    + u32::from(dst[channel]) * other_alpha;
+                dst[channel] = ((value + alpha / 2) / alpha) as u8;
+            }
+            dst[3] = ((alpha + 127) / 255) as u8;
+        }
+    }
+
     pub fn outline(
         &mut self,
         [left, top, right, bottom]: Rect,

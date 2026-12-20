@@ -819,6 +819,37 @@ fn port_blocks(mobile_raw: &[u8], graphic: &Graphic, payload: &[u8]) -> Result<V
     Ok(out)
 }
 
+/// The filename stem of a PNG named `<prefix><stem>.png` (case-insensitive on Windows, matching
+/// `glob`). `prefix` is expected in its canonical case (e.g. `Image_`); on Windows the match ignores
+/// case. Returns `None` when the name does not match.
+pub fn png_stem<'a>(filename: &'a str, prefix: &str) -> Option<&'a str> {
+    let (stem, extension) = filename.rsplit_once('.')?;
+    let ext_ok = if cfg!(windows) {
+        extension.eq_ignore_ascii_case("png")
+    } else {
+        extension == "png"
+    };
+    let prefix_ok = if cfg!(windows) {
+        stem.get(..prefix.len())
+            .is_some_and(|head| head.eq_ignore_ascii_case(prefix))
+    } else {
+        stem.starts_with(prefix)
+    };
+    (ext_ok && prefix_ok).then_some(stem)
+}
+
+/// The stem of a plain `.png` filename (`<name>.png`, case-insensitive extension on Windows). For a
+/// dotfile like `.png` the whole filename is returned, matching `Path.file_stem` on Python.
+pub fn png_name(filename: &str) -> Option<&str> {
+    let (stem, extension) = filename.rsplit_once('.')?;
+    let ext_ok = if cfg!(windows) {
+        extension.eq_ignore_ascii_case("png")
+    } else {
+        extension == "png"
+    };
+    ext_ok.then_some(if stem.is_empty() { filename } else { stem })
+}
+
 /// `codec_backend.png_pixels(path, size)`: RGBA when the art has the expected size.
 fn png_pixels(path: &Path, size: (i64, i64)) -> Result<Option<Vec<u8>>, PyError> {
     let data = fs::read(path).map_err(|e| pyos::os_error(&e, Call::Crt, &[path]))?;
@@ -872,23 +903,9 @@ pub fn atlas_art(catalog: &Path, texture: &str, sprites: &Sprites) -> Result<(Ar
         .flatten()
         .map(|entry| entry.path())
         .filter(|path| {
-            let name = path
-                .file_name()
-                .map(|n| n.to_string_lossy().into_owned())
-                .unwrap_or_default();
-            let name = if cfg!(windows) {
-                name.to_lowercase()
-            } else {
-                name
-            };
-            let (prefix, suffix) = if cfg!(windows) {
-                ("image_", ".png")
-            } else {
-                ("Image_", ".png")
-            };
-            name.len() >= prefix.len() + suffix.len()
-                && name.starts_with(prefix)
-                && name.ends_with(suffix)
+            path.file_name()
+                .and_then(|n| n.to_str())
+                .is_some_and(|name| png_stem(name, "Image_").is_some())
         })
         .collect();
     restore.sort();
@@ -1611,5 +1628,26 @@ mod tests {
     fn boxes_cover_their_blocks() {
         let touched = box_blocks(&[[2, 0, 6, 1]], 8, 8);
         assert_eq!(touched.into_iter().collect::<Vec<_>>(), vec![2, 3]);
+    }
+
+    #[test]
+    fn png_stem_matches_prefixed_png_names() {
+        assert_eq!(png_stem("Image_123.png", "Image_"), Some("Image_123"));
+        assert_eq!(png_stem("Image_123.PNG", "Image_"), Some("Image_123"));
+        assert_eq!(png_stem("image_123.png", "Image_"), Some("image_123"));
+        assert_eq!(png_stem("Other_123.png", "Image_"), None);
+        assert_eq!(png_stem("Image_123.jpg", "Image_"), None);
+        assert_eq!(png_stem("Image_123", "Image_"), None);
+        assert_eq!(png_stem(".png", "Image_"), None);
+    }
+
+    #[test]
+    fn png_name_takes_any_png_stem() {
+        assert_eq!(png_name("Image_123.png"), Some("Image_123"));
+        assert_eq!(png_name("Image_123.PNG"), Some("Image_123"));
+        assert_eq!(png_name("foo.bar.png"), Some("foo.bar"));
+        assert_eq!(png_name(".png"), Some(".png"));
+        assert_eq!(png_name("Image_123.jpg"), None);
+        assert_eq!(png_name("Image_123"), None);
     }
 }
