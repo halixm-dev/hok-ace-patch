@@ -162,59 +162,16 @@ impl FirstSetupJournal {
         consent_request: Option<&str>,
         parent_run: Option<&str>,
     ) -> Result<Self, StoreError> {
-        if !data_loss_confirmed {
-            return Err(StoreError::Validation(
-                "First setup requires explicit data-loss consent".into(),
-            ));
-        }
-        let requires_signature_conversion =
-            source.certificate_sha256 != GAME_SIGNER_CERTIFICATE_SHA256;
-        if !requires_signature_conversion || source.debuggable {
-            return Err(StoreError::Validation(
-                "Converted or debug games cannot enter first setup".into(),
-            ));
-        }
-        normal.require_recovery()?;
-        for identity in [source, normal, access] {
-            validate_identity_bounds(identity, "First setup identities are invalid")?;
-        }
-        if source.package != normal.package
-            || source.version_code != normal.version_code
-            || source.version_name != normal.version_name
-        {
-            return Err(StoreError::Validation(
-                "Source and normal APK identities do not match".into(),
-            ));
-        }
-        if !access.debuggable
-            || access.package != normal.package
-            || access.certificate_sha256 != normal.certificate_sha256
-            || access.version_code != normal.version_code
-            || access.version_name != normal.version_name
-        {
-            return Err(StoreError::Validation(
-                "Access APK identity does not match normal APK".into(),
-            ));
-        }
-        if !is_valid_uuid(preparation_id) {
-            return Err(StoreError::Validation("Invalid preparation session".into()));
-        }
-        if !is_valid_sha256(engine_id) {
-            return Err(StoreError::Validation("Invalid engine_id".into()));
-        }
+        validate_first_setup_create_inputs(
+            preparation_id,
+            source,
+            normal,
+            access,
+            engine_id,
+            data_loss_confirmed,
+        )?;
         let id = durable_files::new_uuid_v4()?;
-        if let Some(cr) = consent_request
-            && !is_valid_uuid(cr)
-        {
-            return Err(StoreError::Validation(
-                "Invalid consent_request session".into(),
-            ));
-        }
-        if let Some(pr) = parent_run
-            && !is_valid_uuid(pr)
-        {
-            return Err(StoreError::Validation("Invalid parent_run session".into()));
-        }
+        validate_first_setup_links(consent_request, parent_run)?;
 
         let target = parent.join(&id);
         let staging = parent.join(format!("{INITIALIZING}{id}"));
@@ -224,27 +181,14 @@ impl FirstSetupJournal {
             ));
         }
 
-        let mut map = Map::new();
-        map.insert("schema".into(), 1_u64.into());
-        map.insert("id".into(), Value::String(id));
-        map.insert(
-            "preparation".into(),
-            Value::String(preparation_id.to_owned()),
-        );
-        map.insert("engine_id".into(), Value::String(engine_id.to_owned()));
-        map.insert("source".into(), source.to_json());
-        map.insert("normal".into(), normal.to_json());
-        if let Some(cr) = consent_request {
-            map.insert("consent_request".into(), Value::String(cr.to_owned()));
-        }
-        if let Some(pr) = parent_run {
-            map.insert("parent_run".into(), Value::String(pr.to_owned()));
-        }
-        map.insert("data_loss_confirmed".into(), Value::Bool(true));
-        map.insert("normal_verified".into(), Value::Bool(false));
-        map.insert(
-            "phase".into(),
-            Value::String(FirstSetupPhase::Prepared.as_str().to_owned()),
+        let map = build_first_setup_value(
+            id,
+            preparation_id,
+            engine_id,
+            source,
+            normal,
+            consent_request,
+            parent_run,
         );
 
         let mut staged = Self {
@@ -706,6 +650,109 @@ fn validate_first_setup_phase_requirements(
         }
     }
     Ok(())
+}
+
+fn validate_first_setup_create_inputs(
+    preparation_id: &str,
+    source: &ApkIdentity,
+    normal: &ApkIdentity,
+    access: &ApkIdentity,
+    engine_id: &str,
+    data_loss_confirmed: bool,
+) -> Result<(), StoreError> {
+    if !data_loss_confirmed {
+        return Err(StoreError::Validation(
+            "First setup requires explicit data-loss consent".into(),
+        ));
+    }
+    let requires_signature_conversion = source.certificate_sha256 != GAME_SIGNER_CERTIFICATE_SHA256;
+    if !requires_signature_conversion || source.debuggable {
+        return Err(StoreError::Validation(
+            "Converted or debug games cannot enter first setup".into(),
+        ));
+    }
+    normal.require_recovery()?;
+    for identity in [source, normal, access] {
+        validate_identity_bounds(identity, "First setup identities are invalid")?;
+    }
+    if source.package != normal.package
+        || source.version_code != normal.version_code
+        || source.version_name != normal.version_name
+    {
+        return Err(StoreError::Validation(
+            "Source and normal APK identities do not match".into(),
+        ));
+    }
+    if !access.debuggable
+        || access.package != normal.package
+        || access.certificate_sha256 != normal.certificate_sha256
+        || access.version_code != normal.version_code
+        || access.version_name != normal.version_name
+    {
+        return Err(StoreError::Validation(
+            "Access APK identity does not match normal APK".into(),
+        ));
+    }
+    if !is_valid_uuid(preparation_id) {
+        return Err(StoreError::Validation("Invalid preparation session".into()));
+    }
+    if !is_valid_sha256(engine_id) {
+        return Err(StoreError::Validation("Invalid engine_id".into()));
+    }
+    Ok(())
+}
+
+fn validate_first_setup_links(
+    consent_request: Option<&str>,
+    parent_run: Option<&str>,
+) -> Result<(), StoreError> {
+    if let Some(cr) = consent_request
+        && !is_valid_uuid(cr)
+    {
+        return Err(StoreError::Validation(
+            "Invalid consent_request session".into(),
+        ));
+    }
+    if let Some(pr) = parent_run
+        && !is_valid_uuid(pr)
+    {
+        return Err(StoreError::Validation("Invalid parent_run session".into()));
+    }
+    Ok(())
+}
+
+fn build_first_setup_value(
+    id: String,
+    preparation_id: &str,
+    engine_id: &str,
+    source: &ApkIdentity,
+    normal: &ApkIdentity,
+    consent_request: Option<&str>,
+    parent_run: Option<&str>,
+) -> Map<String, Value> {
+    let mut map = Map::new();
+    map.insert("schema".into(), 1_u64.into());
+    map.insert("id".into(), Value::String(id));
+    map.insert(
+        "preparation".into(),
+        Value::String(preparation_id.to_owned()),
+    );
+    map.insert("engine_id".into(), Value::String(engine_id.to_owned()));
+    map.insert("source".into(), source.to_json());
+    map.insert("normal".into(), normal.to_json());
+    if let Some(cr) = consent_request {
+        map.insert("consent_request".into(), Value::String(cr.to_owned()));
+    }
+    if let Some(pr) = parent_run {
+        map.insert("parent_run".into(), Value::String(pr.to_owned()));
+    }
+    map.insert("data_loss_confirmed".into(), Value::Bool(true));
+    map.insert("normal_verified".into(), Value::Bool(false));
+    map.insert(
+        "phase".into(),
+        Value::String(FirstSetupPhase::Prepared.as_str().to_owned()),
+    );
+    map
 }
 
 #[cfg(test)]
