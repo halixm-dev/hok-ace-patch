@@ -174,8 +174,7 @@ impl PatchRequestStore {
         Ok(receipt)
     }
 
-    /// Loads and parses `preparations/<id>/receipt.json`, enforcing schema and identity invariants.
-    pub fn load_receipt(&self, id: &str) -> Result<PreparationReceipt, StoreError> {
+    fn read_receipt_object(&self, id: &str) -> Result<(u64, bool, Map<String, Value>), StoreError> {
         let path = self.receipt_path(id)?;
         let bytes = durable_files::read_committed(&path)?;
         if !(1..=MAX_RECEIPT_BYTES).contains(&bytes.len()) {
@@ -203,11 +202,13 @@ impl PatchRequestStore {
             }
             None => false,
         };
+        Ok((schema, root, obj.clone()))
+    }
 
-        let keys: HashSet<&str> = obj.keys().map(String::as_str).collect();
+    fn validate_receipt_fields(root: bool, keys: &HashSet<&str>) -> Result<(), StoreError> {
         if root {
             let expected: HashSet<&str> = ["schema", "root", "source"].into_iter().collect();
-            if keys != expected {
+            if *keys != expected {
                 return Err(StoreError::Validation("Unknown preparation fields".into()));
             }
         } else {
@@ -227,7 +228,14 @@ impl PatchRequestStore {
                 return Err(StoreError::Validation("Unknown preparation fields".into()));
             }
         }
+        Ok(())
+    }
 
+    fn receipt_from_object(
+        schema: u64,
+        root: bool,
+        obj: &Map<String, Value>,
+    ) -> Result<PreparationReceipt, StoreError> {
         for key in ["source", "installed_source", "normal", "access"] {
             validate_canonical_identity(obj, key)?;
         }
@@ -255,6 +263,14 @@ impl PatchRequestStore {
             engine_id,
             label_warning,
         })
+    }
+
+    /// Loads and parses `preparations/<id>/receipt.json`, enforcing schema and identity invariants.
+    pub fn load_receipt(&self, id: &str) -> Result<PreparationReceipt, StoreError> {
+        let (schema, root, obj) = self.read_receipt_object(id)?;
+        let keys: HashSet<&str> = obj.keys().map(String::as_str).collect();
+        Self::validate_receipt_fields(root, &keys)?;
+        Self::receipt_from_object(schema, root, &obj)
     }
 
     fn binding(
