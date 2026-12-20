@@ -11,6 +11,7 @@ use std::time::UNIX_EPOCH;
 use crate::scan::{self, Package, PyError, Slot};
 
 mod assembly;
+mod edits;
 pub use assembly::{BuildRequest, Stage, build, build_with_bc7, render_atlas};
 
 type Slots = HashMap<u64, BTreeMap<u32, Slot>>;
