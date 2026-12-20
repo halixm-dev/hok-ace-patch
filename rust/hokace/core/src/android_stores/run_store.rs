@@ -195,6 +195,338 @@ fn validate_apk_record(value: &Value) -> Result<(), StoreError> {
     Ok(())
 }
 
+struct RunHeader<'a> {
+    session_id: &'a str,
+    authorization_key: &'a str,
+    lifecycle: &'a str,
+    record_sha256: &'a str,
+}
+
+struct AuthContext<'a> {
+    action: &'a str,
+    language: &'a str,
+    provider_key: &'a str,
+    target: Target,
+}
+
+fn validate_envelope_and_keys<'a>(
+    id: &str,
+    value: &'a Value,
+) -> Result<(&'a Map<String, Value>, RunHeader<'a>), StoreError> {
+    let obj = value
+        .as_object()
+        .ok_or_else(|| StoreError::Validation("Run record must be an object".into()))?;
+
+    let present_optional: Vec<&str> = obj
+        .keys()
+        .filter_map(|k| {
+            OPTIONAL_FIELDS
+                .iter()
+                .copied()
+                .find(|opt| *opt == k.as_str())
+        })
+        .collect();
+    let expected_len = REQUIRED_FIELDS.len() + present_optional.len();
+    if obj.len() != expected_len || !REQUIRED_FIELDS.iter().all(|k| obj.contains_key(*k)) {
+        return Err(StoreError::Validation(
+            "Unknown or missing run fields".into(),
+        ));
+    }
+
+    let rec_id = require_str(obj, "id")?;
+    let session_id = require_str(obj, "session_id")?;
+    let authorization_key = require_str(obj, "authorization_key")?;
+    let lifecycle = require_str(obj, "lifecycle")?;
+    let record_sha256 = require_str(obj, "record_sha256")?;
+
+    if require_u64(obj, "schema")? != 1 || rec_id != id || !is_valid_uuid(rec_id) {
+        return Err(StoreError::Validation("Invalid run schema or id".into()));
+    }
+
+    Ok((
+        obj,
+        RunHeader {
+            session_id,
+            authorization_key,
+            lifecycle,
+            record_sha256,
+        },
+    ))
+}
+
+fn validate_authorization<'a>(
+    obj: &'a Map<String, Value>,
+    expected_work_root: &str,
+    authorization_key: &str,
+) -> Result<AuthContext<'a>, StoreError> {
+    let auth = obj
+        .get("authorization")
+        .and_then(Value::as_object)
+        .ok_or_else(|| StoreError::Validation("authorization must be an object".into()))?;
+    check_exact_keys(
+        auth,
+        &[
+            "action",
+            "language",
+            "provider",
+            "target",
+            "work_root",
+            "authorized_ms",
+            "source",
+        ],
+    )?;
+    let action = require_str(auth, "action")?;
+    let language = require_str(auth, "language")?;
+    let provider_key = require_str(auth, "provider")?;
+    let work_root = require_str(auth, "work_root")?;
+    let source = require_str(auth, "source")?;
+    let authorized_ms = require_u64(auth, "authorized_ms")?;
+
+    if !ACTIONS.contains(&action) || !PATCH_LANGUAGES.contains(&language) {
+        return Err(StoreError::Validation("Unsupported saved action".into()));
+    }
+    if !ShellProvider::ALL.iter().any(|p| p.key() == provider_key) {
+        return Err(StoreError::Validation("Unknown saved provider".into()));
+    }
+
+    let target_val = auth
+        .get("target")
+        .ok_or_else(|| StoreError::Validation("Missing target".into()))?;
+    let target = Target::from_json(target_val)?;
+    if !(1..=256).contains(&target.device.chars().count())
+        || target.android_user != 0
+        || target.package != GAME_PACKAGE
+    {
+        return Err(StoreError::Validation("Unsupported saved target".into()));
+    }
+    if work_root != expected_work_root || source != "explicit_start" || authorized_ms == 0 {
+        return Err(StoreError::Validation(
+            "Invalid authorization root, source, or timestamp".into(),
+        ));
+    }
+
+    let expected_auth_key = receipts::identity_key(&obj["authorization"])?;
+    if authorization_key != expected_auth_key {
+        return Err(StoreError::Validation("Authorization changed".into()));
+    }
+
+    Ok(AuthContext {
+        action,
+        language,
+        provider_key,
+        target,
+    })
+}
+
+fn validate_identity_flags(
+    obj: &Map<String, Value>,
+    id: &str,
+    session_id: &str,
+    lifecycle: &str,
+) -> Result<(), StoreError> {
+    if session_id != id {
+        return Err(StoreError::Validation("session_id must equal id".into()));
+    }
+    if !LIFECYCLES.contains(&lifecycle) {
+        return Err(StoreError::Validation("Unknown lifecycle".into()));
+    }
+
+    let continuation = require_bool(obj, "continuation")?;
+    let stop_requested = require_bool(obj, "stop_requested")?;
+    if continuation && stop_requested {
+        return Err(StoreError::Validation(
+            "continuation and stop_requested cannot both be true".into(),
+        ));
+    }
+    Ok(())
+}
+
+fn validate_attempts(obj: &Map<String, Value>) -> Result<(), StoreError> {
+    let attempts = obj
+        .get("attempts")
+        .and_then(Value::as_object)
+        .ok_or_else(|| StoreError::Validation("attempts must be an object".into()))?;
+    if attempts.len() > MAX_ATTEMPTS {
+        return Err(StoreError::Validation("Too many attempts".into()));
+    }
+    for (operation, count_val) in attempts {
+        if !is_valid_operation(operation) {
+            return Err(StoreError::Validation("Invalid operation name".into()));
+        }
+        let count = count_val
+            .as_u64()
+            .ok_or_else(|| StoreError::Validation("Attempt count must be integer".into()))?;
+        if !(1..=2).contains(&count) {
+            return Err(StoreError::Validation("Attempt count out of range".into()));
+        }
+    }
+
+    if let Some(last_op_val) = obj.get("last_operation") {
+        let last_op = last_op_val
+            .as_str()
+            .ok_or_else(|| StoreError::Validation("last_operation must be a string".into()))?;
+        if !is_valid_operation(last_op) {
+            return Err(StoreError::Validation("Invalid last_operation".into()));
+        }
+    }
+
+    if let Some(failure_val) = obj.get("failure") {
+        let failure = failure_val
+            .as_object()
+            .ok_or_else(|| StoreError::Validation("failure must be an object".into()))?;
+        check_exact_keys(failure, &["operation", "class"])?;
+        let op = require_str(failure, "operation")?;
+        let class = require_str(failure, "class")?;
+        if !is_valid_operation(op) || !is_valid_failure_class(class) {
+            return Err(StoreError::Validation("Invalid failure record".into()));
+        }
+        if !attempts.contains_key(op) {
+            return Err(StoreError::Validation(
+                "Failure of an operation that never began".into(),
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn validate_optional_sections(obj: &Map<String, Value>) -> Result<(), StoreError> {
+    if let Some(waiting_val) = obj.get("waiting") {
+        let waiting = waiting_val
+            .as_str()
+            .ok_or_else(|| StoreError::Validation("waiting must be a string".into()))?;
+        if !WAITING_REASONS.contains(&waiting) {
+            return Err(StoreError::Validation("Unknown waiting reason".into()));
+        }
+    }
+
+    if let Some(sd_val) = obj.get("source_download") {
+        let sd = sd_val
+            .as_object()
+            .ok_or_else(|| StoreError::Validation("source_download must be an object".into()))?;
+        check_exact_keys(sd, &["snapshot_sha256", "state"])?;
+        let sha = require_str(sd, "snapshot_sha256")?;
+        let state = require_str(sd, "state")?;
+        if !is_valid_sha256(sha) || !matches!(state, "required" | "confirmed") {
+            return Err(StoreError::Validation("Invalid source_download".into()));
+        }
+    }
+
+    if let Some(redownload_val) = obj.get("redownload") {
+        if !redownload_val.is_object() {
+            return Err(StoreError::Validation(
+                "redownload must be an object".into(),
+            ));
+        }
+        redownload_consent::validate(redownload_val)?;
+    }
+
+    if let Some(pkgs_val) = obj.get("redownloaded_packages") {
+        let pkgs = pkgs_val.as_array().ok_or_else(|| {
+            StoreError::Validation("redownloaded_packages must be an array".into())
+        })?;
+        if pkgs.is_empty() || pkgs.len() > MAX_REDOWNLOADED_PACKAGES {
+            return Err(StoreError::Validation(
+                "redownloaded_packages length out of bounds".into(),
+            ));
+        }
+        let mut seen = HashSet::with_capacity(pkgs.len());
+        for item in pkgs {
+            let name = item
+                .as_str()
+                .filter(|s| is_valid_package_id(s))
+                .ok_or_else(|| StoreError::Validation("Invalid re-downloaded package".into()))?;
+            if !seen.insert(name) {
+                return Err(StoreError::Validation(
+                    "Duplicate re-downloaded package".into(),
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn validate_preparation(obj: &Map<String, Value>, provider_key: &str) -> Result<(), StoreError> {
+    let prep_val = &obj["preparation"];
+    if !prep_val.is_null() {
+        let prep = prep_val
+            .as_object()
+            .ok_or_else(|| StoreError::Validation("preparation must be an object".into()))?;
+        let is_root = require_bool(prep, "root")?;
+        if is_root {
+            check_exact_keys(prep, &["id", "receipt_sha256", "root", "source"])?;
+        } else {
+            check_exact_keys(
+                prep,
+                &["id", "receipt_sha256", "root", "source", "normal", "access"],
+            )?;
+        }
+        let prep_id = require_str(prep, "id")?;
+        let receipt_sha = require_str(prep, "receipt_sha256")?;
+        if !is_valid_uuid(prep_id) || !is_valid_sha256(receipt_sha) {
+            return Err(StoreError::Validation(
+                "Invalid preparation identity".into(),
+            ));
+        }
+        if is_root != (provider_key == ShellProvider::Root.key()) {
+            return Err(StoreError::Validation(
+                "preparation.root mismatches provider".into(),
+            ));
+        }
+        validate_apk_record(&prep["source"])?;
+        if !is_root {
+            validate_apk_record(&prep["normal"])?;
+            validate_apk_record(&prep["access"])?;
+        }
+    }
+    Ok(())
+}
+
+fn validate_input_identity(
+    obj: &Map<String, Value>,
+    target: &Target,
+    provider_key: &str,
+    action: &str,
+    language: &str,
+) -> Result<(), StoreError> {
+    let input_val = &obj["input_identity"];
+    if !input_val.is_null() {
+        let input_obj = input_val
+            .as_object()
+            .ok_or_else(|| StoreError::Validation("input_identity must be an object".into()))?;
+        let in_target = input_obj
+            .get("target")
+            .and_then(Value::as_object)
+            .ok_or_else(|| StoreError::Validation("input_identity.target missing".into()))?;
+        let in_request = input_obj
+            .get("request")
+            .and_then(Value::as_object)
+            .ok_or_else(|| StoreError::Validation("input_identity.request missing".into()))?;
+        if in_target.get("device").and_then(Value::as_str) != Some(target.device.as_str())
+            || in_target.get("android_user").and_then(Value::as_u64) != Some(target.android_user)
+            || in_target.get("package").and_then(Value::as_str) != Some(target.package.as_str())
+            || in_target.get("provider").and_then(Value::as_str) != Some(provider_key)
+            || in_request.get("action").and_then(Value::as_str) != Some(action)
+            || in_request.get("language").and_then(Value::as_str) != Some(language)
+        {
+            return Err(StoreError::Validation(
+                "input_identity mismatches authorization".into(),
+            ));
+        }
+        let _ = receipts::identity_key(input_val)?;
+    }
+    Ok(())
+}
+
+fn verify_record_checksum(obj: &Map<String, Value>, record_sha256: &str) -> Result<(), StoreError> {
+    let mut copy = obj.clone();
+    copy.remove("record_sha256");
+    let expected_checksum = receipts::identity_key(&Value::Object(copy))?;
+    if record_sha256 != expected_checksum {
+        return Err(StoreError::Integrity("Run record changed".into()));
+    }
+    Ok(())
+}
+
 /// Device, Android user, and target game package bound to a [`Run`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Target {
@@ -518,269 +850,20 @@ impl RunStore {
 
     /// Validates a parsed run JSON record against the full RunStore schema.
     pub fn validate(&self, id: &str, value: &Value) -> Result<(), StoreError> {
-        let obj = value
-            .as_object()
-            .ok_or_else(|| StoreError::Validation("Run record must be an object".into()))?;
-
-        let present_optional: Vec<&str> = obj
-            .keys()
-            .filter_map(|k| {
-                OPTIONAL_FIELDS
-                    .iter()
-                    .copied()
-                    .find(|opt| *opt == k.as_str())
-            })
-            .collect();
-        let expected_len = REQUIRED_FIELDS.len() + present_optional.len();
-        if obj.len() != expected_len || !REQUIRED_FIELDS.iter().all(|k| obj.contains_key(*k)) {
-            return Err(StoreError::Validation(
-                "Unknown or missing run fields".into(),
-            ));
-        }
-
-        let rec_id = require_str(obj, "id")?;
-        let session_id = require_str(obj, "session_id")?;
-        let authorization_key = require_str(obj, "authorization_key")?;
-        let lifecycle = require_str(obj, "lifecycle")?;
-        let record_sha256 = require_str(obj, "record_sha256")?;
-
-        if require_u64(obj, "schema")? != 1 || rec_id != id || !is_valid_uuid(rec_id) {
-            return Err(StoreError::Validation("Invalid run schema or id".into()));
-        }
-
-        let auth = obj
-            .get("authorization")
-            .and_then(Value::as_object)
-            .ok_or_else(|| StoreError::Validation("authorization must be an object".into()))?;
-        check_exact_keys(
-            auth,
-            &[
-                "action",
-                "language",
-                "provider",
-                "target",
-                "work_root",
-                "authorized_ms",
-                "source",
-            ],
+        let (obj, header) = validate_envelope_and_keys(id, value)?;
+        let auth = validate_authorization(obj, &self.work_root, header.authorization_key)?;
+        validate_identity_flags(obj, id, header.session_id, header.lifecycle)?;
+        validate_attempts(obj)?;
+        validate_optional_sections(obj)?;
+        validate_preparation(obj, auth.provider_key)?;
+        validate_input_identity(
+            obj,
+            &auth.target,
+            auth.provider_key,
+            auth.action,
+            auth.language,
         )?;
-        let action = require_str(auth, "action")?;
-        let language = require_str(auth, "language")?;
-        let provider_key = require_str(auth, "provider")?;
-        let work_root = require_str(auth, "work_root")?;
-        let source = require_str(auth, "source")?;
-        let authorized_ms = require_u64(auth, "authorized_ms")?;
-
-        if !ACTIONS.contains(&action) || !PATCH_LANGUAGES.contains(&language) {
-            return Err(StoreError::Validation("Unsupported saved action".into()));
-        }
-        if !ShellProvider::ALL.iter().any(|p| p.key() == provider_key) {
-            return Err(StoreError::Validation("Unknown saved provider".into()));
-        }
-
-        let target_val = auth
-            .get("target")
-            .ok_or_else(|| StoreError::Validation("Missing target".into()))?;
-        let target = Target::from_json(target_val)?;
-        if !(1..=256).contains(&target.device.chars().count())
-            || target.android_user != 0
-            || target.package != GAME_PACKAGE
-        {
-            return Err(StoreError::Validation("Unsupported saved target".into()));
-        }
-        if work_root != self.work_root || source != "explicit_start" || authorized_ms == 0 {
-            return Err(StoreError::Validation(
-                "Invalid authorization root, source, or timestamp".into(),
-            ));
-        }
-
-        let expected_auth_key = receipts::identity_key(&obj["authorization"])?;
-        if authorization_key != expected_auth_key {
-            return Err(StoreError::Validation("Authorization changed".into()));
-        }
-        if session_id != id {
-            return Err(StoreError::Validation("session_id must equal id".into()));
-        }
-        if !LIFECYCLES.contains(&lifecycle) {
-            return Err(StoreError::Validation("Unknown lifecycle".into()));
-        }
-
-        let continuation = require_bool(obj, "continuation")?;
-        let stop_requested = require_bool(obj, "stop_requested")?;
-        if continuation && stop_requested {
-            return Err(StoreError::Validation(
-                "continuation and stop_requested cannot both be true".into(),
-            ));
-        }
-
-        let attempts = obj
-            .get("attempts")
-            .and_then(Value::as_object)
-            .ok_or_else(|| StoreError::Validation("attempts must be an object".into()))?;
-        if attempts.len() > MAX_ATTEMPTS {
-            return Err(StoreError::Validation("Too many attempts".into()));
-        }
-        for (operation, count_val) in attempts {
-            if !is_valid_operation(operation) {
-                return Err(StoreError::Validation("Invalid operation name".into()));
-            }
-            let count = count_val
-                .as_u64()
-                .ok_or_else(|| StoreError::Validation("Attempt count must be integer".into()))?;
-            if !(1..=2).contains(&count) {
-                return Err(StoreError::Validation("Attempt count out of range".into()));
-            }
-        }
-
-        if let Some(last_op_val) = obj.get("last_operation") {
-            let last_op = last_op_val
-                .as_str()
-                .ok_or_else(|| StoreError::Validation("last_operation must be a string".into()))?;
-            if !is_valid_operation(last_op) {
-                return Err(StoreError::Validation("Invalid last_operation".into()));
-            }
-        }
-
-        if let Some(failure_val) = obj.get("failure") {
-            let failure = failure_val
-                .as_object()
-                .ok_or_else(|| StoreError::Validation("failure must be an object".into()))?;
-            check_exact_keys(failure, &["operation", "class"])?;
-            let op = require_str(failure, "operation")?;
-            let class = require_str(failure, "class")?;
-            if !is_valid_operation(op) || !is_valid_failure_class(class) {
-                return Err(StoreError::Validation("Invalid failure record".into()));
-            }
-            if !attempts.contains_key(op) {
-                return Err(StoreError::Validation(
-                    "Failure of an operation that never began".into(),
-                ));
-            }
-        }
-
-        if let Some(waiting_val) = obj.get("waiting") {
-            let waiting = waiting_val
-                .as_str()
-                .ok_or_else(|| StoreError::Validation("waiting must be a string".into()))?;
-            if !WAITING_REASONS.contains(&waiting) {
-                return Err(StoreError::Validation("Unknown waiting reason".into()));
-            }
-        }
-
-        if let Some(sd_val) = obj.get("source_download") {
-            let sd = sd_val.as_object().ok_or_else(|| {
-                StoreError::Validation("source_download must be an object".into())
-            })?;
-            check_exact_keys(sd, &["snapshot_sha256", "state"])?;
-            let sha = require_str(sd, "snapshot_sha256")?;
-            let state = require_str(sd, "state")?;
-            if !is_valid_sha256(sha) || !matches!(state, "required" | "confirmed") {
-                return Err(StoreError::Validation("Invalid source_download".into()));
-            }
-        }
-
-        if let Some(redownload_val) = obj.get("redownload") {
-            if !redownload_val.is_object() {
-                return Err(StoreError::Validation(
-                    "redownload must be an object".into(),
-                ));
-            }
-            redownload_consent::validate(redownload_val)?;
-        }
-
-        if let Some(pkgs_val) = obj.get("redownloaded_packages") {
-            let pkgs = pkgs_val.as_array().ok_or_else(|| {
-                StoreError::Validation("redownloaded_packages must be an array".into())
-            })?;
-            if pkgs.is_empty() || pkgs.len() > MAX_REDOWNLOADED_PACKAGES {
-                return Err(StoreError::Validation(
-                    "redownloaded_packages length out of bounds".into(),
-                ));
-            }
-            let mut seen = HashSet::with_capacity(pkgs.len());
-            for item in pkgs {
-                let name = item
-                    .as_str()
-                    .filter(|s| is_valid_package_id(s))
-                    .ok_or_else(|| {
-                        StoreError::Validation("Invalid re-downloaded package".into())
-                    })?;
-                if !seen.insert(name) {
-                    return Err(StoreError::Validation(
-                        "Duplicate re-downloaded package".into(),
-                    ));
-                }
-            }
-        }
-
-        let prep_val = &obj["preparation"];
-        if !prep_val.is_null() {
-            let prep = prep_val
-                .as_object()
-                .ok_or_else(|| StoreError::Validation("preparation must be an object".into()))?;
-            let is_root = require_bool(prep, "root")?;
-            if is_root {
-                check_exact_keys(prep, &["id", "receipt_sha256", "root", "source"])?;
-            } else {
-                check_exact_keys(
-                    prep,
-                    &["id", "receipt_sha256", "root", "source", "normal", "access"],
-                )?;
-            }
-            let prep_id = require_str(prep, "id")?;
-            let receipt_sha = require_str(prep, "receipt_sha256")?;
-            if !is_valid_uuid(prep_id) || !is_valid_sha256(receipt_sha) {
-                return Err(StoreError::Validation(
-                    "Invalid preparation identity".into(),
-                ));
-            }
-            if is_root != (provider_key == ShellProvider::Root.key()) {
-                return Err(StoreError::Validation(
-                    "preparation.root mismatches provider".into(),
-                ));
-            }
-            validate_apk_record(&prep["source"])?;
-            if !is_root {
-                validate_apk_record(&prep["normal"])?;
-                validate_apk_record(&prep["access"])?;
-            }
-        }
-
-        let input_val = &obj["input_identity"];
-        if !input_val.is_null() {
-            let input_obj = input_val
-                .as_object()
-                .ok_or_else(|| StoreError::Validation("input_identity must be an object".into()))?;
-            let in_target = input_obj
-                .get("target")
-                .and_then(Value::as_object)
-                .ok_or_else(|| StoreError::Validation("input_identity.target missing".into()))?;
-            let in_request = input_obj
-                .get("request")
-                .and_then(Value::as_object)
-                .ok_or_else(|| StoreError::Validation("input_identity.request missing".into()))?;
-            if in_target.get("device").and_then(Value::as_str) != Some(target.device.as_str())
-                || in_target.get("android_user").and_then(Value::as_u64)
-                    != Some(target.android_user)
-                || in_target.get("package").and_then(Value::as_str) != Some(target.package.as_str())
-                || in_target.get("provider").and_then(Value::as_str) != Some(provider_key)
-                || in_request.get("action").and_then(Value::as_str) != Some(action)
-                || in_request.get("language").and_then(Value::as_str) != Some(language)
-            {
-                return Err(StoreError::Validation(
-                    "input_identity mismatches authorization".into(),
-                ));
-            }
-            let _ = receipts::identity_key(input_val)?;
-        }
-
-        let mut copy = obj.clone();
-        copy.remove("record_sha256");
-        let expected_checksum = receipts::identity_key(&Value::Object(copy))?;
-        if record_sha256 != expected_checksum {
-            return Err(StoreError::Integrity("Run record changed".into()));
-        }
-
+        verify_record_checksum(obj, header.record_sha256)?;
         Ok(())
     }
 
