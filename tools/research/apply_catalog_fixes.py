@@ -27,6 +27,9 @@ Three kinds of change, all keyed by the Chinese source string in a catalog's `un
   each literally in both catalogs ("Round N", "Round N - Blazing", "Auction N", "Final Auction"), short
   enough for the HUD's round columns. It applies to the English catalog's `unique` values and
   to each `english_updates` row's new text, never to the row's previous text, which identifies the row.
+- both catalogs' `unique` translations and each `english_updates` row's new text name the chessplayer
+  香香 (double 香) `Xiang Xiang`, while a single 香 stays `Xiang`; legacy `Xiangxiang` and earlier bare
+  `Xiang` in those sources become `Xiang Xiang` (other names such as Xiang Yu are untouched).
 
 Edits only the named `unique` entries, byte-for-byte in the decompressed JSON, and checks that nothing
 else changed. Idempotent: a fix already present is left as it is. Run from the project root after
@@ -34,13 +37,66 @@ merging an upstream `resources/catalog*/catalog.json.gz`:
 
     .venv\Scripts\python.exe -I -X utf8 tools\research\apply_catalog_fixes.py
 """
-import gzip, io, json, pathlib, sys
+import gzip, io, json, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 ADDITIONS = json.loads((pathlib.Path(__file__).with_name("catalog_additions.json")).read_text(encoding="utf-8"))
 REWRITES = json.loads((pathlib.Path(__file__).with_name("catalog_rewrites.json")).read_text(encoding="utf-8"))
 ENGLISH_FIXES = json.loads(
     (pathlib.Path(__file__).with_name("catalog_english_fixes.json")).read_text(encoding="utf-8"))
+# 香香 (double 香) is "Xiang Xiang"; a single 香 is "Xiang". Upstream and earlier rewrites wrote the
+# romanization "Xiangxiang", and an intermediate fix wrote bare "Xiang"; normalize those in both
+# catalogs' translations and `english_updates` new texts, keyed on the Chinese source.
+FULL_NAME_SOURCE = "香香"
+NAME_FIXES = {"Xiangxiang": "Xiang"}
+SINGLE_XIANG = re.compile(r"(?<!Xiang )\bXiang\b(?! Xiang\b)")
+
+
+def _rename(value: str, source: str) -> str:
+    if FULL_NAME_SOURCE in source:
+        value = value.replace("Xiangxiang", "Xiang Xiang")
+        return SINGLE_XIANG.sub("Xiang Xiang", value)
+    for old, new in NAME_FIXES.items():
+        value = value.replace(old, new)
+    return value
+
+
+def _record_replacement(replacements: dict[str, str], old: str, new: str) -> None:
+    previous = replacements.setdefault(old, new)
+    if previous != new:
+        raise AssertionError(f"conflicting name fixes for {old!r}: {previous!r} and {new!r}")
+
+
+def fix_names(out: bytes) -> tuple[bytes, int]:
+    """<out> with the chessplayer name rule applied to `unique` values and `english_updates` new texts.
+
+    The raw JSON is edited in place so both catalogs keep their formatting. Only those two fields may
+    change; an `english_updates` row's previous text (index 2) identifies the row and is never edited.
+    """
+    data = json.loads(out)
+    replacements: dict[str, str] = {}
+    changed = 0
+    for zh, value in data["unique"].items():
+        renamed = _rename(value, zh)
+        if renamed != value:
+            data["unique"][zh] = renamed
+            _record_replacement(replacements, value, renamed)
+            changed += 1
+    for row in data["english_updates"]:
+        source = row[4] if len(row) > 4 and isinstance(row[4], str) else ""
+        renamed = _rename(row[3], source)
+        if renamed != row[3]:
+            _record_replacement(replacements, row[3], renamed)
+            row[3] = renamed
+            changed += 1
+    if not changed:
+        return out, 0
+    text = out.decode("utf-8")
+    for old, new in replacements.items():
+        text = text.replace(json.dumps(old, ensure_ascii=False), json.dumps(new, ensure_ascii=False))
+    updated = text.encode("utf-8")
+    assert json.loads(updated) == data, "name fix changed something other than translations and update targets"
+    return updated, changed
 
 
 def indonesian_fixes(u: dict) -> tuple[dict, dict]:
@@ -145,6 +201,7 @@ def apply(path: pathlib.Path, lang: str) -> None:
     fixed = 0
     if lang == "en":
         out, fixed = english_fixes(out)
+    out, renamed = fix_names(out)
     if out != raw:
         buf = io.BytesIO()
         with gzip.GzipFile(fileobj=buf, mode="wb", mtime=0, compresslevel=9) as g:
@@ -152,7 +209,8 @@ def apply(path: pathlib.Path, lang: str) -> None:
         path.write_bytes(buf.getvalue())
     print(f"{path.parent.name}: {changed} changed, {len(missing)} added "
           f"({sum(1 for k in missing if k in ADDITIONS)} from catalog_additions.json), "
-          f"{fixed} strings fixed from catalog_english_fixes.json")
+          f"{fixed} strings fixed from catalog_english_fixes.json, "
+          f"{renamed} chessplayer names fixed")
     for zh in upstream:
         print(f"  upstream now translates {zh[:30]!r}; its translation kept")
 

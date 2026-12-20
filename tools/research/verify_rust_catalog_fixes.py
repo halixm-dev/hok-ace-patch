@@ -63,6 +63,9 @@ def _exercise_edits(
     unique[rewrite] = 'Old "translation"\nwith a line break\\'
     unique.pop(absent, None)
     unique[upstream] = "An alternative upstream translation"
+    unique["香香 fixture"] = "Xiangxiang's Attack +20%"
+    unique["Xiang Yu fixture"] = "Xiang Yu"
+    data["english_updates"][1][2:5] = ["Previous fixture text", "Xiangxiang", "香香"]
     if lang == "en":
         old = next(iter(english))
         unique["Verification fixture"] = old
@@ -120,6 +123,10 @@ def main() -> None:
             assert result["unique"][rewrite] == rules["rewrites"][rewrite][lang]
             assert result["unique"][absent] == rules["additions"][absent][lang]
             assert result["unique"][upstream] == "An alternative upstream translation"
+            assert result["unique"]["香香 fixture"] == "Xiang Xiang's Attack +20%"
+            assert result["unique"]["Xiang Yu fixture"] == "Xiang Yu"
+            assert result["english_updates"][1][2:5] == ["Previous fixture text", "Xiang Xiang", "香香"]
+            assert "2 chessplayer names fixed" in report
             if lang == "en":
                 old = next(iter(rules["english_fixes"]))
                 new = rules["english_fixes"][old]

@@ -5,6 +5,7 @@ use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::sync::LazyLock;
 
 use flate2::{Compression, GzBuilder, read::MultiGzDecoder};
 use hokace_core::{
@@ -12,6 +13,7 @@ use hokace_core::{
     pyos::{Layout, dumps},
 };
 use indexmap::IndexMap;
+use regex::Regex;
 use serde_json::{Map, Value};
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
@@ -24,6 +26,11 @@ const SNOWMAN: &str = concat!(
     "失败：钻石<color=#99DEB0>+3</color>、全体英雄等级<color=#99DEB0>+60</color>\n",
     "平局不计入。打出后领取全部累积（当前钻石{810299Diamond:0}，等级{810299Level:0}）。",
 );
+const FULL_NAME_SOURCE: &str = "香香";
+const FULL_NAME: &str = "Xiang Xiang";
+const NAME_FIXES: &[(&str, &str)] = &[("Xiangxiang", "Xiang")];
+static XIANG_PAIR_OR_SINGLE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"Xiang Xiang|\bXiang\b").expect("valid chessplayer name pattern"));
 const USAGE: &str = "Usage: apply_catalog_fixes --resources <path> [en|id ...]\n\
     Run from the repository root. The chosen catalogs are edited in place.";
 
@@ -156,6 +163,91 @@ fn fix_english(data: &mut Value, fixes: &JsonMap) -> Result<usize> {
     Ok(fixed)
 }
 
+fn rename_names(value: &str, source: &str) -> String {
+    if !source.contains(FULL_NAME_SOURCE) {
+        return NAME_FIXES
+            .iter()
+            .fold(value.to_owned(), |text, (old, new)| text.replace(old, new));
+    }
+    let expanded = value.replace("Xiangxiang", FULL_NAME);
+    let mut out = String::with_capacity(expanded.len() + 16);
+    let mut last = 0;
+    for found in XIANG_PAIR_OR_SINGLE.find_iter(&expanded) {
+        out.push_str(&expanded[last..found.start()]);
+        out.push_str(FULL_NAME);
+        last = found.end();
+    }
+    out.push_str(&expanded[last..]);
+    out
+}
+
+fn record_replacement(
+    replacements: &mut IndexMap<String, String>,
+    old: &str,
+    new: &str,
+) -> Result<()> {
+    if let Some(previous) = replacements.get(old) {
+        if previous != new {
+            return Err(format!(
+                "conflicting name fixes for {}: {} and {}",
+                py_repr(old),
+                py_repr(previous),
+                py_repr(new)
+            )
+            .into());
+        }
+    } else {
+        replacements.insert(old.to_owned(), new.to_owned());
+    }
+    Ok(())
+}
+
+fn fix_names(raw: &str) -> Result<(String, usize)> {
+    let mut expected: Value = serde_json::from_str(raw)?;
+    let mut replacements: IndexMap<String, String> = IndexMap::new();
+    let mut fixed = 0;
+    let unique = expected["unique"]
+        .as_object_mut()
+        .ok_or("missing unique map")?;
+    for (source, value) in unique.iter_mut() {
+        let text = value.as_str().ok_or("translation must be a string")?;
+        let renamed = rename_names(text, source);
+        if renamed != text {
+            record_replacement(&mut replacements, text, &renamed)?;
+            *value = Value::String(renamed);
+            fixed += 1;
+        }
+    }
+    let rows = expected["english_updates"]
+        .as_array_mut()
+        .ok_or("missing english_updates array")?;
+    for row in rows {
+        let source = row.get(4).and_then(Value::as_str).unwrap_or("").to_owned();
+        let text = row
+            .get(3)
+            .and_then(Value::as_str)
+            .ok_or("missing new English text in english_updates row")?
+            .to_owned();
+        let renamed = rename_names(&text, &source);
+        if renamed != text {
+            record_replacement(&mut replacements, &text, &renamed)?;
+            *row.get_mut(3).unwrap() = Value::String(renamed);
+            fixed += 1;
+        }
+    }
+    if fixed == 0 {
+        return Ok((raw.to_owned(), 0));
+    }
+    let mut out = raw.to_owned();
+    for (old, new) in &replacements {
+        out = out.replace(&serde_json::to_string(old)?, &serde_json::to_string(new)?);
+    }
+    if serde_json::from_str::<Value>(&out)? != expected {
+        return Err("name fix changed something other than translations and update targets".into());
+    }
+    Ok((out, fixed))
+}
+
 fn apply(path: &Path, lang: &str, rules: &Rules) -> Result<()> {
     let mut raw = String::new();
     MultiGzDecoder::new(File::open(path)?).read_to_string(&mut raw)?;
@@ -241,6 +333,8 @@ fn apply(path: &Path, lang: &str, rules: &Rules) -> Result<()> {
             out = dumps(&data, Layout::Inline);
         }
     }
+    let (renamed_out, renamed) = fix_names(&out)?;
+    out = renamed_out;
     if out != raw {
         let mut gzip = GzBuilder::new()
             .mtime(0)
@@ -255,7 +349,7 @@ fn apply(path: &Path, lang: &str, rules: &Rules) -> Result<()> {
     };
     println!(
         "{catalog}: {changed} changed, {added} added ({from_additions} from catalog_additions.json), \
-        {fixed} strings fixed from catalog_english_fixes.json"
+        {fixed} strings fixed from catalog_english_fixes.json, {renamed} chessplayer names fixed"
     );
     for zh in upstream {
         let head: String = zh.chars().take(30).collect();

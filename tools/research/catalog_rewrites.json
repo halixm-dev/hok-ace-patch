@@ -2520,7 +2520,8 @@
   "id": "Jika setidaknya ada 4 Hero Factionless di papan, dapatkan 4 Mysterious Power setiap Ronde."
  },
  "若香香在战斗中击败过敌人，下回合开始时所有英雄等级+4。": {
-  "id": "Jika Xiang mengalahkan musuh Dalam Pertempuran, Semua Hero +4 Level di awal Ronde berikutnya."
+  "en": "If Xiang Xiang defeated an enemy in battle, All Heroes +4 Levels at the start of the next Round.",
+  "id": "Jika Xiang Xiang mengalahkan musuh Dalam Pertempuran, Semua Hero +4 Level di awal Ronde berikutnya."
  },
  "莱西奥会和烟雾中的友军攻击同一目标，烟雾中的友军每次对敌人造成伤害也会为莱西奥的小火鹰进行1次充能": {
   "id": "Alessio dan sekutu di dalam asap menyerang target yang sama, dan setiap kali sekutu di dalam asap memberikan damage ke musuh, mereka juga mengisi Little Firehawk Alessio sekali"
@@ -3393,7 +3394,7 @@
   "id": "150% dari total Level musuh yang dikalahkan oleh Xiang Xiang dibagikan sebagai Temporary Level ke Hero sekutu di Ronde berikutnya."
  },
  "香香每有1点攻击力，战斗开始时友方英雄生命值上限+5。": {
-  "id": "Untuk setiap 1 poin Attack yang dimiliki Xiangxiang, Hero sekutu mendapat +5 Max HP di awal Pertempuran."
+  "id": "Untuk setiap 1 poin Attack yang dimiliki Xiang Xiang, Hero sekutu mendapat +5 Max HP di awal Pertempuran."
  },
  "马可每打出4张3阶及以下的英雄牌，随机获得1张<color=#ffffff><b>宝藏牌</b></color>。": {
   "id": "Untuk setiap 4 Kartu Hero Tier 3 ke bawah yang dimainkan Marco, dapatkan 1 <color=#ffffff><b>Treasure Card</b></color> secara acak."
@@ -3465,7 +3466,7 @@
   "en": "Use to unlock a 3-day trial of Chessplayer Naonao."
  },
  "使用后获得棋手香香3天体验时间。": {
-  "en": "Use to unlock a 3-day trial of Chessplayer Xiangxiang."
+  "en": "Use to unlock a 3-day trial of Chessplayer Xiang Xiang."
  },
  "使用后获得皮肤明先生·夜落电台3天体验时间。": {
   "en": "Use to gain a 3-day trial of the Mr. Ming · Nightfall Radio Skin."
@@ -3501,10 +3502,12 @@
   "en": "Guide to the Round\n<color=#98CBFF>Chessplayer Skill:</color> At the start of the match, choose 1 Chessplayer. Each Chessplayer has a different Skill\n<color=#98CBFF>Hero Awaken:</color> Play 3 copies of the same Hero card to Awaken that Hero. An Awakened Hero's card effects are greatly enhanced"
  },
  "每进行多次英雄合成，白歌获得1张<color=#FFE897>即兴创作</color>。": {
-  "en": "After several Hero Combines, Bai Ge gains 1 <color=#FFE897>Improvisation</color>."
+  "en": "After several Hero Combines, Bai Ge gains 1 <color=#FFE897>Improvisation</color>.",
+  "id": "Setelah beberapa kali Hero Combine, Bai Ge mendapatkan 1 <color=#FFE897>Improvisation</color>."
  },
  "白歌的【即兴创作】，会优先获得卡库已有英雄的复制。": {
-  "en": "Bai Ge's [Improvisation] prioritizes granting copies of Heroes already present in the card pool."
+  "en": "Bai Ge's [Improvisation] prioritizes granting copies of Heroes already present in the card pool.",
+  "id": "[Improvisation] milik Bai Ge memprioritaskan untuk memberikan salinan Hero yang sudah ada di Card Pool."
  },
  "照影★★★": {
   "en": "Shadow Projection ★★★",
@@ -4453,5 +4456,253 @@
  "棋手闹闹": {
   "en": "Chessplayer Naonao",
   "id": "Chessplayer Naonao"
+ },
+ "你等级最高的英雄每有1级，香香的攻击力+1%。": {
+  "en": "For every 1 Level of your highest-Level Hero, Xiang Xiang gains +1% Attack.",
+  "id": "Untuk setiap 1 Level Hero ber-Level tertinggimu, Xiang Xiang mendapat +1% Attack."
+ },
+ "使用棋手【香香】，在万象大赛中使用狙击模式一发子弹击败4名敌方英雄": {
+  "en": "As chess player [Xiang Xiang], in ACE Tournament, use Sniper Mode to Defeat 4 Enemy heroes with one shot.",
+  "id": "Sebagai chessplayer [Xiang Xiang], di ACE Tournament, gunakan Sniper Mode untuk Defeat 4 hero musuh dengan satu tembakan."
+ },
+ "即便万象棋在城市里的地位如日中天，香香却从来没动过成为职业棋手的想法，她更喜欢节奏紧张激烈的射击类游戏，是刘备的出现，才让她决定试试万象棋。\n有着半职业级别的底子，再加上专业级陪练的指导，“麻烦制造者”们在联赛中一路高歌猛进，唯独面对刘备所带领的队伍时，他们吃到了一场惨败。\n在刘备的指挥下，对方战队像是耐心的工兵，不紧不慢地逐个解决麻烦。香香鼓点密集的进攻，硬是被极致的运营一一化解。\n赛后致谢环节，刘备还在说着什么，香香就撇着嘴拉走了准备和刘备握手的队友，看她那嫌弃的样子，不知道的还以为刘备是什么讨人厌的角色。\n然而刘备的应对方法却为联赛中的其他队伍打开了思路，“麻烦制造者”们屡吃败仗，在战队状态一塌糊涂的时候，香香却突然想起了那天刘备要说的话。\n“如果你们进攻小道的时候……”\n“加一组火力掩护！”香香拍了下大腿，从沙发上跳了起来，一边走向训练室一边喊着所有人开会。\n就这样困扰战队的问题被解决，香香也决定跟刘备道个歉。别人好心的指点却被自己视为宿敌攻心的阴谋，让香香始终觉得不好意思。但是在约好的咖啡厅，两人话没说几句却又呛了起来。\n“你就非得批评人嘛，信不信下次遇到还是打爆你啊！”\n“我只是在说事实……另外我退役了，你永远赢不了我。”\n“那就换个游戏！本小姐随便吊打你好吧！”\n“好啊。”\n刘备递过来一张棋手注册函，上面已经替香香写好了所有信息，还在气头上的香香埋头签字，刘备却望着消失在拐角的少年，露出一抹意义不明的微笑。\n“谢谢你啊，小霸王。”": {
+  "en": "Even though Wanxiang Chess was at the peak of its popularity in the city, Xiang Xiang had never thought about becoming a professional chess player. She preferred fast-paced, intense shooting games. It was Liu Bei's appearance that made her decide to try Wanxiang Chess.\nWith a semi-professional foundation and the guidance of professional-level sparring coaches, the \"Troublemakers\" surged through the league—until they suffered a crushing defeat against the team led by Liu Bei.\nUnder Liu Bei's command, the opposing team acted like patient sappers, methodically dismantling every threat one by one. Xiang Xiang's relentless, drumbeat-fast assaults were completely neutralized by supreme macro play.\nDuring the post-match handshake, while Liu Bei was still speaking, Xiang Xiang pouted and dragged away her teammates who were about to shake his hand. Seeing her disgusted look, anyone who didn't know better would have thought Liu Bei was some detestable villain.\nHowever, Liu Bei's counter-strategy opened the eyes of other teams in the league. The \"Troublemakers\" suffered defeat after defeat. Just when the team was falling apart, Xiang Xiang suddenly remembered what Liu Bei had been trying to say that day.\n\"When you push down the side lane...\"\n\"Add a covering-fire squad!\" Xiang Xiang slapped her thigh, leaped off the sofa, and shouted for everyone to gather for a meeting as she headed to the training room.\nWith the team's problem finally solved, Xiang Xiang decided to apologize to Liu Bei. Having mistaken someone's well-meaning advice for a rival's mind game made her feel genuinely embarrassed. Yet at the coffee shop they agreed on, the two were already bickering after just a few words.\n\"Do you always have to criticize people? Next time we meet, I'll crush you!\"\n\"I'm just stating facts... Besides, I've retired, so you'll never beat me.\"\n\"Then let's switch games! I'll mop the floor with you effortlessly!\"\n\"Sure.\"\nLiu Bei slid over a chess player registration form with all of Xiang Xiang's information already filled in. Still fuming, Xiang Xiang lowered her head and signed it, while Liu Bei watched a young man disappear around the corner with an inscrutable smile.\n\"Thank you, Little Conqueror.\"",
+  "id": "Meski popularitas Wanxiang Chess sedang berada di puncaknya di kota, Xiang Xiang tak pernah terpikir untuk menjadi chessplayer profesional. Ia lebih menyukai game tembak-tembakan bertempo cepat dan intens. Kemunculan Liu Bei-lah yang membuatnya memutuskan untuk mencoba Wanxiang Chess.\nDengan fondasi level semiprofesional dan bimbingan pelatih latih tanding tingkat pro, tim \"Troublemakers\" melaju kencang di liga—hingga mereka menelan kekalahan telak saat menghadapi tim yang dipimpin Liu Bei.\nDi bawah komando Liu Bei, tim lawan bermain layaknya zeni yang sabar, membereskan setiap ancaman satu per satu tanpa tergesa-gesa. Serangan bertubi-tubi Xiang Xiang berhasil diredam satu per satu oleh permainan makro yang luar biasa.\nSaat sesi jabat tangan usai pertandingan, ketika Liu Bei masih berbicara, Xiang Xiang cemberut dan menarik pergi rekan-rekan setimnya yang hendak bersalaman dengan Liu Bei. Melihat ekspresi kesalnya, orang yang tidak tahu mungkin mengira Liu Bei adalah sosok yang menyebalkan.\nNamun, cara Liu Bei menghadapi mereka justru membuka wawasan tim-tim lain di liga. \"Troublemakers\" pun berkali-kali menelan kekalahan. Saat kondisi tim sedang kacau balau, Xiang Xiang tiba-tiba teringat apa yang ingin dikatakan Liu Bei hari itu.\n\"Kalau kalian menyerang lewat jalur samping...\"\n\"Tambahkan satu regu tembakan pelindung!\" Xiang Xiang menepuk pahanya, melompat dari sofa, lalu berjalan menuju ruang latihan sambil memanggil semua orang untuk rapat.\nMasalah yang menghantui tim akhirnya teratasi, dan Xiang Xiang pun memutuskan untuk meminta maaf kepada Liu Bei. Mengira nasihat tulus orang lain sebagai siasat musuh bebuyutan membuat Xiang Xiang terus merasa malu. Namun di kafe yang mereka janjikan, keduanya baru berbicara beberapa patah kata sudah kembali saling menyindir.\n\"Kenapa sih kamu selalu mengkritik orang? Percaya nggak, lain kali ketemu pasti kuhajar habis!\"\n\"Aku cuma bicara fakta... Lagi pula aku sudah pensiun, kamu nggak akan pernah bisa mengalahkanku.\"\n\"Kalau begitu ganti game lain! Aku bisa mengalahkanmu dengan mudah!\"\n\"Boleh.\"\nLiu Bei menyodorkan formulir pendaftaran chessplayer yang seluruh data Xiang Xiang sudah terisi di atasnya. Masih diliputi amarah, Xiang Xiang menunduk dan langsung menandatanganinya, sementara Liu Bei menatap seorang pemuda yang menghilang di tikungan sambil tersenyum penuh arti.\n\"Terima kasih ya, Penakluk Kecil.\""
+ },
+ "子弹命中后，向距离最近的敌人弹射1次，但香香造成的伤害降低20%。": {
+  "en": "After the bullet hits, it ricochets once to the nearest enemy, but Damage dealt by Xiang Xiang is reduced by 20%.",
+  "id": "Setelah peluru mengenai target, peluru memantul sekali ke musuh terdekat, tetapi Damage yang diberikan Xiang Xiang berkurang 20%."
+ },
+ "学习棋手香香的技能和玩法。\n香香是一名战斗型棋手，在战斗开始时会用武器攻击敌人，秘技可以强化武器提升战力，能帮助我们在前期建立优势。": {
+  "en": "Learn the skills and Gameplay of chess player Xiang Xiang.\nXiang Xiang is a combat-type chess player who attacks enemies with her weapon at the start of combat, and her secret technique can strengthen her weapon to boost Combat Power, helping us build an early advantage.",
+  "id": "Pelajari skill dan Gameplay chessplayer Xiang Xiang.\nXiang Xiang adalah chessplayer tipe tempur yang menyerang musuh dengan senjatanya di awal pertarungan, dan Secret Skill-nya dapat memperkuat senjata untuk meningkatkan Combat Power, membantu kita membangun keunggulan awal."
+ },
+ "建立和拥有一支电竞战队，听起来很遥不可及，但是对大小姐来说，并不是什么难事。\n毕竟在一两年前，香香已经有过了一支属于自己的电竞战队。一支有着独立训练基地，大神级队友，若干大型赛事奖杯的电竞战队。\n虽然成员组成看起来有点唯亲是用，除了几位颇具实力的大神之外，成员名单里还有香香的哥哥们，甚至香香的宠物狗也占有一席之地，但这只战队的实力却是当时业余圈里数一数二的存在。\n家境优渥的香香并不像其他娇滴滴长大的大小姐，性格里反而有着更多的热血因子。她总是更喜欢一些更有挑战性的东西，譬如射击游戏，而这与她跟哥哥们一起长大有着密不可分的关系。\n所以当香香提出自己的生日愿望是能够成为电竞战队队长之后的第二天，哥哥们就为她送上了这份惊喜。\n再后来，香香的梦想进一步的升级，她想要成为一名职业选手，但是却在实现梦想的路上被抓去上了补习班。\n面对升学压力，大小姐第一次选择了屈服，而其他几位成员则带着香香的梦想，真的成为了职业选手。": {
+  "en": "Establishing and owning an e-sports Team may sound far out of reach, but it is not difficult for a young lady.\nAfter all, Xiang Xiang already had an e-sports Team of her own a year or two ago—an e-sports Team with an independent training base, top-tier teammates, and several major tournament trophies.\nAlthough the roster looked a bit nepotistic—besides a few formidable pros, the member list also included Xiang Xiang's brothers and even Xiang Xiang's pet dog—the strength of this Team was among the very best in the amateur scene at the time.\nComing from a well-off family, Xiang Xiang is not like other delicately raised young ladies; instead, she has a much more fiery, passionate streak. She has always preferred more challenging things, such as shooting games, which is closely tied to growing up alongside her brothers.\nSo the day after Xiang Xiang mentioned that her Birthday wish was to become the Captain of an e-sports Team, her brothers surprised her with this gift.\nLater, Xiang Xiang's dream grew even bigger: she wanted to become a professional player, only to be dragged off to cram school on the way to realizing it.\nFaced with the pressure of entrance exams, the young lady gave in for the very first time, while several other members carried Xiang Xiang's dream forward and truly became professional players.",
+  "id": "Mendirikan dan memiliki Tim e-sports mungkin terdengar mustahil, tapi itu bukan hal sulit bagi seorang nona muda.\nLagi pula, Xiang Xiang sudah punya Tim e-sports sendiri satu atau dua tahun lalu. Tim e-sports dengan basis latihan sendiri, rekan tim hebat, dan beberapa trofi turnamen besar.\nMeski komposisi Tim terlihat agak nepotis—selain beberapa pemain hebat, daftar anggota juga mencakup kakak-kakak Xiang Xiang dan bahkan anjing peliharaan Xiang Xiang—kekuatan Tim ini termasuk yang terbaik di kalangan amatir saat itu.\nXiang Xiang, yang berasal dari keluarga berada, tidak seperti nona-nona lain yang dibesarkan dengan manja. Sebaliknya, ia punya sifat yang lebih berapi-api. Ia selalu lebih suka hal yang menantang, seperti game tembak-tembakan, dan ini tak lepas dari ia tumbuh besar bersama kakak-kakaknya.\nJadi sehari setelah Xiang Xiang bilang keinginan Ulang Tahunnya adalah menjadi Kapten Tim e-sports, kakak-kakaknya memberinya kejutan ini.\nKemudian, mimpi Xiang Xiang makin besar. Ia ingin menjadi pemain profesional, tapi di tengah jalan mewujudkan mimpinya, ia malah dimasukkan ke bimbel.\nMenghadapi tekanan sekolah, sang nona muda memilih mengalah untuk pertama kalinya, sementara beberapa anggota lain membawa mimpi Xiang Xiang dan benar-benar menjadi pemain profesional."
+ },
+ "开战时，香香会使用武器攻击敌人。\n香香初始攻击力为20，每拥有1名不低于10级的1-3阶英雄，香香的攻击力+20。": {
+  "en": "At the start of combat, Xiang Xiang uses her weapon to Attack enemies.\nXiang Xiang's base Attack is 20; for every Tier 1-3 Hero you own that is at least level 10, Xiang Xiang gains +20 Attack.",
+  "id": "Di awal pertarungan, Xiang Xiang menggunakan senjatanya untuk menyerang musuh.\nAttack dasar Xiang Xiang adalah 20; untuk setiap Hero Tier 1-3 milikmu yang minimal level 10, Xiang Xiang mendapat +20 Attack."
+ },
+ "很多人对香香的印象都很固定，一个不算骄纵但很个性的大小姐。\n这样的认知多半来源于香香风风火火的行事风格，剩下的一小半来自于香香打游戏时候的口头禅：“大小姐驾到，通通闪开！”\n听起来非常嚣张，但是无比符合香香的性格，因为她的确是这样的一个人。在不满于学校电竞社摆烂行为之后，她是真的让所有人闪开，在一夜之间包下别墅，拉齐曾经的职业级队友做陪练，从零到一组建起了一支新的战队。\n在战队招新那天，香香在学校广场上布置了一个大型的展台，从报名点到体验席一应俱全。场面之壮观，据说有不少人以为真的是电竞俱乐部来海选草根玩家了。": {
+  "en": "Many people have a fixed impression of Xiang Xiang: a young lady who isn't spoiled, just bursting with personality.\nMost of that impression comes from Xiang Xiang's bold, whirlwind way of doing things, and the rest comes from Xiang Xiang's catchphrase while gaming: \"The young lady has arrived—everyone, out of the way!\"\nIt sounds terribly arrogant, yet it fits Xiang Xiang's personality to a tee, because that is genuinely who she is. After growing fed up with the school e-sports club's slacking, she really did tell everyone to get out of the way, rented a villa overnight, rounded up her former pro-level teammates as sparring partners, and built a brand-new Team from scratch.\nOn the day the Team held recruitments, Xiang Xiang set up a massive booth in the school plaza, complete with everything from registration desks to trial stations. The spectacle was so grand that plenty of people supposedly thought a real e-sports club had come to scout grassroots talent.",
+  "id": "Banyak orang memiliki kesan yang sama terhadap Xiang Xiang: seorang nona muda yang tidak manja, tetapi sangat berkarakter.\nSebagian besar kesan itu berasal dari gaya bertindak Xiang Xiang yang cekatan dan penuh semangat, sementara sisanya berasal dari slogan andalan Xiang Xiang saat bermain game: \"Nona muda tiba, semua minggir!\"\nKedengarannya sangat sombong, tetapi sangat cocok dengan kepribadian Xiang Xiang, karena dia memang orang seperti itu. Setelah tidak puas dengan sikap asal-asalan klub e-sports sekolah, dia benar-benar menyuruh semua orang minggir, menyewa sebuah vila dalam semalam, mengumpulkan mantan rekan setim tingkat profesionalnya sebagai mitra latih tanding, dan membentuk Tim baru dari nol.\nPada hari perekrutan anggota baru Tim, Xiang Xiang mendirikan stan besar di alun-alun sekolah, lengkap dari meja pendaftaran hingga kursi uji coba. Suasananya begitu megah hingga kabarnya banyak orang mengira klub e-sports sungguhan datang mencari pemain berbakat."
+ },
+ "战斗中香香每击败1名英雄，本回合香香攻击力额外提升20%。": {
+  "en": "For every Hero Xiang Xiang defeats in battle, her Attack increases by an additional 20% for the rest of the Round.",
+  "id": "Untuk setiap Hero yang dikalahkan Xiang Xiang dalam pertempuran, Attack-nya naik tambahan 20% selama sisa Ronde."
+ },
+ "战斗开始时，香香会使用武器攻击敌人。": {
+  "en": "At the start of Battle, Xiang Xiang attacks enemies with her weapon.",
+  "id": "Di awal Pertempuran, Xiang Xiang menyerang musuh dengan senjatanya."
+ },
+ "接下来我们来学习一下香香的秘技。": {
+  "en": "Next, let's learn about Xiang Xiang's Secret Skills.",
+  "id": "Selanjutnya, mari kita pelajari Secret Skill milik Xiang Xiang."
+ },
+ "是胜利也好，冠军也罢，香香对“赢”总有一种莫名的追求。\n从小时候吃饭快慢到长大以后各科考试，香香总想和别人争高低。这样的性格也注定了她不会是一个安分守己的小姑娘，毕竟没有哪个小姑娘会在考完试后强行拉着第一名和自己再考一次，自己不赢还不让别人走的那种。\n这种执念一直贯穿着香香的成长和生活，所以当她发现自己加入的社团选择摆烂来逃避溃败的时候，第一时间便站了出来。\n可以保证的一点是，这次站出来香香真的下了很大的决心。因为她才在开学前讲了自己要低调，她要在陌生的新城市塑造一个新的形象，以证明自己并不是像哥哥所揶揄的那样，像个疯丫头。为此她甚至在开学前夕，叮嘱哥哥不得和自己在校园里相认，不给自己狐假虎威的机会。\n但是开学的一个月不到，香香还是“原形毕露”。和学校社团打完擂台之后，她带着新组建的战队，代表学校闯入了城市高校联赛。\n这支打法凶猛，战术随心所欲的战队，初入联赛不久就给许多人留下了深刻影响，而队长香香更是随着她们队伍的名号一起，成为了联赛里新的关键词：麻烦制造者。": {
+  "en": "Whether it is Victory or a championship, Xiang Xiang has always had an inexplicable obsession with \"winning\".\nFrom how fast she ate as a child to every school exam as she grew up, Xiang Xiang always wanted to compete with others. That temperament guaranteed she would never be a quiet, obedient girl—after all, no ordinary girl would drag the top scorer into taking an exam all over again right after it ended, refusing to let them leave until she won.\nThis obsession ran through Xiang Xiang's entire upbringing and life, so the moment she saw the club she had joined choose to give up rather than face defeat, she immediately stepped forward.\nOne thing is certain: Xiang Xiang put real resolve into stepping up this time. Right before the semester started, she had vowed to keep a low profile and build a fresh image in an unfamiliar new city, determined to prove she wasn't the wild tomboy her brother teased her for being. On the eve of the new term, she even warned her brother not to acknowledge her on campus so she wouldn't be tempted to lean on his name.\nYet less than a month into the semester, Xiang Xiang's true colors came out anyway. After challenging the school club, she led her newly formed Team to represent the school in the city college league.\nWith its fierce playstyle and free-spirited tactics, the Team quickly left a deep impression on many in the league—and its Captain Xiang Xiang, together with their Team's name, became the league's newest buzzword: Troublemakers.",
+  "id": "Entah itu kemenangan atau gelar juara, Xiang Xiang selalu punya ambisi yang sulit dijelaskan untuk \"menang\".\nDari seberapa cepat dia makan waktu kecil sampai ikut ujian berbagai mata pelajaran saat dewasa, Xiang Xiang selalu ingin bersaing dengan orang lain. Karakter seperti ini juga membuatnya ditakdirkan untuk tidak menjadi gadis kecil yang penurut. Lagi pula, mana ada gadis kecil yang memaksa peringkat pertama untuk ujian ulang bersamanya setelah ujian selesai, dan tidak mau melepaskan orang lain kalau dia belum menang.\nObsesi ini terus mengiringi pertumbuhan dan hidup Xiang Xiang, jadi saat dia tahu klub yang dia ikuti memilih untuk asal-asalan demi menghindari kehancuran, dia langsung bangkit.\nSatu hal yang pasti, Xiang Xiang benar-benar bertekad untuk bangkit kali ini. Karena sebelum masuk sekolah dia baru saja bilang ingin bersikap low profile, dan ingin membangun citra baru di kota baru yang asing untuk membuktikan bahwa dia bukan gadis gila seperti yang sering diejek kakaknya. Karena itu, dia bahkan berpesan pada kakaknya di malam sebelum masuk sekolah agar tidak mengenalinya di kampus dan tidak memberinya kesempatan untuk mendompleng nama kakaknya.\nTapi kurang dari sebulan setelah sekolah dimulai, Xiang Xiang tetap menunjukkan sifat aslinya. Setelah bersaing dengan klub sekolah, dia memimpin Tim yang baru dia bentuk untuk mewakili sekolah di liga kampus tingkat kota.\nTim ini, dengan gaya bermain yang garang dan taktik yang bebas, meninggalkan kesan mendalam bagi banyak orang tak lama setelah masuk liga, dan kaptennya, Xiang Xiang, bersama nama Tim mereka, menjadi kata kunci baru di liga: pembuat onar."
+ },
+ "本场比赛中香香每胜利1次，攻击力+30%，战败会清空该加成。": {
+  "en": "For every Victory Xiang Xiang achieves in this match, gain +30% Attack Damage. This bonus is cleared upon defeat.",
+  "id": "Untuk setiap kemenangan yang diraih Xiang Xiang di pertandingan ini, dapatkan +30% Attack Damage. Bonus ini hilang saat kalah."
+ },
+ "棋手香香好感度3级奖励。": {
+  "en": "Chessplayer [Xiang Xiang] Affinity Level 3 reward.",
+  "id": "Hadiah Affinity Level 3 Chessplayer [Xiang Xiang]."
+ },
+ "每拥有1名不低于10级的4-5阶英雄，香香攻击力+30。": {
+  "en": "For every Tier 4-5 Hero you own that is at least level 10, Xiang Xiang gains +30 Attack.",
+  "id": "Untuk setiap Hero Tier 4-5 milikmu yang setidaknya level 10, Xiang Xiang mendapat +30 Attack."
+ },
+ "灵宝友情提示，刚刚的对战中，你使用了大河流域阵容，非常适配棋手香香哦~建议选择香香开始训练。": {
+  "en": "Lingbao's tip: In the last match, you used the Riverlands Lineup, which is a great fit for Xiang Xiang! We recommend choosing Xiang Xiang to start training.",
+  "id": "Tips Lingbao: Di pertandingan terakhir, kamu memakai Lineup Riverlands, yang sangat cocok dengan Xiang Xiang! Kami sarankan memilih Xiang Xiang untuk mulai latihan."
+ },
+ "现在为你发放一张众星闪耀，使用后再来关注一下香香攻击力的提升。": {
+  "en": "I'm giving you a 'Star Shine' card. Use it, then watch Xiang Xiang's Attack power increase.",
+  "id": "Aku memberimu kartu 'Star Shine'. Gunakan, lalu lihat Attack Xiang Xiang meningkat."
+ },
+ "累积造成10/15/20/30点棋手伤害后，获得1张<color=#FFE897>武器改造</color>，获得4张<color=#FFE897>武器改造</color>后，秘技任务要求固定为50点棋手伤害。\n<color=#FFE897>武器改造</color>：香香的攻击力+20%。进行1次武器改造方案选择。": {
+  "en": "After accumulating 10/15/20/30 points of chess player Damage, you will get 1 <color=#FFE897>Weapon Transformation</color>. After getting 4 pieces of <color=#FFE897>Weapon Transformation</color>, the Secret Skill task requirement is fixed at 50 chess player Damage points.\n<color=#FFE897>Weapon Modification</color>: Xiang Xiang's Attack power +20%. Make a Weapon Modification plan selection.",
+  "id": "Setelah mengumpulkan 10/15/20/30 poin damage chessplayer, kamu akan mendapatkan 1 <color=#FFE897>Weapon Transformation</color>. Setelah mendapatkan 4 buah <color=#FFE897>Weapon Transformation</color>, syarat tugas Secret Skill tetap di 50 poin damage chessplayer.\n<color=#FFE897>Weapon Modification</color>: Attack Xiang Xiang +20%. Pilih rencana Weapon Modification."
+ },
+ "香香专用攻击特效，使用后可一直生效，可在定制系统中配置带入对局。": {
+  "en": "Xiang Xiang's exclusive Attack Effect. Once used, it remains active permanently. Configure it in the Customization System to bring into matches.",
+  "id": "Efek Attack eksklusif Xiang Xiang. Setelah digunakan, aktif secara permanen. Atur di Customization System untuk dibawa ke pertandingan."
+ },
+ "香香专用攻击特效，使用后可获得365天使用权，在定制系统中配置带入对局。": {
+  "en": "Xiang Xiang's exclusive Attack Effect. Grants 365 days of usage upon activation. Configure it in the Customization System to bring into matches.",
+  "id": "Efek Attack eksklusif Xiang Xiang. Memberikan akses penggunaan selama 365 hari saat diaktifkan. Atur di Customization System untuk dibawa ke pertandingan."
+ },
+ "香香可以<color=#98CBFF>直接攻击敌方英雄</color>。当对其他棋手造成一定伤害后，还可以获得武器改造牌": {
+  "en": "Xiang Xiang can <color=#98CBFF>Attack Enemy heroes directly</color>. Dealing Damage to other players also grants Weapon Upgrade cards.",
+  "id": "Xiang Xiang dapat <color=#98CBFF>menyerang Hero musuh secara langsung</color>. Memberikan Damage ke pemain lain juga memberikan kartu Weapon Upgrade."
+ },
+ "香香可以暴击：以50%的概率造成200%的伤害。": {
+  "en": "Xiang Xiang can Crit: 50% chance to deal 200% Damage.",
+  "id": "Xiang Xiang bisa Crit: 50% peluang memberikan 200% damage."
+ },
+ "香香对棋手造成{LordHp}伤害时，额外+{1|3}（无视上限）。": {
+  "en": "When Xiang Xiang deals {LordHp} Damage to the chess player, gain an extra +{1|3} (ignores the upper limit).",
+  "id": "Saat Xiang Xiang memberikan {LordHp} damage ke chessplayer, dapatkan tambahan +{1|3} (mengabaikan batas atas)."
+ },
+ "香香是一名战斗型棋手，在开战时会用武器攻击敌人，能帮助我们在前期建立优势。": {
+  "en": "Xiang Xiang is a combat-oriented chess player. She uses her weapon to Attack enemies at the start of Battle, helping us gain an early advantage.",
+  "id": "Xiang Xiang adalah chessplayer tipe tempur. Dia menggunakan senjatanya untuk menyerang musuh di awal Pertempuran, membantu kita meraih keunggulan awal."
+ },
+ "香香的初始攻击力为20，并且场上超过10级的1-3阶英雄越多攻击力越高": {
+  "en": "Xiang Xiang's base ATK is 20, and the more Tier 1-3 heroes above level 10 on the field, the higher her ATK",
+  "id": "ATK dasar Xiang Xiang adalah 20, dan semakin banyak Hero Tier 1-3 di atas level 10 di papan, semakin tinggi ATK-nya"
+ },
+ "香香的攻击力+20%。\n进行1次武器改造方案选择。": {
+  "en": "Xiang Xiang's Attack +20%.\nChoose 1 Weapon Modification plan.",
+  "id": "Attack Xiang Xiang +20%.\nPilih 1 rencana Weapon Modification."
+ },
+ "香香的攻击力+50%。": {
+  "en": "Xiang Xiang's Attack +50%.",
+  "id": "Attack Xiang Xiang +50%."
+ },
+ "香香的攻击模式变为：向<color=#FFE897>3名敌方英雄</color>分别发射1枚炮弹造成范围物理伤害。": {
+  "en": "Xiang Xiang's Attack pattern changes to: Fires 1 cannonball at each of <color=#FFE897>3 Enemy Heroes</color>, dealing AoE Physical Damage.",
+  "id": "Pola serangan Xiang Xiang berubah menjadi: Menembakkan 1 peluru meriam ke masing-masing <color=#FFE897>3 Hero Musuh</color>, memberikan Physical Damage area."
+ },
+ "香香的攻击模式变为：向<color=#FFE897>敌方前排英雄</color>快速射击总计30发子弹，造成物理伤害。": {
+  "en": "Xiang Xiang's Attack pattern changes to: Rapidly fires a total of 30 bullets at <color=#FFE897>Enemy frontline Heroes</color>, dealing Physical Damage.",
+  "id": "Pola serangan Xiang Xiang berubah menjadi: Menembakkan total 30 peluru secara cepat ke <color=#FFE897>Hero garis depan musuh</color>, memberikan Physical Damage."
+ },
+ "香香的攻击模式变为：向<color=#FFE897>敌方前排随机英雄</color>快速射击总计30发子弹，造成物理伤害。": {
+  "en": "Xiang Xiang's Attack pattern changes to: Rapidly fires a total of 30 bullets at <color=#FFE897>random Enemy front-row heroes</color>, dealing Physical Damage.",
+  "id": "Pola serangan Xiang Xiang berubah menjadi: Menembakkan total 30 peluru secara cepat ke <color=#FFE897>Hero garis depan musuh acak</color>, memberikan Physical Damage."
+ },
+ "香香的攻击模式变为：向<color=#FFE897>敌方英雄</color>依次发射2枚狙击弹，造成物理伤害。": {
+  "en": "Xiang Xiang's Attack pattern changes to: Fires 2 sniper bullets sequentially at <color=#FFE897>Enemy Heroes</color>, dealing Physical Damage.",
+  "id": "Pola serangan Xiang Xiang berubah menjadi: Menembakkan 2 peluru sniper secara berurutan ke <color=#FFE897>Hero Musuh</color>, memberikan Physical Damage."
+ },
+ "香香的攻击模式变为：向<color=#FFE897>敌方英雄</color>发射激光造成物理伤害。": {
+  "en": "Xiang Xiang's Attack pattern changes to: Fires a laser at <color=#FFE897>Enemy Heroes</color> to deal Physical Damage.",
+  "id": "Pola serangan Xiang Xiang berubah menjadi: Menembakkan laser ke <color=#FFE897>Hero Musuh</color> untuk memberikan Physical Damage."
+ },
+ "香香的攻击模式变为：向<color=#FFE897>生命值百分比最高的敌方英雄</color>依次发射2枚狙击弹造成物理伤害，对敌方英雄造成致命伤害时可至多额外装填2枚狙击弹。": {
+  "en": "Xiang Xiang's Attack mode changes to: Fire 2 sniper rounds in sequence at the <color=#FFE897>Enemy Hero with the highest percentage of Health</color>, dealing Physical Damage. If a lethal blow is dealt to an Enemy Hero, reload up to 2 additional sniper rounds.",
+  "id": "Mode serangan Xiang Xiang berubah menjadi: Menembakkan 2 peluru sniper secara berurutan ke <color=#FFE897>Hero Musuh dengan persentase Health tertinggi</color>, memberikan Physical Damage. Jika memberikan serangan mematikan ke Hero Musuh, mengisi ulang hingga 2 peluru sniper tambahan."
+ },
+ "香香的攻击模式变为：向<color=#FFE897>随机3名敌方英雄</color>分别发射1枚炮弹造成范围物理伤害，炮弹的爆炸范围会依次增加。": {
+  "en": "Xiang Xiang's Attack pattern changes to: Fire 1 shell at <color=#FFE897>3 Random Enemy Heroes</color> each, dealing AoE Physical Damage. The explosion radius of the shells increases sequentially.",
+  "id": "Pola serangan Xiang Xiang berubah menjadi: Menembakkan masing-masing 1 peluru meriam ke <color=#FFE897>3 Hero musuh acak</color>, memberikan Physical Damage area. Radius ledakan peluru meningkat secara berurutan."
+ },
+ "香香的攻击模式变为：向<color=#FFE897>随机敌方英雄</color>发射激光造成物理伤害，持续10秒。目标阵亡时，会随机切换至另一目标。": {
+  "en": "Xiang Xiang's Attack pattern changes to: Fires lasers at <color=#FFE897>Random Enemy Heroes</color> dealing Physical Damage for 10s. Switches targets upon a kill.",
+  "id": "Pola serangan Xiang Xiang berubah menjadi: Menembakkan laser ke <color=#FFE897>Hero musuh acak</color> yang memberikan Physical Damage selama 10d. Berganti target setiap kali membunuh."
+ },
+ "香香的武器变成了新的攻击模式，等会儿在战斗中，可以看看它的威力！": {
+  "en": "Xiang Xiang's weapon has a new Attack mode. Let's see its power in battle!",
+  "id": "Senjata Xiang Xiang punya mode serangan baru. Ayo lihat kekuatannya dalam battle!"
+ },
+ "香香的每次攻击会附加20%攻击力的额外物理伤害。": {
+  "en": "Xiang Xiang's attacks deal additional Physical Damage equal to 20% of her Attack.",
+  "id": "Setiap serangan Xiang Xiang memberikan Physical Damage tambahan sebesar 20% Attack-nya."
+ },
+ "使用棋手【班叔】，在万象大赛中任一回合我方英雄承受伤害小于100": {
+  "en": "As Chessplayer [Uncle Ban], in ACE Tournament, have your Heroes take less than 100 Damage in any one Round.",
+  "id": "Sebagai Chessplayer [Uncle Ban], di ACE Tournament, buat Hero milikmu menerima kurang dari 100 Damage dalam satu Ronde mana pun."
+ },
+ "在万象大赛中，与队友同时选出班叔和孙小宾并最终获胜": {
+  "en": "In ACE Tournament, pick Uncle Ban and Sun Xiaobin together with a teammate and win the match.",
+  "id": "Di ACE Tournament, pilih Uncle Ban dan Sun Xiaobin bersama rekan setim lalu menangkan pertandingan."
+ },
+ "开局获得的<color=#98CBFF>便携式机关</color>可以选择需要的机关，后续当班叔升到<color=#98CBFF>2/3/4/5级</color>时能随机获得一种机关": {
+  "en": "You can choose the desired Mechanism from the <color=#98CBFF>Portable Mechanism</color> obtained at the start. Later, when Uncle Ban reaches <color=#98CBFF>levels 2/3/4/5</color>, you will receive a Random Mechanism.",
+  "id": "Kamu dapat memilih Mekanisme yang diinginkan dari <color=#98CBFF>Portable Mechanism</color> yang didapat di awal. Selanjutnya, saat Uncle Ban mencapai <color=#98CBFF>level 2/3/4/5</color>, kamu akan memperoleh satu Mekanisme secara acak."
+ },
+ "我当然是班叔啦": {
+  "en": "Of course I am Uncle Ban",
+  "id": "Tentu saja aku Uncle Ban"
+ },
+ "接下来我们学习班叔的第三种机关<color=#98CBFF>电磁弹簧</color>": {
+  "en": "Next, we'll learn about Uncle Ban's third Mechanism: <color=#98CBFF>Electromagnetic Spring</color>.",
+  "id": "Selanjutnya, kita akan mempelajari Mekanisme ketiga Uncle Ban: <color=#98CBFF>Electromagnetic Spring</color>."
+ },
+ "最后来学习一下班叔的<color=#98CBFF>6级专属天赋</color>。": {
+  "en": "Finally, let's learn about Uncle Ban's <color=#98CBFF>Level 6 Exclusive Talent</color>.",
+  "id": "Terakhir, mari pelajari <color=#98CBFF>Exclusive Talent Level 6</color> milik Uncle Ban."
+ },
+ "每使用{0|20}{Energy}，班叔获得1张<b>构筑升级</b>。每次完成秘技任务后，任务需求的{Energy}计数+{0|10}。": {
+  "en": "For every {0|20}{Energy} used, Uncle Ban obtains 1 <b>Build Upgrade</b>. Each time a Secret Skill Task is completed, the Task's {Energy} count +{0|10}.",
+  "id": "Untuk setiap {0|20}{Energy} yang digunakan, Uncle Ban mendapat 1 <b>Build Upgrade</b>. Setiap kali Secret Skill Task selesai, jumlah {Energy} Task tersebut +{0|10}."
+ },
+ "淘气的机器人小孩，班叔的宝贝。": {
+  "en": "A naughty robot kid, Uncle Ban's treasure.",
+  "id": "Anak robot nakal, kesayangan Uncle Ban."
+ },
+ "班叔升到<color=#98CBFF>2/3/4/5级</color>时能随机获得一种机关，所以接下来我们升到2级来学习班叔的最后一种机关<color=#98CBFF>等离子屏障</color>。": {
+  "en": "Uncle Ban gains a Random Mechanism when reaching <color=#98CBFF>levels 2/3/4/5</color>. Let's level up to 2 to learn Uncle Ban's final Mechanism, the <color=#98CBFF>Plasma Shield</color>.",
+  "id": "Uncle Ban memperoleh satu Mekanisme acak saat mencapai <color=#98CBFF>level 2/3/4/5</color>. Jadi selanjutnya mari naik ke level 2 untuk mempelajari Mekanisme terakhir Uncle Ban, <color=#98CBFF>Plasma Shield</color>."
+ },
+ "班叔吗？": {
+  "en": "Uncle Ban?",
+  "id": "Uncle Ban?"
+ },
+ "班叔的实验室我可进不去！": {
+  "en": "I can't enter Uncle Ban's laboratory!",
+  "id": "Aku tidak bisa masuk ke laboratorium Uncle Ban!"
+ },
+ "班叔说了，不让我和笨蛋一起玩。": {
+  "en": "Uncle Ban said he wouldn't let me play with idiots.",
+  "id": "Uncle Ban bilang dia nggak akan membiarkanku main dengan orang bodoh."
+ },
+ "至此你已经了解了班叔的三种机关了，让我们来看看班叔的<color=#98CBFF>秘技</color>和<color=#98CBFF>6级专属天赋</color>吧。": {
+  "en": "Now that you've learned Uncle Ban's three mechanisms, let's look at Uncle Ban's <color=#98CBFF>Secret Skills</color> and <color=#98CBFF>Level 6 Exclusive Talent</color>.",
+  "id": "Sekarang kamu sudah mengenal ketiga mekanisme Uncle Ban, mari kita lihat <color=#98CBFF>Secret Skill</color> dan <color=#98CBFF>Exclusive Talent Level 6</color> milik Uncle Ban."
+ },
+ "这一关来学习棋手<color=#98CBFF>班叔</color>的技能和玩法。": {
+  "en": "In this stage, we will learn the skills and Gameplay of the chess player <color=#98CBFF>Uncle Ban</color>.",
+  "id": "Di stage ini, kita akan mempelajari skill dan Gameplay chessplayer <color=#98CBFF>Uncle Ban</color>."
+ },
+ "这个班叔让我感觉好诡异": {
+  "en": "This Uncle Ban gives me the creeps",
+  "id": "Uncle Ban yang ini bikin aku merasa aneh banget"
+ },
+ "嬴律·亲密头像": {
+  "en": "Ying Lü·Intimate Avatar",
+  "id": "Ying Lü·Intimate Avatar"
+ },
+ "嬴律天赋贷款协议生效中，不可打出": {
+  "en": "Ying Lü's Loan Agreement Talent is active; cannot play",
+  "id": "Talent Perjanjian Pinjaman Ying Lü sedang aktif, tidak bisa dimainkan"
+ },
+ "完成嬴律全部问答后解锁": {
+  "en": "Unlocked after completing all of Ying Lü's Q&A",
+  "id": "Terbuka setelah menyelesaikan semua tanya jawab Ying Lü"
+ },
+ "挑选1个<color=#FFE897>战略决策</color>，嬴律本场比赛获得此效果。": {
+  "en": "Choose 1 <color=#FFE897>Strategic Decision</color> for Ying Lü to gain this Effect for the current match.",
+  "id": "Pilih 1 <color=#FFE897>Strategic Decision</color> untuk Ying Lü agar mendapat Effect ini selama pertandingan saat ini."
+ },
+ "棋手嬴律好感度3级奖励。": {
+  "en": "Chessplayer [Ying Lü] Affinity Level 3 reward.",
+  "id": "Hadiah Affinity Level 3 Chessplayer [Ying Lü]."
+ },
+ "每经过4个回合，获得1张秘技牌<color=#FFE897>至高决策</color>。\n<color=#FFE897>至高决策</color>：嬴律从4个至高决策中选择1个颁布，对全场所有玩家生效，持续3个回合。": {
+  "en": "Every 4 rounds, gain 1 Secret Skill card <color=#FFE897>Supreme Decision</color>.\n<color=#FFE897>Supreme Decision</color>: Ying Lü selects 1 of the 4 Supreme Decisions to enact, taking effect on All Players in the match for 3 rounds.",
+  "id": "Setiap 4 ronde, dapatkan 1 kartu Secret Skill <color=#FFE897>Supreme Decision</color>.\n<color=#FFE897>Supreme Decision</color>: Ying Lü memilih 1 dari 4 Supreme Decision untuk diberlakukan, berlaku untuk semua pemain di arena selama 3 ronde."
+ },
+ "触发嬴律战略性收缩，获得9经验。": {
+  "en": "Ying Lü's Strategic Contraction triggered: +9 EXP.",
+  "id": "Strategic Contraction Ying Lü terpicu: +9 EXP."
+ },
+ "触发嬴律胜场激励，获得10能量。": {
+  "en": "Ying Lü's Victory Incentive triggered: +10 Energy.",
+  "id": "Victory Incentive Ying Lü terpicu: +10 Energy."
+ },
+ "触发嬴律资产清算，获得10能量。": {
+  "en": "Ying Lü's Asset Liquidation triggered: +10 Energy.",
+  "id": "Asset Liquidation Ying Lü terpicu: +10 Energy."
+ },
+ "再巩固练下就可领取棋手闹闹": {
+  "en": "Complete one more practice session to claim Chessplayer Naonao",
+  "id": "Selesaikan latihan penguatan lagi untuk mengklaim Chessplayer Naonao"
  }
 }
