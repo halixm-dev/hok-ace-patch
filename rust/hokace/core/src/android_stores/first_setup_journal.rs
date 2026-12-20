@@ -261,107 +261,9 @@ impl FirstSetupJournal {
 
     /// Loads and validates an existing `FirstSetupJournal` from `directory`.
     pub fn load(directory: &Path) -> Result<Self, StoreError> {
-        let dir_name = directory
-            .file_name()
-            .and_then(|n| n.to_str())
-            .ok_or_else(|| StoreError::Validation("Invalid first setup directory".into()))?;
-        if !is_valid_uuid(dir_name) {
-            return Err(StoreError::Validation("Invalid first setup session".into()));
-        }
-        let path = directory.join("journal.json");
-        let bytes = durable_files::read_committed(&path)?;
-        if !(1..=MAX_JOURNAL_BYTES).contains(&bytes.len()) {
-            return Err(StoreError::Validation(
-                "First setup journal is missing or oversized".into(),
-            ));
-        }
-        let parsed = receipts::parse(&bytes)?;
-        let obj = parsed
-            .as_object()
-            .ok_or_else(|| StoreError::Validation("First setup journal must be an object".into()))?
-            .clone();
-
-        let schema = obj
-            .get("schema")
-            .and_then(Value::as_u64)
-            .ok_or_else(|| StoreError::Validation("First setup journal missing schema".into()))?;
-        let id = obj
-            .get("id")
-            .and_then(Value::as_str)
-            .ok_or_else(|| StoreError::Validation("First setup journal missing id".into()))?;
-        let data_loss_confirmed = obj
-            .get("data_loss_confirmed")
-            .and_then(Value::as_bool)
-            .ok_or_else(|| {
-                StoreError::Validation("First setup journal missing data_loss_confirmed".into())
-            })?;
-        if schema != 1 || id != dir_name || !data_loss_confirmed {
-            return Err(StoreError::Validation(
-                "First setup journal header validation failed".into(),
-            ));
-        }
-
-        let preparation = obj
-            .get("preparation")
-            .and_then(Value::as_str)
-            .ok_or_else(|| {
-                StoreError::Validation("First setup journal missing preparation".into())
-            })?;
-        if !is_valid_uuid(preparation) {
-            return Err(StoreError::Validation("Invalid preparation session".into()));
-        }
-
-        if let Some(cr_val) = obj.get("consent_request") {
-            let cr = cr_val
-                .as_str()
-                .ok_or_else(|| StoreError::Validation("consent_request must be a string".into()))?;
-            if !is_valid_uuid(cr) {
-                return Err(StoreError::Validation("Invalid consent_request".into()));
-            }
-        }
-        if let Some(pr_val) = obj.get("parent_run") {
-            let pr = pr_val
-                .as_str()
-                .ok_or_else(|| StoreError::Validation("parent_run must be a string".into()))?;
-            if !is_valid_uuid(pr) {
-                return Err(StoreError::Validation("Invalid parent_run".into()));
-            }
-        }
-
-        let source = ApkIdentity::from_json(
-            obj.get("source")
-                .ok_or_else(|| StoreError::Validation("First setup missing source".into()))?,
-        )?;
-        let normal = ApkIdentity::from_json(
-            obj.get("normal")
-                .ok_or_else(|| StoreError::Validation("First setup missing normal".into()))?,
-        )?;
-        normal.require_recovery()?;
-
-        let engine_id = obj
-            .get("engine_id")
-            .and_then(Value::as_str)
-            .ok_or_else(|| StoreError::Validation("First setup missing engine_id".into()))?;
-        if !is_valid_sha256(engine_id) {
-            return Err(StoreError::Validation("Invalid engine_id".into()));
-        }
-
-        validate_identity_bounds(&source, "First setup stored identities are invalid")?;
-        validate_identity_bounds(&normal, "First setup stored identities are invalid")?;
-
-        if source.debuggable || source.certificate_sha256 == GAME_SIGNER_CERTIFICATE_SHA256 {
-            return Err(StoreError::Validation(
-                "First setup source must be non-debuggable and non-normal-signed".into(),
-            ));
-        }
-        if source.package != normal.package
-            || source.version_code != normal.version_code
-            || source.version_name != normal.version_name
-        {
-            return Err(StoreError::Validation(
-                "First setup source and normal identities do not match".into(),
-            ));
-        }
+        let (dir_name, obj) = read_first_setup_journal(directory)?;
+        validate_first_setup_header(&obj, &dir_name)?;
+        read_first_setup_identities(&obj)?;
 
         let phase_str = obj
             .get("phase")
@@ -373,52 +275,7 @@ impl FirstSetupJournal {
             .and_then(Value::as_bool)
             .ok_or_else(|| StoreError::Validation("First setup missing normal_verified".into()))?;
 
-        match phase {
-            FirstSetupPhase::Ready => {
-                let finished = obj
-                    .get("update_finished_and_game_closed")
-                    .and_then(Value::as_bool)
-                    .unwrap_or(false);
-                if !normal_verified || !finished {
-                    return Err(StoreError::Validation(
-                        "READY first setup requires normal_verified and update_finished_and_game_closed"
-                            .into(),
-                    ));
-                }
-            }
-            FirstSetupPhase::Cancelled => {
-                let original_verified = obj
-                    .get("original_verified")
-                    .and_then(Value::as_bool)
-                    .unwrap_or(false);
-                let has_data_loss_flag = obj
-                    .get("data_loss_may_have_happened")
-                    .and_then(Value::as_bool)
-                    .is_some();
-                if normal_verified || !original_verified || !has_data_loss_flag {
-                    return Err(StoreError::Validation(
-                        "CANCELLED first setup requires original_verified and data_loss_may_have_happened"
-                            .into(),
-                    ));
-                }
-            }
-            FirstSetupPhase::WaitingForGameUpdate => {
-                if !normal_verified {
-                    return Err(StoreError::Validation(
-                        "WAITING_FOR_GAME_UPDATE requires normal_verified".into(),
-                    ));
-                }
-            }
-            FirstSetupPhase::Prepared
-            | FirstSetupPhase::UninstallIntent
-            | FirstSetupPhase::InstallIntent => {
-                if normal_verified {
-                    return Err(StoreError::Validation(
-                        "Pre-install phase cannot have normal_verified".into(),
-                    ));
-                }
-            }
-        }
+        validate_first_setup_phase_requirements(&obj, phase, normal_verified)?;
 
         Ok(Self {
             directory: directory.to_path_buf(),
@@ -686,6 +543,169 @@ impl FirstSetupJournal {
             .into_iter()
             .any(|j| j.parent_run() == Some(run_id) && j.phase() == FirstSetupPhase::Ready))
     }
+}
+
+fn read_first_setup_journal(directory: &Path) -> Result<(String, Map<String, Value>), StoreError> {
+    let dir_name = directory
+        .file_name()
+        .and_then(|n| n.to_str())
+        .ok_or_else(|| StoreError::Validation("Invalid first setup directory".into()))?;
+    if !is_valid_uuid(dir_name) {
+        return Err(StoreError::Validation("Invalid first setup session".into()));
+    }
+    let path = directory.join("journal.json");
+    let bytes = durable_files::read_committed(&path)?;
+    if !(1..=MAX_JOURNAL_BYTES).contains(&bytes.len()) {
+        return Err(StoreError::Validation(
+            "First setup journal is missing or oversized".into(),
+        ));
+    }
+    let parsed = receipts::parse(&bytes)?;
+    let obj = parsed
+        .as_object()
+        .ok_or_else(|| StoreError::Validation("First setup journal must be an object".into()))?
+        .clone();
+    Ok((dir_name.to_owned(), obj))
+}
+
+fn validate_first_setup_header(obj: &Map<String, Value>, dir_name: &str) -> Result<(), StoreError> {
+    let schema = obj
+        .get("schema")
+        .and_then(Value::as_u64)
+        .ok_or_else(|| StoreError::Validation("First setup journal missing schema".into()))?;
+    let id = obj
+        .get("id")
+        .and_then(Value::as_str)
+        .ok_or_else(|| StoreError::Validation("First setup journal missing id".into()))?;
+    let data_loss_confirmed = obj
+        .get("data_loss_confirmed")
+        .and_then(Value::as_bool)
+        .ok_or_else(|| {
+            StoreError::Validation("First setup journal missing data_loss_confirmed".into())
+        })?;
+    if schema != 1 || id != dir_name || !data_loss_confirmed {
+        return Err(StoreError::Validation(
+            "First setup journal header validation failed".into(),
+        ));
+    }
+
+    let preparation = obj
+        .get("preparation")
+        .and_then(Value::as_str)
+        .ok_or_else(|| StoreError::Validation("First setup journal missing preparation".into()))?;
+    if !is_valid_uuid(preparation) {
+        return Err(StoreError::Validation("Invalid preparation session".into()));
+    }
+
+    if let Some(cr_val) = obj.get("consent_request") {
+        let cr = cr_val
+            .as_str()
+            .ok_or_else(|| StoreError::Validation("consent_request must be a string".into()))?;
+        if !is_valid_uuid(cr) {
+            return Err(StoreError::Validation("Invalid consent_request".into()));
+        }
+    }
+    if let Some(pr_val) = obj.get("parent_run") {
+        let pr = pr_val
+            .as_str()
+            .ok_or_else(|| StoreError::Validation("parent_run must be a string".into()))?;
+        if !is_valid_uuid(pr) {
+            return Err(StoreError::Validation("Invalid parent_run".into()));
+        }
+    }
+    Ok(())
+}
+
+fn read_first_setup_identities(obj: &Map<String, Value>) -> Result<(), StoreError> {
+    let source = ApkIdentity::from_json(
+        obj.get("source")
+            .ok_or_else(|| StoreError::Validation("First setup missing source".into()))?,
+    )?;
+    let normal = ApkIdentity::from_json(
+        obj.get("normal")
+            .ok_or_else(|| StoreError::Validation("First setup missing normal".into()))?,
+    )?;
+    normal.require_recovery()?;
+
+    let engine_id = obj
+        .get("engine_id")
+        .and_then(Value::as_str)
+        .ok_or_else(|| StoreError::Validation("First setup missing engine_id".into()))?;
+    if !is_valid_sha256(engine_id) {
+        return Err(StoreError::Validation("Invalid engine_id".into()));
+    }
+
+    validate_identity_bounds(&source, "First setup stored identities are invalid")?;
+    validate_identity_bounds(&normal, "First setup stored identities are invalid")?;
+
+    if source.debuggable || source.certificate_sha256 == GAME_SIGNER_CERTIFICATE_SHA256 {
+        return Err(StoreError::Validation(
+            "First setup source must be non-debuggable and non-normal-signed".into(),
+        ));
+    }
+    if source.package != normal.package
+        || source.version_code != normal.version_code
+        || source.version_name != normal.version_name
+    {
+        return Err(StoreError::Validation(
+            "First setup source and normal identities do not match".into(),
+        ));
+    }
+    Ok(())
+}
+
+fn validate_first_setup_phase_requirements(
+    obj: &Map<String, Value>,
+    phase: FirstSetupPhase,
+    normal_verified: bool,
+) -> Result<(), StoreError> {
+    match phase {
+        FirstSetupPhase::Ready => {
+            let finished = obj
+                .get("update_finished_and_game_closed")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            if !normal_verified || !finished {
+                return Err(StoreError::Validation(
+                    "READY first setup requires normal_verified and update_finished_and_game_closed"
+                        .into(),
+                ));
+            }
+        }
+        FirstSetupPhase::Cancelled => {
+            let original_verified = obj
+                .get("original_verified")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            let has_data_loss_flag = obj
+                .get("data_loss_may_have_happened")
+                .and_then(Value::as_bool)
+                .is_some();
+            if normal_verified || !original_verified || !has_data_loss_flag {
+                return Err(StoreError::Validation(
+                    "CANCELLED first setup requires original_verified and data_loss_may_have_happened"
+                        .into(),
+                ));
+            }
+        }
+        FirstSetupPhase::WaitingForGameUpdate => {
+            if !normal_verified {
+                return Err(StoreError::Validation(
+                    "WAITING_FOR_GAME_UPDATE requires normal_verified".into(),
+                ));
+            }
+        }
+        FirstSetupPhase::Prepared
+        | FirstSetupPhase::UninstallIntent
+        | FirstSetupPhase::InstallIntent => {
+            if normal_verified {
+                return Err(StoreError::Validation(
+                    "Pre-install phase cannot have normal_verified".into(),
+                ));
+            }
+        }
+    }
+    Ok(())
 }
 
 #[cfg(test)]
