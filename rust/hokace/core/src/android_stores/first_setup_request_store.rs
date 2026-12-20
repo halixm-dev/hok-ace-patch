@@ -134,6 +134,35 @@ impl FirstSetupRequestStore {
         S: FnOnce(&Path) -> Result<(), StoreError>,
         P: FnOnce(&str) -> Result<(), StoreError>,
     {
+        self.confirm_preconditions(
+            prepared,
+            data_loss_confirmed,
+            scan_login_confirmed,
+            parent_run,
+            check_no_pending_session,
+            validate_parent_run,
+        )?;
+        let receipt_path = self.verify_preparation_receipt(prepared)?;
+        let id = durable_files::new_uuid_v4()?;
+        let receipt_digest = sha256_file(&receipt_path)?;
+        let map = Self::build_confirm_value(id.clone(), prepared, receipt_digest, parent_run)?;
+        self.write(&id, &map)?;
+        Ok(id)
+    }
+
+    fn confirm_preconditions<S, P>(
+        &self,
+        prepared: &PreparedPreparation,
+        data_loss_confirmed: bool,
+        scan_login_confirmed: bool,
+        parent_run: Option<&str>,
+        check_no_pending_session: S,
+        validate_parent_run: P,
+    ) -> Result<(), StoreError>
+    where
+        S: FnOnce(&Path) -> Result<(), StoreError>,
+        P: FnOnce(&str) -> Result<(), StoreError>,
+    {
         if !data_loss_confirmed || !scan_login_confirmed {
             return Err(StoreError::Validation(
                 "Confirm local data loss and Scan-to-login first".into(),
@@ -157,8 +186,14 @@ impl FirstSetupRequestStore {
         if fs::canonicalize(&prepared.directory)? != fs::canonicalize(&expected_dir)? {
             return Err(StoreError::Validation("Wrong preparation root".into()));
         }
+        Ok(())
+    }
 
-        let receipt_path = self.receipt(preparation);
+    fn verify_preparation_receipt(
+        &self,
+        prepared: &PreparedPreparation,
+    ) -> Result<PathBuf, StoreError> {
+        let receipt_path = self.receipt(&prepared.id);
         let receipt_bytes = durable_files::read_committed(&receipt_path)?;
         let metadata = receipts::parse(&receipt_bytes)?;
         let meta_obj = metadata.as_object().ok_or_else(|| {
@@ -187,13 +222,19 @@ impl FirstSetupRequestStore {
                 "Prepared files changed before consent".into(),
             ));
         }
+        Ok(receipt_path)
+    }
 
-        let id = durable_files::new_uuid_v4()?;
-        let receipt_digest = sha256_file(&receipt_path)?;
+    fn build_confirm_value(
+        id: String,
+        prepared: &PreparedPreparation,
+        receipt_digest: String,
+        parent_run: Option<&str>,
+    ) -> Result<Map<String, Value>, StoreError> {
         let mut map = Map::new();
         map.insert("schema".into(), 1_u64.into());
-        map.insert("id".into(), Value::String(id.clone()));
-        map.insert("preparation".into(), Value::String(preparation.clone()));
+        map.insert("id".into(), Value::String(id));
+        map.insert("preparation".into(), Value::String(prepared.id.clone()));
         map.insert("receipt_sha256".into(), Value::String(receipt_digest));
         map.insert(
             "source".into(),
@@ -214,9 +255,7 @@ impl FirstSetupRequestStore {
         if let Some(run_id) = parent_run {
             map.insert("parent_run".into(), Value::String(run_id.to_owned()));
         }
-
-        self.write(&id, &map)?;
-        Ok(id)
+        Ok(map)
     }
 
     /// Returns the saved Start run ID a consent request belongs to, or `None`.
@@ -270,6 +309,20 @@ impl FirstSetupRequestStore {
         )?;
 
         let mut saved = self.read_request(id)?;
+        Self::validate_claimable_request(&saved, current_ms)?;
+        self.ready(check_no_pending_session)?;
+        let prepared = self.resolve_claimed_preparation(&saved, load_prepared)?;
+
+        saved.insert("consumed".into(), Value::Bool(true));
+        saved.insert("claimed_ms".into(), current_ms.into());
+        self.write(id, &saved)?;
+        Ok(prepared)
+    }
+
+    fn validate_claimable_request(
+        saved: &Map<String, Value>,
+        current_ms: u64,
+    ) -> Result<(), StoreError> {
         let data_loss = saved
             .get("data_loss_confirmed")
             .and_then(Value::as_bool)
@@ -302,9 +355,17 @@ impl FirstSetupRequestStore {
                 "Setup consent expired; confirm again".into(),
             ));
         }
+        Ok(())
+    }
 
-        self.ready(check_no_pending_session)?;
-
+    fn resolve_claimed_preparation<L>(
+        &self,
+        saved: &Map<String, Value>,
+        load_prepared: L,
+    ) -> Result<PreparedPreparation, StoreError>
+    where
+        L: FnOnce(&str) -> Result<PreparedPreparation, StoreError>,
+    {
         let preparation = saved
             .get("preparation")
             .and_then(Value::as_str)
@@ -337,10 +398,6 @@ impl FirstSetupRequestStore {
                 "Prepared identities changed before claim".into(),
             ));
         }
-
-        saved.insert("consumed".into(), Value::Bool(true));
-        saved.insert("claimed_ms".into(), current_ms.into());
-        self.write(id, &saved)?;
         Ok(prepared)
     }
 
@@ -366,6 +423,18 @@ impl FirstSetupRequestStore {
         )?;
 
         let mut saved = self.read_request(id)?;
+        Self::validate_beginable_request(&saved, current_ms)?;
+        self.verify_begin_preparation(&saved, prepared)?;
+
+        saved.insert("started".into(), Value::Bool(true));
+        saved.insert("started_ms".into(), current_ms.into());
+        self.write(id, &saved)
+    }
+
+    fn validate_beginable_request(
+        saved: &Map<String, Value>,
+        current_ms: u64,
+    ) -> Result<(), StoreError> {
         let consumed = saved
             .get("consumed")
             .and_then(Value::as_bool)
@@ -402,7 +471,14 @@ impl FirstSetupRequestStore {
                 "Setup consent expired; confirm again".into(),
             ));
         }
+        Ok(())
+    }
 
+    fn verify_begin_preparation(
+        &self,
+        saved: &Map<String, Value>,
+        prepared: &PreparedPreparation,
+    ) -> Result<(), StoreError> {
         let dir_name = prepared
             .directory
             .file_name()
@@ -419,10 +495,7 @@ impl FirstSetupRequestStore {
                 "Prepared files changed before setup".into(),
             ));
         }
-
-        saved.insert("started".into(), Value::Bool(true));
-        saved.insert("started_ms".into(), current_ms.into());
-        self.write(id, &saved)
+        Ok(())
     }
 }
 
