@@ -403,6 +403,111 @@ fn validate_journal_lists(obj: &Map<String, Value>) -> Result<(), StoreError> {
     Ok(())
 }
 
+fn validate_create_inputs(
+    recovery_id: &str,
+    engine_id: &str,
+    root_installed: Option<&ApkIdentity>,
+    run_id: Option<&str>,
+    authorization_key: Option<&str>,
+) -> Result<(), StoreError> {
+    if !is_valid_sha256(recovery_id) {
+        return Err(StoreError::Validation("Invalid recovery identity".into()));
+    }
+    if let Some(root_id) = root_installed
+        && root_id.sha256 != recovery_id
+    {
+        return Err(StoreError::Validation("Invalid root identity".into()));
+    }
+    if !is_valid_sha256(engine_id) {
+        return Err(StoreError::Validation("Invalid engine identity".into()));
+    }
+    if run_id.is_some() != authorization_key.is_some() {
+        return Err(StoreError::Validation(
+            "run_id and authorization_key must both be present or absent".into(),
+        ));
+    }
+    if let Some(rid) = run_id
+        && !is_valid_uuid(rid)
+    {
+        return Err(StoreError::Validation("Invalid patch session".into()));
+    }
+    if let Some(auth_key) = authorization_key
+        && !is_valid_sha256(auth_key)
+    {
+        return Err(StoreError::Validation("Invalid authorization_key".into()));
+    }
+    Ok(())
+}
+
+fn clear_session_draft(staging: &Path, run_id: Option<&str>) -> Result<(), StoreError> {
+    match fs::symlink_metadata(staging) {
+        Ok(meta) => {
+            if run_id.is_none() || is_symlink_or_reparse(&meta) {
+                return Err(StoreError::Validation("Unowned session draft".into()));
+            }
+            if meta.is_dir() {
+                for entry in fs::read_dir(staging)? {
+                    let entry = entry?;
+                    let name = entry.file_name();
+                    let name_str = name.to_string_lossy();
+                    let entry_meta = fs::symlink_metadata(entry.path())?;
+                    let allowed_name = matches!(
+                        name_str.as_ref(),
+                        "journal.json" | "journal.json.bak" | "journal.json.new"
+                    );
+                    if !allowed_name
+                        || !entry_meta.is_file()
+                        || is_symlink_or_reparse(&entry_meta)
+                        || entry_meta.len() > MAX_JOURNAL_BYTES as u64
+                    {
+                        return Err(StoreError::Validation("Unowned session draft".into()));
+                    }
+                }
+            }
+            durable_files::delete_tree(staging)?;
+        }
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+        Err(err) => return Err(err.into()),
+    }
+    Ok(())
+}
+
+fn build_journal_value(
+    id: String,
+    recovery_id: &str,
+    engine_id: &str,
+    root_installed: Option<&ApkIdentity>,
+    run_id: Option<&str>,
+    authorization_key: Option<&str>,
+) -> Result<Value, StoreError> {
+    let schema: u64 = if run_id.is_some() { 2 } else { 1 };
+    let mut map = Map::new();
+    map.insert("schema".into(), schema.into());
+    map.insert("id".into(), Value::String(id));
+    map.insert("recovery_id".into(), Value::String(recovery_id.to_owned()));
+    map.insert("engine_id".into(), Value::String(engine_id.to_owned()));
+    map.insert(
+        "phase".into(),
+        Value::String(PatchPhase::Prepared.as_str().to_owned()),
+    );
+    map.insert("created_ms".into(), now_ms()?.into());
+    map.insert("normal_verified".into(), Value::Bool(false));
+    map.insert("packages_dirty".into(), Value::Bool(false));
+    map.insert("mutation_intent".into(), Value::Null);
+    map.insert("committed_files".into(), Value::Array(Vec::new()));
+    if let Some(root_id) = root_installed {
+        map.insert("root_installed".into(), root_id.to_json());
+    }
+    if let (Some(rid), Some(auth_key)) = (run_id, authorization_key) {
+        map.insert("run_id".into(), Value::String(rid.to_owned()));
+        map.insert(
+            "authorization_key".into(),
+            Value::String(auth_key.to_owned()),
+        );
+    }
+    Ok(Value::Object(map))
+}
+
 /// Durable per-session journal; intent is committed before each device mutation.
 #[derive(Debug, Clone)]
 pub struct SessionJournal {
@@ -423,32 +528,13 @@ impl SessionJournal {
         run_id: Option<&str>,
         authorization_key: Option<&str>,
     ) -> Result<Self, StoreError> {
-        if !is_valid_sha256(recovery_id) {
-            return Err(StoreError::Validation("Invalid recovery identity".into()));
-        }
-        if let Some(root_id) = root_installed
-            && root_id.sha256 != recovery_id
-        {
-            return Err(StoreError::Validation("Invalid root identity".into()));
-        }
-        if !is_valid_sha256(engine_id) {
-            return Err(StoreError::Validation("Invalid engine identity".into()));
-        }
-        if run_id.is_some() != authorization_key.is_some() {
-            return Err(StoreError::Validation(
-                "run_id and authorization_key must both be present or absent".into(),
-            ));
-        }
-        if let Some(rid) = run_id
-            && !is_valid_uuid(rid)
-        {
-            return Err(StoreError::Validation("Invalid patch session".into()));
-        }
-        if let Some(auth_key) = authorization_key
-            && !is_valid_sha256(auth_key)
-        {
-            return Err(StoreError::Validation("Invalid authorization_key".into()));
-        }
+        validate_create_inputs(
+            recovery_id,
+            engine_id,
+            root_installed,
+            run_id,
+            authorization_key,
+        )?;
 
         let id = match run_id {
             Some(rid) => rid.to_owned(),
@@ -461,65 +547,20 @@ impl SessionJournal {
             return Err(StoreError::Conflict("Session already exists".into()));
         }
 
-        match fs::symlink_metadata(&staging) {
-            Ok(meta) => {
-                if run_id.is_none() || is_symlink_or_reparse(&meta) {
-                    return Err(StoreError::Validation("Unowned session draft".into()));
-                }
-                if meta.is_dir() {
-                    for entry in fs::read_dir(&staging)? {
-                        let entry = entry?;
-                        let name = entry.file_name();
-                        let name_str = name.to_string_lossy();
-                        let entry_meta = fs::symlink_metadata(entry.path())?;
-                        let allowed_name = matches!(
-                            name_str.as_ref(),
-                            "journal.json" | "journal.json.bak" | "journal.json.new"
-                        );
-                        if !allowed_name
-                            || !entry_meta.is_file()
-                            || is_symlink_or_reparse(&entry_meta)
-                            || entry_meta.len() > MAX_JOURNAL_BYTES as u64
-                        {
-                            return Err(StoreError::Validation("Unowned session draft".into()));
-                        }
-                    }
-                }
-                durable_files::delete_tree(&staging)?;
-            }
-            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
-            Err(err) => return Err(err.into()),
-        }
+        clear_session_draft(&staging, run_id)?;
 
-        let schema: u64 = if run_id.is_some() { 2 } else { 1 };
-        let mut map = Map::new();
-        map.insert("schema".into(), schema.into());
-        map.insert("id".into(), Value::String(id));
-        map.insert("recovery_id".into(), Value::String(recovery_id.to_owned()));
-        map.insert("engine_id".into(), Value::String(engine_id.to_owned()));
-        map.insert(
-            "phase".into(),
-            Value::String(PatchPhase::Prepared.as_str().to_owned()),
-        );
-        map.insert("created_ms".into(), now_ms()?.into());
-        map.insert("normal_verified".into(), Value::Bool(false));
-        map.insert("packages_dirty".into(), Value::Bool(false));
-        map.insert("mutation_intent".into(), Value::Null);
-        map.insert("committed_files".into(), Value::Array(Vec::new()));
-        if let Some(root_id) = root_installed {
-            map.insert("root_installed".into(), root_id.to_json());
-        }
-        if let (Some(rid), Some(auth_key)) = (run_id, authorization_key) {
-            map.insert("run_id".into(), Value::String(rid.to_owned()));
-            map.insert(
-                "authorization_key".into(),
-                Value::String(auth_key.to_owned()),
-            );
-        }
+        let value = build_journal_value(
+            id,
+            recovery_id,
+            engine_id,
+            root_installed,
+            run_id,
+            authorization_key,
+        )?;
 
         let mut draft = Self {
             directory: staging.clone(),
-            value: Value::Object(map),
+            value,
         };
         draft.persist()?;
         fs::rename(&staging, &directory)
