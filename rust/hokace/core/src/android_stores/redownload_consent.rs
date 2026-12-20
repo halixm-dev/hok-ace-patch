@@ -330,11 +330,9 @@ pub fn confirm_downloads(
     Ok(updated)
 }
 
-/// Validates a serialized `redownload` JSON record.
-pub fn validate(value: &Value) -> Result<(), StoreError> {
-    let obj = value
-        .as_object()
-        .ok_or_else(|| StoreError::Validation("redownload record must be an object".into()))?;
+fn validate_redownload_header<'a>(
+    obj: &'a Map<String, Value>,
+) -> Result<(RedownloadState, &'a [Value]), StoreError> {
     let expected_keys = [
         "plan_id",
         "plan_sha256",
@@ -391,6 +389,11 @@ pub fn validate(value: &Value) -> Result<(), StoreError> {
             "packages length out of bounds".into(),
         ));
     }
+
+    Ok((state, packages))
+}
+
+fn validate_redownload_packages(packages: &[Value]) -> Result<(), StoreError> {
     let mut seen = HashSet::with_capacity(packages.len());
     for pkg in packages {
         let name = pkg
@@ -403,12 +406,10 @@ pub fn validate(value: &Value) -> Result<(), StoreError> {
             ));
         }
     }
+    Ok(())
+}
 
-    let approved = !matches!(
-        state,
-        RedownloadState::AwaitingConsent | RedownloadState::Declined
-    );
-    let approval = &obj["approval"];
+fn validate_redownload_approval(approval: &Value, approved: bool) -> Result<(), StoreError> {
     if approval.is_null() {
         if approved {
             return Err(StoreError::Validation(
@@ -459,6 +460,20 @@ pub fn validate(value: &Value) -> Result<(), StoreError> {
     }
 
     Ok(())
+}
+
+/// Validates a serialized `redownload` JSON record.
+pub fn validate(value: &Value) -> Result<(), StoreError> {
+    let obj = value
+        .as_object()
+        .ok_or_else(|| StoreError::Validation("redownload record must be an object".into()))?;
+    let (state, packages) = validate_redownload_header(obj)?;
+    validate_redownload_packages(packages)?;
+    let approved = !matches!(
+        state,
+        RedownloadState::AwaitingConsent | RedownloadState::Declined
+    );
+    validate_redownload_approval(&obj["approval"], approved)
 }
 
 /// Decodes a validated `redownload` JSON record into `RedownloadConsentRecord`.
