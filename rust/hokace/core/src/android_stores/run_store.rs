@@ -1906,36 +1906,7 @@ impl RunStore {
         self.coordinator(|| {
             self.update(id, local_target, |obj, run| {
                 self.check_resolve_ready(first_setup_pending, emergency_restore_resolved)?;
-                let child = self.base.join("sessions").join(&run.session_id);
-                if child.exists() {
-                    let journal = SessionJournal::load(&child)?;
-                    if journal.run_id() != Some(id)
-                        || journal.authorization_key() != Some(run.authorization_key.as_str())
-                        || !journal.phase().is_terminal()
-                    {
-                        return Err(StoreError::Conflict(
-                            "Session journal is not terminal for this run".into(),
-                        ));
-                    }
-                    if journal.phase() != PatchPhase::Complete && !run.stop_requested {
-                        return Err(StoreError::Conflict(
-                            "Recovery does not finish ordinary authorization".into(),
-                        ));
-                    }
-                    if journal.phase() == PatchPhase::Complete && run.lifecycle != "complete" {
-                        return Err(StoreError::Conflict(
-                            "Split completion requires current live audit and finishVerified, not saved terminal flags".into(),
-                        ));
-                    }
-                } else if !(run.stop_requested
-                    && matches!(run.lifecycle.as_str(), "authorized" | "prepared" | "claimed"))
-                {
-                    // Claim happens before the journal directory is created and before any APK or game
-                    // file is changed, so a Stop saved between those two points has nothing to recover.
-                    return Err(StoreError::Conflict(
-                        "Missing claimed journal needs recovery attention".into(),
-                    ));
-                }
+                self.verify_resolved_journal(id, run)?;
                 obj.insert(
                     "lifecycle".into(),
                     Value::String(
@@ -1951,6 +1922,43 @@ impl RunStore {
                 Ok(())
             })
         })
+    }
+
+    fn verify_resolved_journal(&self, id: &str, run: &Run) -> Result<(), StoreError> {
+        let child = self.base.join("sessions").join(&run.session_id);
+        if child.exists() {
+            let journal = SessionJournal::load(&child)?;
+            if journal.run_id() != Some(id)
+                || journal.authorization_key() != Some(run.authorization_key.as_str())
+                || !journal.phase().is_terminal()
+            {
+                return Err(StoreError::Conflict(
+                    "Session journal is not terminal for this run".into(),
+                ));
+            }
+            if journal.phase() != PatchPhase::Complete && !run.stop_requested {
+                return Err(StoreError::Conflict(
+                    "Recovery does not finish ordinary authorization".into(),
+                ));
+            }
+            if journal.phase() == PatchPhase::Complete && run.lifecycle != "complete" {
+                return Err(StoreError::Conflict(
+                    "Split completion requires current live audit and finishVerified, not saved terminal flags".into(),
+                ));
+            }
+        } else if !(run.stop_requested
+            && matches!(
+                run.lifecycle.as_str(),
+                "authorized" | "prepared" | "claimed"
+            ))
+        {
+            // Claim happens before the journal directory is created and before any APK or game
+            // file is changed, so a Stop saved between those two points has nothing to recover.
+            return Err(StoreError::Conflict(
+                "Missing claimed journal needs recovery attention".into(),
+            ));
+        }
+        Ok(())
     }
 }
 
