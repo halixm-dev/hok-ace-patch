@@ -1154,66 +1154,43 @@ impl SessionJournal {
         next: PatchPhase,
         updates: Option<&Map<String, Value>>,
     ) -> Result<(), StoreError> {
-        let allowed = match self.phase() {
-            PatchPhase::Prepared => matches!(
-                next,
-                PatchPhase::WaitingForGameUpdate
-                    | PatchPhase::SnapshotAccessInstalled
-                    | PatchPhase::Restoring
-                    | PatchPhase::Cancelled
-            ),
-            PatchPhase::WaitingForGameUpdate => matches!(
-                next,
-                PatchPhase::SnapshotAccessInstalled | PatchPhase::Restoring | PatchPhase::Cancelled
-            ),
-            PatchPhase::SnapshotAccessInstalled => {
-                matches!(next, PatchPhase::SnapshotReady | PatchPhase::Restoring)
-            }
-            PatchPhase::SnapshotReady => matches!(
-                next,
-                PatchPhase::Building | PatchPhase::NormalRestoredForBuild | PatchPhase::Restoring
-            ),
-            PatchPhase::NormalRestoredForBuild => matches!(
-                next,
-                PatchPhase::Building | PatchPhase::Restoring | PatchPhase::Cancelled
-            ),
-            PatchPhase::Building => matches!(
-                next,
-                PatchPhase::Building
-                    | PatchPhase::Staged
-                    | PatchPhase::Restoring
-                    | PatchPhase::Cancelled
-            ),
-            PatchPhase::Staged => matches!(
-                next,
-                PatchPhase::Applying
-                    | PatchPhase::ApplyAccessInstalled
-                    | PatchPhase::Restoring
-                    | PatchPhase::Cancelled
-            ),
-            PatchPhase::ApplyAccessInstalled => {
-                matches!(next, PatchPhase::Applying | PatchPhase::Restoring)
-            }
-            PatchPhase::Applying => {
-                matches!(next, PatchPhase::Applying | PatchPhase::Restoring)
-            }
-            PatchPhase::Restoring => matches!(
-                next,
-                PatchPhase::Restoring
-                    | PatchPhase::NormalRestoredForBuild
-                    | PatchPhase::Complete
-                    | PatchPhase::Cancelled
-                    | PatchPhase::WaitingForGameUpdate
-            ),
-            PatchPhase::RecoveryRequired => next == PatchPhase::Restoring,
-            PatchPhase::Complete | PatchPhase::Cancelled => false,
-        };
-        if !allowed && next != PatchPhase::RecoveryRequired {
+        if !transition_allowed(self.phase(), next) && next != PatchPhase::RecoveryRequired {
             return Err(StoreError::Validation(
                 "Invalid patch state transition".into(),
             ));
         }
 
+        self.validate_terminal_transition(next, updates)?;
+
+        if let Some(upd) = updates {
+            for name in upd.keys() {
+                if IDENTITY_KEYS.contains(&name.as_str()) {
+                    return Err(StoreError::Validation(
+                        "Cannot replace a journal identity field".into(),
+                    ));
+                }
+            }
+            let has_normal_verified = upd.contains_key("normal_verified");
+            for (name, val) in upd {
+                self.obj_mut().insert(name.clone(), val.clone());
+            }
+            if has_normal_verified {
+                self.obj_mut()
+                    .insert("recovery_normal_intent".into(), Value::Null);
+            }
+        }
+
+        let map = self.obj_mut();
+        map.insert("phase".into(), Value::String(next.as_str().to_owned()));
+        map.insert("mutation_intent".into(), Value::Null);
+        self.persist()
+    }
+
+    fn validate_terminal_transition(
+        &self,
+        next: PatchPhase,
+        updates: Option<&Map<String, Value>>,
+    ) -> Result<(), StoreError> {
         if next == PatchPhase::Complete
             && self.run_id().is_some()
             && self.payload_verified()
@@ -1260,28 +1237,7 @@ impl SessionJournal {
             }
         }
 
-        if let Some(upd) = updates {
-            for name in upd.keys() {
-                if IDENTITY_KEYS.contains(&name.as_str()) {
-                    return Err(StoreError::Validation(
-                        "Cannot replace a journal identity field".into(),
-                    ));
-                }
-            }
-            let has_normal_verified = upd.contains_key("normal_verified");
-            for (name, val) in upd {
-                self.obj_mut().insert(name.clone(), val.clone());
-            }
-            if has_normal_verified {
-                self.obj_mut()
-                    .insert("recovery_normal_intent".into(), Value::Null);
-            }
-        }
-
-        let map = self.obj_mut();
-        map.insert("phase".into(), Value::String(next.as_str().to_owned()));
-        map.insert("mutation_intent".into(), Value::Null);
-        self.persist()
+        Ok(())
     }
 
     /// Closes an unfinished run with clean packages once the normal APK is verified.
@@ -1452,6 +1408,64 @@ impl RetiredSnapshots {
                     .collect()
             })
             .unwrap_or_default()
+    }
+}
+
+/// Whether a journal may move from `from` to `to` (ignoring the always-allowed RecoveryRequired target).
+fn transition_allowed(from: PatchPhase, to: PatchPhase) -> bool {
+    match from {
+        PatchPhase::Prepared => matches!(
+            to,
+            PatchPhase::WaitingForGameUpdate
+                | PatchPhase::SnapshotAccessInstalled
+                | PatchPhase::Restoring
+                | PatchPhase::Cancelled
+        ),
+        PatchPhase::WaitingForGameUpdate => matches!(
+            to,
+            PatchPhase::SnapshotAccessInstalled | PatchPhase::Restoring | PatchPhase::Cancelled
+        ),
+        PatchPhase::SnapshotAccessInstalled => {
+            matches!(to, PatchPhase::SnapshotReady | PatchPhase::Restoring)
+        }
+        PatchPhase::SnapshotReady => matches!(
+            to,
+            PatchPhase::Building | PatchPhase::NormalRestoredForBuild | PatchPhase::Restoring
+        ),
+        PatchPhase::NormalRestoredForBuild => matches!(
+            to,
+            PatchPhase::Building | PatchPhase::Restoring | PatchPhase::Cancelled
+        ),
+        PatchPhase::Building => matches!(
+            to,
+            PatchPhase::Building
+                | PatchPhase::Staged
+                | PatchPhase::Restoring
+                | PatchPhase::Cancelled
+        ),
+        PatchPhase::Staged => matches!(
+            to,
+            PatchPhase::Applying
+                | PatchPhase::ApplyAccessInstalled
+                | PatchPhase::Restoring
+                | PatchPhase::Cancelled
+        ),
+        PatchPhase::ApplyAccessInstalled => {
+            matches!(to, PatchPhase::Applying | PatchPhase::Restoring)
+        }
+        PatchPhase::Applying => {
+            matches!(to, PatchPhase::Applying | PatchPhase::Restoring)
+        }
+        PatchPhase::Restoring => matches!(
+            to,
+            PatchPhase::Restoring
+                | PatchPhase::NormalRestoredForBuild
+                | PatchPhase::Complete
+                | PatchPhase::Cancelled
+                | PatchPhase::WaitingForGameUpdate
+        ),
+        PatchPhase::RecoveryRequired => to == PatchPhase::Restoring,
+        PatchPhase::Complete | PatchPhase::Cancelled => false,
     }
 }
 
