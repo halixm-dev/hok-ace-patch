@@ -65,149 +65,24 @@ impl PristineDeltaStore {
             .ok_or_else(|| StoreError::Validation("Missing build attempt parent".into()))?;
 
         let saved = journal.snapshot();
-        let remove = saved
-            .get("remove")
-            .and_then(Value::as_bool)
-            .unwrap_or(false);
-        let plan_obj = plan
-            .as_object()
-            .ok_or_else(|| StoreError::Validation("Finalization plan must be an object".into()))?;
-        if plan_obj.get("schema").and_then(Value::as_u64) != Some(1)
-            || plan_obj.get("remove").and_then(Value::as_bool) != Some(remove)
-        {
-            return Err(StoreError::Validation(
-                "Finalization plan differs from the run".into(),
-            ));
-        }
         let delta_path = root.join(Self::SESSION_DELTA);
-        let delta_sha = sha256_file(&delta_path)?;
-        if plan_obj.get("delta_sha256").and_then(Value::as_str) != Some(delta_sha.as_str()) {
-            return Err(StoreError::Validation(
-                "Finalization plan delta differs".into(),
-            ));
-        }
-        let hashes = plan_obj
-            .get("staged_hashes")
-            .and_then(Value::as_array)
-            .ok_or_else(|| StoreError::Validation("Missing staged_hashes".into()))?;
-        if hashes.len() > MAX_STAGED_HASHES {
-            return Err(StoreError::Validation("Too many staged_hashes".into()));
-        }
-        for item in hashes {
-            let h = item
-                .as_str()
-                .filter(|s| is_valid_sha256(s))
-                .ok_or_else(|| StoreError::Validation("Invalid staged hash".into()))?;
-            let _ = h;
-        }
-        if remove && !hashes.is_empty() {
-            return Err(StoreError::Validation(
-                "Remove records no translated bytes".into(),
-            ));
-        }
-        if !plan_obj
-            .get("redownload_done")
-            .is_some_and(|v| v.is_null() || v.is_object())
-        {
-            return Err(StoreError::Validation("Invalid Re-download claim".into()));
-        }
+        let hashes = validate_seal_plan(&saved, plan, &delta_path)?;
 
         let plan_bytes = receipts::canonical_bytes(plan)?;
         durable_files::write_atomic_verified(&attempt.join(Self::FINALIZATION_PLAN), &plan_bytes)?;
 
-        let old = Self::active_identity(files_dir)?;
-        if let Some(inputs) = saved
-            .get("build_identity")
-            .and_then(Value::as_object)
-            .and_then(|bi| bi.get("delta"))
-            .and_then(Value::as_object)
-            .and_then(|d| d.get("files"))
-            .and_then(Value::as_object)
-        {
-            for (file, field) in [
-                ("delta.bin", "delta"),
-                ("staged-hashes.json", "record"),
-                ("restore-refused.json", "restore_refused"),
-                ("redownload.json", "redownload"),
-            ] {
-                let expected = inputs
-                    .get(file)
-                    .ok_or_else(|| StoreError::Validation(format!("Missing delta input {file}")))?;
-                if !same_canonical(expected, &old[field])? {
-                    return Err(StoreError::Conflict(format!(
-                        "Finalization input changed after build: {file}"
-                    )));
-                }
-            }
-        }
-
-        let mut all = BTreeSet::new();
-        let kept_record = Self::directory(files_dir).join("staged-hashes.json");
-        if is_present(&kept_record) {
-            let prior = receipts::parse(&durable_files::read_committed(&kept_record)?)?;
-            if prior.get("schema").and_then(Value::as_u64) != Some(1) {
-                return Err(StoreError::Validation(
-                    "Invalid staged-hashes schema".into(),
-                ));
-            }
-            let entries = prior
-                .get("sha256")
-                .and_then(Value::as_array)
-                .ok_or_else(|| StoreError::Validation("Missing sha256 array".into()))?;
-            if entries.len() > MAX_STAGED_HASHES {
-                return Err(StoreError::Validation(
-                    "Too many prior staged hashes".into(),
-                ));
-            }
-            for entry in entries {
-                let s = entry
-                    .as_str()
-                    .ok_or_else(|| StoreError::Validation("Invalid prior staged hash".into()))?;
-                all.insert(s.to_owned());
-            }
-        }
-        for item in hashes {
-            all.insert(item.as_str().expect("validated").to_owned());
-        }
-        if all.len() > MAX_STAGED_HASHES || !all.iter().all(|h| is_valid_sha256(h)) {
-            return Err(StoreError::Validation(
-                "Merged staged hashes invalid".into(),
-            ));
-        }
-
-        let final_record = receipts::canonical_bytes(&json!({
-            "schema": 1,
-            "sha256": all.into_iter().collect::<Vec<String>>(),
-        }))?;
-        if !same_canonical(&old, &Self::active_identity(files_dir)?)? {
-            return Err(StoreError::Conflict(
-                "Active pristine knowledge changed while sealing".into(),
-            ));
-        }
-        durable_files::write_atomic_verified(
-            &attempt.join("sealed-final-record.json"),
+        let old = record_seal_inputs_unchanged(files_dir, &saved)?;
+        let final_record = merge_staged_hashes(files_dir, hashes)?;
+        commit_seal_record(
+            &root,
+            attempt,
+            files_dir,
+            old,
             &final_record,
-        )?;
-
-        let mut updates = Map::new();
-        updates.insert(
-            "sealed_delta".into(),
-            Value::String(sha256_file(&delta_path)?),
-        );
-        updates.insert(
-            "sealed_hashes".into(),
-            Value::String(sha256_file(&root.join("staged-hashes.json"))?),
-        );
-        updates.insert("sealed_active".into(), old);
-        updates.insert(
-            "sealed_record".into(),
-            Value::String(receipts::digest(&final_record)),
-        );
-        updates.insert(
-            "finalization_plan".into(),
-            Value::String(receipts::digest(&plan_bytes)),
-        );
-        journal.record(&updates)
+            &plan_bytes,
+            &delta_path,
+            journal,
+        )
     }
 
     /// Two-phase idempotent crash-safe promotion of the sealed delta and staged hashes.
@@ -434,6 +309,168 @@ impl PristineDeltaStore {
         }
         lines
     }
+}
+
+fn validate_seal_plan<'a>(
+    saved: &Value,
+    plan: &'a Value,
+    delta_path: &Path,
+) -> Result<&'a [Value], StoreError> {
+    let remove = saved
+        .get("remove")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let plan_obj = plan
+        .as_object()
+        .ok_or_else(|| StoreError::Validation("Finalization plan must be an object".into()))?;
+    if plan_obj.get("schema").and_then(Value::as_u64) != Some(1)
+        || plan_obj.get("remove").and_then(Value::as_bool) != Some(remove)
+    {
+        return Err(StoreError::Validation(
+            "Finalization plan differs from the run".into(),
+        ));
+    }
+    let delta_sha = sha256_file(delta_path)?;
+    if plan_obj.get("delta_sha256").and_then(Value::as_str) != Some(delta_sha.as_str()) {
+        return Err(StoreError::Validation(
+            "Finalization plan delta differs".into(),
+        ));
+    }
+    let hashes = plan_obj
+        .get("staged_hashes")
+        .and_then(Value::as_array)
+        .ok_or_else(|| StoreError::Validation("Missing staged_hashes".into()))?;
+    if hashes.len() > MAX_STAGED_HASHES {
+        return Err(StoreError::Validation("Too many staged_hashes".into()));
+    }
+    for item in hashes {
+        let h = item
+            .as_str()
+            .filter(|s| is_valid_sha256(s))
+            .ok_or_else(|| StoreError::Validation("Invalid staged hash".into()))?;
+        let _ = h;
+    }
+    if remove && !hashes.is_empty() {
+        return Err(StoreError::Validation(
+            "Remove records no translated bytes".into(),
+        ));
+    }
+    if !plan_obj
+        .get("redownload_done")
+        .is_some_and(|v| v.is_null() || v.is_object())
+    {
+        return Err(StoreError::Validation("Invalid Re-download claim".into()));
+    }
+    Ok(hashes)
+}
+
+fn record_seal_inputs_unchanged(files_dir: &Path, saved: &Value) -> Result<Value, StoreError> {
+    let old = PristineDeltaStore::active_identity(files_dir)?;
+    if let Some(inputs) = saved
+        .get("build_identity")
+        .and_then(Value::as_object)
+        .and_then(|bi| bi.get("delta"))
+        .and_then(Value::as_object)
+        .and_then(|d| d.get("files"))
+        .and_then(Value::as_object)
+    {
+        for (file, field) in [
+            ("delta.bin", "delta"),
+            ("staged-hashes.json", "record"),
+            ("restore-refused.json", "restore_refused"),
+            ("redownload.json", "redownload"),
+        ] {
+            let expected = inputs
+                .get(file)
+                .ok_or_else(|| StoreError::Validation(format!("Missing delta input {file}")))?;
+            if !same_canonical(expected, &old[field])? {
+                return Err(StoreError::Conflict(format!(
+                    "Finalization input changed after build: {file}"
+                )));
+            }
+        }
+    }
+    Ok(old)
+}
+
+fn merge_staged_hashes(files_dir: &Path, hashes: &[Value]) -> Result<Vec<u8>, StoreError> {
+    let mut all = BTreeSet::new();
+    let kept_record = PristineDeltaStore::directory(files_dir).join("staged-hashes.json");
+    if is_present(&kept_record) {
+        let prior = receipts::parse(&durable_files::read_committed(&kept_record)?)?;
+        if prior.get("schema").and_then(Value::as_u64) != Some(1) {
+            return Err(StoreError::Validation(
+                "Invalid staged-hashes schema".into(),
+            ));
+        }
+        let entries = prior
+            .get("sha256")
+            .and_then(Value::as_array)
+            .ok_or_else(|| StoreError::Validation("Missing sha256 array".into()))?;
+        if entries.len() > MAX_STAGED_HASHES {
+            return Err(StoreError::Validation(
+                "Too many prior staged hashes".into(),
+            ));
+        }
+        for entry in entries {
+            let s = entry
+                .as_str()
+                .ok_or_else(|| StoreError::Validation("Invalid prior staged hash".into()))?;
+            all.insert(s.to_owned());
+        }
+    }
+    for item in hashes {
+        all.insert(item.as_str().expect("validated").to_owned());
+    }
+    if all.len() > MAX_STAGED_HASHES || !all.iter().all(|h| is_valid_sha256(h)) {
+        return Err(StoreError::Validation(
+            "Merged staged hashes invalid".into(),
+        ));
+    }
+
+    receipts::canonical_bytes(&json!({
+        "schema": 1,
+        "sha256": all.into_iter().collect::<Vec<String>>(),
+    }))
+}
+
+#[allow(clippy::too_many_arguments)]
+fn commit_seal_record(
+    root: &Path,
+    attempt: &Path,
+    files_dir: &Path,
+    old: Value,
+    final_record: &[u8],
+    plan_bytes: &[u8],
+    delta_path: &Path,
+    journal: &mut SessionJournal,
+) -> Result<(), StoreError> {
+    if !same_canonical(&old, &PristineDeltaStore::active_identity(files_dir)?)? {
+        return Err(StoreError::Conflict(
+            "Active pristine knowledge changed while sealing".into(),
+        ));
+    }
+    durable_files::write_atomic_verified(&attempt.join("sealed-final-record.json"), final_record)?;
+
+    let mut updates = Map::new();
+    updates.insert(
+        "sealed_delta".into(),
+        Value::String(sha256_file(delta_path)?),
+    );
+    updates.insert(
+        "sealed_hashes".into(),
+        Value::String(sha256_file(&root.join("staged-hashes.json"))?),
+    );
+    updates.insert("sealed_active".into(), old);
+    updates.insert(
+        "sealed_record".into(),
+        Value::String(receipts::digest(final_record)),
+    );
+    updates.insert(
+        "finalization_plan".into(),
+        Value::String(receipts::digest(plan_bytes)),
+    );
+    journal.record(&updates)
 }
 
 fn verify_sealed_material(
