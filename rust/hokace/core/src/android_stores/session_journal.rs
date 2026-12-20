@@ -838,6 +838,12 @@ impl SessionJournal {
 
     /// Re-enters a clean, correlated continuation at `PREPARED`.
     pub fn resume_consistent(&mut self) -> Result<(), StoreError> {
+        self.ensure_continuable()?;
+        self.archive_unconfirmed()?;
+        self.reset_for_continuation()
+    }
+
+    fn ensure_continuable(&self) -> Result<(), StoreError> {
         if self.run_id().is_none()
             || self.dirty_packages()
             || self.has_mutation_intent()
@@ -886,7 +892,10 @@ impl SessionJournal {
                 "A verified payload finishes forward, not again".into(),
             ));
         }
+        Ok(())
+    }
 
+    fn archive_unconfirmed(&mut self) -> Result<(), StoreError> {
         if self.layer_unconfirmed() {
             let reason = self.obj()["layer_unconfirmed"]
                 .as_str()
@@ -916,7 +925,10 @@ impl SessionJournal {
                 .insert("unconfirmed_history".into(), Value::Array(history));
             self.obj_mut().remove("layer_unconfirmed");
         }
+        Ok(())
+    }
 
+    fn reset_for_continuation(&mut self) -> Result<(), StoreError> {
         let continuations = self
             .obj()
             .get("continuations")
