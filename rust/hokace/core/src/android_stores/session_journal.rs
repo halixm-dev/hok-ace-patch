@@ -210,6 +210,199 @@ fn truncate_chars(value: &str, max_chars: usize) -> String {
     value.chars().take(max_chars).collect()
 }
 
+fn validate_session_directory(directory: &Path) -> Result<String, StoreError> {
+    let dir_name = directory
+        .file_name()
+        .and_then(|n| n.to_str())
+        .ok_or_else(|| StoreError::Validation("Invalid session directory".into()))?;
+    if !is_valid_uuid(dir_name) {
+        return Err(StoreError::Validation("Invalid patch session".into()));
+    }
+    let dir_meta = fs::symlink_metadata(directory).map_err(|err| {
+        if err.kind() == std::io::ErrorKind::NotFound {
+            StoreError::NotFound("Invalid session directory".into())
+        } else {
+            StoreError::from(err)
+        }
+    })?;
+    if is_symlink_or_reparse(&dir_meta) || !dir_meta.is_dir() {
+        return Err(StoreError::Validation("Invalid session directory".into()));
+    }
+    Ok(dir_name.to_owned())
+}
+
+fn read_journal_file(directory: &Path) -> Result<Value, StoreError> {
+    let path = directory.join("journal.json");
+    let bak_path = suffix_path(&path, ".bak");
+    let mut found_candidate = false;
+    for candidate in [&path, &bak_path] {
+        match fs::symlink_metadata(candidate) {
+            Ok(meta) => {
+                found_candidate = true;
+                if is_symlink_or_reparse(&meta)
+                    || !meta.is_file()
+                    || meta.len() == 0
+                    || meta.len() > MAX_JOURNAL_BYTES as u64
+                {
+                    return Err(StoreError::Validation(
+                        "Session journal is missing, linked or oversized".into(),
+                    ));
+                }
+            }
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+            Err(err) => return Err(err.into()),
+        }
+    }
+    if !found_candidate {
+        return Err(StoreError::NotFound(
+            "Session journal is missing, linked or oversized".into(),
+        ));
+    }
+
+    let bytes = durable_files::read_committed(&path)?;
+    if bytes.is_empty() || bytes.len() > MAX_JOURNAL_BYTES {
+        return Err(StoreError::Validation(
+            "Session journal is missing or oversized".into(),
+        ));
+    }
+    let value = receipts::parse(&bytes)?;
+    if !value.is_object() {
+        return Err(StoreError::Validation("Unsupported session journal".into()));
+    }
+    Ok(value)
+}
+
+fn validate_journal_schema(obj: &Map<String, Value>, dir_name: &str) -> Result<(), StoreError> {
+    let schema = obj
+        .get("schema")
+        .and_then(Value::as_u64)
+        .filter(|s| matches!(s, 1 | 2))
+        .ok_or_else(|| StoreError::Validation("Unsupported session journal".into()))?;
+    let id = obj
+        .get("id")
+        .and_then(Value::as_str)
+        .ok_or_else(|| StoreError::Validation("Unsupported session journal".into()))?;
+    if id != dir_name {
+        return Err(StoreError::Validation("Unsupported session journal".into()));
+    }
+
+    if schema == 2 {
+        let run_id = obj
+            .get("run_id")
+            .and_then(Value::as_str)
+            .ok_or_else(|| StoreError::Validation("Missing run_id".into()))?;
+        let auth_key = obj
+            .get("authorization_key")
+            .and_then(Value::as_str)
+            .ok_or_else(|| StoreError::Validation("Missing authorization_key".into()))?;
+        if run_id != dir_name || !is_valid_sha256(auth_key) {
+            return Err(StoreError::Validation("Invalid schema 2 authority".into()));
+        }
+        if obj
+            .get("normal_verified")
+            .and_then(Value::as_bool)
+            .is_none()
+            || obj.get("packages_dirty").and_then(Value::as_bool).is_none()
+        {
+            return Err(StoreError::Validation("Missing schema 2 flags".into()));
+        }
+        for key in ["created_ms", "updated_ms"] {
+            if obj.get(key).and_then(Value::as_u64).is_none() {
+                return Err(StoreError::Validation(format!("Invalid {key}")));
+            }
+        }
+    } else if obj.contains_key("run_id") || obj.contains_key("authorization_key") {
+        return Err(StoreError::Validation(
+            "Legacy journal cannot carry authorization".into(),
+        ));
+    }
+
+    Ok(())
+}
+
+fn validate_journal_identities(obj: &Map<String, Value>) -> Result<bool, StoreError> {
+    let recovery_id = obj
+        .get("recovery_id")
+        .and_then(Value::as_str)
+        .filter(|s| is_valid_sha256(s))
+        .ok_or_else(|| StoreError::Validation("Invalid recovery identity".into()))?;
+    let _engine_id = obj
+        .get("engine_id")
+        .and_then(Value::as_str)
+        .filter(|s| is_valid_sha256(s))
+        .ok_or_else(|| StoreError::Validation("Invalid engine identity".into()))?;
+
+    let created_ms = obj.get("created_ms").and_then(Value::as_u64).unwrap_or(0);
+    let updated_ms = obj.get("updated_ms").and_then(Value::as_u64).unwrap_or(0);
+    if created_ms == 0 || updated_ms == 0 {
+        return Err(StoreError::Validation("Invalid session timestamp".into()));
+    }
+
+    if !obj.contains_key("mutation_intent") {
+        return Err(StoreError::Validation(
+            "Session mutation state is missing".into(),
+        ));
+    }
+    let normal_verified = obj
+        .get("normal_verified")
+        .and_then(Value::as_bool)
+        .ok_or_else(|| StoreError::Validation("Missing normal_verified".into()))?;
+    let _packages_dirty = obj
+        .get("packages_dirty")
+        .and_then(Value::as_bool)
+        .ok_or_else(|| StoreError::Validation("Missing packages_dirty".into()))?;
+
+    if let Some(root_val) = obj.get("root_installed") {
+        let root_id = ApkIdentity::from_json(root_val)?;
+        if root_id.sha256 != recovery_id {
+            return Err(StoreError::Validation("Invalid root identity".into()));
+        }
+    }
+
+    Ok(normal_verified)
+}
+
+fn validate_journal_lists(obj: &Map<String, Value>) -> Result<(), StoreError> {
+    let committed = obj
+        .get("committed_files")
+        .and_then(Value::as_array)
+        .ok_or_else(|| StoreError::Validation("Missing committed_files".into()))?;
+    if committed.len() > MAX_TRACKED_FILES {
+        return Err(StoreError::Validation("Too many committed files".into()));
+    }
+    for item in committed {
+        let rel = item
+            .as_str()
+            .ok_or_else(|| StoreError::Validation("Invalid committed file".into()))?;
+        validate_game_relative_path(rel, true)?;
+    }
+
+    if let Some(attempted_val) = obj.get("attempted_files") {
+        let attempted = attempted_val
+            .as_array()
+            .ok_or_else(|| StoreError::Validation("attempted_files must be an array".into()))?;
+        if attempted.len() > MAX_TRACKED_FILES {
+            return Err(StoreError::Validation("Too many attempted files".into()));
+        }
+        for item in attempted {
+            let rel = item
+                .as_str()
+                .ok_or_else(|| StoreError::Validation("Invalid attempted file".into()))?;
+            validate_game_relative_path(rel, true)?;
+        }
+    }
+
+    if let Some(wt) = obj.get("watchdog_touched")
+        && !wt.is_boolean()
+    {
+        return Err(StoreError::Validation(
+            "watchdog_touched must be a boolean".into(),
+        ));
+    }
+
+    Ok(())
+}
+
 /// Durable per-session journal; intent is committed before each device mutation.
 #[derive(Debug, Clone)]
 pub struct SessionJournal {
@@ -337,180 +530,15 @@ impl SessionJournal {
 
     /// Loads and validates an existing session journal from `directory`.
     pub fn load(directory: &Path) -> Result<Self, StoreError> {
-        let dir_name = directory
-            .file_name()
-            .and_then(|n| n.to_str())
-            .ok_or_else(|| StoreError::Validation("Invalid session directory".into()))?;
-        if !is_valid_uuid(dir_name) {
-            return Err(StoreError::Validation("Invalid patch session".into()));
-        }
-        let dir_meta = fs::symlink_metadata(directory).map_err(|err| {
-            if err.kind() == std::io::ErrorKind::NotFound {
-                StoreError::NotFound("Invalid session directory".into())
-            } else {
-                StoreError::from(err)
-            }
-        })?;
-        if is_symlink_or_reparse(&dir_meta) || !dir_meta.is_dir() {
-            return Err(StoreError::Validation("Invalid session directory".into()));
-        }
-
-        let path = directory.join("journal.json");
-        let bak_path = suffix_path(&path, ".bak");
-        let mut found_candidate = false;
-        for candidate in [&path, &bak_path] {
-            match fs::symlink_metadata(candidate) {
-                Ok(meta) => {
-                    found_candidate = true;
-                    if is_symlink_or_reparse(&meta)
-                        || !meta.is_file()
-                        || meta.len() == 0
-                        || meta.len() > MAX_JOURNAL_BYTES as u64
-                    {
-                        return Err(StoreError::Validation(
-                            "Session journal is missing, linked or oversized".into(),
-                        ));
-                    }
-                }
-                Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
-                Err(err) => return Err(err.into()),
-            }
-        }
-        if !found_candidate {
-            return Err(StoreError::NotFound(
-                "Session journal is missing, linked or oversized".into(),
-            ));
-        }
-
-        let bytes = durable_files::read_committed(&path)?;
-        if bytes.is_empty() || bytes.len() > MAX_JOURNAL_BYTES {
-            return Err(StoreError::Validation(
-                "Session journal is missing or oversized".into(),
-            ));
-        }
-        let value = receipts::parse(&bytes)?;
+        let dir_name = validate_session_directory(directory)?;
+        let value = read_journal_file(directory)?;
         let obj = value
             .as_object()
             .ok_or_else(|| StoreError::Validation("Unsupported session journal".into()))?;
 
-        let schema = obj
-            .get("schema")
-            .and_then(Value::as_u64)
-            .filter(|s| matches!(s, 1 | 2))
-            .ok_or_else(|| StoreError::Validation("Unsupported session journal".into()))?;
-        let id = obj
-            .get("id")
-            .and_then(Value::as_str)
-            .ok_or_else(|| StoreError::Validation("Unsupported session journal".into()))?;
-        if id != dir_name {
-            return Err(StoreError::Validation("Unsupported session journal".into()));
-        }
-
-        if schema == 2 {
-            let run_id = obj
-                .get("run_id")
-                .and_then(Value::as_str)
-                .ok_or_else(|| StoreError::Validation("Missing run_id".into()))?;
-            let auth_key = obj
-                .get("authorization_key")
-                .and_then(Value::as_str)
-                .ok_or_else(|| StoreError::Validation("Missing authorization_key".into()))?;
-            if run_id != dir_name || !is_valid_sha256(auth_key) {
-                return Err(StoreError::Validation("Invalid schema 2 authority".into()));
-            }
-            if obj
-                .get("normal_verified")
-                .and_then(Value::as_bool)
-                .is_none()
-                || obj.get("packages_dirty").and_then(Value::as_bool).is_none()
-            {
-                return Err(StoreError::Validation("Missing schema 2 flags".into()));
-            }
-            for key in ["created_ms", "updated_ms"] {
-                if obj.get(key).and_then(Value::as_u64).is_none() {
-                    return Err(StoreError::Validation(format!("Invalid {key}")));
-                }
-            }
-        } else if obj.contains_key("run_id") || obj.contains_key("authorization_key") {
-            return Err(StoreError::Validation(
-                "Legacy journal cannot carry authorization".into(),
-            ));
-        }
-
-        let recovery_id = obj
-            .get("recovery_id")
-            .and_then(Value::as_str)
-            .filter(|s| is_valid_sha256(s))
-            .ok_or_else(|| StoreError::Validation("Invalid recovery identity".into()))?;
-        let _engine_id = obj
-            .get("engine_id")
-            .and_then(Value::as_str)
-            .filter(|s| is_valid_sha256(s))
-            .ok_or_else(|| StoreError::Validation("Invalid engine identity".into()))?;
-
-        let created_ms = obj.get("created_ms").and_then(Value::as_u64).unwrap_or(0);
-        let updated_ms = obj.get("updated_ms").and_then(Value::as_u64).unwrap_or(0);
-        if created_ms == 0 || updated_ms == 0 {
-            return Err(StoreError::Validation("Invalid session timestamp".into()));
-        }
-
-        if !obj.contains_key("mutation_intent") {
-            return Err(StoreError::Validation(
-                "Session mutation state is missing".into(),
-            ));
-        }
-        let normal_verified = obj
-            .get("normal_verified")
-            .and_then(Value::as_bool)
-            .ok_or_else(|| StoreError::Validation("Missing normal_verified".into()))?;
-        let _packages_dirty = obj
-            .get("packages_dirty")
-            .and_then(Value::as_bool)
-            .ok_or_else(|| StoreError::Validation("Missing packages_dirty".into()))?;
-
-        if let Some(root_val) = obj.get("root_installed") {
-            let root_id = ApkIdentity::from_json(root_val)?;
-            if root_id.sha256 != recovery_id {
-                return Err(StoreError::Validation("Invalid root identity".into()));
-            }
-        }
-
-        let committed = obj
-            .get("committed_files")
-            .and_then(Value::as_array)
-            .ok_or_else(|| StoreError::Validation("Missing committed_files".into()))?;
-        if committed.len() > MAX_TRACKED_FILES {
-            return Err(StoreError::Validation("Too many committed files".into()));
-        }
-        for item in committed {
-            let rel = item
-                .as_str()
-                .ok_or_else(|| StoreError::Validation("Invalid committed file".into()))?;
-            validate_game_relative_path(rel, true)?;
-        }
-
-        if let Some(attempted_val) = obj.get("attempted_files") {
-            let attempted = attempted_val
-                .as_array()
-                .ok_or_else(|| StoreError::Validation("attempted_files must be an array".into()))?;
-            if attempted.len() > MAX_TRACKED_FILES {
-                return Err(StoreError::Validation("Too many attempted files".into()));
-            }
-            for item in attempted {
-                let rel = item
-                    .as_str()
-                    .ok_or_else(|| StoreError::Validation("Invalid attempted file".into()))?;
-                validate_game_relative_path(rel, true)?;
-            }
-        }
-
-        if let Some(wt) = obj.get("watchdog_touched")
-            && !wt.is_boolean()
-        {
-            return Err(StoreError::Validation(
-                "watchdog_touched must be a boolean".into(),
-            ));
-        }
+        validate_journal_schema(obj, &dir_name)?;
+        let normal_verified = validate_journal_identities(obj)?;
+        validate_journal_lists(obj)?;
 
         let phase_str = obj
             .get("phase")
