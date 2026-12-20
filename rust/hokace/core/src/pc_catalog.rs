@@ -172,18 +172,9 @@ impl Reader {
         let Some(packages) = record.get("packages").unwrap_or(&empty).as_object() else {
             return Ok(CacheCandidate::Reference);
         };
-        let Some(mut ids) = packages
-            .values()
-            .map(Value::as_str)
-            .collect::<Option<Vec<_>>>()
-        else {
+        let Some(ids) = cached_record_ids(packages) else {
             return Ok(CacheCandidate::Reference);
         };
-        if ids.iter().any(|id| !package_name(id)) {
-            return Ok(CacheCandidate::Reference);
-        }
-        ids.sort_unstable();
-        ids.dedup();
         let stamps = record.get("stamps");
         if let Some(stamps) = stamps.filter(|stamps| {
             stamps
@@ -197,21 +188,9 @@ impl Reader {
                 return Ok(CacheCandidate::Check(text));
             }
         }
-        let Some(inputs) = record.get("inputs").unwrap_or(&empty).as_object() else {
+        let Some(assets) = cached_plan_inputs(&record, packages) else {
             return Ok(CacheCandidate::Reference);
         };
-        let mut assets = Vec::with_capacity(inputs.len());
-        for (name, allowed) in inputs {
-            let (Ok(asset), Some(allowed)) = (u64::from_str_radix(name, 16), allowed.as_array())
-            else {
-                return Ok(CacheCandidate::Reference);
-            };
-            let id = packages
-                .get(name)
-                .and_then(Value::as_str)
-                .unwrap_or_default();
-            assets.push((id, asset, allowed));
-        }
         for (id, asset, allowed) in assets {
             if self.read(id, asset, log)?.is_none() {
                 return Ok(CacheCandidate::Miss);
@@ -230,6 +209,41 @@ impl Reader {
         crate::pyos::write_text(&path, &updated)?;
         Ok(CacheCandidate::Check(updated))
     }
+}
+
+fn cached_record_ids(packages: &serde_json::Map<String, serde_json::Value>) -> Option<Vec<&str>> {
+    let mut ids = packages
+        .values()
+        .map(serde_json::Value::as_str)
+        .collect::<Option<Vec<_>>>()?;
+    if ids.iter().any(|id| !package_name(id)) {
+        return None;
+    }
+    ids.sort_unstable();
+    ids.dedup();
+    Some(ids)
+}
+
+fn cached_plan_inputs<'a>(
+    record: &'a serde_json::Value,
+    packages: &'a serde_json::Map<String, serde_json::Value>,
+) -> Option<Vec<(&'a str, u64, &'a Vec<serde_json::Value>)>> {
+    let Some(inputs) = record.get("inputs") else {
+        return Some(Vec::new());
+    };
+    let inputs = inputs.as_object()?;
+    let mut assets = Vec::with_capacity(inputs.len());
+    for (name, allowed) in inputs {
+        let (Ok(asset), Some(allowed)) = (u64::from_str_radix(name, 16), allowed.as_array()) else {
+            return None;
+        };
+        let id = packages
+            .get(name)
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or_default();
+        assets.push((id, asset, allowed));
+    }
+    Some(assets)
 }
 
 pub enum CacheCandidate {
