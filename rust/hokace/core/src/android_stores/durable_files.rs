@@ -109,11 +109,7 @@ pub fn sync_directory(dir: &Path) -> Result<(), StoreError> {
     Ok(())
 }
 
-/// Atomically writes `bytes` to `path` via `<path>.new`, syncing file and parent directory.
-///
-/// Rejects missing, non-directory, or symlinked parents, as well as symlinked `path`,
-/// `<path>.bak`, or `<path>.new` entries.
-pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), StoreError> {
+fn validate_atomic_parent(path: &Path) -> Result<PathBuf, StoreError> {
     let parent = path
         .parent()
         .filter(|p| !p.as_os_str().is_empty())
@@ -136,6 +132,55 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), StoreError> {
             parent.display()
         )));
     }
+    Ok(parent.to_path_buf())
+}
+
+fn rename_with_retry(from: &Path, to: &Path) -> Result<(), StoreError> {
+    let mut delay = std::time::Duration::from_millis(5);
+    for attempt in 0..20 {
+        match fs::rename(from, to) {
+            Ok(()) => break,
+            Err(error)
+                if cfg!(windows)
+                    && matches!(error.raw_os_error(), Some(5 | 32))
+                    && attempt < 19 =>
+            {
+                std::thread::sleep(delay);
+                delay = (delay * 2).min(std::time::Duration::from_millis(250));
+            }
+            Err(error) => return Err(error.into()),
+        }
+    }
+    Ok(())
+}
+
+fn remove_stale_bak(bak_path: &Path) -> Result<(), StoreError> {
+    match fs::symlink_metadata(bak_path) {
+        Ok(meta) => {
+            if is_symlink_or_reparse(&meta) {
+                return Err(StoreError::Validation(format!(
+                    "Refusing to remove symbolic link: {}",
+                    bak_path.display()
+                )));
+            }
+            if let Err(err) = fs::remove_file(bak_path)
+                && err.kind() != ErrorKind::NotFound
+            {
+                return Err(err.into());
+            }
+        }
+        Err(err) if err.kind() == ErrorKind::NotFound => {}
+        Err(err) => return Err(err.into()),
+    }
+    Ok(())
+}
+
+/// Atomically writes `bytes` to `path` via `<path>.new`, syncing file and parent directory.
+///
+/// Rejects missing, non-directory, or symlinked parents, as well as symlinked `path`,
+/// `<path>.bak`, or `<path>.new` entries.
+pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), StoreError> {
+    let parent = validate_atomic_parent(path)?;
 
     let bak_path = suffix_path(path, ".bak");
     let new_path = suffix_path(path, ".new");
@@ -154,41 +199,9 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), StoreError> {
             file.sync_all()?;
         }
 
-        let mut delay = std::time::Duration::from_millis(5);
-        for attempt in 0..20 {
-            match fs::rename(&new_path, path) {
-                Ok(()) => break,
-                Err(error)
-                    if cfg!(windows)
-                        && matches!(error.raw_os_error(), Some(5 | 32))
-                        && attempt < 19 =>
-                {
-                    std::thread::sleep(delay);
-                    delay = (delay * 2).min(std::time::Duration::from_millis(250));
-                }
-                Err(error) => return Err(error.into()),
-            }
-        }
-
-        match fs::symlink_metadata(&bak_path) {
-            Ok(meta) => {
-                if is_symlink_or_reparse(&meta) {
-                    return Err(StoreError::Validation(format!(
-                        "Refusing to remove symbolic link: {}",
-                        bak_path.display()
-                    )));
-                }
-                if let Err(err) = fs::remove_file(&bak_path)
-                    && err.kind() != ErrorKind::NotFound
-                {
-                    return Err(err.into());
-                }
-            }
-            Err(err) if err.kind() == ErrorKind::NotFound => {}
-            Err(err) => return Err(err.into()),
-        }
-
-        sync_directory(parent)?;
+        rename_with_retry(&new_path, path)?;
+        remove_stale_bak(&bak_path)?;
+        sync_directory(&parent)?;
         Ok(())
     })();
 
