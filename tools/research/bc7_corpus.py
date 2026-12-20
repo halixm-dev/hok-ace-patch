@@ -1,6 +1,6 @@
 """Capture, replay and time the PC edition's hand-written BC7 modes (`tools/bc7_mode6.py`).
 
-Tickets `.scratch/pc-bc7-rust/` (mode 7) and `.scratch/pc-bc7-search/` (modes 6, 5 and 4). Run from
+The PC edition's native BC7 encoder is `crates/hok_bc7` (see `docs/features/pc-edition.md`). Run from
 the project root, against a **copy** of the PC edition (packages `0 1 10 15 19`,
 `LocalFileList.json`, `WXQ.exe`), never the installed game:
 

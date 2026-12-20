@@ -354,7 +354,7 @@ LABEL_TEXTURES: dict[int, tuple[int, int, str]] = {
     # phone data 1.10.1.2 on, PC 1.11.0.2). A warm-tinted twin of the catalog's START GAME
     # `863114A42F12EF76`, not a revision of it (57 % of alpha values equal), so not a DEVICE_REVISIONS
     # alias. Art: the catalog's START GAME / MULAI GAME re-shaded row by row to the event label's colours,
-    # approved by the user 2026-11-21 (.scratch/event-start-button/).
+    # approved by the user 2026-11-21 (docs/features/texture-translation.md, event start button).
     0xA71C734D3EFAFBFF: (372, 102, "start_game"),
     # S2 (data 2.0.1.2) redrew the lobby and room button labels at 445x120 (ASTC 6x6, UIResources/
     # GameCenter, package 19) under new hashes, so the catalog's ten 372x102 edits no longer exist on the

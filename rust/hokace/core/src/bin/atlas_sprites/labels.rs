@@ -19,6 +19,10 @@ const READY: &str = "E86DF43167CA2143";
 const LORD_ATLAS: &str = "8DDCE9D259B27700";
 pub const SECRET: &str = "0B4DA7A85D27E87A";
 
+// Art exceptions, matching `GREY_LABELS` / `SHADED_LABELS` in tools/mobile_graphics.py.
+const GREY_LABELS: &[&str] = &["Image_1109572705"];
+const SHADED_LABELS: &[&str] = &["Image_191298207"];
+
 // Wording from mobile_graphics.ATLAS_LABELS, in its order for the first title's index lookup.
 pub const TITLES: &[(&str, &str)] = &[
     ("Image_608660137", "SYMPHONY OF TIDES"),
@@ -46,7 +50,7 @@ pub const TITLES: &[(&str, &str)] = &[
     ("Image_1895375504", "DREAM ILLUSION"),
     ("Image_1416583751", "MAKE IT MY WAY"),
     ("Image_1003624714", "MOMENT OF SANCTIFICATION"),
-    ("Image_1621483037", "INSPIRATION BURST"),
+    ("Image_1554394989", "TAOTIE APOCALYPSE"),
     ("Image_1012260797", "FATE'S FAVOR"),
     ("Image_13884294", "HEART'S GRAVITY"),
     ("Image_2140060307", "ULTIMATE DECREE"),
@@ -61,6 +65,10 @@ const WORDING: &[(&str, &[(&str, &str)])] = &[
         &[
             ("Image_410780920", "MY SKINS"),
             ("Image_920603129", "TOTAL PROFIT"),
+            ("Image_1527400645", "ACHIEVEMENT POINTS"),
+            ("Image_819182928", "TOP CHESSPLAYERS"),
+            ("Image_60939393", "TOTAL COLLECTION"),
+            ("Image_191298207", "ACHIEVEMENT POINTS"),
         ],
     ),
     (SECRET, TITLES),
@@ -71,7 +79,16 @@ const WORDING: &[(&str, &[(&str, &str)])] = &[
             ("Image_1495219937", "SUPER WEEKEND"),
         ],
     ),
-    (READY, &[("Image_1495219937", "SUPER WEEKEND")]),
+    (
+        READY,
+        &[
+            ("Image_1495219937", "SUPER WEEKEND"),
+            ("Image_1015699062", "CONTINUE GAME"),
+            ("Image_1065242058", "CANCEL READY"),
+            ("Image_1109572705", "RANK MISMATCH"),
+            ("Image_627570639", "MATCHING"),
+        ],
+    ),
     (
         LORD_ATLAS,
         &[
@@ -173,40 +190,61 @@ impl Label {
         }
     }
 
-    fn atlas_faults(&self, atlas: &str) -> Vec<String> {
+    fn atlas_faults(&self, atlas: &str, name: &str) -> Vec<String> {
         let mut faults = self.format_faults();
         let pixels = self.pixels.as_chunks::<4>().0;
         if atlas == CAREER {
-            let tinted = pixels
-                .iter()
-                .filter(|[r, g, b, a]| *a >= 30 && (*r < 245 || *g < 245 || *b < 245))
-                .count();
-            if tinted != 0 {
-                faults.push(format!(
-                    "{tinted} tinted pixels (labels are white, shaped by alpha)"
-                ));
+            if !SHADED_LABELS.contains(&name) {
+                let tinted = pixels
+                    .iter()
+                    .filter(|[r, g, b, a]| *a >= 30 && (*r < 245 || *g < 245 || *b < 245))
+                    .count();
+                if tinted != 0 {
+                    faults.push(format!(
+                        "{tinted} tinted pixels (labels are white, shaped by alpha)"
+                    ));
+                }
             }
         } else {
             let solid = pixels.iter().filter(|p| p[3] >= 240);
             let total = solid.clone().count().max(1);
             if matches!(atlas, LOBBY | READY | LORD_ATLAS) {
-                let light = solid.filter(|p| p[..3].iter().all(|&c| c >= 180)).count();
-                let kind = if atlas == LORD_ATLAS {
-                    "the LordAtlas labels are white with a dark edge"
+                if GREY_LABELS.contains(&name) {
+                    let grey = solid
+                        .filter(|[r, g, b, _]| {
+                            let low = (*r).min(*g).min(*b);
+                            let high = (*r).max(*g).max(*b);
+                            high - low <= 40
+                        })
+                        .count();
+                    let share = grey as f64 / total as f64;
+                    if share < 0.6 {
+                        faults.push(format!(
+                            "{:.0}% of the solid pixels grey (this label is grey in the game's art)",
+                            100.0 * share
+                        ));
+                    }
                 } else {
-                    "the event labels are cream"
-                };
-                if (light as f64 / total as f64) < 0.6 {
-                    faults.push(format!(
-                        "{:.0}% of the solid pixels light ({kind})",
-                        100.0 * (light as f64 / total as f64)
-                    ));
+                    let light = solid.filter(|p| p[..3].iter().all(|&c| c >= 180)).count();
+                    let kind = if atlas == LORD_ATLAS {
+                        "the LordAtlas labels are white with a dark edge"
+                    } else {
+                        "the event labels are cream"
+                    };
+                    let share = light as f64 / total as f64;
+                    if share < 0.6 {
+                        faults.push(format!(
+                            "{:.0}% of the solid pixels light ({kind})",
+                            100.0 * share
+                        ));
+                    }
                 }
             } else {
                 let black = solid.filter(|p| p[..3].iter().all(|&c| c < 50)).count();
-                if (black as f64 / total as f64) < 0.6 {
+                let share = black as f64 / total as f64;
+                if share < 0.6 {
                     faults.push(format!("{:.0}% of the solid pixels black (a title is black with an edge; the Chinese art measures 66-95 %)",
-                        100.0 * (black as f64 / total as f64)));
+                        100.0 * share));
                 }
             }
         }
@@ -285,7 +323,7 @@ pub fn check(art: &Path) -> Result<ExitCode> {
             }
             for path in &shipped[name] {
                 let label = Label::open(path)?;
-                let faults = label.atlas_faults(atlas);
+                let faults = label.atlas_faults(atlas, &name);
                 let (width, height) = label.size;
                 let path = path
                     .strip_prefix(art)?
