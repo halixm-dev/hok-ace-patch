@@ -118,6 +118,24 @@ fn attempt_id(id: &str) -> Outcome<&str> {
     Ok(id)
 }
 
+/// Archive allowance for a set of shards: payload bytes + 1 KiB per file + 16 MiB slack.
+fn shard_archive_budget(bytes: u64, files: usize) -> u64 {
+    bytes
+        .saturating_add((files as u64).saturating_mul(1024))
+        .saturating_add(16 * 1024 * 1024)
+}
+
+/// Writes the newline-separated shard list the engine streams from.
+fn write_selection_list(path: &Path, files: &BTreeSet<String>) -> Outcome<()> {
+    let mut body = String::new();
+    for file in files {
+        body.push_str(file);
+        body.push('\n');
+    }
+    durable_files::write_atomic_verified(path, body.as_bytes())?;
+    Ok(())
+}
+
 impl PatchCoordinator<'_> {
     /// Replace the game app with `file`, saving the intent first and checking the result.
     pub(super) fn install(
@@ -432,9 +450,8 @@ impl PatchCoordinator<'_> {
             .collect();
         let selected_bytes = selection_plan["bytes"].as_u64().unwrap_or(0);
         if !selected_files.is_empty() {
-            let selected_archive_budget = selected_bytes
-                .saturating_add((selected_files.len() as u64).saturating_mul(1024))
-                .saturating_add(16 * 1024 * 1024);
+            let selected_archive_budget =
+                shard_archive_budget(selected_bytes, selected_files.len());
             require(
                 selected_archive_budget <= MAX_WORK_BYTES as u64,
                 "Selected snapshot exceeds supported size",
@@ -461,20 +478,14 @@ impl PatchCoordinator<'_> {
                     (selected_files.clone(), selected_bytes)
                 };
             if !remaining_files.is_empty() {
-                let remaining_archive_budget = remaining_bytes
-                    .saturating_add((remaining_files.len() as u64).saturating_mul(1024))
-                    .saturating_add(16 * 1024 * 1024);
+                let remaining_archive_budget =
+                    shard_archive_budget(remaining_bytes, remaining_files.len());
                 require(
                     (1..=MAX_WORK_BYTES as u64).contains(&remaining_archive_budget),
                     "Selected snapshot exceeds supported size",
                 )?;
                 let selection_list = owned.join("selection-files.txt");
-                let mut list_body = String::new();
-                for path in &remaining_files {
-                    list_body.push_str(path);
-                    list_body.push('\n');
-                }
-                durable_files::write_atomic_verified(&selection_list, list_body.as_bytes())?;
+                write_selection_list(&selection_list, &remaining_files)?;
                 self.report("Saving selected game package shards");
                 self.stream_selected_files(
                     &selection_list,
