@@ -1,7 +1,6 @@
 //! Crash-safe per-session patch journal and retired snapshot reclamation rules.
 
 use std::collections::HashSet;
-use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
@@ -9,7 +8,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde_json::{Map, Value, json};
 
-use super::durable_files;
+use super::durable_files::{self, is_symlink_or_reparse, suffix_path};
 use super::error::StoreError;
 use super::policy::{
     ApkIdentity, is_valid_sha256, is_valid_uuid, safe_path, validate_game_relative_path,
@@ -205,23 +204,6 @@ fn now_ms() -> Result<u64, StoreError> {
         .map_err(|err| StoreError::Io(format!("System clock before epoch: {err}")))?;
     u64::try_from(duration.as_millis())
         .map_err(|_| StoreError::Io("System timestamp overflow".into()))
-}
-
-fn is_symlink_or_reparse(meta: &fs::Metadata) -> bool {
-    #[cfg(windows)]
-    let reparse = {
-        use std::os::windows::fs::MetadataExt;
-        meta.file_attributes() & 0x400 != 0
-    };
-    #[cfg(not(windows))]
-    let reparse = false;
-    meta.file_type().is_symlink() || reparse
-}
-
-fn suffix_path(path: &Path, suffix: &str) -> PathBuf {
-    let mut os: OsString = path.as_os_str().to_os_string();
-    os.push(suffix);
-    PathBuf::from(os)
 }
 
 fn truncate_chars(value: &str, max_chars: usize) -> String {

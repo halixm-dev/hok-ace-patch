@@ -1,13 +1,12 @@
 //! Pristine delta sealing, two-phase idempotent finalization, and log description.
 
 use std::collections::BTreeSet;
-use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value, json};
 
-use super::durable_files;
+use super::durable_files::{self, is_symlink_or_reparse, suffix_path};
 use super::error::StoreError;
 use super::policy::{is_valid_sha256, safe_path, sha256_file};
 use super::receipts;
@@ -670,23 +669,6 @@ fn assets_restored(pristine: &Value) -> Option<String> {
         "Wrote the original bytes back into package {}, which a game update kept partly translated",
         names.join(", ")
     ))
-}
-
-fn suffix_path(path: &Path, suffix: &str) -> PathBuf {
-    let mut os: OsString = path.as_os_str().to_os_string();
-    os.push(suffix);
-    PathBuf::from(os)
-}
-
-fn is_symlink_or_reparse(meta: &fs::Metadata) -> bool {
-    #[cfg(windows)]
-    let reparse = {
-        use std::os::windows::fs::MetadataExt;
-        meta.file_attributes() & 0x400 != 0
-    };
-    #[cfg(not(windows))]
-    let reparse = false;
-    meta.file_type().is_symlink() || reparse
 }
 
 fn reject_ancestors_symlinks(path: &Path) -> Result<(), StoreError> {

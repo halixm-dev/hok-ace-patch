@@ -1,12 +1,11 @@
 //! One-use consent store binding irreversible data loss and Scan-to-login to a verified preparation.
 
-use std::fs::{self, File, OpenOptions, TryLockError};
+use std::fs;
 use std::path::{Path, PathBuf};
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde_json::{Map, Value};
 
-use super::durable_files;
+use super::durable_files::{self, now_ms};
 use super::error::StoreError;
 use super::first_setup_journal::FirstSetupJournal;
 use super::policy::{
@@ -46,33 +45,6 @@ impl PreparedPreparation {
     /// Path to `apks/access.apk` inside this preparation directory.
     pub fn access_file(&self) -> PathBuf {
         self.directory.join("apks").join("access.apk")
-    }
-}
-
-fn now_ms() -> Result<u64, StoreError> {
-    let duration = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_err(|err| StoreError::Io(format!("System clock error: {err}")))?;
-    u64::try_from(duration.as_millis())
-        .map_err(|_| StoreError::Io("System clock milliseconds overflow".into()))
-}
-
-fn acquire_claim_lock(base: &Path, lock_path: &Path) -> Result<File, StoreError> {
-    if fs::symlink_metadata(lock_path).is_ok() {
-        safe_path(base, lock_path, false)?;
-    }
-    let file = OpenOptions::new()
-        .read(true)
-        .write(true)
-        .create(true)
-        .truncate(false)
-        .open(lock_path)?;
-    match file.try_lock() {
-        Ok(()) => Ok(file),
-        Err(TryLockError::WouldBlock) => Err(StoreError::LockBusy(
-            "Another setup confirmation is being checked".into(),
-        )),
-        Err(TryLockError::Error(err)) => Err(err.into()),
     }
 }
 
@@ -291,7 +263,11 @@ impl FirstSetupRequestStore {
         let root = self.root();
         durable_files::create_directories(&root)?;
         safe_path(&self.files_dir, &root, true)?;
-        let _lock = acquire_claim_lock(&self.files_dir, &root.join("claim.lock"))?;
+        let _lock = durable_files::acquire_lock(
+            &self.files_dir,
+            &root.join("claim.lock"),
+            "Another setup confirmation is being checked",
+        )?;
 
         let mut saved = self.read_request(id)?;
         let data_loss = saved
@@ -383,7 +359,11 @@ impl FirstSetupRequestStore {
         let root = self.root();
         durable_files::create_directories(&root)?;
         safe_path(&self.files_dir, &root, true)?;
-        let _lock = acquire_claim_lock(&self.files_dir, &root.join("claim.lock"))?;
+        let _lock = durable_files::acquire_lock(
+            &self.files_dir,
+            &root.join("claim.lock"),
+            "Another setup confirmation is being checked",
+        )?;
 
         let mut saved = self.read_request(id)?;
         let consumed = saved

@@ -3,11 +3,10 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde_json::{Map, Value};
 
-use super::durable_files;
+use super::durable_files::{self, now_ms};
 use super::error::StoreError;
 use super::policy::{
     ApkIdentity, GAME_SIGNER_CERTIFICATE_SHA256, MAX_APK_BYTES, is_valid_sha256, is_valid_uuid,
@@ -68,14 +67,6 @@ impl FromStr for FirstSetupPhase {
             .find(|phase| phase.as_str() == s)
             .ok_or_else(|| StoreError::Validation(format!("Unknown first setup phase: {s}")))
     }
-}
-
-fn now_ms() -> Result<u64, StoreError> {
-    let duration = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_err(|err| StoreError::Io(format!("System clock error: {err}")))?;
-    u64::try_from(duration.as_millis())
-        .map_err(|_| StoreError::Io("System clock milliseconds overflow".into()))
 }
 
 fn validate_identity_bounds(identity: &ApkIdentity, message: &str) -> Result<(), StoreError> {

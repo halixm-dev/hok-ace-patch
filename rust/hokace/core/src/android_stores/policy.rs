@@ -7,6 +7,7 @@ use std::path::{Component, Path, PathBuf};
 use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
 
+use super::durable_files::is_symlink_or_reparse;
 use super::error::StoreError;
 
 /// Package name of Honor of Kings: ACE.
@@ -210,17 +211,6 @@ impl ApkIdentity {
         }
         Ok(())
     }
-}
-
-fn is_symlink_or_reparse(meta: &fs::Metadata) -> bool {
-    #[cfg(windows)]
-    let reparse = {
-        use std::os::windows::fs::MetadataExt;
-        meta.file_attributes() & 0x400 != 0
-    };
-    #[cfg(not(windows))]
-    let reparse = false;
-    meta.file_type().is_symlink() || reparse
 }
 
 fn lexical_normalize(path: &Path) -> PathBuf {

@@ -1,10 +1,8 @@
 //! Durable intent and verification record for emergency normal-APK reinstalls.
 
-use std::fs::{self, File, OpenOptions, TryLockError};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::str::FromStr;
 use std::sync::Mutex;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde_json::{Map, Value};
 
@@ -159,32 +157,7 @@ impl EmergencyRestoreRecord {
 }
 
 fn now_ms() -> Result<u64, StoreError> {
-    let duration = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_err(|err| StoreError::Io(format!("System clock error: {err}")))?;
-    let ms = u64::try_from(duration.as_millis())
-        .map_err(|_| StoreError::Io("System clock milliseconds overflow".into()))?;
-    Ok(ms.max(1))
-}
-
-fn acquire_coordinator_lock(base: &Path, lock_path: &Path) -> Result<File, StoreError> {
-    if fs::symlink_metadata(lock_path).is_ok() {
-        safe_path(base, lock_path, false)?;
-    }
-    let file = OpenOptions::new()
-        .read(true)
-        .write(true)
-        .create(true)
-        .truncate(false)
-        .open(lock_path)?;
-    match file.try_lock() {
-        Ok(()) => Ok(file),
-        Err(TryLockError::WouldBlock) => Err(StoreError::LockBusy(
-            "Wait for the active patch or recovery to stop before opening the emergency installer"
-                .into(),
-        )),
-        Err(TryLockError::Error(err)) => Err(err.into()),
-    }
+    durable_files::now_ms().map(|ms| ms.max(1))
 }
 
 /// Opening an installer records intent; only an independent installed-APK check resolves it.
@@ -236,8 +209,11 @@ impl EmergencyRestoreStore {
         let sessions = self.directory.join("sessions");
         durable_files::create_directories(&sessions)?;
         safe_path(&self.directory, &sessions, true)?;
-        let _coord_lock =
-            acquire_coordinator_lock(&self.directory, &sessions.join("coordinator.lock"))?;
+        let _coord_lock = durable_files::acquire_lock(
+            &self.directory,
+            &sessions.join("coordinator.lock"),
+            "Wait for the active patch or recovery to stop before opening the emergency installer",
+        )?;
 
         let _guard = PROCESS_LOCK
             .lock()

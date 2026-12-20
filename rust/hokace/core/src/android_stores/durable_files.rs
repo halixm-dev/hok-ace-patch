@@ -1,19 +1,20 @@
 //! Durable atomic file operations, directory fsyncing, tree deletion, and UUID v4 generation.
 
 use std::ffi::OsString;
-use std::fs::{self, OpenOptions};
+use std::fs::{self, File, OpenOptions, TryLockError};
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::error::StoreError;
 
-fn suffix_path(path: &Path, suffix: &str) -> PathBuf {
+pub(crate) fn suffix_path(path: &Path, suffix: &str) -> PathBuf {
     let mut os: OsString = path.as_os_str().to_os_string();
     os.push(suffix);
     PathBuf::from(os)
 }
 
-fn is_symlink_or_reparse(meta: &fs::Metadata) -> bool {
+pub(crate) fn is_symlink_or_reparse(meta: &fs::Metadata) -> bool {
     #[cfg(windows)]
     let reparse = {
         use std::os::windows::fs::MetadataExt;
@@ -22,6 +23,36 @@ fn is_symlink_or_reparse(meta: &fs::Metadata) -> bool {
     #[cfg(not(windows))]
     let reparse = false;
     meta.file_type().is_symlink() || reparse
+}
+
+pub(crate) fn now_ms() -> Result<u64, StoreError> {
+    let duration = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_err(|err| StoreError::Io(format!("System clock error: {err}")))?;
+    let ms = u64::try_from(duration.as_millis())
+        .map_err(|_| StoreError::Io("System clock milliseconds overflow".into()))?;
+    Ok(ms)
+}
+
+pub(crate) fn acquire_lock(
+    base: &Path,
+    lock_path: &Path,
+    busy_message: &str,
+) -> Result<File, StoreError> {
+    if fs::symlink_metadata(lock_path).is_ok() {
+        super::policy::safe_path(base, lock_path, false)?;
+    }
+    let file = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .open(lock_path)?;
+    match file.try_lock() {
+        Ok(()) => Ok(file),
+        Err(TryLockError::WouldBlock) => Err(StoreError::LockBusy(busy_message.into())),
+        Err(TryLockError::Error(err)) => Err(err.into()),
+    }
 }
 
 #[cfg(windows)]

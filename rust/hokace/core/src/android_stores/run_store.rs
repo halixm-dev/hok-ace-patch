@@ -2,7 +2,6 @@
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
-use std::ffi::OsString;
 use std::fs::{self, OpenOptions, TryLockError};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -10,7 +9,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde_json::{Map, Value, json};
 
-use super::durable_files;
+use super::durable_files::{self, is_symlink_or_reparse, suffix_path};
 use super::error::StoreError;
 use super::policy::{
     ApkIdentity, GAME_PACKAGE, MAX_APK_BYTES, PATCH_LANGUAGES, is_valid_sha256, is_valid_uuid,
@@ -114,23 +113,6 @@ fn now_ms() -> Result<u64, StoreError> {
         .map_err(|err| StoreError::Io(format!("System clock before epoch: {err}")))?;
     u64::try_from(duration.as_millis())
         .map_err(|_| StoreError::Io("System timestamp overflow".into()))
-}
-
-fn suffix_path(path: &Path, suffix: &str) -> PathBuf {
-    let mut os: OsString = path.as_os_str().to_os_string();
-    os.push(suffix);
-    PathBuf::from(os)
-}
-
-fn is_symlink_or_reparse(meta: &fs::Metadata) -> bool {
-    #[cfg(windows)]
-    let reparse = {
-        use std::os::windows::fs::MetadataExt;
-        meta.file_attributes() & 0x400 != 0
-    };
-    #[cfg(not(windows))]
-    let reparse = false;
-    meta.file_type().is_symlink() || reparse
 }
 
 fn is_valid_ident(value: &str, max_len: usize) -> bool {
