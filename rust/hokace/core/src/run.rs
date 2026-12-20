@@ -218,6 +218,24 @@ fn stage_launcher_manifest(
     Ok((Some(result), Some(change)))
 }
 
+/// Runs both staging steps against `changes`: package hash metadata, then the launcher manifest.
+fn stage_metadata<H: RunHost>(
+    game: &Path,
+    root: &Path,
+    work: &Path,
+    host: &mut H,
+    targets: &IndexMap<String, PathBuf>,
+    changes: &mut Vec<Change>,
+    include_receipts: bool,
+) -> Result<(Option<Value>, Option<Map<String, Value>>), PyError> {
+    let (package_metadata, metadata_change) = stage_package_hashes(game, targets, work, host)?;
+    changes.extend(metadata_change);
+    let (manifest, manifest_change) =
+        stage_launcher_manifest(game, root, work, changes, include_receipts)?;
+    changes.extend(manifest_change);
+    Ok((package_metadata, manifest))
+}
+
 fn merge_cleanup(report: &mut Map<String, Value>, extra: &Map<String, Value>) {
     if let Some(Value::Object(cleanup)) = report.get_mut("cleanup") {
         transaction::merge_watchdog_cleanup(cleanup, extra);
@@ -336,6 +354,58 @@ fn run_restore(
     ]))
 }
 
+fn install_empty_plan<H: RunHost>(
+    game: &Path,
+    root: &Path,
+    work: &Path,
+    host: &mut H,
+    preserve_launcher_list: bool,
+    counts: &Map<String, Value>,
+    report: &mut Map<String, Value>,
+) -> Result<(), PyError> {
+    let mut changes = Vec::new();
+    let targets = matching_package_hash_targets(game, root)?;
+    let (package_metadata, manifest) =
+        stage_metadata(game, root, work, host, &targets, &mut changes, true)?;
+    if changes.is_empty() {
+        update(
+            report,
+            &[
+                ("state", idle_state(counts)),
+                ("message", Value::from(NO_NEW)),
+            ],
+        );
+    } else {
+        host.assert_game_stopped()?;
+        if preserve_launcher_list {
+            validate_launcher_changes(game, &changes)?;
+        }
+        transaction::commit(game, root, &changes, "install", None, None)?;
+        merge_cleanup(report, &transaction::clear_watchdog_state(game)?);
+        report.insert(
+            "launcher_manifest".to_owned(),
+            manifest.map_or(Value::Null, Value::Object),
+        );
+        if let Some(metadata) = package_metadata {
+            report.insert("package_metadata".to_owned(), metadata);
+        }
+        update(
+            report,
+            &[
+                ("state", Value::from("current")),
+                ("restore_available", Value::Bool(true)),
+                (
+                    "message",
+                    Value::from(
+                        "Installed package metadata repaired; translated files were already installed.",
+                    ),
+                ),
+            ],
+        );
+    }
+    Ok(())
+}
+
 /// `adaptive._run(action, game, assets, work)`.
 fn run_unlocked<H: RunHost>(
     action: &str,
@@ -402,50 +472,15 @@ fn run_unlocked<H: RunHost>(
             }
         }
         if action == "install" {
-            let mut changes = Vec::new();
-            let targets = matching_package_hash_targets(game, &root)?;
-            let (package_metadata, metadata_change) =
-                stage_package_hashes(game, &targets, work, host)?;
-            changes.extend(metadata_change);
-            let (manifest, manifest_change) =
-                stage_launcher_manifest(game, &root, work, &changes, true)?;
-            changes.extend(manifest_change);
-            if changes.is_empty() {
-                update(
-                    &mut report,
-                    &[
-                        ("state", idle_state(&counts)),
-                        ("message", Value::from(NO_NEW)),
-                    ],
-                );
-            } else {
-                host.assert_game_stopped()?;
-                if preserve_launcher_list {
-                    validate_launcher_changes(game, &changes)?;
-                }
-                transaction::commit(game, &root, &changes, "install", None, None)?;
-                merge_cleanup(&mut report, &transaction::clear_watchdog_state(game)?);
-                report.insert(
-                    "launcher_manifest".to_owned(),
-                    manifest.map_or(Value::Null, Value::Object),
-                );
-                if let Some(metadata) = package_metadata {
-                    report.insert("package_metadata".to_owned(), metadata);
-                }
-                update(
-                    &mut report,
-                    &[
-                        ("state", Value::from("current")),
-                        ("restore_available", Value::Bool(true)),
-                        (
-                            "message",
-                            Value::from(
-                                "Installed package metadata repaired; translated files were already installed.",
-                            ),
-                        ),
-                    ],
-                );
-            }
+            install_empty_plan(
+                game,
+                &root,
+                work,
+                host,
+                preserve_launcher_list,
+                &counts,
+                &mut report,
+            )?;
         } else {
             let drift = launcher_manifest
                 .as_ref()
@@ -575,12 +610,15 @@ fn run_unlocked<H: RunHost>(
             }
             package_hash_targets.insert(plan.package_id.clone(), stage.join(&plan.package_id));
         }
-        let (package_metadata, metadata_change) =
-            stage_package_hashes(game, &package_hash_targets, work, host)?;
-        changes.extend(metadata_change);
-        let (manifest, manifest_change) =
-            stage_launcher_manifest(game, &root, work, &changes, false)?;
-        changes.extend(manifest_change);
+        let (package_metadata, manifest) = stage_metadata(
+            game,
+            &root,
+            work,
+            host,
+            &package_hash_targets,
+            &mut changes,
+            false,
+        )?;
         if preserve_launcher_list {
             validate_launcher_changes(game, &changes)?;
         }
