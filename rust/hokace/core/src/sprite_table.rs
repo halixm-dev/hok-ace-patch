@@ -5,11 +5,15 @@
 //! `finditer` does: matches never overlap, and a skipped match still moves the search past it.
 
 /// Regioned catalog atlas -> the package-19 asset holding its Sprite objects.
-pub const REGION_SPRITE_ASSETS: [(u64, u64); 4] = [
+pub const REGION_SPRITE_ASSETS: [(u64, u64); 5] = [
     (0x13C1_9E4E_4486_B31C, 0x4AA2_B26F_F28C_B65D),
     (0xC9F4_9510_F2F6_7402, 0x22BD_565B_3703_EDA9),
     (0xE86D_F431_67CA_2143, 0x9F24_0FDA_0FA5_8988),
     (0x0B4D_A7A8_5D27_E87A, 0xF86A_7241_DD03_9F73),
+    // LordAtlas (UIResources/Lord/Atlas/LordAtlas): not a catalog texture; the chessplayer detail
+    // panel's baked skin-feature labels, drawn from this repo's art (mobile_graphics::LABEL_ATLASES).
+    // Measured 2026-12-20 on game data 2.1.0.1/2.
+    (0x8DDC_E9D2_59B2_7700, 0x46D2_4981_AC76_C333),
 ];
 
 const PREFIX: &[u8] = b"Image_";

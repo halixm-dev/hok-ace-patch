@@ -16,6 +16,7 @@ use super::{CAREER, Result};
 
 const LOBBY: &str = "C9F49510F2F67402";
 const READY: &str = "E86DF43167CA2143";
+const LORD_ATLAS: &str = "8DDCE9D259B27700";
 pub const SECRET: &str = "0B4DA7A85D27E87A";
 
 // Wording from mobile_graphics.ATLAS_LABELS, in its order for the first title's index lookup.
@@ -71,6 +72,16 @@ const WORDING: &[(&str, &[(&str, &str)])] = &[
         ],
     ),
     (READY, &[("Image_1495219937", "SUPER WEEKEND")]),
+    (
+        LORD_ATLAS,
+        &[
+            ("Image_1310516559", "Exclusive Idle Animation"),
+            ("Image_1883375307", "Exclusive Teleport Effect"),
+            ("Image_1974095627", "Exclusive Attack Effect"),
+            ("Image_2136035583", "Exclusive Elimination Effect"),
+            ("Image_281667103", "Exclusive Pre-Battle Performance"),
+        ],
+    ),
 ];
 
 fn entries(path: &Path) -> Result<Vec<PathBuf>> {
@@ -178,11 +189,16 @@ impl Label {
         } else {
             let solid = pixels.iter().filter(|p| p[3] >= 240);
             let total = solid.clone().count().max(1);
-            if matches!(atlas, LOBBY | READY) {
+            if matches!(atlas, LOBBY | READY | LORD_ATLAS) {
                 let light = solid.filter(|p| p[..3].iter().all(|&c| c >= 180)).count();
+                let kind = if atlas == LORD_ATLAS {
+                    "the LordAtlas labels are white with a dark edge"
+                } else {
+                    "the event labels are cream"
+                };
                 if (light as f64 / total as f64) < 0.6 {
                     faults.push(format!(
-                        "{:.0}% of the solid pixels light (the event labels are cream)",
+                        "{:.0}% of the solid pixels light ({kind})",
                         100.0 * (light as f64 / total as f64)
                     ));
                 }

@@ -22,6 +22,7 @@
 | S2 successor-table supplement and PC texture staging | [Coverage](../docs/coverage/game-data-updates.md), [PC edition](../docs/features/pc-edition.md) |
 | Secret Skill title sizing | [Texture translation](../docs/features/texture-translation.md), [experiment evidence](../docs/evidence/2026-11-11-to-17.md) |
 | Flutter cutover | [Flutter cutover](../docs/features/flutter-cutover.md) |
+| Chessplayer detail-panel LordAtlas labels | [Texture translation](../docs/features/texture-translation.md#the-chessplayer-detail-panels-lordatlas-labels-2026-12-20), [S2 evidence](../docs/evidence/2026-12-10-s2-apk.md#chessplayer-detail-panel-2026-12-10) |
 
 ## Check
 

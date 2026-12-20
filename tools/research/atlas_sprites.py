@@ -63,6 +63,7 @@ CATALOG = ROOT / "resources" / "catalog"
 ART = ROOT / "resources" / mg.SPRITE_ART
 CAREER = "13C19E4E4486B31C"
 SECRET_TITLES = "0B4DA7A85D27E87A"  # LordSkillCardAtlas, the Secret Technique cards' titles
+LORD_ATLAS = "8DDCE9D259B27700"  # UIResources/Lord/Atlas/LordAtlas, baked feature labels
 # The Super Weekend start-button labels, cream like the event art: the lobby atlas and the ready atlas.
 CREAM_LABELS = {"C9F49510F2F67402", "E86DF43167CA2143"}
 TITLE_FONT = ROOT / "resources" / "fonts" / "BarlowCondensed-Bold.ttf"
@@ -668,7 +669,7 @@ def _label_faults(image: Image.Image, atlas: str, name: str = "") -> list[str]:
         tinted = sum(1 for r, g, b, _a in pixels if min(r, g, b) < 245)
         if tinted:
             faults.append(f"{tinted} tinted pixels (labels are white, shaped by alpha)")
-    elif atlas in CREAM_LABELS:
+    elif atlas in CREAM_LABELS or atlas == LORD_ATLAS:
         solid = [p for p in pixels if p[3] >= 240]
         if name in mg.GREY_LABELS:  # grey in the game's own art, e.g. RANK MISMATCH
             grey = sum(1 for r, g, b, _a in solid if max(r, g, b) - min(r, g, b) <= 40) / max(1, len(solid))
@@ -677,7 +678,9 @@ def _label_faults(image: Image.Image, atlas: str, name: str = "") -> list[str]:
             return faults + _ring_faults(image)
         light = sum(1 for r, g, b, _a in solid if min(r, g, b) >= 180) / max(1, len(solid))
         if light < 0.6:  # the approved MULAI GAME keeps its bevel brown: 69 %
-            faults.append(f"{light:.0%} of the solid pixels light (the event labels are cream)")
+            kind = ("the LordAtlas labels are white with a dark edge" if atlas == LORD_ATLAS
+                    else "the event labels are cream")
+            faults.append(f"{light:.0%} of the solid pixels light ({kind})")
     else:
         solid = [p for p in pixels if p[3] >= 240]
         black = sum(1 for r, g, b, _a in solid if max(r, g, b) < 50) / max(1, len(solid))

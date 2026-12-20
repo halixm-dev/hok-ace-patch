@@ -433,6 +433,49 @@ The 2.0.1.3 APK has no prime package `15`. The new TAOTIE APOCALYPSE title is in
 atlas and was not found among the matching package `15` faces. The S2 deck and hand screen check
 is pending.
 
+### The chessplayer detail panel's LordAtlas labels (2026-12-20)
+
+On a chessplayer's detail page, the feature banners under the tabs (for example Bai Ge's
+"Mo Shi Long Chen" skin) read `专属待机动作`, `专属传送特效`, `专属攻击特效`, `专属淘汰特效`,
+and `专属备战演出` in English and Indonesian builds. No prefab carried that text as its live
+source: the prefab `UICommonShopShowSpecialListItem` (`9BBC9EA4D0D0AB36`) named by the original
+ticket is not what the panel draws. The pills are baked 162x36 sprites in the package-`19`
+LordAtlas texture **`8DDCE9D259B27700`** (`UIResources/Lord/Atlas/LordAtlas`, 1024x1024 ASTC
+4x4). Their Sprite objects live in `46D24981AC76C333`, with the same device rects in dump
+2.1.0.1 and the Redmi's live 2.1.0.2 package `19`. `UILordSkinEffectItem.prefab`
+(`F2B93F340A41B0A6`) selects them through `SetSimilarSpriteByIndex`. The text-table key
+`PersonalizationTips21` already said "Exclusive attack effects", but the panel does not draw it.
+
+| Sprite | Chinese | Rect (top-down) | English | Indonesian |
+|---|---|---|---|---|
+| `Image_1310516559` | `专属待机动作` | `(558, 47, 720, 83)` | Exclusive Idle Animation | Animasi Diam Eksklusif |
+| `Image_1883375307` | `专属传送特效` | `(555, 86, 717, 122)` | Exclusive Teleport Effect | Efek Teleportasi Eksklusif |
+| `Image_1974095627` | `专属攻击特效` | `(555, 125, 717, 161)` | Exclusive Attack Effect | Efek Serangan Eksklusif |
+| `Image_2136035583` | `专属淘汰特效` | `(555, 164, 717, 200)` | Exclusive Elimination Effect | Efek Eliminasi Eksklusif |
+| `Image_281667103` | `专属备战演出` | `(764, 171, 926, 207)` | Exclusive Pre-Battle Performance | Penampilan Pra-Pertempuran Eksklusif |
+
+- **Labels alone.** The catalog has no edit for this atlas. `sprite_table.LORD_ATLAS` maps it to
+  its Sprite table in `REGION_SPRITE_ASSETS`; `mobile_graphics.ATLAS_LABELS` and `LABEL_ATLASES`
+  draw all five labels per language over their device sprite boxes in the existing label-atlas
+  pass. The Rust core mirrors the sprite mapping, `atlas_labels`, `LABEL_ATLASES`, and the
+  `labels --check` wording.
+- **Art.** The shipped labels are 162x36 RGBA PNGs under
+  `resources/sprites/8DDCE9D259B27700/labels/en/` and `labels/id/`, one per sprite. Each is a
+  Barlow Condensed Bold 18 px render, white fill with a dark outline and glow, centred within
+  152 px, with a transparent outer ring; the long Pre-Battle Performance labels wrap onto two
+  lines. `atlas_sprites.py labels --check` and the Rust `atlas_sprites labels --check` validate
+  them; `check_graphics.py` `[11b]` checks both languages, the allowed ASTC blocks, idempotence,
+  and refusal of a resized, missing, or mismatched texture.
+- **Verification.** Offline `check_graphics.py --skip-slow` (Python and Rust), `atlas_sprites.py
+  labels --check` (Python and Rust), `cargo test -p hokace-core`, and the catalog, staging-contract,
+  references, and extra-text-table checks pass. Over the Redmi's live 2.1.0.2 package `19`, the
+  staged English and Indonesian atlases changed only the label blocks and decoded to the shipped
+  art (visible mean difference at most 1.02). On the Redmi, swapping the English and Indonesian
+  staged package `19` showed the four banners of Bai Ge's effect skin in English and Indonesian
+  (captures `build/s2-detail-labels/en-detail.png` and `id-detail.png`) with no QTS repair or
+  failure popup. The fifth sprite is not drawn by that skin and is covered by the offline checks.
+  The phone is left with the English staged package `19` applied.
+
 ### A standalone label the catalog lacks: the event start button (2026-11-21)
 
 - **The gap.** During Super Weekend the lobby's start button wears an event skin: 开始游戏 over the

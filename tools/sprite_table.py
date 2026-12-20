@@ -17,6 +17,7 @@ import struct
 
 SPRITE_ART = "sprites"  # shipped sprite art directory beside the catalogs
 TITLE_ATLAS = 0x0B4DA7A85D27E87A  # UIResources/CardComponent/LordSkillCard/Atlas/LordSkillCardAtlas
+LORD_ATLAS = 0x8DDCE9D259B27700  # UIResources/Lord/Atlas/LordAtlas
 NAME = re.compile(rb"([\x0c-\x14])\x00\x00\x00(Image_\d{5,10})")
 
 # Regioned catalog atlas -> the QTS asset holding its Sprite objects, both in package 19. Measured by
@@ -31,6 +32,10 @@ REGION_SPRITE_ASSETS: dict[int, int] = {
     # LordSkillCardAtlas, the Secret Technique cards' titles: not a catalog texture, it carries only this
     # repo's labels (mobile_graphics.LABEL_ATLASES). Measured 2026-11-11 on game data 1.9.x.
     TITLE_ATLAS: 0xF86A7241DD039F73,
+    # LordAtlas, the chessplayer detail panel's baked skin-feature labels: not a catalog texture, it
+    # carries only this repo's label art (mobile_graphics.LABEL_ATLASES). Measured 2026-12-20 on game
+    # data 2.1.0.1/2 (same hashes on the Redmi's live package 19, data 2.1.0.2).
+    LORD_ATLAS: 0x46D24981AC76C333,
 }
 
 

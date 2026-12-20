@@ -46,7 +46,7 @@ import codec_backend
 
 from block_scan import premultiplied_diff, stale_blocks
 from languages import ENGLISH, for_catalog, payload_path
-from sprite_table import REGION_SPRITE_ASSETS, SPRITE_ART, TITLE_ATLAS, sprite_rects
+from sprite_table import LORD_ATLAS, REGION_SPRITE_ASSETS, SPRITE_ART, TITLE_ATLAS, sprite_rects
 
 ASTC_FOOTPRINTS = [(4, 4), (5, 5), (6, 6), (8, 8), (10, 10), (12, 12)]
 PC_FORMATS = ("bc7", "rgba32")
@@ -323,6 +323,17 @@ ATLAS_LABELS: dict[str, dict[str, str]] = {
         "Image_1109572705": "RANK MISMATCH",  # 段位不符, 445x120, grey
         "Image_627570639": "MATCHING",        # 正在匹配, 372x102
     },
+    # LordAtlas (UIResources/Lord/Atlas/LordAtlas): the chessplayer detail panel's UILordSkinEffectItem
+    # draws its feature banners as baked 162x36 sprites, not Text. English wording is title-cased from
+    # the catalog's feature terms; the id comments give the Indonesian wording (art files are per
+    # language under labels/<code>/).
+    "8DDCE9D259B27700": {
+        "Image_1310516559": "Exclusive Idle Animation",        # 专属待机动作; id: Animasi Diam Eksklusif
+        "Image_1883375307": "Exclusive Teleport Effect",       # 专属传送特效; id: Efek Teleportasi Eksklusif
+        "Image_1974095627": "Exclusive Attack Effect",         # 专属攻击特效; id: Efek Serangan Eksklusif
+        "Image_2136035583": "Exclusive Elimination Effect",    # 专属淘汰特效; id: Efek Eliminasi Eksklusif
+        "Image_281667103": "Exclusive Pre-Battle Performance", # 专属备战演出; id: Penampilan Pra-Pertempuran Eksklusif
+    },
 }
 # Labels whose colour is not their atlas's usual one (atlas_sprites labels --check): grey on the cream
 # ready atlas, and the Career header that keeps the catalog's own blue shading instead of plain white.
@@ -331,6 +342,7 @@ SHADED_LABELS = {"Image_191298207"}
 LABEL_PASSES = 4  # redraws label_atlas allows before it returns what it has
 LABEL_ATLASES: dict[int, tuple[int, int]] = {
     TITLE_ATLAS: (1024, 1024),  # UIResources/CardComponent/LordSkillCard/Atlas/LordSkillCardAtlas
+    LORD_ATLAS: (1024, 1024),   # UIResources/Lord/Atlas/LordAtlas, baked skin-feature labels
 }
 # A standalone label texture the catalog has no edit for: the whole image is this repo's art
 # (``label_texture``). Unlike the atlas labels it is drawn per language: the art is

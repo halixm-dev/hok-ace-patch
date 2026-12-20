@@ -246,12 +246,23 @@ pub fn atlas_labels(texture: &str) -> &'static [&'static str] {
             "Image_1109572705",
             "Image_627570639",
         ],
+        "8DDCE9D259B27700" => &[
+            "Image_1310516559",
+            "Image_1883375307",
+            "Image_1974095627",
+            "Image_2136035583",
+            "Image_281667103",
+        ],
         _ => &[],
     }
 }
 
 /// `LABEL_ATLASES`: hash -> (width, height).
-pub const LABEL_ATLASES: [(u64, (usize, usize)); 1] = [(0x0B4D_A7A8_5D27_E87A, (1024, 1024))];
+pub const LABEL_ATLASES: [(u64, (usize, usize)); 2] = [
+    (0x0B4D_A7A8_5D27_E87A, (1024, 1024)),
+    // UIResources/Lord/Atlas/LordAtlas, baked skin-feature labels.
+    (0x8DDC_E9D2_59B2_7700, (1024, 1024)),
+];
 /// `LABEL_TEXTURES`: hash -> (width, height, name).
 /// Keep in sync with `tools/mobile_graphics.py` for the native PC renderer.
 pub const LABEL_TEXTURES: [(u64, (usize, usize, &str)); 27] = [

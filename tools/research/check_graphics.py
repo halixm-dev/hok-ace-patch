@@ -798,6 +798,56 @@ def check_label_atlas() -> None:
           mg.label_atlas(raw, texture, CATALOG, unmoved) is None)
 
 
+def check_lord_atlas() -> None:
+    print("\n[11b] the LordAtlas feature labels, drawn per language")
+    texture = "8DDCE9D259B27700"
+    width, height = mg.LABEL_ATLASES[int(texture, 16)]
+    # Device sprite boxes in package 19 Sprite table 46D24981AC76C333 (data 2.1.0.1 and 2.1.0.2):
+    # 162x36 each, top-down.
+    sprites = {
+        "Image_1310516559": (558, 47, 720, 83),
+        "Image_1883375307": (555, 86, 717, 122),
+        "Image_1974095627": (555, 125, 717, 161),
+        "Image_2136035583": (555, 164, 717, 200),
+        "Image_281667103": (764, 171, 926, 207),
+    }
+    english, _ = mg.atlas_art(CATALOG, texture, sprites)
+    indonesian, _ = mg.atlas_art(CATALOG.parent / "catalog_id", texture, sprites)
+    check("the LordAtlas label art ships in English and Indonesian",
+          set(english) == set(indonesian) == set(mg.ATLAS_LABELS[texture]) and english != indonesian,
+          f"{sorted(english)}")
+    raw = device_bytes(width, height, 4, 4)
+    new = mg.label_atlas(raw, texture, CATALOG, sprites)
+    check("the atlas takes its English labels", new is not None and len(new) == len(raw))
+    if new is None:
+        return
+    labels, _restorations = mg.atlas_art(CATALOG, texture, sprites)
+    allowed = mg.box_blocks([sprites[name] for name in labels], width, height)
+    check("only the labels' blocks change", blocks_outside(raw, new, allowed) == 0,
+          f"{len(allowed)} blocks allowed")
+    decoded = mg.decode_astc(new, width, height, 4, 4)
+    drawn = max((sprite_diff(decoded, width, height, sprites[n], px) for n, px in labels.items()), default=99)
+    check("every label is drawn at its device box",
+          set(labels) == set(mg.ATLAS_LABELS[texture]) and drawn <= mg.BLOCK_MATCH_MEAN,
+          f"{len(labels)} labels, worst {drawn:.2f}")
+    other = mg.label_atlas(raw, texture, CATALOG.parent / "catalog_id", sprites)
+    check("Indonesian draws its own label, not the English",
+          other is not None and other != new
+          and max((sprite_diff(mg.decode_astc(other, width, height, 4, 4), width, height,
+                               sprites[n], px) for n, px in indonesian.items()), default=99)
+          <= mg.BLOCK_MATCH_MEAN)
+    check("the draw is deterministic", mg.label_atlas(raw, texture, CATALOG, sprites) == new)
+    check("a re-run over its own output changes nothing",
+          mg.label_atlas(new, texture, CATALOG, sprites) == new)
+    shrunk = {**sprites, "Image_1974095627": (555, 125, 717, 160)}
+    check("a label whose device sprite changed size refuses the atlas",
+          mg.label_atlas(raw, texture, CATALOG, shrunk) is None)
+    check("a label absent from the device table refuses the atlas",
+          mg.label_atlas(raw, texture, CATALOG, {}) is None)
+    check("a texture of another size is refused",
+          mg.label_atlas(device_bytes(width, height, 6, 6), texture, CATALOG, sprites) is None)
+
+
 def check_label_texture() -> None:
     print("\n[14] a standalone label drawn from this repo's art, per language (LABEL_TEXTURES)")
     for texture, (width, height, _name) in sorted(mg.LABEL_TEXTURES.items()):
@@ -1097,6 +1147,7 @@ def main() -> int:
     check_splice(catalog)
     check_atlas(catalog)
     check_label_atlas()
+    check_lord_atlas()
     check_label_texture()
     check_relayout()
     check_hand_card_titles()
