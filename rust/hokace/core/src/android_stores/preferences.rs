@@ -188,6 +188,65 @@ fn extract_attr(attrs: &str, name: &str) -> Option<String> {
     None
 }
 
+fn split_tag_body(tag_body: &str) -> (&str, &str) {
+    let tag_inner = tag_body.strip_suffix('/').unwrap_or(tag_body).trim();
+    match tag_inner.find(|c: char| c.is_ascii_whitespace()) {
+        Some(pos) => (&tag_inner[..pos], &tag_inner[pos..]),
+        None => (tag_inner, ""),
+    }
+}
+
+fn parse_string_element(
+    cursor: &mut &str,
+    attrs: &str,
+    self_closing: bool,
+    map: &mut SharedPrefsMap,
+) -> Result<(), StoreError> {
+    let key = extract_attr(attrs, "name")
+        .ok_or_else(|| StoreError::Validation("SharedPreferences <string> missing name".into()))?;
+    if self_closing {
+        map.strings.insert(key, String::new());
+    } else if let Some(end_tag) = cursor.find("</string>") {
+        let rest = *cursor;
+        let raw_text = &rest[..end_tag];
+        map.strings.insert(key, unescape_xml(raw_text));
+        *cursor = &rest[end_tag + "</string>".len()..];
+    } else {
+        return Err(StoreError::Validation(
+            "Unterminated <string> element in SharedPreferences".into(),
+        ));
+    }
+    Ok(())
+}
+
+fn parse_boolean_element(
+    attrs: &str,
+    self_closing: bool,
+    cursor: &mut &str,
+    map: &mut SharedPrefsMap,
+) -> Result<(), StoreError> {
+    let key = extract_attr(attrs, "name")
+        .ok_or_else(|| StoreError::Validation("SharedPreferences <boolean> missing name".into()))?;
+    let val_str = extract_attr(attrs, "value").ok_or_else(|| {
+        StoreError::Validation("SharedPreferences <boolean> missing value".into())
+    })?;
+    let parsed = match val_str.as_str() {
+        "true" => true,
+        "false" => false,
+        _ => {
+            return Err(StoreError::Validation(format!(
+                "Invalid SharedPreferences boolean value: {val_str}"
+            )));
+        }
+    };
+    map.booleans.insert(key, parsed);
+    if !self_closing && let Some(end_tag) = cursor.find("</boolean>") {
+        let rest = *cursor;
+        *cursor = &rest[end_tag + "</boolean>".len()..];
+    }
+    Ok(())
+}
+
 fn parse_shared_prefs_xml(xml: &str) -> Result<SharedPrefsMap, StoreError> {
     let mut map = SharedPrefsMap::default();
     let mut cursor = xml;
@@ -219,50 +278,11 @@ fn parse_shared_prefs_xml(xml: &str) -> Result<SharedPrefsMap, StoreError> {
             continue;
         }
         let self_closing = tag_body.ends_with('/');
-        let tag_inner = tag_body.strip_suffix('/').unwrap_or(tag_body).trim();
-        let (tag_name, attrs) = match tag_inner.find(|c: char| c.is_ascii_whitespace()) {
-            Some(pos) => (&tag_inner[..pos], &tag_inner[pos..]),
-            None => (tag_inner, ""),
-        };
+        let (tag_name, attrs) = split_tag_body(tag_body);
 
         match tag_name {
-            "string" => {
-                let key = extract_attr(attrs, "name").ok_or_else(|| {
-                    StoreError::Validation("SharedPreferences <string> missing name".into())
-                })?;
-                if self_closing {
-                    map.strings.insert(key, String::new());
-                } else if let Some(end_tag) = cursor.find("</string>") {
-                    let raw_text = &cursor[..end_tag];
-                    map.strings.insert(key, unescape_xml(raw_text));
-                    cursor = &cursor[end_tag + "</string>".len()..];
-                } else {
-                    return Err(StoreError::Validation(
-                        "Unterminated <string> element in SharedPreferences".into(),
-                    ));
-                }
-            }
-            "boolean" => {
-                let key = extract_attr(attrs, "name").ok_or_else(|| {
-                    StoreError::Validation("SharedPreferences <boolean> missing name".into())
-                })?;
-                let val_str = extract_attr(attrs, "value").ok_or_else(|| {
-                    StoreError::Validation("SharedPreferences <boolean> missing value".into())
-                })?;
-                let parsed = match val_str.as_str() {
-                    "true" => true,
-                    "false" => false,
-                    _ => {
-                        return Err(StoreError::Validation(format!(
-                            "Invalid SharedPreferences boolean value: {val_str}"
-                        )));
-                    }
-                };
-                map.booleans.insert(key, parsed);
-                if !self_closing && let Some(end_tag) = cursor.find("</boolean>") {
-                    cursor = &cursor[end_tag + "</boolean>".len()..];
-                }
-            }
+            "string" => parse_string_element(&mut cursor, attrs, self_closing, &mut map)?,
+            "boolean" => parse_boolean_element(attrs, self_closing, &mut cursor, &mut map)?,
             _ => {}
         }
     }
