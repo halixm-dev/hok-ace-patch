@@ -117,7 +117,9 @@ impl Graphic {
         let labels = atlas_labels(texture);
         let mut hits = Vec::new();
         for (name, &[left, top, right, bottom]) in rects {
-            if labels.contains(&name.as_str()) || self.regions.iter().any(|r| r.sprite == *name) {
+            if labels.iter().any(|&label| label == name)
+                || self.regions.iter().any(|r| r.sprite == *name)
+            {
                 continue;
             }
             let count = (top..bottom)

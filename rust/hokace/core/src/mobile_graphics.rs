@@ -193,7 +193,7 @@ pub const DEVICE_REVISIONS: [(u64, u64); 129] = [
 ];
 
 /// `ATLAS_LABELS`: the sprites each atlas draws from this repo's art (names only; the wording is in
-/// the Python).
+/// the Python). Sprites per atlas, matching `ATLAS_WORDING`.
 pub fn atlas_labels(texture: &str) -> &'static [&'static str] {
     match texture {
         "13C19E4E4486B31C" => &[
@@ -256,6 +256,90 @@ pub fn atlas_labels(texture: &str) -> &'static [&'static str] {
         _ => &[],
     }
 }
+
+/// `ATLAS_LABELS` with their wording, in each atlas's order. The Secret Technique slice is `TITLES`
+/// and its first entry (`Image_608660137`) is the title's index lookup.
+pub const ATLAS_WORDING: &[(&str, &[(&str, &str)])] = &[
+    (
+        "13C19E4E4486B31C",
+        &[
+            ("Image_410780920", "MY SKINS"),
+            ("Image_920603129", "TOTAL PROFIT"),
+            ("Image_1527400645", "ACHIEVEMENT POINTS"),
+            ("Image_819182928", "TOP CHESSPLAYERS"),
+            ("Image_60939393", "TOTAL COLLECTION"),
+            ("Image_191298207", "ACHIEVEMENT POINTS"),
+        ],
+    ),
+    ("0B4DA7A85D27E87A", SECRET_TITLES),
+    (
+        "C9F49510F2F67402",
+        &[
+            ("Image_2023783232", "START GAME"),
+            ("Image_1495219937", "SUPER WEEKEND"),
+        ],
+    ),
+    (
+        "E86DF43167CA2143",
+        &[
+            ("Image_1495219937", "SUPER WEEKEND"),
+            ("Image_1015699062", "CONTINUE GAME"),
+            ("Image_1065242058", "CANCEL READY"),
+            ("Image_1109572705", "RANK MISMATCH"),
+            ("Image_627570639", "MATCHING"),
+        ],
+    ),
+    (
+        "8DDCE9D259B27700",
+        &[
+            ("Image_1310516559", "Exclusive Idle Animation"),
+            ("Image_1883375307", "Exclusive Teleport Effect"),
+            ("Image_1974095627", "Exclusive Attack Effect"),
+            ("Image_2136035583", "Exclusive Elimination Effect"),
+            ("Image_281667103", "Exclusive Pre-Battle Performance"),
+        ],
+    ),
+];
+
+/// The Secret Technique titles (`TITLES` in atlas_sprites), in `ATLAS_WORDING` order.
+pub const SECRET_TITLES: &[(&str, &str)] = &[
+    ("Image_608660137", "SYMPHONY OF TIDES"),
+    ("Image_1014755469", "ETERNAL TIME LOOP"),
+    ("Image_619949291", "SUPER GACHA MACHINE"),
+    ("Image_336894947", "HARNESS MOMENTUM"),
+    ("Image_1654187633", "ULTIMATE TREASURE IS HERE"),
+    ("Image_15320793", "PARANORMAL DETECTION MOD"),
+    ("Image_1758425074", "MAGICAL DEERIE: RESONANCE"),
+    ("Image_963511269", "MYRIAD MIRRORS"),
+    ("Image_1771257742", "MAGICAL DEERIE: HEAVY ARMOR"),
+    ("Image_292161172", "MAGICAL DEERIE: DEVOTION"),
+    ("Image_51264393", "MAGICAL DEERIE: TWIN"),
+    ("Image_640166584", "MAGICAL DEERIE: TAUNT"),
+    ("Image_1172291315", "DEEP FREEZE"),
+    ("Image_1145440144", "GRACEFUL STEPS: AFTERGLOW"),
+    ("Image_347002481", "GRACEFUL STEPS: CHARGE"),
+    ("Image_35289587", "GRACEFUL STEPS: EVOLUTION"),
+    ("Image_294352053", "WEAPON MODIFICATION"),
+    ("Image_556948639", "GRACEFUL STEPS: REBIRTH"),
+    ("Image_578928937", "GRACEFUL STEPS: FLOW"),
+    ("Image_227256137", "BUNNY'S BLESSING"),
+    ("Image_1183072799", "PUFFERFISH BACKPACK"),
+    ("Image_123291907", "CONSTRUCT UPGRADE"),
+    ("Image_1895375504", "DREAM ILLUSION"),
+    ("Image_1416583751", "MAKE IT MY WAY"),
+    ("Image_1003624714", "MOMENT OF SANCTIFICATION"),
+    ("Image_1554394989", "TAOTIE APOCALYPSE"),
+    ("Image_1012260797", "FATE'S FAVOR"),
+    ("Image_13884294", "HEART'S GRAVITY"),
+    ("Image_2140060307", "ULTIMATE DECREE"),
+    ("Image_68423477", "FRIENDS GALORE"),
+    ("Image_753932360", "TIME LOOP"),
+    ("Image_115131202", "JING HONG DIAO"),
+];
+
+/// Art exceptions, matching `GREY_LABELS` / `SHADED_LABELS` in tools/mobile_graphics.py.
+pub const GREY_LABELS: &[&str] = &["Image_1109572705"];
+pub const SHADED_LABELS: &[&str] = &["Image_191298207"];
 
 /// `LABEL_ATLASES`: hash -> (width, height).
 pub const LABEL_ATLASES: [(u64, (usize, usize)); 2] = [

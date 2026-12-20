@@ -6,6 +6,7 @@
 /// The workspace's version, as Cargo records it.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
+pub mod adb_device;
 pub mod android_engine;
 pub mod android_host;
 pub mod android_stores;
@@ -75,4 +76,3 @@ mod tests {
         assert!(!super::VERSION.is_empty());
     }
 }
-pub mod adb_device;

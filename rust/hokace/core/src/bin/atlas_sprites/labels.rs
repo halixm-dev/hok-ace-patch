@@ -9,7 +9,7 @@ use std::process::ExitCode;
 use hokace_codecs::png::decode_rgba;
 use hokace_core::{
     languages::{ENGLISH, LANGUAGES},
-    mobile_graphics::LABEL_TEXTURES,
+    mobile_graphics::{ATLAS_WORDING, GREY_LABELS, LABEL_TEXTURES, SECRET_TITLES, SHADED_LABELS},
 };
 
 use super::{CAREER, Result};
@@ -18,88 +18,7 @@ const LOBBY: &str = "C9F49510F2F67402";
 const READY: &str = "E86DF43167CA2143";
 const LORD_ATLAS: &str = "8DDCE9D259B27700";
 pub const SECRET: &str = "0B4DA7A85D27E87A";
-
-// Art exceptions, matching `GREY_LABELS` / `SHADED_LABELS` in tools/mobile_graphics.py.
-const GREY_LABELS: &[&str] = &["Image_1109572705"];
-const SHADED_LABELS: &[&str] = &["Image_191298207"];
-
-// Wording from mobile_graphics.ATLAS_LABELS, in its order for the first title's index lookup.
-pub const TITLES: &[(&str, &str)] = &[
-    ("Image_608660137", "SYMPHONY OF TIDES"),
-    ("Image_1014755469", "ETERNAL TIME LOOP"),
-    ("Image_619949291", "SUPER GACHA MACHINE"),
-    ("Image_336894947", "HARNESS MOMENTUM"),
-    ("Image_1654187633", "ULTIMATE TREASURE IS HERE"),
-    ("Image_15320793", "PARANORMAL DETECTION MOD"),
-    ("Image_1758425074", "MAGICAL DEERIE: RESONANCE"),
-    ("Image_963511269", "MYRIAD MIRRORS"),
-    ("Image_1771257742", "MAGICAL DEERIE: HEAVY ARMOR"),
-    ("Image_292161172", "MAGICAL DEERIE: DEVOTION"),
-    ("Image_51264393", "MAGICAL DEERIE: TWIN"),
-    ("Image_640166584", "MAGICAL DEERIE: TAUNT"),
-    ("Image_1172291315", "DEEP FREEZE"),
-    ("Image_1145440144", "GRACEFUL STEPS: AFTERGLOW"),
-    ("Image_347002481", "GRACEFUL STEPS: CHARGE"),
-    ("Image_35289587", "GRACEFUL STEPS: EVOLUTION"),
-    ("Image_294352053", "WEAPON MODIFICATION"),
-    ("Image_556948639", "GRACEFUL STEPS: REBIRTH"),
-    ("Image_578928937", "GRACEFUL STEPS: FLOW"),
-    ("Image_227256137", "BUNNY'S BLESSING"),
-    ("Image_1183072799", "PUFFERFISH BACKPACK"),
-    ("Image_123291907", "CONSTRUCT UPGRADE"),
-    ("Image_1895375504", "DREAM ILLUSION"),
-    ("Image_1416583751", "MAKE IT MY WAY"),
-    ("Image_1003624714", "MOMENT OF SANCTIFICATION"),
-    ("Image_1554394989", "TAOTIE APOCALYPSE"),
-    ("Image_1012260797", "FATE'S FAVOR"),
-    ("Image_13884294", "HEART'S GRAVITY"),
-    ("Image_2140060307", "ULTIMATE DECREE"),
-    ("Image_68423477", "FRIENDS GALORE"),
-    ("Image_753932360", "TIME LOOP"),
-    ("Image_115131202", "JING HONG DIAO"),
-];
-
-const WORDING: &[(&str, &[(&str, &str)])] = &[
-    (
-        CAREER,
-        &[
-            ("Image_410780920", "MY SKINS"),
-            ("Image_920603129", "TOTAL PROFIT"),
-            ("Image_1527400645", "ACHIEVEMENT POINTS"),
-            ("Image_819182928", "TOP CHESSPLAYERS"),
-            ("Image_60939393", "TOTAL COLLECTION"),
-            ("Image_191298207", "ACHIEVEMENT POINTS"),
-        ],
-    ),
-    (SECRET, TITLES),
-    (
-        LOBBY,
-        &[
-            ("Image_2023783232", "START GAME"),
-            ("Image_1495219937", "SUPER WEEKEND"),
-        ],
-    ),
-    (
-        READY,
-        &[
-            ("Image_1495219937", "SUPER WEEKEND"),
-            ("Image_1015699062", "CONTINUE GAME"),
-            ("Image_1065242058", "CANCEL READY"),
-            ("Image_1109572705", "RANK MISMATCH"),
-            ("Image_627570639", "MATCHING"),
-        ],
-    ),
-    (
-        LORD_ATLAS,
-        &[
-            ("Image_1310516559", "Exclusive Idle Animation"),
-            ("Image_1883375307", "Exclusive Teleport Effect"),
-            ("Image_1974095627", "Exclusive Attack Effect"),
-            ("Image_2136035583", "Exclusive Elimination Effect"),
-            ("Image_281667103", "Exclusive Pre-Battle Performance"),
-        ],
-    ),
-];
+pub const TITLES: &[(&str, &str)] = SECRET_TITLES;
 
 fn entries(path: &Path) -> Result<Vec<PathBuf>> {
     match fs::read_dir(path) {
@@ -139,6 +58,15 @@ struct Label {
 }
 
 impl Label {
+    #[cfg(test)]
+    fn from_rgba(mode: &'static str, width: usize, height: usize, pixels: Vec<u8>) -> Self {
+        Self {
+            mode,
+            size: (width, height),
+            pixels,
+        }
+    }
+
     fn open(path: &Path) -> Result<Self> {
         let raw = fs::read(path)?;
         let (width, height, pixels) =
@@ -256,7 +184,7 @@ impl Label {
 pub fn check(art: &Path) -> Result<ExitCode> {
     let mut codes: Vec<_> = LANGUAGES.iter().map(|language| language.code).collect();
     codes.sort_unstable();
-    let mut folders: BTreeMap<PathBuf, &[(&str, &str)]> = WORDING
+    let mut folders: BTreeMap<PathBuf, &[(&str, &str)]> = ATLAS_WORDING
         .iter()
         .map(|&(atlas, wording)| (Path::new(atlas).join("labels"), wording))
         .collect();
@@ -379,4 +307,90 @@ fn print_result(path: &str, width: usize, height: usize, wording: Option<&str>, 
         format!(" -- {}", faults.join("; "))
     };
     println!("  {state} {path} {width}x{height}{wording}{details}");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn white_ring_label(width: usize, height: usize) -> Label {
+        // Transparent 1px ring, solid white interior (alpha 255).
+        let mut pixels = vec![0u8; width * height * 4];
+        for y in 1..height - 1 {
+            for x in 1..width - 1 {
+                let at = (y * width + x) * 4;
+                pixels[at..at + 4].copy_from_slice(&[255, 255, 255, 255]);
+            }
+        }
+        Label::from_rgba("RGBA", width, height, pixels)
+    }
+
+    #[test]
+    fn edge_fault_trips_only_above_sixteen() {
+        let mut clean = white_ring_label(16, 16);
+        let mut faults = Vec::new();
+        clean.edge_fault(&mut faults);
+        assert!(faults.is_empty(), "transparent ring passes: {faults:?}");
+
+        let at = 0;
+        clean.pixels[at + 3] = 17;
+        let mut faults = Vec::new();
+        clean.edge_fault(&mut faults);
+        assert_eq!(faults.len(), 1, "alpha 17 on the ring fails: {faults:?}");
+        assert!(faults[0].starts_with("outermost ring not transparent"));
+
+        clean.pixels[at + 3] = 16;
+        let mut faults = Vec::new();
+        clean.edge_fault(&mut faults);
+        assert!(faults.is_empty(), "alpha 16 on the ring passes: {faults:?}");
+    }
+
+    #[test]
+    fn career_tint_check_allows_shaded_and_rejects_tinted() {
+        let white = white_ring_label(16, 16);
+        assert!(white.atlas_faults(CAREER, "Image_191298207").is_empty());
+        let faults = white.atlas_faults(CAREER, "Image_410780920");
+        assert!(faults.is_empty(), "white Career label passes: {faults:?}");
+
+        let mut tinted = white;
+        let at = (8 * 16 + 8) * 4;
+        tinted.pixels[at] = 200;
+        let faults = tinted.atlas_faults(CAREER, "Image_410780920");
+        assert!(
+            faults.iter().any(|f| f.contains("tinted pixels")),
+            "{faults:?}"
+        );
+        assert!(tinted.atlas_faults(CAREER, "Image_191298207").is_empty());
+    }
+
+    #[test]
+    fn grey_label_requires_dominant_grey() {
+        let grey = white_ring_label(16, 16); // white has spread 0 -> counts as grey
+        assert!(grey.atlas_faults(READY, "Image_1109572705").is_empty());
+        assert!(grey.atlas_faults(LOBBY, "Image_1109572705").is_empty());
+
+        // A non-grey dominant label (saturated colour) must fail the grey check.
+        let mut colorful = white_ring_label(16, 16);
+        for chunk in colorful.pixels.chunks_exact_mut(4) {
+            if chunk[3] == 255 {
+                chunk.copy_from_slice(&[255, 0, 0, 255]);
+            }
+        }
+        let faults = colorful.atlas_faults(READY, "Image_1109572705");
+        assert!(faults.iter().any(|f| f.contains("grey")), "{faults:?}");
+    }
+
+    #[test]
+    fn wording_lists_match_mobile_graphics() {
+        // Every atlas in ATLAS_WORDING has a TITLES-compatible shape and the Secret slice matches.
+        let secret = ATLAS_WORDING
+            .iter()
+            .find(|&&(atlas, _)| atlas == SECRET)
+            .map(|&(_, labels)| labels)
+            .expect("Secret Technique slice present");
+        assert_eq!(secret, SECRET_TITLES);
+        for &(atlas, labels) in ATLAS_WORDING {
+            assert!(!labels.is_empty(), "{atlas} has wording");
+        }
+    }
 }
