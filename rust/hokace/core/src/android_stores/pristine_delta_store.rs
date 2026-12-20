@@ -243,41 +243,7 @@ impl PristineDeltaStore {
         let plan_file = attempt.join(Self::FINALIZATION_PLAN);
         safe_path(&canonical_files, &plan_file, false)?;
 
-        let plan_bytes = durable_files::read_committed(&plan_file)?;
-        if receipts::digest(&plan_bytes)
-            != saved
-                .get("finalization_plan")
-                .and_then(Value::as_str)
-                .unwrap_or("")
-            || sha256_file(&delta)?
-                != saved
-                    .get("sealed_delta")
-                    .and_then(Value::as_str)
-                    .unwrap_or("")
-            || sha256_file(&hashes)?
-                != saved
-                    .get("sealed_hashes")
-                    .and_then(Value::as_str)
-                    .unwrap_or("")
-        {
-            return Err(StoreError::Integrity(
-                "Finalization material changed".into(),
-            ));
-        }
-
-        let plan = receipts::parse(&plan_bytes)?;
-        let remove = saved
-            .get("remove")
-            .and_then(Value::as_bool)
-            .unwrap_or(false);
-        if plan.get("remove").and_then(Value::as_bool) != Some(remove)
-            || plan.get("delta_sha256").and_then(Value::as_str)
-                != saved.get("sealed_delta").and_then(Value::as_str)
-        {
-            return Err(StoreError::Integrity(
-                "Finalization plan mismatches sealed delta".into(),
-            ));
-        }
+        let plan = verify_sealed_material(&saved, &delta, &hashes, &plan_file)?;
 
         let keep = Self::directory(&canonical_files);
         durable_files::create_directories(&keep)?;
@@ -296,148 +262,18 @@ impl PristineDeltaStore {
             .unwrap_or(false);
 
         if !finalization_pending && !finalized {
-            let sealed_active = saved
-                .get("sealed_active")
-                .ok_or_else(|| StoreError::Validation("Missing sealed_active".into()))?;
-            if !same_canonical(&Self::active_identity(&canonical_files)?, sealed_active)? {
-                return Err(StoreError::Conflict(
-                    "Active pristine knowledge changed after staging".into(),
-                ));
-            }
-            let previous = attempt.join("finalization");
-            durable_files::create_directories(&previous)?;
-            for old in [&active, &record] {
-                let name = old
-                    .file_name()
-                    .and_then(|n| n.to_str())
-                    .expect("known file name");
-                let backup = previous.join(format!("previous-{name}"));
-                if is_present(old) {
-                    let bak = suffix_path(old, ".bak");
-                    let committed = if bak.exists() { &bak } else { old };
-                    safe_path(&keep, committed, false)?;
-                    if backup.exists() {
-                        if !same_canonical(
-                            &file_identity_or_null(&backup)?,
-                            &file_identity_or_null(old)?,
-                        )? {
-                            return Err(StoreError::Integrity(
-                                "Previous finalization backup differs".into(),
-                            ));
-                        }
-                    } else {
-                        durable_files::write_atomic_verified(
-                            &backup,
-                            &durable_files::read_committed(old)?,
-                        )?;
-                    }
-                } else if backup.exists() {
-                    return Err(StoreError::Integrity(
-                        "Unexpected previous finalization backup".into(),
-                    ));
-                }
-            }
-
-            let mut all = BTreeSet::new();
-            if is_present(&record) {
-                let prior = receipts::parse(&durable_files::read_committed(&record)?)?;
-                if prior.get("schema").and_then(Value::as_u64) != Some(1) {
-                    return Err(StoreError::Validation(
-                        "Invalid staged-hashes schema".into(),
-                    ));
-                }
-                let entries = prior
-                    .get("sha256")
-                    .and_then(Value::as_array)
-                    .ok_or_else(|| StoreError::Validation("Missing sha256 array".into()))?;
-                if entries.len() > MAX_STAGED_HASHES {
-                    return Err(StoreError::Validation(
-                        "Too many prior staged hashes".into(),
-                    ));
-                }
-                for entry in entries {
-                    let s = entry.as_str().ok_or_else(|| {
-                        StoreError::Validation("Invalid prior staged hash".into())
-                    })?;
-                    all.insert(s.to_owned());
-                }
-            }
-            let added = plan
-                .get("staged_hashes")
-                .and_then(Value::as_array)
-                .ok_or_else(|| StoreError::Validation("Missing staged_hashes".into()))?;
-            for entry in added {
-                let s = entry
-                    .as_str()
-                    .ok_or_else(|| StoreError::Validation("Invalid staged hash".into()))?;
-                all.insert(s.to_owned());
-            }
-            if all.len() > MAX_STAGED_HASHES || !all.iter().all(|h| is_valid_sha256(h)) {
-                return Err(StoreError::Validation(
-                    "Merged staged hashes invalid".into(),
-                ));
-            }
-            let final_record = receipts::canonical_bytes(&json!({
-                "schema": 1,
-                "sha256": all.into_iter().collect::<Vec<String>>(),
-            }))?;
-            let sealed_record = saved
-                .get("sealed_record")
-                .and_then(Value::as_str)
-                .unwrap_or("");
-            if receipts::digest(&final_record) != sealed_record
-                || receipts::digest(&durable_files::read_committed(
-                    &attempt.join("sealed-final-record.json"),
-                )?) != sealed_record
-            {
-                return Err(StoreError::Integrity(
-                    "Final record digest differs from sealed_record".into(),
-                ));
-            }
-
-            let files_count = plan.get("files").and_then(Value::as_u64).unwrap_or(0);
-            let final_delta = if remove || files_count == 0 {
-                Value::Null
-            } else {
-                file_identity_or_null(&delta)?
-            };
-            let intent = json!({
-                "schema": 1,
-                "plan": saved["finalization_plan"],
-                "old_delta": file_identity_or_null(&active)?,
-                "old_record": file_identity_or_null(&record)?,
-                "final_delta": final_delta,
-                "final_record": {
-                    "size": final_record.len(),
-                    "sha256": receipts::digest(&final_record),
-                },
-            });
-            if intent_file.exists() {
-                let existing = receipts::parse(&durable_files::read_committed(&intent_file)?)?;
-                if receipts::canonical_bytes(&existing)? != receipts::canonical_bytes(&intent)? {
-                    return Err(StoreError::Integrity(
-                        "Uncommitted finalization intent differs".into(),
-                    ));
-                }
-            } else {
-                durable_files::write_atomic_verified(
-                    &intent_file,
-                    &receipts::canonical_bytes(&intent)?,
-                )?;
-            }
-            durable_files::write_atomic_verified(
-                &previous.join("final-staged-hashes.json"),
-                &final_record,
+            commit_finalization_intent(
+                &saved,
+                &plan,
+                &canonical_files,
+                attempt,
+                &keep,
+                &record,
+                &active,
+                &delta,
+                &intent_file,
+                journal,
             )?;
-
-            let mut updates = Map::new();
-            updates.insert("finalization_pending".into(), Value::Bool(true));
-            updates.insert("finalized".into(), Value::Bool(false));
-            updates.insert(
-                "finalization_intent".into(),
-                Value::String(sha256_file(&intent_file)?),
-            );
-            journal.record(&updates)?;
         }
 
         let current_saved = journal.snapshot();
@@ -491,30 +327,7 @@ impl PristineDeltaStore {
             ));
         }
 
-        for (name, key) in [
-            ("delta.bin", "old_delta"),
-            ("staged-hashes.json", "old_record"),
-        ] {
-            let backup_id = file_identity_or_null(
-                &attempt
-                    .join("finalization")
-                    .join(format!("previous-{name}")),
-            )?;
-            if !same_canonical(&backup_id, &intent[key])? {
-                return Err(StoreError::Integrity("Finalization backup changed".into()));
-            }
-        }
-        let final_record_file = attempt
-            .join("finalization")
-            .join("final-staged-hashes.json");
-        if !same_canonical(
-            &file_identity_or_null(&final_record_file)?,
-            &intent["final_record"],
-        )? {
-            return Err(StoreError::Integrity(
-                "Final staged-hash record changed".into(),
-            ));
-        }
+        let final_record_file = verify_intent_backups(attempt, &intent)?;
 
         let active_id = file_identity_or_null(&active)?;
         let record_id = file_identity_or_null(&record)?;
@@ -561,56 +374,20 @@ impl PristineDeltaStore {
             return Ok(());
         }
 
-        durable_files::write_atomic_verified(
+        promote_finalized_delta(
+            &saved,
+            &plan,
+            &keep,
+            &canonical_files,
+            &delta,
             &record,
-            &durable_files::read_committed(&final_record_file)?,
-        )?;
-        let files_count = plan.get("files").and_then(Value::as_u64).unwrap_or(0);
-        if remove || files_count == 0 {
-            delete_if_present(&keep, &active)?;
-        } else {
-            durable_files::write_atomic_verified(&active, &fs::read(&delta)?)?;
-        }
-        if !same_canonical(&file_identity_or_null(&active)?, &intent["final_delta"])?
-            || !same_canonical(&file_identity_or_null(&record)?, &intent["final_record"])?
-        {
-            return Err(StoreError::Integrity(
-                "Kept pristine delta read-back differs".into(),
-            ));
-        }
-
-        let refused = keep.join("restore-refused.json");
-        let refused_id = file_identity_or_null(&refused)?;
-        if !same_canonical(&refused_id, &sealed["restore_refused"])? && !refused_id.is_null() {
-            return Err(StoreError::Conflict(
-                "Restore refusal knowledge changed".into(),
-            ));
-        }
-        delete_if_present(&keep, &refused)?;
-        if !Self::active_identity(&canonical_files)?["restore_refused"].is_null() {
-            return Err(StoreError::Integrity(
-                "restore-refused.json remained after deletion".into(),
-            ));
-        }
-
-        if drops_redownload {
-            let marker = keep.join("redownload.json");
-            let marker_id = file_identity_or_null(&marker)?;
-            if !same_canonical(&marker_id, &sealed["redownload"])? && !marker_id.is_null() {
-                return Err(StoreError::Conflict("Re-download knowledge changed".into()));
-            }
-            delete_if_present(&keep, &marker)?;
-            if !Self::active_identity(&canonical_files)?["redownload"].is_null() {
-                return Err(StoreError::Integrity(
-                    "redownload.json remained after deletion".into(),
-                ));
-            }
-        }
-
-        let mut done = Map::new();
-        done.insert("finalized".into(), Value::Bool(true));
-        done.insert("finalization_pending".into(), Value::Bool(false));
-        journal.record(&done)
+            &active,
+            &final_record_file,
+            &intent,
+            sealed,
+            drops_redownload,
+            journal,
+        )
     }
 
     /// Log lines for `build_snapshot`'s `pristine` report.
@@ -657,6 +434,310 @@ impl PristineDeltaStore {
         }
         lines
     }
+}
+
+fn verify_sealed_material(
+    saved: &Value,
+    delta: &Path,
+    hashes: &Path,
+    plan_file: &Path,
+) -> Result<Value, StoreError> {
+    let plan_bytes = durable_files::read_committed(plan_file)?;
+    if receipts::digest(&plan_bytes)
+        != saved
+            .get("finalization_plan")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+        || sha256_file(delta)?
+            != saved
+                .get("sealed_delta")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+        || sha256_file(hashes)?
+            != saved
+                .get("sealed_hashes")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+    {
+        return Err(StoreError::Integrity(
+            "Finalization material changed".into(),
+        ));
+    }
+
+    let plan = receipts::parse(&plan_bytes)?;
+    let remove = saved
+        .get("remove")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    if plan.get("remove").and_then(Value::as_bool) != Some(remove)
+        || plan.get("delta_sha256").and_then(Value::as_str)
+            != saved.get("sealed_delta").and_then(Value::as_str)
+    {
+        return Err(StoreError::Integrity(
+            "Finalization plan mismatches sealed delta".into(),
+        ));
+    }
+    Ok(plan)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn commit_finalization_intent(
+    saved: &Value,
+    plan: &Value,
+    canonical_files: &Path,
+    attempt: &Path,
+    keep: &Path,
+    record: &Path,
+    active: &Path,
+    delta: &Path,
+    intent_file: &Path,
+    journal: &mut SessionJournal,
+) -> Result<(), StoreError> {
+    let sealed_active = saved
+        .get("sealed_active")
+        .ok_or_else(|| StoreError::Validation("Missing sealed_active".into()))?;
+    if !same_canonical(
+        &PristineDeltaStore::active_identity(canonical_files)?,
+        sealed_active,
+    )? {
+        return Err(StoreError::Conflict(
+            "Active pristine knowledge changed after staging".into(),
+        ));
+    }
+    let previous = attempt.join("finalization");
+    durable_files::create_directories(&previous)?;
+    for old in [active, record] {
+        let name = old
+            .file_name()
+            .and_then(|n| n.to_str())
+            .expect("known file name");
+        let backup = previous.join(format!("previous-{name}"));
+        if is_present(old) {
+            let bak = suffix_path(old, ".bak");
+            let committed = if bak.exists() { &bak } else { old };
+            safe_path(keep, committed, false)?;
+            if backup.exists() {
+                if !same_canonical(
+                    &file_identity_or_null(&backup)?,
+                    &file_identity_or_null(old)?,
+                )? {
+                    return Err(StoreError::Integrity(
+                        "Previous finalization backup differs".into(),
+                    ));
+                }
+            } else {
+                durable_files::write_atomic_verified(
+                    &backup,
+                    &durable_files::read_committed(old)?,
+                )?;
+            }
+        } else if backup.exists() {
+            return Err(StoreError::Integrity(
+                "Unexpected previous finalization backup".into(),
+            ));
+        }
+    }
+
+    let mut all = BTreeSet::new();
+    if is_present(record) {
+        let prior = receipts::parse(&durable_files::read_committed(record)?)?;
+        if prior.get("schema").and_then(Value::as_u64) != Some(1) {
+            return Err(StoreError::Validation(
+                "Invalid staged-hashes schema".into(),
+            ));
+        }
+        let entries = prior
+            .get("sha256")
+            .and_then(Value::as_array)
+            .ok_or_else(|| StoreError::Validation("Missing sha256 array".into()))?;
+        if entries.len() > MAX_STAGED_HASHES {
+            return Err(StoreError::Validation(
+                "Too many prior staged hashes".into(),
+            ));
+        }
+        for entry in entries {
+            let s = entry
+                .as_str()
+                .ok_or_else(|| StoreError::Validation("Invalid prior staged hash".into()))?;
+            all.insert(s.to_owned());
+        }
+    }
+    let added = plan
+        .get("staged_hashes")
+        .and_then(Value::as_array)
+        .ok_or_else(|| StoreError::Validation("Missing staged_hashes".into()))?;
+    for entry in added {
+        let s = entry
+            .as_str()
+            .ok_or_else(|| StoreError::Validation("Invalid staged hash".into()))?;
+        all.insert(s.to_owned());
+    }
+    if all.len() > MAX_STAGED_HASHES || !all.iter().all(|h| is_valid_sha256(h)) {
+        return Err(StoreError::Validation(
+            "Merged staged hashes invalid".into(),
+        ));
+    }
+    let final_record = receipts::canonical_bytes(&json!({
+        "schema": 1,
+        "sha256": all.into_iter().collect::<Vec<String>>(),
+    }))?;
+    let sealed_record = saved
+        .get("sealed_record")
+        .and_then(Value::as_str)
+        .unwrap_or("");
+    if receipts::digest(&final_record) != sealed_record
+        || receipts::digest(&durable_files::read_committed(
+            &attempt.join("sealed-final-record.json"),
+        )?) != sealed_record
+    {
+        return Err(StoreError::Integrity(
+            "Final record digest differs from sealed_record".into(),
+        ));
+    }
+
+    let remove = saved
+        .get("remove")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let files_count = plan.get("files").and_then(Value::as_u64).unwrap_or(0);
+    let final_delta = if remove || files_count == 0 {
+        Value::Null
+    } else {
+        file_identity_or_null(delta)?
+    };
+    let intent = json!({
+        "schema": 1,
+        "plan": saved["finalization_plan"],
+        "old_delta": file_identity_or_null(active)?,
+        "old_record": file_identity_or_null(record)?,
+        "final_delta": final_delta,
+        "final_record": {
+            "size": final_record.len(),
+            "sha256": receipts::digest(&final_record),
+        },
+    });
+    if intent_file.exists() {
+        let existing = receipts::parse(&durable_files::read_committed(intent_file)?)?;
+        if receipts::canonical_bytes(&existing)? != receipts::canonical_bytes(&intent)? {
+            return Err(StoreError::Integrity(
+                "Uncommitted finalization intent differs".into(),
+            ));
+        }
+    } else {
+        durable_files::write_atomic_verified(intent_file, &receipts::canonical_bytes(&intent)?)?;
+    }
+    durable_files::write_atomic_verified(
+        &previous.join("final-staged-hashes.json"),
+        &final_record,
+    )?;
+
+    let mut updates = Map::new();
+    updates.insert("finalization_pending".into(), Value::Bool(true));
+    updates.insert("finalized".into(), Value::Bool(false));
+    updates.insert(
+        "finalization_intent".into(),
+        Value::String(sha256_file(intent_file)?),
+    );
+    journal.record(&updates)
+}
+
+fn verify_intent_backups(attempt: &Path, intent: &Value) -> Result<PathBuf, StoreError> {
+    for (name, key) in [
+        ("delta.bin", "old_delta"),
+        ("staged-hashes.json", "old_record"),
+    ] {
+        let backup_id = file_identity_or_null(
+            &attempt
+                .join("finalization")
+                .join(format!("previous-{name}")),
+        )?;
+        if !same_canonical(&backup_id, &intent[key])? {
+            return Err(StoreError::Integrity("Finalization backup changed".into()));
+        }
+    }
+    let final_record_file = attempt
+        .join("finalization")
+        .join("final-staged-hashes.json");
+    if !same_canonical(
+        &file_identity_or_null(&final_record_file)?,
+        &intent["final_record"],
+    )? {
+        return Err(StoreError::Integrity(
+            "Final staged-hash record changed".into(),
+        ));
+    }
+    Ok(final_record_file)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn promote_finalized_delta(
+    saved: &Value,
+    plan: &Value,
+    keep: &Path,
+    canonical_files: &Path,
+    delta: &Path,
+    record: &Path,
+    active: &Path,
+    final_record_file: &Path,
+    intent: &Value,
+    sealed: &Value,
+    drops_redownload: bool,
+    journal: &mut SessionJournal,
+) -> Result<(), StoreError> {
+    durable_files::write_atomic_verified(
+        record,
+        &durable_files::read_committed(final_record_file)?,
+    )?;
+    let remove = saved
+        .get("remove")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    let files_count = plan.get("files").and_then(Value::as_u64).unwrap_or(0);
+    if remove || files_count == 0 {
+        delete_if_present(keep, active)?;
+    } else {
+        durable_files::write_atomic_verified(active, &fs::read(delta)?)?;
+    }
+    if !same_canonical(&file_identity_or_null(active)?, &intent["final_delta"])?
+        || !same_canonical(&file_identity_or_null(record)?, &intent["final_record"])?
+    {
+        return Err(StoreError::Integrity(
+            "Kept pristine delta read-back differs".into(),
+        ));
+    }
+
+    let refused = keep.join("restore-refused.json");
+    let refused_id = file_identity_or_null(&refused)?;
+    if !same_canonical(&refused_id, &sealed["restore_refused"])? && !refused_id.is_null() {
+        return Err(StoreError::Conflict(
+            "Restore refusal knowledge changed".into(),
+        ));
+    }
+    delete_if_present(keep, &refused)?;
+    if !PristineDeltaStore::active_identity(canonical_files)?["restore_refused"].is_null() {
+        return Err(StoreError::Integrity(
+            "restore-refused.json remained after deletion".into(),
+        ));
+    }
+
+    if drops_redownload {
+        let marker = keep.join("redownload.json");
+        let marker_id = file_identity_or_null(&marker)?;
+        if !same_canonical(&marker_id, &sealed["redownload"])? && !marker_id.is_null() {
+            return Err(StoreError::Conflict("Re-download knowledge changed".into()));
+        }
+        delete_if_present(keep, &marker)?;
+        if !PristineDeltaStore::active_identity(canonical_files)?["redownload"].is_null() {
+            return Err(StoreError::Integrity(
+                "redownload.json remained after deletion".into(),
+            ));
+        }
+    }
+
+    let mut done = Map::new();
+    done.insert("finalized".into(), Value::Bool(true));
+    done.insert("finalization_pending".into(), Value::Bool(false));
+    journal.record(&done)
 }
 
 fn assets_restored(pristine: &Value) -> Option<String> {
