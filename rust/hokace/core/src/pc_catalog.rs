@@ -350,18 +350,7 @@ pub fn write_stage(
     record_json: &str,
 ) -> Result<(usize, usize), PyError> {
     for name in overrides.keys() {
-        let mut parts = Path::new(name).components();
-        if !matches!(parts.next(), Some(Component::Normal(part)) if part == name.as_str())
-            || parts.next().is_some()
-            || (cfg!(windows) && (name.contains(':') || name.ends_with([' ', '.'])))
-            || ["catalog.json.gz", "pc_stage.json"]
-                .iter()
-                .any(|reserved| name.eq_ignore_ascii_case(reserved))
-        {
-            return Err(PyError::value(format!(
-                "Invalid PC catalog override name: {name}"
-            )));
-        }
+        validate_override_name(name)?;
     }
     let parent = stage
         .parent()
@@ -393,88 +382,127 @@ pub fn write_stage(
     let building = parent.join(format!(".{name}.building-{}", crate::pyos::random_hex()));
     fs::create_dir(&building).map_err(|error| PyError::os(&error, &building))?;
     let outcome = (|| {
-        let mut files = BTreeMap::new();
-        let folders = if bundle == english {
-            &[][..]
-        } else {
-            std::slice::from_ref(&english)
-        };
-        for folder in folders.iter().copied().chain(std::iter::once(bundle)) {
-            for entry in fs::read_dir(folder).map_err(|error| PyError::os(&error, folder))? {
-                let entry = entry.map_err(|error| PyError::os(&error, folder))?;
-                let path = entry.path();
-                let name = entry.file_name();
-                if !name.to_str().is_some_and(|name| {
-                    ["catalog.json.gz", "pc_stage.json", "previews"]
-                        .iter()
-                        .any(|reserved| name.eq_ignore_ascii_case(reserved))
-                }) && crate::pyos::is_file(&path)?
-                {
-                    files.insert(name, path);
-                }
-            }
-        }
-        let (mut linked, mut copied) = (0, 0);
-        for (name, source) in files {
-            if name
-                .to_str()
-                .is_some_and(|name| overrides.contains_key(name))
-            {
-                continue;
-            }
-            let target = building.join(name);
-            match fs::hard_link(&source, &target) {
-                Ok(()) => linked += 1,
-                Err(error) if target.exists() => return Err(PyError::os(&error, &target)),
-                Err(_) => {
-                    crate::device_extensions::copy2(&source, &target)?;
-                    copied += 1;
-                }
-            }
-        }
-        for (name, payload) in overrides {
-            let target = building.join(name);
-            let mut file = OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .open(&target)
-                .map_err(|error| PyError::os(&error, &target))?;
-            file.write_all(payload)
-                .map_err(|error| PyError::os(&error, &target))?;
-        }
-        let catalog = building.join("catalog.json.gz");
-        let mut compressed = flate2::write::GzEncoder::new(
-            File::create(&catalog).map_err(|error| PyError::os(&error, &catalog))?,
-            flate2::Compression::best(),
-        );
-        compressed
-            .write_all(&crate::pyos::text_bytes(catalog_json))
-            .and_then(|()| compressed.finish().map(drop))
-            .map_err(|error| PyError::os(&error, &catalog))?;
-        crate::pyos::write_text(&building.join("pc_stage.json"), record_json)?;
-
-        match fs::remove_dir_all(&old) {
-            Ok(()) => {}
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
-            Err(error) => return Err(PyError::os(&error, &old)),
-        }
-        let had_stage = stage.exists();
-        if had_stage {
-            crate::pyos::replace(stage, &old)?;
-        }
-        if let Err(error) = crate::pyos::replace(&building, stage) {
-            if had_stage {
-                crate::pyos::replace(&old, stage)?;
-            }
-            return Err(error);
-        }
-        let _ = fs::remove_dir_all(&old);
-        Ok((linked, copied))
+        let counts = populate_building_dir(
+            &building,
+            bundle,
+            english,
+            overrides,
+            catalog_json,
+            record_json,
+        )?;
+        publish_building_dir(&building, stage, &old)?;
+        Ok(counts)
     })();
     if outcome.is_err() {
         let _ = fs::remove_dir_all(&building);
     }
     outcome
+}
+
+fn validate_override_name(name: &str) -> Result<(), PyError> {
+    let mut parts = Path::new(name).components();
+    if !matches!(parts.next(), Some(Component::Normal(part)) if part == name)
+        || parts.next().is_some()
+        || (cfg!(windows) && (name.contains(':') || name.ends_with([' ', '.'])))
+        || ["catalog.json.gz", "pc_stage.json"]
+            .iter()
+            .any(|reserved| name.eq_ignore_ascii_case(reserved))
+    {
+        return Err(PyError::value(format!(
+            "Invalid PC catalog override name: {name}"
+        )));
+    }
+    Ok(())
+}
+
+fn populate_building_dir(
+    building: &Path,
+    bundle: &Path,
+    english: &Path,
+    overrides: &BTreeMap<String, Vec<u8>>,
+    catalog_json: &str,
+    record_json: &str,
+) -> Result<(usize, usize), PyError> {
+    let mut files = BTreeMap::new();
+    let folders = if bundle == english {
+        &[][..]
+    } else {
+        std::slice::from_ref(&english)
+    };
+    for folder in folders.iter().copied().chain(std::iter::once(bundle)) {
+        for entry in fs::read_dir(folder).map_err(|error| PyError::os(&error, folder))? {
+            let entry = entry.map_err(|error| PyError::os(&error, folder))?;
+            let path = entry.path();
+            let name = entry.file_name();
+            if !name.to_str().is_some_and(|name| {
+                ["catalog.json.gz", "pc_stage.json", "previews"]
+                    .iter()
+                    .any(|reserved| name.eq_ignore_ascii_case(reserved))
+            }) && crate::pyos::is_file(&path)?
+            {
+                files.insert(name, path);
+            }
+        }
+    }
+    let (mut linked, mut copied) = (0, 0);
+    for (name, source) in files {
+        if name
+            .to_str()
+            .is_some_and(|name| overrides.contains_key(name))
+        {
+            continue;
+        }
+        let target = building.join(name);
+        match fs::hard_link(&source, &target) {
+            Ok(()) => linked += 1,
+            Err(error) if target.exists() => return Err(PyError::os(&error, &target)),
+            Err(_) => {
+                crate::device_extensions::copy2(&source, &target)?;
+                copied += 1;
+            }
+        }
+    }
+    for (name, payload) in overrides {
+        let target = building.join(name);
+        let mut file = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&target)
+            .map_err(|error| PyError::os(&error, &target))?;
+        file.write_all(payload)
+            .map_err(|error| PyError::os(&error, &target))?;
+    }
+    let catalog = building.join("catalog.json.gz");
+    let mut compressed = flate2::write::GzEncoder::new(
+        File::create(&catalog).map_err(|error| PyError::os(&error, &catalog))?,
+        flate2::Compression::best(),
+    );
+    compressed
+        .write_all(&crate::pyos::text_bytes(catalog_json))
+        .and_then(|()| compressed.finish().map(drop))
+        .map_err(|error| PyError::os(&error, &catalog))?;
+    crate::pyos::write_text(&building.join("pc_stage.json"), record_json)?;
+    Ok((linked, copied))
+}
+
+fn publish_building_dir(building: &Path, stage: &Path, old: &Path) -> Result<(), PyError> {
+    match fs::remove_dir_all(old) {
+        Ok(()) => {}
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+        Err(error) => return Err(PyError::os(&error, old)),
+    }
+    let had_stage = stage.exists();
+    if had_stage {
+        crate::pyos::replace(stage, old)?;
+    }
+    if let Err(error) = crate::pyos::replace(building, stage) {
+        if had_stage {
+            crate::pyos::replace(old, stage)?;
+        }
+        return Err(error);
+    }
+    let _ = fs::remove_dir_all(old);
+    Ok(())
 }
 
 /// Coalesce adjacent changed 16-byte blocks, including a partial final block.
