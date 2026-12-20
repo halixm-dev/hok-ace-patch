@@ -541,19 +541,8 @@ impl<'a> GameFileTransaction<'a> {
         Ok(marker)
     }
 
-    fn try_prepare_forced_rollback(&mut self, proof: &VerifiedOriginals) -> Result<bool, StoreError> {
-        let original = self.original(proof)?;
-        let files = original
-            .get("files")
-            .and_then(Value::as_object)
-            .ok_or_else(|| StoreError::Integrity("Originals manifest missing files".to_owned()))?;
-        let saved = self.journal.snapshot();
-        let existing_forced = saved
-            .get("forced_redownload")
-            .and_then(Value::as_object)
-            .filter(|m| matches!(m.get("stage").and_then(Value::as_str), Some("required" | "deleting")))
-            .cloned();
-
+    /// Extracts attempted, committed, and in-flight mutation paths from the saved journal.
+    fn touched_paths(saved: &Value) -> BTreeSet<String> {
         let mut touched = BTreeSet::new();
         for key in ["attempted_files", "committed_files"] {
             if let Some(arr) = saved.get(key).and_then(Value::as_array) {
@@ -576,32 +565,19 @@ impl<'a> GameFileTransaction<'a> {
                 touched.insert(path.to_owned());
             }
         }
+        touched
+    }
 
-        let stored = crate::mobile_snapshot::stored_paths(&original)
-            .map_err(|e| StoreError::Integrity(e.message))?;
-        let materialized = crate::mobile_snapshot::materialized_packages(&original)
-            .map_err(|e| StoreError::Integrity(e.message))?;
-        let listed_packages: BTreeSet<&str> = files
-            .keys()
-            .filter_map(|p| crate::mobile_snapshot::package_of_path(p))
-            .collect();
-
-        let mut forced_packages: BTreeSet<String> = existing_forced
-            .as_ref()
-            .and_then(|m| m.get("packages"))
-            .and_then(Value::as_array)
-            .into_iter()
-            .flatten()
-            .filter_map(|v| v.as_str().map(str::to_owned))
-            .collect();
-        let mut forced_files: Map<String, Value> = existing_forced
-            .as_ref()
-            .and_then(|m| m.get("files"))
-            .and_then(Value::as_object)
-            .cloned()
-            .unwrap_or_default();
-        let mut unmat_loose: BTreeSet<String> = BTreeSet::new();
-
+    /// Classifies touched package paths into unmaterialized packages and loose files.
+    fn classify_touched(
+        files: &Map<String, Value>,
+        listed_packages: &BTreeSet<&str>,
+        materialized: &BTreeSet<String>,
+        stored: &BTreeSet<String>,
+        touched: &BTreeSet<String>,
+        mut forced_packages: BTreeSet<String>,
+    ) -> (BTreeSet<String>, BTreeSet<String>) {
+        let mut unmat_loose = BTreeSet::new();
         for rel in touched.iter().filter(|p| p.starts_with("packages/")) {
             if let Some(pkg) = crate::mobile_snapshot::package_of_path(rel) {
                 if listed_packages.contains(pkg) && !materialized.contains(pkg) {
@@ -613,44 +589,41 @@ impl<'a> GameFileTransaction<'a> {
                 unmat_loose.insert(rel.clone());
             }
         }
+        (forced_packages, unmat_loose)
+    }
 
-        if existing_forced.is_none() && forced_packages.is_empty() && unmat_loose.is_empty() {
-            return Ok(false);
-        }
-
-        for relative in files.keys().filter(|k| k.starts_with("Watchdog/")) {
-            if !stored.contains(relative) {
-                return Err(StoreError::Integrity(format!(
-                    "Original snapshot is missing Watchdog rollback file: {relative}"
-                )));
-            }
-        }
-
+    /// Loads and validates `staged-hashes.json` from the session result root if present.
+    fn load_staged_hashes(&self) -> Result<Map<String, Value>, StoreError> {
         let staged_path = self.journal.result_root()?.join("staged-hashes.json");
-        let hashes = if staged_path.is_file() {
-            let staged_len = fs::metadata(&staged_path)?.len();
-            if staged_len == 0 || staged_len > MAX_MANIFEST_BYTES {
-                return Err(StoreError::Integrity(
-                    "Invalid retained stage manifest".to_owned(),
-                ));
-            }
-            let hashes_val = receipts::parse(&fs::read(&staged_path)?)?;
-            let obj = hashes_val
-                .as_object()
-                .ok_or_else(|| StoreError::Integrity("Invalid staged hashes object".to_owned()))?
-                .clone();
-            if obj.len() > MAX_FILES {
-                return Err(StoreError::Integrity(
-                    "Unsupported staged file count".to_owned(),
-                ));
-            }
-            obj
-        } else {
-            Map::new()
-        };
-        let staged_paths: BTreeSet<String> = hashes.keys().map(|k| format!("packages/{k}")).collect();
+        if !staged_path.is_file() {
+            return Ok(Map::new());
+        }
+        let staged_len = fs::metadata(&staged_path)?.len();
+        if staged_len == 0 || staged_len > MAX_MANIFEST_BYTES {
+            return Err(StoreError::Integrity(
+                "Invalid retained stage manifest".to_owned(),
+            ));
+        }
+        let hashes_val = receipts::parse(&fs::read(&staged_path)?)?;
+        let obj = hashes_val
+            .as_object()
+            .ok_or_else(|| StoreError::Integrity("Invalid staged hashes object".to_owned()))?
+            .clone();
+        if obj.len() > MAX_FILES {
+            return Err(StoreError::Integrity(
+                "Unsupported staged file count".to_owned(),
+            ));
+        }
+        Ok(obj)
+    }
 
-        // Populate forced_files with all original files of forced_packages and unmat_loose.
+    /// Populates `forced_files` with all original entries for forced packages and loose files.
+    fn populate_forced_files(
+        files: &Map<String, Value>,
+        forced_packages: &BTreeSet<String>,
+        unmat_loose: &BTreeSet<String>,
+        forced_files: &mut Map<String, Value>,
+    ) -> Result<(), StoreError> {
         for (rel, orig_entry) in files {
             let in_pkg = crate::mobile_snapshot::package_of_path(rel)
                 .is_some_and(|p| forced_packages.contains(p));
@@ -675,46 +648,18 @@ impl<'a> GameFileTransaction<'a> {
                 }
             }
         }
+        Ok(())
+    }
 
-        for t in touched.iter().filter(|p| p.starts_with("packages/")) {
-            let in_forced_pkg = crate::mobile_snapshot::package_of_path(t)
-                .is_some_and(|p| forced_packages.contains(p));
-            if !staged_paths.contains(t) && !forced_files.contains_key(t) && !in_forced_pkg {
-                return Err(StoreError::Integrity(
-                    "Touched path is outside staged plan".to_owned(),
-                ));
-            }
-        }
-
-        let deletion = self.journal.redownload_plan_root()?.is_some()
-            && saved
-                .get("build_attempt")
-                .and_then(Value::as_str)
-                .unwrap_or("")
-                .is_empty();
-        let result_root = self.journal.result_root()?;
-
-        // Partition touched package paths into exact-rollback (materialized) vs forced_files.
-        let mut materialized_rollback = BTreeSet::new();
-        for t in touched.iter().filter(|p| p.starts_with("packages/")) {
-            let is_forced = forced_files.contains_key(t)
-                || crate::mobile_snapshot::package_of_path(t)
-                    .is_some_and(|p| forced_packages.contains(p));
-            if is_forced {
-                forced_files
-                    .entry(t.clone())
-                    .or_insert_with(|| json!({"absent": true, "states": []}));
-            } else {
-                if files.contains_key(t) && !stored.contains(t) {
-                    return Err(StoreError::Integrity(format!(
-                        "Original snapshot is missing rollback file: {t}"
-                    )));
-                }
-                materialized_rollback.insert(t.clone());
-            }
-        }
-
-        // Build full recovery policy and merge staged states for touched files.
+    /// Builds the full recovery policy and merges retained staged states for touched files.
+    fn build_recovery_policy(
+        files: &Map<String, Value>,
+        forced_files: &mut Map<String, Value>,
+        hashes: &Map<String, Value>,
+        touched: &BTreeSet<String>,
+        deletion: bool,
+        result_root: &Path,
+    ) -> Result<Map<String, Value>, StoreError> {
         let mut policy = Map::new();
         for (name, orig_entry) in files {
             if let Some(forced_entry) = forced_files.get(name) {
@@ -729,13 +674,13 @@ impl<'a> GameFileTransaction<'a> {
                 );
             }
         }
-        for (name, forced_entry) in &forced_files {
+        for (name, forced_entry) in forced_files.iter() {
             policy
                 .entry(name.clone())
                 .or_insert_with(|| forced_entry.clone());
         }
 
-        for (name, hash_val) in &hashes {
+        for (name, hash_val) in hashes {
             let relative = format!("packages/{name}");
             validate_game_relative_path(&relative, true)?;
             if !touched.contains(&relative) {
@@ -787,6 +732,118 @@ impl<'a> GameFileTransaction<'a> {
                 }
             }
         }
+        Ok(policy)
+    }
+
+    fn try_prepare_forced_rollback(&mut self, proof: &VerifiedOriginals) -> Result<bool, StoreError> {
+        let original = self.original(proof)?;
+        let files = original
+            .get("files")
+            .and_then(Value::as_object)
+            .ok_or_else(|| StoreError::Integrity("Originals manifest missing files".to_owned()))?;
+        let saved = self.journal.snapshot();
+        let existing_forced = saved
+            .get("forced_redownload")
+            .and_then(Value::as_object)
+            .filter(|m| matches!(m.get("stage").and_then(Value::as_str), Some("required" | "deleting")))
+            .cloned();
+
+        let touched = Self::touched_paths(&saved);
+        let stored = crate::mobile_snapshot::stored_paths(&original)
+            .map_err(|e| StoreError::Integrity(e.message))?;
+        let materialized = crate::mobile_snapshot::materialized_packages(&original)
+            .map_err(|e| StoreError::Integrity(e.message))?;
+        let listed_packages: BTreeSet<&str> = files
+            .keys()
+            .filter_map(|p| crate::mobile_snapshot::package_of_path(p))
+            .collect();
+
+        let existing_packages: BTreeSet<String> = existing_forced
+            .as_ref()
+            .and_then(|m| m.get("packages"))
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(|v| v.as_str().map(str::to_owned))
+            .collect();
+        let mut forced_files: Map<String, Value> = existing_forced
+            .as_ref()
+            .and_then(|m| m.get("files"))
+            .and_then(Value::as_object)
+            .cloned()
+            .unwrap_or_default();
+
+        let (forced_packages, unmat_loose) = Self::classify_touched(
+            files,
+            &listed_packages,
+            &materialized,
+            &stored,
+            &touched,
+            existing_packages,
+        );
+
+        if existing_forced.is_none() && forced_packages.is_empty() && unmat_loose.is_empty() {
+            return Ok(false);
+        }
+
+        for relative in files.keys().filter(|k| k.starts_with("Watchdog/")) {
+            if !stored.contains(relative) {
+                return Err(StoreError::Integrity(format!(
+                    "Original snapshot is missing Watchdog rollback file: {relative}"
+                )));
+            }
+        }
+
+        let hashes = self.load_staged_hashes()?;
+        let staged_paths: BTreeSet<String> = hashes.keys().map(|k| format!("packages/{k}")).collect();
+
+        Self::populate_forced_files(files, &forced_packages, &unmat_loose, &mut forced_files)?;
+
+        for t in touched.iter().filter(|p| p.starts_with("packages/")) {
+            let in_forced_pkg = crate::mobile_snapshot::package_of_path(t)
+                .is_some_and(|p| forced_packages.contains(p));
+            if !staged_paths.contains(t) && !forced_files.contains_key(t) && !in_forced_pkg {
+                return Err(StoreError::Integrity(
+                    "Touched path is outside staged plan".to_owned(),
+                ));
+            }
+        }
+
+        let deletion = self.journal.redownload_plan_root()?.is_some()
+            && saved
+                .get("build_attempt")
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .is_empty();
+        let result_root = self.journal.result_root()?;
+
+        let mut materialized_rollback = BTreeSet::new();
+        for t in touched.iter().filter(|p| p.starts_with("packages/")) {
+            let is_forced = forced_files.contains_key(t)
+                || crate::mobile_snapshot::package_of_path(t)
+                    .is_some_and(|p| forced_packages.contains(p));
+            if is_forced {
+                forced_files
+                    .entry(t.clone())
+                    .or_insert_with(|| json!({"absent": true, "states": []}));
+            } else {
+                if files.contains_key(t) && !stored.contains(t) {
+                    return Err(StoreError::Integrity(format!(
+                        "Original snapshot is missing rollback file: {t}"
+                    )));
+                }
+                materialized_rollback.insert(t.clone());
+            }
+        }
+
+        let policy = Self::build_recovery_policy(
+            files,
+            &mut forced_files,
+            &hashes,
+            &touched,
+            deletion,
+            &result_root,
+        )?;
 
         let manifest_sha = existing_forced
             .as_ref()
