@@ -478,6 +478,7 @@ impl removal::Host for RemovalHost<'_> {
                 already_pristine,
                 deleted,
                 asset_packages,
+                foreign_base: false,
             })
         })
     }

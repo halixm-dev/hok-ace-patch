@@ -86,7 +86,7 @@ impl PcCatalogReader {
     ) -> PyResult<(bool, Option<String>)> {
         with_catalog_log(py, &log, |log| {
             self.reader
-                .cached(&stage, version, language, catalog, &cycle, log)
+                .cached(&stage, version, language, catalog, &cycle, false, log)
         })
         .map(cache_answer)
     }
@@ -136,6 +136,7 @@ pub(crate) fn pc_catalog_build(
                 previous: &previous,
                 cycle_assets: &cycle_assets,
                 follow_btree,
+                foreign_base: false,
             },
             log,
         )
@@ -314,9 +315,9 @@ pub(crate) fn pc_catalog_cache_candidate(
     catalog: &str,
     cycle: Vec<String>,
 ) -> (bool, Option<String>) {
-    cache_answer(
-        py.detach(|| pc_catalog::cache_candidate(&stage, version, language, catalog, &cycle)),
-    )
+    cache_answer(py.detach(|| {
+        pc_catalog::cache_candidate(&stage, version, language, catalog, &cycle, false)
+    }))
 }
 
 fn cache_answer(candidate: pc_catalog::CacheCandidate) -> (bool, Option<String>) {

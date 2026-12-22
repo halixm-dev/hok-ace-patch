@@ -227,6 +227,7 @@ impl RunHost for PythonHost<'_> {
                 fingerprints,
                 counts,
                 skipped: self.value(&skipped)?,
+                foreign_packages: Vec::new(),
             })
         })();
         self.capture(result)
