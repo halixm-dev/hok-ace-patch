@@ -1145,5 +1145,93 @@ void main() {
       expect(controller.workerRecord?.redownloaded, 2);
       expect(host.resultNotifications.last['text'], en.removalVerified);
     });
+
+    test('silent update check stays quiet unless available and promotes on manual check', () async {
+      final host = _FakeAndroidHostClient();
+      var calls = 0;
+      var nextResult = const AndroidUpdateInfo(
+        available: false,
+        message: 'Up to date',
+      );
+      final controller = AndroidController(
+        host: host,
+        onCheckUpdate: (_) async {
+          calls += 1;
+          return nextResult;
+        },
+      );
+      addTearDown(() async {
+        controller.dispose();
+        await host.close();
+      });
+
+      await controller.initialize(language: AceLocale.en, autoResume: false);
+
+      // Up-to-date stays quiet.
+      await controller.checkForUpdates(silent: true);
+      expect(calls, 1);
+      expect(controller.updateInfo, isNull);
+
+      // Error stays quiet.
+      nextResult = const AndroidUpdateInfo(
+        available: false,
+        message: 'Offline',
+        isError: true,
+      );
+      await controller.checkForUpdates(silent: true);
+      expect(calls, 2);
+      expect(controller.updateInfo, isNull);
+
+      // Available update populates updateInfo and suppresses duplicate silent checks.
+      nextResult = const AndroidUpdateInfo(
+        available: true,
+        latestVersion: '2.1.6.0',
+        changelog: '• Auto update prompt',
+        downloadUrl:
+            'https://github.com/halixm-dev/hok-ace-patch/releases/download/android-v2.1.6.0/hok-ace-patch.apk',
+        message: 'Update available',
+      );
+      await controller.checkForUpdates(silent: true);
+      expect(calls, 3);
+      expect(controller.updateInfo?.available, isTrue);
+      expect(controller.updateInfo?.latestVersion, '2.1.6.0');
+
+      await controller.checkForUpdates(silent: true);
+      expect(calls, 3);
+
+      // In-flight silent check promotes when manual check is requested.
+      final gate = Completer<AndroidUpdateInfo>();
+      final host2 = _FakeAndroidHostClient();
+      var gateCalls = 0;
+      final promoted = AndroidController(
+        host: host2,
+        onCheckUpdate: (_) {
+          gateCalls += 1;
+          return gate.future;
+        },
+      );
+      addTearDown(() async {
+        promoted.dispose();
+        await host2.close();
+      });
+      await promoted.initialize(language: AceLocale.en, autoResume: false);
+
+      final silentFuture = promoted.checkForUpdates(silent: true);
+      expect(promoted.updateChecking, isFalse);
+
+      await promoted.checkForUpdates();
+      expect(gateCalls, 1);
+      expect(promoted.updateChecking, isTrue);
+
+      gate.complete(
+        const AndroidUpdateInfo(
+          available: false,
+          message: 'You have the latest patcher version.',
+        ),
+      );
+      await silentFuture;
+      expect(promoted.updateInfo?.available, isFalse);
+      expect(promoted.updateInfo?.message, 'You have the latest patcher version.');
+    });
   });
 }

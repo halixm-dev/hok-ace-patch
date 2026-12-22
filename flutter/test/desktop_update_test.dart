@@ -499,6 +499,139 @@ void main() {
       expect(host.openedUrls, <String>[downloadUrl]);
       expect(host.closedWindow, isFalse);
     });
+
+    test('silent check stays quiet on non-available outcomes and promotes on manual check', () async {
+      final bridge = _TestBridge();
+      final host = _TestHost();
+      final strings = const AceStrings(AceLocale.en);
+
+      Future<DesktopUpdateController> runSilent(
+        DesktopReleaseFetcher fetcher, {
+        UpdateReleaseParse? parse,
+      }) async {
+        if (parse != null) {
+          bridge.nextParse = parse;
+        }
+        final controller = DesktopUpdateController(
+          bridge: bridge,
+          host: host,
+          appVersion: '2.1.4.2',
+          isWorkBusy: () => false,
+          fetchRelease: fetcher,
+        );
+        addTearDown(controller.dispose);
+        await controller.checkForUpdates(silent: true);
+        return controller;
+      }
+
+      for (final controller in [
+        await runSilent(
+          (_) async => const DesktopHttpResponse(statusCode: 200, body: '{}'),
+          parse: const UpdateReleaseParse(
+            outcome: 'up_to_date',
+            available: false,
+            changelog: '',
+          ),
+        ),
+        await runSilent(
+          (_) async => const DesktopHttpResponse(statusCode: 200, body: '{}'),
+          parse: const UpdateReleaseParse(
+            outcome: 'newer_installed',
+            available: false,
+            changelog: '',
+          ),
+        ),
+        await runSilent(
+          (_) async => const DesktopHttpResponse(statusCode: 200, body: '{}'),
+          parse: const UpdateReleaseParse(
+            outcome: 'no_apk',
+            available: false,
+            changelog: '',
+          ),
+        ),
+        await runSilent(
+          (_) async => const DesktopHttpResponse(statusCode: 403, body: ''),
+        ),
+        await runSilent(
+          (_) async => const DesktopHttpResponse(statusCode: 404, body: ''),
+        ),
+        await runSilent(
+          (_) => Future<DesktopHttpResponse>.error(
+            const SocketException('offline'),
+          ),
+        ),
+        await runSilent(
+          (_) => Future<DesktopHttpResponse>.error(TimeoutException('slow')),
+        ),
+      ]) {
+        expect(controller.updateInfo, isNull);
+        expect(controller.hasVisibleCard, isFalse);
+        expect(controller.checking, isFalse);
+      }
+
+      // Calling manual check while a silent check is in flight promotes it.
+      final completer = Completer<DesktopHttpResponse>();
+      var fetchCount = 0;
+      bridge.nextParse = const UpdateReleaseParse(
+        outcome: 'up_to_date',
+        available: false,
+        changelog: '',
+      );
+      final promoted = DesktopUpdateController(
+        bridge: bridge,
+        host: host,
+        appVersion: '2.1.4.2',
+        isWorkBusy: () => false,
+        fetchRelease: (_) {
+          fetchCount += 1;
+          return completer.future;
+        },
+      );
+      addTearDown(promoted.dispose);
+
+      final silentFuture = promoted.checkForUpdates(silent: true);
+      expect(promoted.busy, isTrue);
+      expect(promoted.checking, isFalse);
+      expect(promoted.hasVisibleCard, isFalse);
+
+      await promoted.checkForUpdates();
+      expect(fetchCount, 1);
+      expect(promoted.checking, isTrue);
+      expect(promoted.hasVisibleCard, isTrue);
+
+      completer.complete(const DesktopHttpResponse(statusCode: 200, body: '{}'));
+      await silentFuture;
+      expect(promoted.updateInfo?.message, strings.youHaveTheLatestPatcherVersion);
+      expect(promoted.hasVisibleCard, isTrue);
+
+      // Silent check skips re-fetching once an update is already available.
+      var availableFetches = 0;
+      bridge.nextParse = const UpdateReleaseParse(
+        outcome: 'available',
+        available: true,
+        latestVersion: '2.1.5.1',
+        downloadUrl:
+            'https://github.com/halixm-dev/hok-ace-patch/releases/download/android-v2.1.5.1/hok-ace-patch-windows-x64.exe',
+        bytes: 11,
+        changelog: '• Auto check',
+      );
+      final availableController = DesktopUpdateController(
+        bridge: bridge,
+        host: host,
+        appVersion: '2.1.4.2',
+        isWorkBusy: () => false,
+        fetchRelease: (_) async {
+          availableFetches += 1;
+          return const DesktopHttpResponse(statusCode: 200, body: '{}');
+        },
+      );
+      addTearDown(availableController.dispose);
+      await availableController.checkForUpdates(silent: true);
+      expect(availableFetches, 1);
+      expect(availableController.updateAvailable, isTrue);
+      await availableController.checkForUpdates(silent: true);
+      expect(availableFetches, 1);
+    });
   });
 
   group('Desktop masthead overflow menu and update card widgets', () {
@@ -548,6 +681,7 @@ void main() {
             supplementDir: r'C:\tmp\supplement',
           ),
           desktopUpdateController: updateController,
+          autoCheckUpdates: false,
           initialTarget: AppTarget.pc,
         ),
       );
@@ -701,6 +835,7 @@ void main() {
             supplementDir: r'C:\tmp\supplement',
           ),
           desktopUpdateController: updateController,
+          autoCheckUpdates: false,
           initialLocale: AceLocale.id,
           initialTarget: AppTarget.pc,
         ),
@@ -722,6 +857,73 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text(idStrings.patcherUpdates), findsOneWidget);
       expect(find.text(idStrings.youHaveTheLatestPatcherVersion), findsOneWidget);
+    });
+
+    testWidgets('automatically checks on Windows startup and shows prompt only when available', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      addTearDown(() {
+        debugDefaultTargetPlatformOverride = null;
+      });
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final bridge = _TestBridge()
+        ..nextParse = const UpdateReleaseParse(
+          outcome: 'available',
+          available: true,
+          latestVersion: '2.1.6.0',
+          downloadUrl:
+              'https://github.com/halixm-dev/hok-ace-patch/releases/download/android-v2.1.6.0/hok-ace-patch-windows-x64.exe',
+          bytes: 11,
+          changelog: '• Startup prompt',
+        );
+      final host = _TestHost();
+      final updateController = DesktopUpdateController(
+        bridge: bridge,
+        host: host,
+        appVersion: '2.1.4.2',
+        isWorkBusy: () => false,
+        readEnv: (_) => null,
+        fetchRelease: (_) async =>
+            const DesktopHttpResponse(statusCode: 200, body: '{}'),
+      );
+      addTearDown(updateController.dispose);
+
+      await tester.pumpWidget(
+        HokAceApp(
+          bridge: bridge,
+          host: host,
+          settings: _MemorySettings(target: AppTarget.pc),
+          environment: const AppEnvironment(
+            appVersion: '2.1.4.2',
+            defaultWorkDir: r'C:\tmp\work',
+            resourcesDir: r'C:\tmp\resources',
+            supplementDir: r'C:\tmp\supplement',
+          ),
+          desktopUpdateController: updateController,
+          initialTarget: AppTarget.pc,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey<String>('desktop-update-card')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey<String>('desktop-overflow-menu-badge')),
+        findsOneWidget,
+      );
+      expect(find.text('Available version: 2.1.6.0'), findsOneWidget);
+      expect(find.text('• Startup prompt'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('desktop-download-update-button')),
+        findsOneWidget,
+      );
     });
   });
 }

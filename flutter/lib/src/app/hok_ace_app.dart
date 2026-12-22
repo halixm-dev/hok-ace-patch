@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -25,6 +27,7 @@ class HokAceApp extends StatefulWidget {
     this.usbDriverInstaller,
     this.androidHost,
     this.desktopUpdateController,
+    this.autoCheckUpdates = true,
     this.initialLocale = AceLocale.en,
     this.initialTarget,
   });
@@ -36,6 +39,7 @@ class HokAceApp extends StatefulWidget {
   final AdbDriverInstaller? usbDriverInstaller;
   final AndroidHostClient? androidHost;
   final DesktopUpdateController? desktopUpdateController;
+  final bool autoCheckUpdates;
   final AceLocale initialLocale;
   final AppTarget? initialTarget;
 
@@ -135,6 +139,12 @@ class _HokAceAppState extends State<HokAceApp> {
   Future<void> _restoreSettings() async {
     if (defaultTargetPlatform == TargetPlatform.android) {
       await _androidController.initialize();
+      if (!mounted) {
+        return;
+      }
+      if (widget.autoCheckUpdates && _androidController.rustReady) {
+        unawaited(_androidController.checkForUpdates(silent: true));
+      }
       return;
     }
     final snapshot = await _settings.load();
@@ -148,6 +158,10 @@ class _HokAceAppState extends State<HokAceApp> {
       _locale = snapshot.language;
     });
     _desktopUpdateController.syncLocale(_locale);
+    if (widget.autoCheckUpdates &&
+        defaultTargetPlatform == TargetPlatform.windows) {
+      unawaited(_desktopUpdateController.checkForUpdates(silent: true));
+    }
     await _usbController.initialize(
       workDir: snapshot.workDir,
       language: _locale,

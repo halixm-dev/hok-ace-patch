@@ -56,7 +56,6 @@ class DesktopOverflowMenuButton extends StatelessWidget {
           },
           itemBuilder: (menuContext) {
             final isChecking = controller.checking;
-            final isBusy = controller.busy;
             final isUpdateAvailable = controller.updateAvailable;
             final updateLabel = isChecking
                 ? strings.checkingForUpdates
@@ -67,10 +66,10 @@ class DesktopOverflowMenuButton extends StatelessWidget {
               PopupMenuItem<_DesktopOverflowAction>(
                 key: const ValueKey<String>('desktop-check-updates-button'),
                 value: _DesktopOverflowAction.checkUpdates,
-                enabled: !isBusy,
+                enabled: !controller.installing && !isChecking,
                 child: Text(
                   updateLabel,
-                  style: isUpdateAvailable && !isBusy
+                  style: isUpdateAvailable && !isChecking
                       ? const TextStyle(color: AceColors.warning)
                       : null,
                 ),

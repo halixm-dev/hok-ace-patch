@@ -239,6 +239,7 @@ class AndroidController extends ChangeNotifier {
   bool _stopping = false;
   bool _exportBusy = false;
   bool _updateChecking = false;
+  bool _updateCheckSilent = false;
   bool _ticking = false;
   bool _dispatching = false;
   bool _stopInFlight = false;
@@ -272,7 +273,7 @@ class AndroidController extends ChangeNotifier {
   bool get flowActive => _flowActive;
   bool get stopping => _stopping;
   bool get exportBusy => _exportBusy;
-  bool get updateChecking => _updateChecking;
+  bool get updateChecking => _updateChecking && !_updateCheckSilent;
   bool get awaitingUserConfirmation =>
       _route == AndroidScreenRoute.confirmFirstSetup ||
       _route == AndroidScreenRoute.confirmSetupUpdate;
@@ -853,17 +854,31 @@ class AndroidController extends ChangeNotifier {
   }
 
   /// Check GitHub Releases (or injected callback in tests) for a newer patcher APK.
-  Future<AndroidUpdateInfo?> checkForUpdates() async {
+  ///
+  /// When [silent] is true (startup check), failures and up-to-date results stay
+  /// quiet and only an available update populates [updateInfo]. Calling this
+  /// manually while a silent check is in flight promotes it so its result is shown.
+  Future<AndroidUpdateInfo?> checkForUpdates({bool silent = false}) async {
+    if (silent && (_updateInfo?.available ?? false)) {
+      return _updateInfo;
+    }
     if (_updateChecking) {
+      if (!silent && _updateCheckSilent) {
+        _updateCheckSilent = false;
+        _notify();
+      }
       return _updateInfo;
     }
     _updateChecking = true;
+    _updateCheckSilent = silent;
     _notify();
     try {
       final info = _onCheckUpdate != null
           ? await _onCheckUpdate(_locale)
           : await _defaultCheckForUpdates(_locale);
-      _updateInfo = info;
+      if (!_updateCheckSilent || info.available) {
+        _updateInfo = info;
+      }
       return info;
     } catch (error) {
       final fallback = AndroidUpdateInfo(
@@ -871,10 +886,13 @@ class AndroidController extends ChangeNotifier {
         message: AceStrings(_locale).cannotReachGithubCheckYourInternet,
         isError: true,
       );
-      _updateInfo = fallback;
+      if (!_updateCheckSilent) {
+        _updateInfo = fallback;
+      }
       return fallback;
     } finally {
       _updateChecking = false;
+      _updateCheckSilent = false;
       _notify();
     }
   }

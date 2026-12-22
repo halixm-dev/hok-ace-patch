@@ -134,6 +134,7 @@ class DesktopUpdateController extends ChangeNotifier {
 
   AceLocale _locale;
   DesktopUpdatePhase _phase = DesktopUpdatePhase.idle;
+  bool _silentChecking = false;
   DesktopUpdateInfo? _updateInfo;
   double? _downloadProgress;
   String? _progressMessage;
@@ -146,7 +147,7 @@ class DesktopUpdateController extends ChangeNotifier {
   String? get progressMessage => _progressMessage;
   String? get linkError => _linkError;
 
-  bool get checking => _phase == DesktopUpdatePhase.checking;
+  bool get checking => _phase == DesktopUpdatePhase.checking && !_silentChecking;
   bool get installing =>
       _phase == DesktopUpdatePhase.downloading ||
       _phase == DesktopUpdatePhase.verifying ||
@@ -166,7 +167,7 @@ class DesktopUpdateController extends ChangeNotifier {
   }
 
   void clearUpdateInfo() {
-    if (busy) {
+    if (busy && !_silentChecking) {
       return;
     }
     _updateInfo = null;
@@ -209,12 +210,23 @@ class DesktopUpdateController extends ChangeNotifier {
     _safeNotify();
   }
 
-  Future<void> checkForUpdates() async {
+  Future<void> checkForUpdates({bool silent = false}) async {
+    if (silent && updateAvailable) {
+      return;
+    }
     if (busy) {
+      if (!silent && _silentChecking) {
+        _silentChecking = false;
+        _linkError = null;
+        _safeNotify();
+      }
       return;
     }
     _phase = DesktopUpdatePhase.checking;
-    _linkError = null;
+    _silentChecking = silent;
+    if (!silent) {
+      _linkError = null;
+    }
     _downloadProgress = null;
     _progressMessage = null;
     _safeNotify();
@@ -227,58 +239,78 @@ class DesktopUpdateController extends ChangeNotifier {
           installed: _appVersion,
           body: response.body,
         );
-        _updateInfo = _mapParseResult(parsed, strings);
+        final mapped = _mapParseResult(parsed, strings);
+        if (!_silentChecking || mapped.available) {
+          _updateInfo = mapped;
+        }
       } else if (response.statusCode == 403 || response.statusCode == 429) {
-        _updateInfo = DesktopUpdateInfo(
-          available: false,
-          isError: true,
-          message: strings.githubIsLimitingUpdateChecksTry,
-        );
+        if (!_silentChecking) {
+          _updateInfo = DesktopUpdateInfo(
+            available: false,
+            isError: true,
+            message: strings.githubIsLimitingUpdateChecksTry,
+          );
+        }
       } else if (response.statusCode == 404) {
-        _updateInfo = DesktopUpdateInfo(
-          available: false,
-          isError: true,
-          message: strings.noPublishedPatcherReleaseWasFound,
-        );
+        if (!_silentChecking) {
+          _updateInfo = DesktopUpdateInfo(
+            available: false,
+            isError: true,
+            message: strings.noPublishedPatcherReleaseWasFound,
+          );
+        }
       } else {
-        _updateInfo = DesktopUpdateInfo(
-          available: false,
-          isError: true,
-          message: strings.githubCouldNotCheckForUpdatesTry,
-        );
+        if (!_silentChecking) {
+          _updateInfo = DesktopUpdateInfo(
+            available: false,
+            isError: true,
+            message: strings.githubCouldNotCheckForUpdatesTry,
+          );
+        }
       }
     } on TimeoutException {
-      _updateInfo = DesktopUpdateInfo(
-        available: false,
-        isError: true,
-        message: strings.updateCheckTimedOutTryAgain,
-      );
+      if (!_silentChecking) {
+        _updateInfo = DesktopUpdateInfo(
+          available: false,
+          isError: true,
+          message: strings.updateCheckTimedOutTryAgain,
+        );
+      }
     } on SocketException {
-      _updateInfo = DesktopUpdateInfo(
-        available: false,
-        isError: true,
-        message: strings.cannotReachGithubCheckYourInternet,
-      );
+      if (!_silentChecking) {
+        _updateInfo = DesktopUpdateInfo(
+          available: false,
+          isError: true,
+          message: strings.cannotReachGithubCheckYourInternet,
+        );
+      }
     } on HandshakeException {
-      _updateInfo = DesktopUpdateInfo(
-        available: false,
-        isError: true,
-        message: strings.cannotReachGithubCheckYourInternet,
-      );
+      if (!_silentChecking) {
+        _updateInfo = DesktopUpdateInfo(
+          available: false,
+          isError: true,
+          message: strings.cannotReachGithubCheckYourInternet,
+        );
+      }
     } on HttpException {
-      _updateInfo = DesktopUpdateInfo(
-        available: false,
-        isError: true,
-        message: strings.cannotReachGithubCheckYourInternet,
-      );
+      if (!_silentChecking) {
+        _updateInfo = DesktopUpdateInfo(
+          available: false,
+          isError: true,
+          message: strings.cannotReachGithubCheckYourInternet,
+        );
+      }
     } catch (_) {
-      _updateInfo = DesktopUpdateInfo(
-        available: false,
-        isError: true,
-        message: strings.theReleaseInformationCouldNotBe,
-      );
+      if (!_silentChecking) {
+        _updateInfo = DesktopUpdateInfo(
+          available: false,
+          isError: true,
+          message: strings.theReleaseInformationCouldNotBe,
+        );
+      }
     } finally {
       _phase = DesktopUpdatePhase.idle;
+      _silentChecking = false;
       _safeNotify();
     }
   }
