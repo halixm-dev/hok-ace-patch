@@ -24,6 +24,7 @@ use super::worker_status::REDOWNLOAD_CONSENT;
 const REDOWNLOAD_RECORD: &str = "redownload.json";
 const RESTORE_REFUSED_RECORD: &str = "restore-refused.json";
 const MAX_STAGED_BYTES: u64 = 1024 * 1024;
+#[cfg(test)]
 const DELETE_OPERATION: &str = "redownload_delete";
 
 /// Stable consequence codes bound into every Re-download plan digest.
@@ -409,38 +410,6 @@ impl RedownloadPlans {
         Ok(loaded
             .redownload
             .filter(|rd| rd.is_approved() && rd.plan_sha256 == digest))
-    }
-
-    /// Explain why the loop guard held `plan` back for user review.
-    pub fn held_back_message(&self, run: &Run, plan: &Value) -> Result<String, StoreError> {
-        let saved = self.run_store()?.load(&run.id)?;
-        let mut again: Vec<String> = plan
-            .get("packages")
-            .and_then(Value::as_object)
-            .map(|m| {
-                m.keys()
-                    .filter(|p| saved.redownloaded_packages.contains(p))
-                    .cloned()
-                    .collect()
-            })
-            .unwrap_or_default();
-        again.sort_by(|a, b| a.len().cmp(&b.len()).then_with(|| a.cmp(b)));
-        let delete_attempts = saved
-            .attempts
-            .get(DELETE_OPERATION)
-            .and_then(Value::as_u64)
-            .unwrap_or(0);
-        Ok(if !again.is_empty() {
-            format!(
-                "Package {} is still damaged after its Re-download in this run; it is not deleted again without your review",
-                again.join(", ")
-            )
-        } else if delete_attempts >= 2 {
-            "The Re-download was interrupted twice; it is not deleted again without your review"
-                .to_owned()
-        } else {
-            "The Re-download waits for your review; nothing was deleted".to_owned()
-        })
     }
 
     /// Check whether a pinned, approved `plan` still matches the live evidence.
@@ -864,26 +833,24 @@ mod tests {
     }
 
     #[test]
-    fn the_loop_guard_holds_back_a_package_that_is_damaged_again() {
+    fn a_package_that_is_damaged_again_is_still_approved_automatically() {
         let mut fx = Fixture::new("redownload-again");
         let (id, plan) = fx.plan();
-        assert_eq!(
-            fx.plans.held_back_message(&fx.run, &plan).unwrap(),
-            "The Re-download waits for your review; nothing was deleted"
-        );
         fx.pin(&id, &plan, false);
         fx.progress(&plan, RedownloadState::Deleting);
         fx.progress(&plan, RedownloadState::Deleted);
 
         let (id, plan) = fx.plan();
         fx.pin(&id, &plan, true);
-        assert!(fx.plans.approved_plan(&fx.run, &plan).unwrap().is_none());
-        let message = fx.plans.held_back_message(&fx.run, &plan).unwrap();
-        assert!(message.starts_with("Package 1 is still damaged"), "{message}");
+        let approved = fx.plans.approved_plan(&fx.run, &plan).unwrap().unwrap();
+        assert_eq!(
+            approved.approval.unwrap().source,
+            ApprovalSource::Automatic
+        );
     }
 
     #[test]
-    fn the_loop_guard_holds_back_a_twice_interrupted_deletion() {
+    fn a_twice_interrupted_deletion_is_still_approved_automatically() {
         let mut fx = Fixture::new("redownload-interrupted");
         let (id, plan) = fx.plan();
         fx.pin(&id, &plan, false);
@@ -896,8 +863,10 @@ mod tests {
         fx.apks.root = true;
         let (id, plan) = fx.plan();
         fx.pin(&id, &plan, true);
-        assert!(fx.plans.approved_plan(&fx.run, &plan).unwrap().is_none());
-        let message = fx.plans.held_back_message(&fx.run, &plan).unwrap();
-        assert!(message.contains("interrupted twice"), "{message}");
+        let approved = fx.plans.approved_plan(&fx.run, &plan).unwrap().unwrap();
+        assert_eq!(
+            approved.approval.unwrap().source,
+            ApprovalSource::Automatic
+        );
     }
 }

@@ -1073,18 +1073,6 @@ pub fn dispatch_flow(
             .confirm_setup_update(text("setup")?, moment()?)
             .map_err(|error| error.to_string())?
             .to_json(),
-        "approve_redownload" => {
-            flow.runs
-                .approve_redownload(text("run")?, &flow.target, text("plan_sha256")?)
-                .map_err(|error| error.to_string())?;
-            status_json(&flow.choices, flow.active(), flow.stopping())
-        }
-        "decline_redownload" => {
-            flow.runs
-                .decline_redownload(text("run")?, &flow.target, text("plan_sha256")?)
-                .map_err(|error| error.to_string())?;
-            status_json(&flow.choices, flow.active(), flow.stopping())
-        }
         "confirm_redownload_downloads" => {
             flow.runs
                 .confirm_redownload_downloads(text("run")?, &flow.target)
@@ -1607,8 +1595,7 @@ mod tests {
         assert_eq!(after_sd["wait"], Value::Null);
         assert_eq!(after_sd["saved_run"]["source_downloads"], "confirmed");
 
-        // Propose a re-download plan (with loop guard bypassed via 2 prior delete attempts so it awaits consent),
-        // then decline and approve through dispatch_flow.
+        // Propose a re-download plan with automatic approval (no review wait screen).
         let plan_id = "11111111-1111-4111-8111-111111111111";
         let binding = json!({
             "id": "22222222-2222-4222-8222-222222222222",
@@ -1629,38 +1616,16 @@ mod tests {
                 2,
                 vec!["15".to_owned()],
                 4096,
-                false,
+                true,
             )?;
             Ok(())
         })
         .expect("propose redownload");
 
-        let waiting = dispatch_flow(files.clone(), &platform, &mut state, r#"{"op":"reopen"}"#)
-            .expect("reopen awaiting consent");
-        assert_eq!(waiting["wait"], "REDOWNLOAD_ANSWER");
-        assert_eq!(waiting["saved_run"]["redownload"]["plan_sha256"], plan_sha);
-        assert_eq!(waiting["saved_run"]["redownload"]["needs_answer"], true);
-        assert_eq!(waiting["saved_run"]["redownloaded_packages"], json!([]));
-
-        let _ = dispatch_flow(
-            files.clone(),
-            &platform,
-            &mut state,
-            &json!({"op": "decline_redownload", "run": run.id, "plan_sha256": plan_sha}).to_string(),
-        )
-        .expect("decline redownload");
-        assert_eq!(
-            runs.load(&run.id).unwrap().redownload.unwrap().state,
-            RedownloadState::Declined
-        );
-
-        let _ = dispatch_flow(
-            files.clone(),
-            &platform,
-            &mut state,
-            &json!({"op": "approve_redownload", "run": run.id, "plan_sha256": plan_sha}).to_string(),
-        )
-        .expect("approve redownload");
+        let approved = dispatch_flow(files.clone(), &platform, &mut state, r#"{"op":"reopen"}"#)
+            .expect("reopen approved");
+        assert_eq!(approved["wait"], Value::Null);
+        assert_eq!(approved["saved_run"]["redownload"]["plan_sha256"], plan_sha);
         assert_eq!(
             runs.load(&run.id).unwrap().redownload.unwrap().state,
             RedownloadState::Approved

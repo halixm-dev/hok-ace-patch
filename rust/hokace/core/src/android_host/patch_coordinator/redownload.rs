@@ -90,8 +90,8 @@ impl PatchCoordinator<'_> {
                         "The game files changed since the Re-download was approved; nothing was deleted",
                     );
                     if plans.approved_plan(run, &plan)?.is_none() {
-                        return Err(CoordinatorError::WaitingForUser(
-                            plans.held_back_message(run, &plan)?,
+                        return Err(CoordinatorError::Refused(
+                            "Re-download plan could not be approved automatically".to_owned(),
                         ));
                     }
                     self.report("Re-download planned again for the changed files");
@@ -269,34 +269,20 @@ impl PatchCoordinator<'_> {
         };
         let digest = receipts::identity_key(&plan)?;
         let saved = self.runs.load(&run.id)?;
-        // A cut between the journal and the run record: offer the pinned plan. The same digest keeps
-        // its answer.
-        if !saved
-            .redownload
-            .as_ref()
-            .is_some_and(|consent| consent.plan_sha256 == digest && consent.plan_id == id)
-        {
+        // A cut between the journal and the run record, or an older unapproved plan: offer and
+        // automatically approve the pinned plan.
+        if !saved.redownload.as_ref().is_some_and(|consent| {
+            consent.is_approved() && consent.plan_sha256 == digest && consent.plan_id == id
+        }) {
             plans.offer_redownload(run, &self.target, &id, &plan)?;
         }
         let saved = self.runs.load(&run.id)?;
-        let attempts = saved
-            .attempts
-            .get(REDOWNLOAD_DELETE_OPERATION)
-            .and_then(Value::as_u64)
-            .unwrap_or(0);
         let Some(consent) = saved
             .redownload
             .filter(|consent| consent.is_approved() && consent.plan_sha256 == digest)
         else {
             return Ok(Answer::Waiting);
         };
-        if attempts >= 2 {
-            // Two attempts already used this approval: ask again rather than delete a third time.
-            self.runs
-                .require_fresh_redownload_consent(&run.id, &self.target, &digest)?;
-            self.report("The approved Re-download was interrupted twice; it needs a new approval");
-            return Ok(Answer::Waiting);
-        }
         Ok(Answer::Approved(Box::new(consent)))
     }
 

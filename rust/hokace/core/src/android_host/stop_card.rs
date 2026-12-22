@@ -73,7 +73,6 @@ impl StopExit {
 pub enum SavedWait {
     Storage,
     SourceDownloads,
-    RedownloadAnswer,
     RedownloadDownload,
 }
 
@@ -82,7 +81,6 @@ impl SavedWait {
         match self {
             Self::Storage => "STORAGE",
             Self::SourceDownloads => "SOURCE_DOWNLOADS",
-            Self::RedownloadAnswer => "REDOWNLOAD_ANSWER",
             Self::RedownloadDownload => "REDOWNLOAD_DOWNLOAD",
         }
     }
@@ -136,7 +134,6 @@ pub fn saved_wait(
     may_continue: bool,
     waiting: Option<&str>,
     source_downloads: Option<&str>,
-    redownload_needs_answer: bool,
     redownload_state: Option<&str>,
 ) -> Option<SavedWait> {
     if pending || status == Some("recovery_required") || !may_continue {
@@ -146,8 +143,6 @@ pub fn saved_wait(
         Some(SavedWait::Storage)
     } else if source_downloads == Some("required") {
         Some(SavedWait::SourceDownloads)
-    } else if redownload_needs_answer {
-        Some(SavedWait::RedownloadAnswer)
     } else if redownload_state == Some(RedownloadState::Deleted.as_str()) {
         Some(SavedWait::RedownloadDownload)
     } else {
@@ -382,11 +377,11 @@ mod tests {
     #[test]
     fn a_consistent_saved_action_shows_its_wait() {
         assert_eq!(
-            saved_wait(Some("waiting"), false, true, Some("storage"), None, false, None),
+            saved_wait(Some("waiting"), false, true, Some("storage"), None, None),
             Some(SavedWait::Storage)
         );
         assert_eq!(
-            saved_wait(Some("waiting"), false, true, None, Some("required"), false, None),
+            saved_wait(Some("waiting"), false, true, None, Some("required"), None),
             Some(SavedWait::SourceDownloads)
         );
         assert_eq!(
@@ -396,10 +391,9 @@ mod tests {
                 true,
                 None,
                 None,
-                true,
                 Some(RedownloadState::AwaitingConsent.as_str())
             ),
-            Some(SavedWait::RedownloadAnswer)
+            None
         );
         assert_eq!(
             saved_wait(
@@ -408,13 +402,12 @@ mod tests {
                 true,
                 None,
                 None,
-                false,
                 Some(RedownloadState::Deleted.as_str())
             ),
             Some(SavedWait::RedownloadDownload)
         );
         assert_eq!(
-            saved_wait(Some("waiting"), false, true, None, None, false, None),
+            saved_wait(Some("waiting"), false, true, None, None, None),
             None
         );
     }
@@ -423,35 +416,27 @@ mod tests {
     fn required_recovery_leads_before_every_wait() {
         let status = Some("recovery_required");
         assert_eq!(
-            saved_wait(status, false, true, None, None, true, Some("awaiting")),
+            saved_wait(status, false, true, None, Some("required"), None),
             None
         );
         assert_eq!(
-            saved_wait(status, false, true, None, Some("required"), false, None),
+            saved_wait(status, false, true, None, None, Some("deleted")),
             None
         );
         assert_eq!(
-            saved_wait(status, false, true, None, None, false, Some("deleted")),
+            saved_wait(status, false, true, Some("storage"), None, None),
             None
         );
         assert_eq!(
-            saved_wait(status, false, true, Some("storage"), None, false, None),
+            saved_wait(Some("waiting"), true, true, None, Some("required"), None),
             None
         );
         assert_eq!(
-            saved_wait(Some("waiting"), true, true, None, None, true, Some("awaiting")),
+            saved_wait(Some("waiting"), true, true, None, None, Some("deleted")),
             None
         );
         assert_eq!(
-            saved_wait(Some("waiting"), true, true, None, Some("required"), false, None),
-            None
-        );
-        assert_eq!(
-            saved_wait(Some("waiting"), true, true, None, None, false, Some("deleted")),
-            None
-        );
-        assert_eq!(
-            saved_wait(Some("waiting"), true, true, Some("storage"), None, false, None),
+            saved_wait(Some("waiting"), true, true, Some("storage"), None, None),
             None
         );
     }
@@ -459,7 +444,7 @@ mod tests {
     #[test]
     fn a_stopped_action_offers_no_wait() {
         assert_eq!(
-            saved_wait(Some("waiting"), false, false, None, None, true, Some("awaiting")),
+            saved_wait(Some("waiting"), false, false, None, None, Some("deleted")),
             None
         );
     }

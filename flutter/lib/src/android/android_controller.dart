@@ -705,33 +705,6 @@ class AndroidController extends ChangeNotifier {
   /// Verify the installed normal game APK after emergency reinstall.
   Future<AndroidFlowStep?> verifyRestoredGameApp() => startRecover();
 
-  /// Approve the pending scoped Re-download plan in Rust `RunStore`, then continue the run.
-  Future<AndroidFlowStep?> approveRedownload() async {
-    if (!_rustReady) {
-      return null;
-    }
-    _lastError = null;
-    final runId = _reopenState?.savedRun?.id ?? _reopenState?.decisionId ?? '';
-    final planSha = _reopenState?.savedRun?.redownload?.planSha256 ?? '';
-    if (runId.isEmpty || planSha.isEmpty) {
-      _lastError = AceStrings(_locale).savedProgressCannotBeReadKeepThe;
-      _notify();
-      return null;
-    }
-    try {
-      await _host.flow(jsonEncode(<String, Object?>{
-        'op': 'approve_redownload',
-        'run': runId,
-        'plan_sha256': planSha,
-      }));
-    } catch (error) {
-      _lastError = error.toString();
-      _notify();
-      return null;
-    }
-    return startTranslate();
-  }
-
   /// Confirm that the game finished re-downloading damaged files, then continue the run.
   Future<AndroidFlowStep?> confirmRedownloadDownloads() async {
     if (!_rustReady) {
@@ -780,32 +753,6 @@ class AndroidController extends ChangeNotifier {
       return null;
     }
     return startTranslate();
-  }
-
-  /// Record a Re-download decline in Rust `RunStore` without stopping the saved run.
-  Future<void> declineRedownload() async {
-    if (!_rustReady) {
-      return;
-    }
-    _lastError = null;
-    final runId = _reopenState?.savedRun?.id ?? _reopenState?.decisionId ?? '';
-    final planSha = _reopenState?.savedRun?.redownload?.planSha256 ?? '';
-    if (runId.isEmpty || planSha.isEmpty) {
-      _lastError = AceStrings(_locale).savedProgressCannotBeReadKeepThe;
-      _notify();
-      return;
-    }
-    try {
-      await _host.flow(jsonEncode(<String, Object?>{
-        'op': 'decline_redownload',
-        'run': runId,
-        'plan_sha256': planSha,
-      }));
-    } catch (error) {
-      _lastError = error.toString();
-    }
-    await _refreshReopenState();
-    _notify();
   }
 
   /// Export diagnostic trace + current worker state via Android SAF document picker.
@@ -1438,8 +1385,6 @@ class AndroidController extends ChangeNotifier {
         return AndroidScreenRoute.storageWait;
       case AndroidSavedWait.sourceDownloads:
         return AndroidScreenRoute.sourceDownloadsWait;
-      case AndroidSavedWait.redownloadAnswer:
-        return AndroidScreenRoute.redownloadConsent;
       case AndroidSavedWait.redownloadDownload:
         return AndroidScreenRoute.redownloadWait;
       case null:

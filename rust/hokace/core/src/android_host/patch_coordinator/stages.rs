@@ -934,7 +934,9 @@ impl PatchCoordinator<'_> {
             plans.pin_redownload(journal, run, &self.target, &id, &plan, true)?;
             return Err(match plans.approved_plan(run, &plan)? {
                 Some(consent) => CoordinatorError::RedownloadApproved(Box::new(consent)),
-                None => CoordinatorError::WaitingForUser(plans.held_back_message(run, &plan)?),
+                None => CoordinatorError::Refused(
+                    "Re-download plan could not be approved automatically".to_owned(),
+                ),
             });
         }
         // The game is still downloading after a Re-download the user said was finished: wait for

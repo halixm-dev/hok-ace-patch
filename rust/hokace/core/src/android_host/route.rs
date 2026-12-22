@@ -573,7 +573,6 @@ pub fn evaluate_saved_state(
             r.may_continue(),
             r.waiting.as_deref(),
             r.source_downloads.as_deref(),
-            r.redownload.as_ref().is_some_and(|rd| rd.needs_answer()),
             r.redownload.as_ref().map(|rd| rd.state.as_str()),
         )
     });

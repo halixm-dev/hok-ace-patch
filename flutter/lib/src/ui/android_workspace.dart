@@ -536,8 +536,6 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
         return _buildStopCard(controller, strings);
       case AndroidScreenRoute.storageWait:
         return _buildStorageWaitCard(controller, strings);
-      case AndroidScreenRoute.redownloadConsent:
-        return _buildRedownloadConsentCard(controller, strings);
       case AndroidScreenRoute.redownloadWait:
         return _buildRedownloadWaitCard(controller, strings);
       case AndroidScreenRoute.emergencyRestore:
@@ -787,80 +785,6 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
               key: const ValueKey<String>('android-storage-stop-button'),
               onPressed: controller.stopping ? null : controller.requestStop,
               child: Text(strings.stopSafely),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildRedownloadConsentCard(
-    AndroidController controller,
-    AceStrings strings,
-  ) {
-    final savedRun = controller.savedRun;
-    final plan = savedRun?.redownload;
-    final redownloaded = savedRun?.redownloadedPackages ?? const <String>[];
-    final repeatReview =
-        plan != null && plan.packages.any(redownloaded.contains);
-    final scopeText = plan == null
-        ? null
-        : strings.redownloadReviewScope(
-            files: '${plan.files}',
-            packages: plan.packages.join(', '),
-            size: formatAndroidBytes(plan.bytes),
-          );
-    return AceSurfaceCard(
-      key: const ValueKey<String>('android-redownload-consent-card'),
-      background: AceColors.warningSurface,
-      borderColor: AceColors.warning,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          AceStatusPill(
-            label: strings.statusNeedsAttention,
-            background: AceColors.surface,
-            foreground: AceColors.error,
-            borderColor: AceColors.error,
-          ),
-          const SizedBox(height: AceSpace.sm),
-          Text(strings.redownloadReviewTitle, style: AceType.heading),
-          if (repeatReview) ...[
-            const SizedBox(height: AceSpace.xs),
-            Text(
-              strings.redownloadRepeatReview,
-              style: AceType.body.copyWith(color: AceColors.ink),
-            ),
-          ],
-          if (scopeText != null) ...[
-            const SizedBox(height: AceSpace.xs),
-            Text(
-              scopeText,
-              style: AceType.label.copyWith(color: AceColors.ink),
-            ),
-          ],
-          const SizedBox(height: AceSpace.xs),
-          Text(
-            strings.redownloadReviewConsequences,
-            style: AceType.body.copyWith(color: AceColors.ink),
-          ),
-          const SizedBox(height: AceSpace.md),
-          FilledButton(
-            key: const ValueKey<String>('android-redownload-approve-button'),
-            style: FilledButton.styleFrom(
-              backgroundColor: AceColors.error,
-              foregroundColor: AceColors.onPanel,
-            ),
-            onPressed: controller.busy ? null : controller.approveRedownload,
-            child: Text(strings.deleteAndRedownload),
-          ),
-          const SizedBox(height: AceSpace.xs),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton(
-              key: const ValueKey<String>('android-redownload-decline-button'),
-              onPressed: controller.busy ? null : controller.declineRedownload,
-              child: Text(strings.notNow),
             ),
           ),
         ],

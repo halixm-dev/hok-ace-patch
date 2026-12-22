@@ -1004,48 +1004,6 @@ void main() {
       isTrue,
     );
 
-    // Switch to re-download consent route.
-    final planSha = 'c' * 64;
-    host.reopenPayload = _FakeAndroidHost._reopenJson(
-      pendingWork: true,
-      wait: 'REDOWNLOAD_ANSWER',
-      savedRun: <String, dynamic>{
-        'id': 'run-1',
-        'action': 'translate',
-        'lifecycle': 'claimed',
-        'redownloaded_packages': <String>['15'],
-        'redownload': <String, dynamic>{
-          'plan_id': 'plan-1',
-          'plan_sha256': planSha,
-          'files': 3,
-          'packages': <String>['15'],
-          'bytes': 2097152,
-          'state': 'awaiting_consent',
-          'needs_answer': true,
-        },
-      },
-    );
-    await controller.refreshState();
-    await tester.pumpAndSettle();
-    expect(
-      find.byKey(const ValueKey<String>('android-redownload-consent-card')),
-      findsOneWidget,
-    );
-    expect(find.textContaining('2.0 MB'), findsOneWidget);
-    expect(
-      find.textContaining('The game downloaded these files again'),
-      findsOneWidget,
-    );
-    await tester.ensureVisible(
-      find.byKey(const ValueKey<String>('android-redownload-approve-button')),
-    );
-    await tester.tap(
-      find.byKey(const ValueKey<String>('android-redownload-approve-button')),
-    );
-    await tester.pumpAndSettle();
-    expect(host.flowCalls.any((c) => c['op'] == 'approve_redownload'), isTrue);
-    expect(host.flowCalls.any((c) => c['op'] == 'start'), isTrue);
-
     // Switch to re-download download-wait route.
     host.reopenPayload = _FakeAndroidHost._reopenJson(
       pendingWork: true,

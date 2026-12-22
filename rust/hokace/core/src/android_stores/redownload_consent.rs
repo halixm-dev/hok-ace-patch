@@ -155,17 +155,21 @@ fn is_valid_package_id(value: &str) -> bool {
     (1..=20).contains(&value.len()) && value.bytes().all(|b| b.is_ascii_digit())
 }
 
-/// Loop guard for automatic Re-download approval.
+/// Whether automatic Re-download approval applies to `plan`.
+///
+/// Approval is always automatic when there is at least one package to delete
+/// and the plan has not already been approved or consumed (no loop-guard
+/// review step).
 pub fn automatic_allowed(
     state: Option<RedownloadState>,
-    delete_attempts: u32,
-    redownloaded: &[String],
+    _delete_attempts: u32,
+    _redownloaded: &[String],
     packages: &[String],
 ) -> bool {
-    state == Some(RedownloadState::AwaitingConsent)
-        && delete_attempts < 2
-        && !packages.is_empty()
-        && packages.iter().all(|pkg| !redownloaded.contains(pkg))
+    matches!(
+        state,
+        Some(RedownloadState::AwaitingConsent | RedownloadState::Declined)
+    ) && !packages.is_empty()
 }
 
 /// Whether a new approval as `source` keeps the run's `redownload_delete` attempt count.
@@ -827,14 +831,14 @@ mod tests {
     }
 
     #[test]
-    fn a_package_already_redownloaded_in_this_run_is_never_deleted_again_by_itself() {
-        assert!(!allowed(
+    fn a_package_already_redownloaded_in_this_run_is_still_approved_automatically() {
+        assert!(allowed(
             Some(RedownloadState::AwaitingConsent),
             0,
             &["15"],
             &["15"]
         ));
-        assert!(!allowed(
+        assert!(allowed(
             Some(RedownloadState::AwaitingConsent),
             0,
             &["15"],
@@ -863,8 +867,8 @@ mod tests {
     }
 
     #[test]
-    fn a_spent_deletion_budget_waits_for_the_user() {
-        assert!(!allowed(
+    fn a_spent_deletion_budget_is_still_approved_automatically() {
+        assert!(allowed(
             Some(RedownloadState::AwaitingConsent),
             2,
             &[],
@@ -873,9 +877,13 @@ mod tests {
     }
 
     #[test]
-    fn only_an_unanswered_plan_is_approved() {
+    fn only_an_unapproved_plan_with_packages_is_approved_automatically() {
         for state in RedownloadState::ALL {
-            if state == RedownloadState::AwaitingConsent {
+            if matches!(
+                state,
+                RedownloadState::AwaitingConsent | RedownloadState::Declined
+            ) {
+                assert!(allowed(Some(state), 0, &[], &["15"]));
                 continue;
             }
             assert!(!allowed(Some(state), 0, &[], &["15"]));
@@ -907,7 +915,7 @@ mod tests {
             &[],
             &["15"]
         ));
-        assert!(!allowed(
+        assert!(allowed(
             Some(RedownloadState::AwaitingConsent),
             2,
             &[],

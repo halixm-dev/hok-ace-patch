@@ -1510,40 +1510,6 @@ void main() {
       );
     });
 
-    testWidgets('android_redownload_review_loop_guard_en', (tester) async {
-      final host = CaptureAndroidHost()
-        ..reopenPayload = CaptureAndroidHost.reopenJson(
-          pendingWork: true,
-          wait: 'REDOWNLOAD_ANSWER',
-          savedRun: <String, dynamic>{
-            'id': 'run-1',
-            'action': 'translate',
-            'lifecycle': 'claimed',
-            'redownloaded_packages': <String>['15'],
-            'redownload': <String, dynamic>{
-              'plan_id': 'plan-1',
-              'plan_sha256': 'c' * 64,
-              'files': 3,
-              'packages': <String>['15'],
-              'bytes': 2097152,
-              'state': 'awaiting_consent',
-              'needs_answer': true,
-            },
-          },
-        );
-      await runAndroidScenario(
-        tester,
-        id: 'android_redownload_review_loop_guard_en',
-        title: 'Android - Re-download review (loop guard)',
-        description:
-            'Loop-guard fallback only: the game re-downloaded still-damaged files. Normal Re-downloads are deleted automatically.',
-        locale: AceLocale.en,
-        routeState: 'redownloadConsent',
-        host: host,
-        beforePump: (c) => c.initialize(language: AceLocale.en, autoResume: false),
-      );
-    });
-
     testWidgets('android_redownload_wait_en', (tester) async {
       final host = CaptureAndroidHost()
         ..reopenPayload = CaptureAndroidHost.reopenJson(

@@ -1,13 +1,25 @@
 ---
 feature: update-stuck-redownload
 status: built, device-tested (one-run plan 2026-10-23; reviewed and automatic Re-download on a phone 2026-11-13; interrupted automatic Re-download on a Root phone 2026-11-18)
-updated: 2026-12-18
+updated: 2026-12-22
 branch: master
 ---
 
 # Re-download damaged files after a stuck update
 
 ## Report
+
+### Loop-guard Review Re-download card removed in Flutter + Rust (2026-12-22)
+
+By the user's decision of 2026-12-22, the inline **Review Re-download** approval screen
+(`REDOWNLOAD_ANSWER` / `AndroidScreenRoute.redownloadConsent`) and loop-guard hold-back are removed
+from the primary Flutter app and shared Rust core. `redownload_consent::automatic_allowed` now
+always approves any non-empty unapproved plan (`AwaitingConsent | Declined`), `redownload_answer`
+auto-approves older unapproved pinned plans without capping `redownload_delete` attempts,
+`SavedWait::RedownloadAnswer` and the `approve_redownload` / `decline_redownload` flow ops are
+removed, and the `android_redownload_review_loop_guard_en` screenshot capture is deleted. The
+legacy Kotlin Android app (`android/`) and its `resources/ui/strings.json` entries are left
+untouched.
 
 ### Forced-redownload fallback for unmaterialized selective-snapshot packages (2026-12-18, selective snapshot device-verified; forced-redownload offline-verified)
 

@@ -45,7 +45,6 @@ enum AndroidLaunchAction {
 enum AndroidSavedWait {
   storage('STORAGE'),
   sourceDownloads('SOURCE_DOWNLOADS'),
-  redownloadAnswer('REDOWNLOAD_ANSWER'),
   redownloadDownload('REDOWNLOAD_DOWNLOAD');
 
   const AndroidSavedWait(this.wire);
@@ -90,7 +89,6 @@ enum AndroidScreenRoute {
   waitingForDownloads,
   sourceDownloadsWait,
   storageWait,
-  redownloadConsent,
   redownloadWait,
   emergencyRestore,
   stopCard,

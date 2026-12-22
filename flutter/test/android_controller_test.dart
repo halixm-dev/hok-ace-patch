@@ -496,13 +496,6 @@ void main() {
       );
       expect(
         AndroidController.deriveScreenRoute(
-          reopen: makeReopen(wait: AndroidSavedWait.redownloadAnswer),
-          serviceWorking: false,
-        ),
-        AndroidScreenRoute.redownloadConsent,
-      );
-      expect(
-        AndroidController.deriveScreenRoute(
           reopen: makeReopen(wait: AndroidSavedWait.redownloadDownload),
           serviceWorking: false,
         ),
@@ -727,13 +720,12 @@ void main() {
       expect(controller.provider, ShellProviderKind.root);
     });
 
-    test('records redownload consent, source downloads, update parse, tick, shortcut, and terminal errors', () async {
+    test('records redownload downloads, source downloads, update parse, tick, shortcut, and terminal errors', () async {
       final sha = 'a' * 64;
-      final planSha = 'b' * 64;
       final host = _FakeAndroidHostClient()
         ..reopenPayload = _FakeAndroidHostClient._reopenJson(
           pendingWork: false,
-          wait: 'REDOWNLOAD_ANSWER',
+          wait: 'REDOWNLOAD_DOWNLOAD',
           recoveryApk: true,
           recoveryApkId: sha,
           savedRun: <String, dynamic>{
@@ -741,15 +733,6 @@ void main() {
             'action': 'translate',
             'lifecycle': 'claimed',
             'source_downloads': 'required',
-            'redownload': <String, dynamic>{
-              'plan_id': 'plan-1',
-              'plan_sha256': planSha,
-              'files': 2,
-              'packages': <String>['15'],
-              'bytes': 4096,
-              'state': 'awaiting_consent',
-              'needs_answer': true,
-            },
           },
         )
         ..flowResponses['parse_update'] = <String, dynamic>{
@@ -772,18 +755,6 @@ void main() {
       expect(controller.recoveryApkId, sha);
       expect(await controller.openRecoveryApkInstaller(), isTrue);
       expect(host.recoveryInstallerIds, <String>[sha]);
-
-      await controller.declineRedownload();
-      final declineCall = host.flowCalls.lastWhere((c) => c['op'] == 'decline_redownload');
-      expect(declineCall['run'], 'run-rd');
-      expect(declineCall['plan_sha256'], planSha);
-      expect(host.cancelCalls, 0);
-
-      await controller.approveRedownload();
-      final approveCall = host.flowCalls.lastWhere((c) => c['op'] == 'approve_redownload');
-      expect(approveCall['run'], 'run-rd');
-      expect(approveCall['plan_sha256'], planSha);
-      expect(host.flowCalls.any((c) => c['op'] == 'start'), isTrue);
 
       await controller.confirmRedownloadDownloads();
       expect(
@@ -882,12 +853,6 @@ void main() {
 
       await controller.initialize(autoResume: false);
       expect(syncedLocale, AceLocale.en);
-
-      // Missing runId / planSha fails fast without calling startTranslate.
-      final failedApprove = await controller.approveRedownload();
-      expect(failedApprove, isNull);
-      expect(controller.lastError, const AceStrings(AceLocale.en).savedProgressCannotBeReadKeepThe);
-      expect(host.flowCalls.any((c) => c['op'] == 'start'), isFalse);
 
       // AwaitProvider(starting) opens Shizuku.
       await controller.startTranslate();
