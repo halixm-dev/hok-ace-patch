@@ -121,6 +121,9 @@ impl WorkerStatus {
             "counts".to_owned(),
             journal.get("counts").cloned().unwrap_or(Value::Null),
         );
+        if journal.get("foreign_base").and_then(Value::as_bool) == Some(true) {
+            obj.insert("foreign_base".to_owned(), json!(true));
+        }
         if let Some(removed) = journal.get("removed_count").and_then(Value::as_i64) {
             obj.insert("removed".to_owned(), json!(removed));
         }

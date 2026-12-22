@@ -169,6 +169,7 @@ UsbViewState projectUsbView({
   required String blocker,
   required String? usbStatus,
   required bool driverBusy,
+  bool foreignBase = false,
 }) {
   var stage = '';
   var tone = UsbStageTone.subtle;
@@ -236,7 +237,9 @@ UsbViewState projectUsbView({
           skippedTextures: '${counts.skippedTextures}',
         )
         .split('\n');
-    note = strings.resultOpenGame;
+    note = foreignBase
+        ? '${strings.resultOpenGame}\n${strings.mobileForeignInstalledNote}'
+        : strings.resultOpenGame;
   } else if (resultKind == UsbResultKind.removed) {
     tone = UsbStageTone.success;
     stage = strings.s02Done;
@@ -248,7 +251,9 @@ UsbViewState projectUsbView({
       else
         strings.alreadyUntranslated,
     ];
-    note = strings.removedLoginNote;
+    note = foreignBase
+        ? '${strings.removedLoginNote}\n${strings.mobileForeignRemoveNote}'
+        : strings.removedLoginNote;
   } else if (resultKind == UsbResultKind.failed) {
     tone = UsbStageTone.warning;
     stage = strings.s02NeedsAttention;
@@ -355,6 +360,7 @@ class UsbController extends ChangeNotifier {
   UsbResultKind? _resultKind;
   UsbAddedCounts? _addedCounts;
   int _removedCount = 0;
+  bool _foreignBase = false;
   PcErrorInfo? _error;
   bool _connected = false;
   String? _usbStatus;
@@ -386,6 +392,7 @@ class UsbController extends ChangeNotifier {
   UsbResultKind? get resultKind => _resultKind;
   UsbAddedCounts? get addedCounts => _addedCounts;
   int get removedCount => _removedCount;
+  bool get foreignBase => _foreignBase;
   PcErrorInfo? get error => _error;
   bool get connected => _connected;
   String? get usbStatus => _usbStatus;
@@ -485,6 +492,7 @@ class UsbController extends ChangeNotifier {
       blocker: blockerText(strings),
       usbStatus: _usbStatus,
       driverBusy: _driverBusy,
+      foreignBase: _foreignBase,
     );
   }
 
@@ -805,6 +813,7 @@ class UsbController extends ChangeNotifier {
     _resultKind = null;
     _addedCounts = null;
     _removedCount = 0;
+    _foreignBase = false;
     _error = null;
     _stepIndex = 0;
     _operationLine = '';
@@ -969,11 +978,14 @@ class UsbController extends ChangeNotifier {
     if (decoded is Map<String, dynamic> &&
         decoded['nothing_to_recover'] == true) {
       _resultKind = null;
+      _foreignBase = false;
       _error = null;
       _appendLog(strings.nothingLeftToRecoverClick);
       return;
     }
     _pendingStop = false;
+    _foreignBase =
+        decoded is Map<String, dynamic> && decoded['foreign_base'] == true;
     final removedList =
         decoded is Map<String, dynamic> ? decoded['removed'] : null;
     final packagesList =
@@ -1010,6 +1022,7 @@ class UsbController extends ChangeNotifier {
   }
 
   void _handleFailed(BridgeError error) {
+    _foreignBase = false;
     final isCancelled =
         error.keys.length == 1 && error.keys[0] == 'error_cancelled';
     if (isCancelled) {

@@ -7,7 +7,7 @@ use std::path::Path;
 
 use serde_json::{Map, Value, json};
 
-use super::removal::{self, CLEAR_DATA, OTHER_PATCHER};
+use super::removal::{self, CLEAR_DATA};
 use super::{mixed, package_files_at};
 use crate::pristine_delta::{self, Layer, RebuildReport, decimal_key};
 use crate::pyos::{self, Call, Layout};
@@ -151,10 +151,16 @@ pub fn restore<E: From<PyError>>(
         .map(|(package, files)| (package, json!(files)))
         .collect();
     Ok((
-        json!({
+        {
+            let mut v = json!({
             "mode": "rebuilt", "rebuilt": report.rebuilt, "pristine": report.pristine,
             "replaced": replaced, "sha256": hashes, "assets_restored": restored, "deleted": layer.deleted,
-        }),
+        });
+            if delta.info.get("foreign_base").and_then(Value::as_bool) == Some(true) {
+                v["foreign_base"] = json!(true);
+            }
+            v
+        },
         claim,
     ))
 }
@@ -263,12 +269,56 @@ pub(super) fn previous_refusals(path: &Path) -> HashSet<String> {
     }
 }
 
+fn foreign_packages_from_summary(summary: &Value) -> Vec<String> {
+    let mut pkgs: HashSet<String> = HashSet::new();
+    if let Some(items) = summary.get("foreign_packages").and_then(Value::as_array) {
+        for item in items {
+            if let Some(name) = item.as_str()
+                && pyos::is_ascii_decimal(name)
+            {
+                pkgs.insert(name.to_owned());
+            }
+        }
+    }
+    if pkgs.is_empty()
+        && let Some(items) = summary.get("packages").and_then(Value::as_array)
+    {
+        let bridged = summary
+            .get("counts")
+            .and_then(|c| c.get("bridged_from_english"))
+            .and_then(Value::as_u64)
+            .unwrap_or(0);
+        for item in items {
+            let Some(pkg_id) = item.get("package_id").and_then(Value::as_str) else {
+                continue;
+            };
+            if !pyos::is_ascii_decimal(pkg_id) {
+                continue;
+            }
+            let replacement_count = item
+                .get("stage_report")
+                .and_then(|r| r.get("replacement_count"))
+                .and_then(Value::as_u64);
+            if replacement_count == Some(0) || bridged > 0 {
+                pkgs.insert(pkg_id.to_owned());
+            }
+        }
+    }
+    if pkgs.is_empty() {
+        pkgs.insert("1".to_owned());
+    }
+    let mut out: Vec<String> = pkgs.into_iter().collect();
+    out.sort_by_key(|name| decimal_key(name));
+    out
+}
+
 fn finish_text_check(
     keep: &Path,
     summary: &Value,
     restored: &Value,
     packages: &[&str],
     replaced: &[&str],
+    foreign_reason: &mut Option<String>,
 ) -> Result<(), PyError> {
     if (!replaced.is_empty() || !packages.is_empty())
         && let Some(reason) = pristine_delta::text_not_pristine(summary)?
@@ -308,12 +358,20 @@ fn finish_text_check(
             "The game update left some of this patcher's translation in the files it changed ({reason}), so the patcher cannot rebuild the untranslated files. {CLEAR_DATA}"
         )));
     }
-    if restored["mode"] == "first"
-        && let Some(reason) = pristine_delta::text_not_pristine(summary)?
-    {
-        return Err(refuse(format!(
-            "This phone is already translated ({reason}), by an older patcher version or another patcher, so the patcher cannot switch or update the translation without its untranslated game files. {CLEAR_DATA} {OTHER_PATCHER}"
-        )));
+    if restored["mode"] == "first" {
+        if let Some(reason) = pristine_delta::foreign_translation_signal(summary)? {
+            let pkgs = foreign_packages_from_summary(summary);
+            pyos::mkdir(keep, true)?;
+            let marker = keep.join(RESTORE_REFUSED);
+            let marker_json = pyos::dumps(&json!({"packages": pkgs}), Layout::InlineAscii);
+            pristine_delta::write_atomic(&marker, marker_json.as_bytes())?;
+            return Err(refuse(format!(
+                "A game update kept part of this patcher's translation: package {}. Re-download those packages: the patcher deletes only their files, then open the game, let it download them to the login screen, close it, and patch again. Another patcher translated those packages ({reason}).",
+                pkgs.join(", ")
+            )));
+        }
+        *foreign_reason = None;
+        return Ok(());
     }
     Ok(())
 }
@@ -335,7 +393,12 @@ pub fn finish(
         .collect();
     packages.sort_by_key(|name| decimal_key(name));
     let replaced = optional_strings(restored, "replaced")?;
-    finish_text_check(keep, &summary, restored, &packages, &replaced)?;
+    let mut foreign_reason = None;
+    finish_text_check(keep, &summary, restored, &packages, &replaced, &mut foreign_reason)?;
+    let carried_foreign = restored
+        .get("foreign_base")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
     let output = session.join("out");
     let hash_path = session.join("staged-hashes.json");
     let initial = pyos::read_json(&hash_path, false)?;
@@ -370,7 +433,19 @@ pub fn finish(
     let delta = pristine_delta::make(
         &session.join(BUILTIN),
         &output,
-        Some(json!({"patcher": "android", "language": language, "made": made})),
+        Some({
+            let mut delta_info = json!({"patcher": "android", "language": language, "made": made});
+            if let Some(reason) = foreign_reason {
+                summary["foreign_base"] = json!(true);
+                summary["foreign_reason"] = json!(reason);
+                delta_info["foreign_base"] = json!(true);
+                delta_info["foreign_reason"] = json!(reason);
+            } else if carried_foreign {
+                summary["foreign_base"] = json!(true);
+                delta_info["foreign_base"] = json!(true);
+            }
+            delta_info
+        }),
         true,
     )?;
     pristine_delta::write(&delta, &session.join("pristine-delta.bin"))?;
@@ -384,4 +459,75 @@ pub fn finish(
         summary["redownload_done"] = redownload_done.clone();
     }
     Ok(summary)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn finish_text_check_refuses_foreign_base_on_first_install_and_records_packages() {
+        let keep = std::env::temp_dir().join(format!(
+            "hokace-mobile-foreign-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&keep);
+        fs::create_dir_all(&keep).unwrap();
+        let restored = json!({"mode": "first"});
+        let already_translated = json!({
+            "counts": {"tables": 2},
+            "text_skipped": [],
+            "packages": [],
+            "foreign_packages": ["2", "10"]
+        });
+        let mut reason = None;
+        let err = finish_text_check(&keep, &already_translated, &restored, &[], &[], &mut reason)
+            .unwrap_err();
+        assert!(err
+            .message
+            .starts_with("A game update kept part of this patcher's translation: package 2, 10."));
+        let recorded = previous_refusals(&keep.join(RESTORE_REFUSED));
+        assert!(recorded.contains("2"));
+        assert!(recorded.contains("10"));
+        assert!(!recorded.contains("1"));
+
+        let bridged = json!({
+            "counts": {"tables": 2, "bridged_from_english": 4},
+            "text_skipped": [],
+            "packages": [{"package_id": "1", "mode": "full", "stage_report": {"replacement_count": 2}}]
+        });
+        let mut bridged_reason = None;
+        let err = finish_text_check(&keep, &bridged, &restored, &[], &[], &mut bridged_reason)
+            .unwrap_err();
+        assert!(err
+            .message
+            .starts_with("A game update kept part of this patcher's translation: package 1."));
+        let _ = fs::remove_dir_all(&keep);
+    }
+
+    #[test]
+    fn finish_text_check_still_refuses_mixed_game_update() {
+        let keep = std::env::temp_dir().join(format!(
+            "hokace-mobile-mixed-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&keep);
+        fs::create_dir_all(&keep).unwrap();
+        let restored = json!({"mode": "rebuilt"});
+        let summary = json!({
+            "counts": {"tables": 2},
+            "text_skipped": [],
+            "packages": []
+        });
+        let mut reason = None;
+        let err = finish_text_check(&keep, &summary, &restored, &[], &["1/1_0.db"], &mut reason)
+            .unwrap_err();
+        assert!(err.message.contains("game update left some of this patcher's translation"));
+
+        let err = finish_text_check(&keep, &summary, &restored, &["1"], &[], &mut reason)
+            .unwrap_err();
+        assert!(err.message.contains("A game update kept part of this patcher's translation"));
+        assert!(keep.join(RESTORE_REFUSED).is_file());
+        let _ = fs::remove_dir_all(&keep);
+    }
 }

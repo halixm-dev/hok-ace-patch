@@ -192,7 +192,8 @@ pub fn stage_fresh(
         true,
         None,
         |owner, _| {
-            let built = if remove {
+            let mut foreign_reason = None;
+            let mut built = if remove {
                 let restored = restored
                     .rebuilt
                     .as_ref()
@@ -211,18 +212,35 @@ pub fn stage_fresh(
                     host,
                 )?;
                 if restored.rebuilt.is_none() || !restored.replaced.is_empty() {
-                    check_first_delta(&built.summary, &restored.replaced, &mut |line| {
+                    foreign_reason = check_first_delta(&built.summary, &restored.replaced, &mut |line| {
                         host.log(&line)
                     })?;
                 }
                 built
             };
+            if remove {
+                if restored.foreign_base {
+                    built.summary["foreign_base"] = json!(true);
+                }
+            } else if let Some(reason) = foreign_reason {
+                built.summary["foreign_base"] = json!(true);
+                built.summary["foreign_reason"] = json!(reason);
+            } else if restored.foreign_base {
+                built.summary["foreign_base"] = json!(true);
+            }
+            let mut info = request.info;
+            if !remove && built.summary.get("foreign_base").and_then(Value::as_bool) == Some(true) {
+                info["foreign_base"] = json!(true);
+                if let Some(reason) = built.summary.get("foreign_reason") {
+                    info["foreign_reason"] = reason.clone();
+                }
+            }
             let root = Payload {
                 owner,
                 session: request.session,
                 attempt: &built.attempt,
                 keep: &keep,
-                info: request.info,
+                info,
                 remove,
             }
             .publish(

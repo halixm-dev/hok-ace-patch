@@ -29,6 +29,7 @@ pub struct BuildRequest<'a> {
     pub previous: &'a BTreeMap<String, String>,
     pub cycle_assets: &'a [u64],
     pub follow_btree: bool,
+    pub foreign_base: bool,
 }
 
 pub struct Stage {
@@ -76,6 +77,7 @@ pub fn build_with_bc7(
         language.code,
         &catalog_hash,
         &cycle,
+        request.foreign_base,
         log,
     )?;
     let mut timings = vec![("inputs", started.elapsed().as_secs_f64())];
@@ -176,7 +178,7 @@ pub fn build_with_bc7(
         .collect();
     let record = json!({
         "schema": STAGE_SCHEMA, "version": request.version, "language": language.code, "catalog": catalog_hash,
-        "cycle_assets": cycle, "inputs": inputs, "packages": packages, "patched": edits.patched,
+        "cycle_assets": cycle, "foreign_base": request.foreign_base, "inputs": inputs, "packages": packages, "patched": edits.patched,
         "skipped": edits.skipped, "stamps": stamps,
     });
     *graphics = edits
@@ -185,6 +187,31 @@ pub fn build_with_bc7(
         .flatten()
         .map(Value::Object)
         .collect();
+    if request.foreign_base && language.code == "id" {
+        let english_catalog = crate::catalog::load_catalog(&english)
+            .map_err(|error| PyError::new(error.class, error.message))?;
+        let mut target_catalog = crate::catalog::CatalogData::from_value(&data)
+            .map_err(|error| PyError::new(error.class, error.message))?;
+        target_catalog.merge_english_bridge(&english_catalog);
+        let bridge_map: Map<String, Value> = target_catalog
+            .english_bridge
+            .iter()
+            .map(|(en_str, (target, cn_base))| (en_str.clone(), json!([target, cn_base])))
+            .collect();
+        let updates_list: Vec<Value> = target_catalog
+            .english_updates
+            .iter()
+            .map(|((asset, key, prev), target)| {
+                let base = &target_catalog.english_sources
+                    [&(asset.clone(), key.clone(), prev.clone())];
+                json!([asset, key, prev, target, base])
+            })
+            .collect();
+        if let Some(obj) = data.as_object_mut() {
+            obj.insert("english_bridge".to_owned(), Value::Object(bridge_map));
+            obj.insert("english_updates".to_owned(), Value::Array(updates_list));
+        }
+    }
     let (linked, copied) = write_stage(
         &stage,
         &bundle,

@@ -1,6 +1,7 @@
 //! Validation of translated localization records against the original text.
 
 use crate::protobuf::{self, Error, LocalizationField};
+use indexmap::IndexMap;
 use std::collections::{HashMap, HashSet};
 
 type Sources = HashMap<String, String>;
@@ -11,6 +12,7 @@ pub struct Catalog {
     unique: Sources,
     context: Context<String>,
     english_updates: Context<(String, String)>,
+    pub english_bridge: IndexMap<String, (String, String)>,
     targets: HashSet<String>,
 }
 
@@ -48,6 +50,15 @@ impl Catalog {
                 .insert(previous, (target, base_source));
         }
         catalog
+    }
+
+    /// Attaches an EN -> (target, cn_base_source) bridge for patching over a foreign English base.
+    pub fn with_english_bridge(
+        mut self,
+        bridge: impl IntoIterator<Item = (String, (String, String))>,
+    ) -> Self {
+        self.english_bridge.extend(bridge);
+        self
     }
 }
 
@@ -92,6 +103,63 @@ pub struct Translation {
     pub output: Option<Vec<u8>>,
     // Counter insertion order reaches the scan report.
     pub counts: Vec<(&'static str, usize)>,
+    /// Non-CJK natural-language English strings not in `catalog.targets`, kept out of `counts`
+    /// so pristine CN table counts remain byte-for-byte identical.
+    pub foreign_non_cjk: usize,
+}
+
+/// Heuristic for natural-language English strings translated by a third-party patcher.
+pub fn looks_like_foreign_english(source: &str) -> bool {
+    if source.len() < 8 || !source.contains(' ') || source.contains('_') || source.contains('/') {
+        return false;
+    }
+    let mut words = 0usize;
+    for token in source.split_ascii_whitespace() {
+        let trimmed = token.trim_matches(|c: char| c.is_ascii_punctuation());
+        if !trimmed.is_empty()
+            && trimmed.bytes().all(|b| b.is_ascii_alphabetic())
+            && trimmed.bytes().any(|b| b.is_ascii_lowercase())
+        {
+            words += 1;
+            if words >= 2 {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+fn should_enable_english_bridge(raw: &[u8], catalog: &Catalog) -> bool {
+    if catalog.english_bridge.is_empty() {
+        return false;
+    }
+    let mut cjk_records = 0usize;
+    let mut bridge_hits = 0usize;
+    for outer in protobuf::localization_fields(raw) {
+        let Ok(outer) = outer else {
+            return false;
+        };
+        if outer.tag != 10 {
+            return false;
+        }
+        let Ok((first, second)) = record_parts(outer.payload) else {
+            return false;
+        };
+        let source_field = if first.tag == 10 { &second } else { &first };
+        let Ok(source) = protobuf::decode_str(source_field.payload) else {
+            return false;
+        };
+        if contains_cjk(source) {
+            cjk_records += 1;
+        } else if !catalog.targets.contains(source)
+            && source.len() >= 4
+            && source.bytes().any(|b| b.is_ascii_lowercase())
+            && catalog.english_bridge.contains_key(source)
+        {
+            bridge_hits += 1;
+        }
+    }
+    bridge_hits > 0 && bridge_hits >= cjk_records
 }
 
 fn increment(counts: &mut Vec<(&'static str, usize)>, key: &'static str) {
@@ -128,6 +196,8 @@ pub fn translate_table(
     let asset = format!("{asset:016X}");
     let contextual = catalog.context.get(&asset);
     let english_updates = catalog.english_updates.get(&asset);
+    let bridge_enabled = should_enable_english_bridge(raw, catalog);
+    let mut foreign_non_cjk = 0usize;
     let mut output = build_output.then(|| Vec::with_capacity(raw.len()));
     let mut record = Vec::new();
     let mut counts = Vec::new();
@@ -145,6 +215,7 @@ pub fn translate_table(
         let key = protobuf::decode_str(key_field.payload)?;
         let source = protobuf::decode_str(source_field.payload)?;
         increment(&mut counts, "records");
+        let mut bridged = false;
         let candidate = if let Some((target, base)) = english_updates
             .and_then(|keys| keys.get(key))
             .and_then(|sources| sources.get(source))
@@ -162,7 +233,15 @@ pub fn translate_table(
                 increment(&mut counts, "unknown");
             }
             target.map(|target| (target.as_str(), source))
+        } else if bridge_enabled
+            && let Some((target, base)) = catalog.english_bridge.get(source)
+        {
+            bridged = true;
+            Some((target.as_str(), base.as_str()))
         } else {
+            if looks_like_foreign_english(source) {
+                foreign_non_cjk += 1;
+            }
             None
         };
         let target = candidate.and_then(|(target, base)| {
@@ -186,6 +265,9 @@ pub fn translate_table(
                 protobuf::put_field(output, 10, &record);
             }
             increment(&mut counts, "translated");
+            if bridged {
+                increment(&mut counts, "bridged_from_english");
+            }
         } else if let Some(output) = &mut output {
             output.extend_from_slice(outer.raw);
         }
@@ -193,7 +275,11 @@ pub fn translate_table(
     if counts.is_empty() {
         return Err(TableError::Empty);
     }
-    Ok(Translation { output, counts })
+    Ok(Translation {
+        output,
+        counts,
+        foreign_non_cjk,
+    })
 }
 
 pub fn contains_cjk(text: &str) -> bool {
@@ -386,5 +472,127 @@ mod tests {
                 .collect::<Vec<_>>(),
             ["%d", "%%", "%０.２f", "{%汉}", "%2$*s"]
         );
+    }
+
+    fn build_table(rows: &[(&str, &str)]) -> Vec<u8> {
+        let mut out = Vec::new();
+        for &(key, value) in rows {
+            let mut rec = Vec::new();
+            protobuf::put_field(&mut rec, 10, key.as_bytes());
+            protobuf::put_field(&mut rec, 18, value.as_bytes());
+            protobuf::put_field(&mut out, 10, &rec);
+        }
+        out
+    }
+
+    fn decode_table(raw: &[u8]) -> Vec<(String, String)> {
+        let mut rows = Vec::new();
+        for outer in protobuf::localization_fields(raw) {
+            let outer = outer.unwrap();
+            let (first, second) = record_parts(outer.payload).unwrap();
+            let (k, v) = if first.tag == 10 {
+                (first, second)
+            } else {
+                (second, first)
+            };
+            rows.push((
+                protobuf::decode_str(k.payload).unwrap().to_owned(),
+                protobuf::decode_str(v.payload).unwrap().to_owned(),
+            ));
+        }
+        rows
+    }
+
+    #[test]
+    fn pristine_cn_table_stays_untouched_even_with_english_bridge_loaded() {
+        let catalog = Catalog::from_entries(
+            HashMap::from([
+                ("开始游戏".to_owned(), "Mulai Permainan".to_owned()),
+                ("退出".to_owned(), "Keluar".to_owned()),
+                ("设置".to_owned(), "Pengaturan".to_owned()),
+            ]),
+            [],
+            [],
+        )
+        .with_english_bridge([(
+            "Start Game".to_owned(),
+            ("Mulai Permainan".to_owned(), "开始游戏".to_owned()),
+        )]);
+        let raw = build_table(&[
+            ("k1", "开始游戏"),
+            ("k2", "退出"),
+            ("k3", "Start Game"),
+        ]);
+        let res = translate_table(&raw, 0x0A, &catalog, true).unwrap();
+        assert_eq!(res.counts, vec![("records", 3), ("translated", 2)]);
+        let decoded = decode_table(res.output.as_deref().unwrap());
+        assert_eq!(
+            decoded,
+            vec![
+                ("k1".to_owned(), "Mulai Permainan".to_owned()),
+                ("k2".to_owned(), "Keluar".to_owned()),
+                ("k3".to_owned(), "Start Game".to_owned()),
+            ]
+        );
+    }
+
+    #[test]
+    fn english_predominant_table_bridges_en_and_translates_leftover_cn() {
+        let catalog = Catalog::from_entries(
+            HashMap::from([
+                ("开始游戏".to_owned(), "Mulai Permainan".to_owned()),
+                ("退出游戏".to_owned(), "Keluar Permainan".to_owned()),
+                ("未翻译的".to_owned(), "Belum Diterjemahkan".to_owned()),
+            ]),
+            [],
+            [],
+        )
+        .with_english_bridge([
+            (
+                "Start Game".to_owned(),
+                ("Mulai Permainan".to_owned(), "开始游戏".to_owned()),
+            ),
+            (
+                "Exit Game".to_owned(),
+                ("Keluar Permainan".to_owned(), "退出游戏".to_owned()),
+            ),
+        ]);
+        let raw = build_table(&[
+            ("k1", "Start Game"),
+            ("k2", "Exit Game"),
+            ("k3", "未翻译的"),
+            ("k4", "Third party custom text"),
+        ]);
+        let res = translate_table(&raw, 0x0A, &catalog, true).unwrap();
+        assert_eq!(
+            res.counts,
+            vec![
+                ("records", 4),
+                ("translated", 3),
+                ("bridged_from_english", 2),
+            ]
+        );
+        assert_eq!(res.foreign_non_cjk, 1);
+        let decoded = decode_table(res.output.as_deref().unwrap());
+        assert_eq!(
+            decoded,
+            vec![
+                ("k1".to_owned(), "Mulai Permainan".to_owned()),
+                ("k2".to_owned(), "Keluar Permainan".to_owned()),
+                ("k3".to_owned(), "Belum Diterjemahkan".to_owned()),
+                ("k4".to_owned(), "Third party custom text".to_owned()),
+            ]
+        );
+    }
+
+    #[test]
+    fn looks_like_foreign_english_filters_identifiers_and_paths() {
+        assert!(looks_like_foreign_english("Click to start"));
+        assert!(looks_like_foreign_english("Battle Pass Season"));
+        assert!(!looks_like_foreign_english("Short"));
+        assert!(!looks_like_foreign_english("UI_Button_Start game"));
+        assert!(!looks_like_foreign_english("Assets/UI/MainMenu text"));
+        assert!(!looks_like_foreign_english("HP +1000"));
+        assert!(!looks_like_foreign_english("ALL CAPS TITLE"));
     }
 }

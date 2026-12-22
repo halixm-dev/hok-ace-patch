@@ -109,7 +109,22 @@ fn mixed_packages<E: From<PyError>>(
     cause: &impl Fn(PyError, PyError) -> E,
 ) -> Result<Reasons, E> {
     let Some(kept) = read_delta(inputs.keep, cause)? else {
-        return Ok(Reasons::new());
+        let mut refused = super::translation::previous_refusals(&inputs.keep.join(RECORDS[1]))
+            .into_iter()
+            .filter(|name| {
+                pyos::is_ascii_decimal(name)
+                    && manifest["files"].as_object().is_some_and(|files| {
+                        files
+                            .keys()
+                            .any(|file| file.starts_with(&format!("packages/{name}/")))
+                    })
+            })
+            .collect::<Vec<_>>();
+        refused.sort_by_key(|name| decimal_key(name));
+        return Ok(refused
+            .into_iter()
+            .map(|name| (name, "another patcher translated this package".to_owned()))
+            .collect());
     };
     let required: HashSet<&str> = kept
         .files
@@ -499,4 +514,57 @@ pub fn review<E: From<PyError>>(
         json!({"packages": summary["packages"], "files": files, "watchdog": watchdog,
               "delta": kept["delta"], "records": kept["records"]}),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mixed_packages_surfaces_restore_refused_without_delta() {
+        let base = std::env::temp_dir().join(format!(
+            "hokace-redownload-foreign-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&base);
+        let session = base.join("session");
+        let keep = base.join("keep");
+        fs::create_dir_all(&session).unwrap();
+        fs::create_dir_all(&keep).unwrap();
+        fs::write(
+            keep.join("restore-refused.json"),
+            r#"{"packages":["10","2","99","bad"]}"#,
+        )
+        .unwrap();
+
+        let manifest = json!({
+            "files": {
+                "packages/1/1.db": {"sha256": "aa", "bytes": 1},
+                "packages/2/2.db": {"sha256": "bb", "bytes": 2},
+                "packages/10/10.db": {"sha256": "cc", "bytes": 3}
+            }
+        });
+        let inputs = cache::Inputs {
+            engine: None,
+            session: &session,
+            keep: &keep,
+            manifest: Some(&manifest),
+        };
+        let mut measured = None;
+        let reasons = mixed_packages(
+            &inputs,
+            &manifest,
+            &cache::Cache::default(),
+            &mut measured,
+            &|e, _| e,
+        )
+        .unwrap();
+        let keys: Vec<&str> = reasons.keys().map(String::as_str).collect();
+        assert_eq!(keys, vec!["2", "10"]);
+        assert_eq!(
+            reasons.get("2").map(String::as_str),
+            Some("another patcher translated this package")
+        );
+        let _ = fs::remove_dir_all(&base);
+    }
 }

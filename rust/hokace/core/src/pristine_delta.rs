@@ -1434,6 +1434,23 @@ pub fn text_not_pristine(summary: &Value) -> Result<Option<String>, PyError> {
     Ok(None)
 }
 
+/// Like [`text_not_pristine`], plus detecting an EN->ID bridge over another patcher's translation.
+pub fn foreign_translation_signal(summary: &Value) -> Result<Option<String>, PyError> {
+    if let Some(reason) = text_not_pristine(summary)? {
+        return Ok(Some(reason));
+    }
+    let bridged = summary
+        .get("counts")
+        .and_then(|counts| counts.get("bridged_from_english"))
+        .map_or(0, as_int);
+    if bridged > 0 {
+        return Ok(Some(format!(
+            "the text pass bridged {bridged} English string(s) from an existing translation"
+        )));
+    }
+    Ok(None)
+}
+
 /// `files_at(layer_dir, hashes)`.
 pub fn files_at(layer_dir: &Path, hashes: &HashSet<String>) -> Result<Vec<String>, PyError> {
     if hashes.is_empty() {
@@ -1575,6 +1592,7 @@ pub fn delta_path(keep: &Path) -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
     #[test]
     fn empty_delta_round_trips() {
@@ -1587,6 +1605,38 @@ mod tests {
         let data = encode(&delta);
         assert!(data.starts_with(MAGIC));
         assert_eq!(decode(&data).unwrap(), delta);
+    }
+
+    #[test]
+    fn foreign_translation_signal_detects_missing_chinese_and_english_bridge() {
+        let pristine = json!({
+            "counts": {"tables": 2},
+            "text_skipped": [],
+            "packages": [{"package_id": "1", "mode": "full", "stage_report": {"replacement_count": 2}}]
+        });
+        assert_eq!(text_not_pristine(&pristine).unwrap(), None);
+        assert_eq!(foreign_translation_signal(&pristine).unwrap(), None);
+
+        let bridged = json!({
+            "counts": {"tables": 2, "bridged_from_english": 7},
+            "text_skipped": [],
+            "packages": [{"package_id": "1", "mode": "full", "stage_report": {"replacement_count": 2}}]
+        });
+        assert_eq!(text_not_pristine(&bridged).unwrap(), None);
+        assert_eq!(
+            foreign_translation_signal(&bridged).unwrap().as_deref(),
+            Some("the text pass bridged 7 English string(s) from an existing translation")
+        );
+
+        let already_translated = json!({
+            "counts": {"tables": 2},
+            "text_skipped": [],
+            "packages": []
+        });
+        assert_eq!(
+            foreign_translation_signal(&already_translated).unwrap(),
+            text_not_pristine(&already_translated).unwrap()
+        );
     }
 
     #[test]

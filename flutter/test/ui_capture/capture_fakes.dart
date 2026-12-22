@@ -227,6 +227,9 @@ class CaptureBridgeClient implements BridgeClient {
   Future<String> sha256File(String path) async => sha256Digest;
 
   @override
+  Future<bool> launchGameLauncher(String gameDir) async => false;
+
+  @override
   Future<Map<String, int>> resultCounts(String summaryJson) async => counts;
 
   @override

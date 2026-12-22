@@ -564,7 +564,15 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
       elapsed: elapsedText(controller.resultDuration),
     );
     final detailWithElapsed = '$detail $finished';
-    final note = isRemove ? strings.removedLoginNote : strings.addedLoginNote;
+    final baseNote = isRemove ? strings.removedLoginNote : strings.addedLoginNote;
+    final foreignNote = record?.foreignBase == true
+        ? (isRemove
+              ? strings.mobileForeignRemoveNote
+              : strings.mobileForeignInstalledNote)
+        : '';
+    final note = foreignNote.isEmpty
+        ? baseNote
+        : (baseNote.isEmpty ? foreignNote : '$baseNote\n$foreignNote');
     final gameReady = record?.launchAllowed ?? true;
 
     return AceSurfaceCard(

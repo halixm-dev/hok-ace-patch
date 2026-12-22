@@ -22,7 +22,7 @@ const MAX_UNCONFIRMED_HISTORY: usize = 64;
 const MAX_ERROR_CHARS: usize = 4096;
 
 /// Checkpoint keys that [`SessionJournal::record`] is permitted to update.
-pub const RECORD_KEYS: [&str; 32] = [
+pub const RECORD_KEYS: [&str; 33] = [
     "snapshot_attempt",
     "snapshot_rename",
     "snapshot_ready",
@@ -55,6 +55,7 @@ pub const RECORD_KEYS: [&str; 32] = [
     "recovery_original_hash_passes",
     "completion_reuse",
     "forced_redownload",
+    "foreign_base",
 ];
 
 const IDENTITY_KEYS: [&str; 9] = [
@@ -1083,6 +1084,9 @@ impl SessionJournal {
                 "counts".into(),
                 self.obj().get("counts").cloned().unwrap_or(Value::Null),
             );
+            if self.obj().get("foreign_base").and_then(Value::as_bool) == Some(true) {
+                map.insert("foreign_base".into(), Value::Bool(true));
+            }
             if let Some(removed) = self.obj().get("removed_count") {
                 map.insert("removed".into(), removed.clone());
             }

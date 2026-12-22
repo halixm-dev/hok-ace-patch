@@ -19,6 +19,7 @@ pub enum PcAction {
     Status,
     Install,
     Restore,
+    CleanForeign,
 }
 
 #[cfg(windows)]
@@ -28,6 +29,7 @@ impl PcAction {
             Self::Status => "status",
             Self::Install => "install",
             Self::Restore => "restore",
+            Self::CleanForeign => "clean_foreign",
         }
     }
 }
@@ -189,6 +191,22 @@ pub fn pc_running_game_processes() -> Result<PcProcessGuardResult, BridgeError> 
             running: Vec::new(),
         })
     }
+}
+
+/// Launch the official game launcher configured in `launcherConfig.json`, if present.
+pub fn pc_launch_game_launcher(game_dir: String) -> Result<bool, BridgeError> {
+    let Some(exe) = pc_edition::read_launcher_exe_path(std::path::Path::new(&game_dir)) else {
+        return Ok(false);
+    };
+    std::process::Command::new(&exe)
+        .spawn()
+        .map_err(|error| BridgeError {
+            code: "engine".to_owned(),
+            keys: Vec::new(),
+            values: Vec::new(),
+            detail: format!("Failed to launch {}: {error}", exe.display()),
+        })?;
+    Ok(true)
 }
 
 /// Run a PC edition job directly in Rust (`hokace_core::pc_edition::job::run`) and stream log

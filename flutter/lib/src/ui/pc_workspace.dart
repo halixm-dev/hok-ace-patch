@@ -26,9 +26,133 @@ class PcWorkspace extends StatefulWidget {
 
 class _PcWorkspaceState extends State<PcWorkspace> {
   final ScrollController _logScrollController = ScrollController();
+  bool _redownloadDialogOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_handleControllerChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _handleControllerChanged();
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant PcWorkspace oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_handleControllerChanged);
+      widget.controller.addListener(_handleControllerChanged);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _handleControllerChanged();
+      });
+    }
+  }
+
+  void _handleControllerChanged() {
+    if (!mounted) {
+      return;
+    }
+    if (widget.controller.redownloadDialogPending && !_redownloadDialogOpen) {
+      _redownloadDialogOpen = true;
+      widget.controller.acknowledgeRedownloadDialog();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) {
+          _redownloadDialogOpen = false;
+          return;
+        }
+        _showRedownloadDialog();
+      });
+    }
+  }
+
+  Future<void> _showRedownloadDialog() async {
+    try {
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: true,
+        builder: (dialogContext) {
+          return ListenableBuilder(
+            listenable: widget.controller,
+            builder: (context, _) {
+              final strings = widget.strings;
+              final view = widget.controller.buildView(strings, widget.locale);
+              return AlertDialog(
+                backgroundColor: AceColors.cardSolid,
+                surfaceTintColor: Colors.transparent,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AceRadius.card),
+                ),
+                title: Text(
+                  strings.pcRedownloadWaitingHeading,
+                  style: AceType.heading,
+                ),
+                content: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        view.notice,
+                        style: AceType.body.copyWith(
+                          color: AceColors.textMuted,
+                        ),
+                      ),
+                      if (view.launcherLaunchNote.isNotEmpty) ...[
+                        const SizedBox(height: AceSpace.sm),
+                        AceNoticeBanner(
+                          text: view.launcherLaunchNote,
+                          tone: AceTone.warning,
+                          bordered: false,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AceSpace.sm,
+                            vertical: AceSpace.xs,
+                          ),
+                          borderRadius: AceRadius.button,
+                          width: double.infinity,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                actions: [
+                  OutlinedButton(
+                    onPressed: () => widget.controller.openGameLauncher(),
+                    child: Text(strings.pcRedownloadOpenLauncher),
+                  ),
+                  FilledButton(
+                    onPressed: () {
+                      Navigator.of(dialogContext).pop();
+                      widget.controller.downloadsFinished(
+                        language: widget.locale,
+                      );
+                    },
+                    child: Text(strings.pcRedownloadDownloadsFinished),
+                  ),
+                ],
+              );
+            },
+          );
+        },
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _redownloadDialogOpen = false;
+        });
+        if (widget.controller.redownloadDialogPending) {
+          _handleControllerChanged();
+        }
+      } else {
+        _redownloadDialogOpen = false;
+      }
+    }
+  }
 
   @override
   void dispose() {
+    widget.controller.removeListener(_handleControllerChanged);
     _logScrollController.dispose();
     super.dispose();
   }
@@ -70,7 +194,11 @@ class _PcWorkspaceState extends State<PcWorkspace> {
             language: widget.locale,
             quickStatus: true,
           ),
+          showLauncherNote: !_redownloadDialogOpen,
           onRemove: () => _confirmRemove(context),
+          onOpenLauncher: () => ctrl.openGameLauncher(),
+          onDownloadsFinished: () =>
+              ctrl.downloadsFinished(language: widget.locale),
         );
 
         final setupCard = _PcSetupCard(
@@ -126,7 +254,10 @@ class _PcStatusCard extends StatelessWidget {
     required this.lastOperationLine,
     required this.onInstall,
     required this.onCheck,
+    required this.showLauncherNote,
     required this.onRemove,
+    required this.onOpenLauncher,
+    required this.onDownloadsFinished,
   });
 
   final AceStrings strings;
@@ -134,7 +265,10 @@ class _PcStatusCard extends StatelessWidget {
   final String lastOperationLine;
   final VoidCallback onInstall;
   final VoidCallback onCheck;
+  final bool showLauncherNote;
   final VoidCallback onRemove;
+  final VoidCallback onOpenLauncher;
+  final VoidCallback onDownloadsFinished;
 
   @override
   Widget build(BuildContext context) {
@@ -179,11 +313,34 @@ class _PcStatusCard extends StatelessWidget {
                   ),
                 ),
               ],
-              const SizedBox(height: AceSpace.xs),
-              Text(
-                view.detail,
-                style: AceType.body.copyWith(color: AceColors.textMuted),
-              ),
+              if (view.detail.isNotEmpty) ...[
+                const SizedBox(height: AceSpace.xs),
+                Text(
+                  view.detail,
+                  style: AceType.body.copyWith(color: AceColors.textMuted),
+                ),
+              ],
+              if (view.notice.isNotEmpty) ...[
+                const SizedBox(height: AceSpace.xs),
+                AceNoticeBanner(
+                  text: view.notice,
+                  tone: AceTone.warning,
+                  bordered: false,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AceSpace.sm,
+                    vertical: AceSpace.xs,
+                  ),
+                  borderRadius: AceRadius.button,
+                  width: double.infinity,
+                ),
+              ],
+              if (showLauncherNote && view.launcherLaunchNote.isNotEmpty) ...[
+                const SizedBox(height: AceSpace.xs),
+                Text(
+                  view.launcherLaunchNote,
+                  style: AceType.body.copyWith(color: AceColors.warning),
+                ),
+              ],
               if (view.showChecklist) ...[
                 const SizedBox(height: AceSpace.sm),
                 Text(
@@ -209,8 +366,24 @@ class _PcStatusCard extends StatelessWidget {
                     runSpacing: AceSpace.xs,
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      FilledButton(
-                        onPressed: view.installEnabled ? onInstall : null,
+                      if (view.showRedownloadActions) ...[
+                        FilledButton(
+                          onPressed: view.installEnabled
+                              ? onDownloadsFinished
+                              : null,
+                          child: Text(strings.pcRedownloadDownloadsFinished),
+                        ),
+                        OutlinedButton(
+                          onPressed: view.checkEnabled ? onOpenLauncher : null,
+                          child: Text(strings.pcRedownloadOpenLauncher),
+                        ),
+                        OutlinedButton(
+                          onPressed: view.checkEnabled ? onCheck : null,
+                          child: Text(strings.pcCheck),
+                        ),
+                      ] else ...[
+                        FilledButton(
+                          onPressed: view.installEnabled ? onInstall : null,
                         child: Text(view.installText),
                       ),
                       OutlinedButton(
@@ -225,6 +398,7 @@ class _PcStatusCard extends StatelessWidget {
                           ),
                           child: Text(strings.removeTranslation),
                         ),
+                      ],
                     ],
                   ),
               ],

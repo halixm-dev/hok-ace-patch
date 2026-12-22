@@ -26,7 +26,7 @@ fn value_error(message: String) -> PyError {
 }
 
 /// `_load_entries`: the list, each entry a dict with a string `file` and an int `file_size`.
-fn load_entries(path: &Path) -> Result<Vec<Value>, PyError> {
+pub(crate) fn load_entries(path: &Path) -> Result<Vec<Value>, PyError> {
     let shown = path.display();
     let value = match pyos::read_json(path, true) {
         Ok(value) => value,
@@ -73,16 +73,16 @@ fn is_os(error: &PyError) -> bool {
         )
 }
 
-fn entry_file(item: &Value) -> &str {
+pub(crate) fn entry_file(item: &Value) -> &str {
     item.get("file").and_then(Value::as_str).unwrap_or_default()
 }
 
-fn entry_size(item: &Value) -> Value {
+pub(crate) fn entry_size(item: &Value) -> Value {
     item.get("file_size").cloned().unwrap_or(Value::Null)
 }
 
 /// `entry['file_size'] == size`, where a bool compares as the int it is in Python.
-fn same_size(value: &Value, size: u64) -> bool {
+pub(crate) fn same_size(value: &Value, size: u64) -> bool {
     match value {
         Value::Bool(flag) => u64::from(*flag) == size,
         Value::Number(number) => number.as_u64() == Some(size),
@@ -219,17 +219,20 @@ pub fn local_file_list_mismatches(
 /// Reject a PC transaction that would remove or resize a file listed by the launcher.
 pub(crate) fn validate_listed_sizes(
     source: &Path,
-    files: &[(String, Option<PathBuf>)],
+    files: &[(String, Option<PathBuf>, Option<u64>)],
 ) -> Result<(), PyError> {
     let entries = load_entries(source)?;
     let names = by_name(&entries);
-    for (relative, staged) in files {
+    for (relative, staged, live_size) in files {
         let Some(&index) = names.get(&name_key(relative)) else {
             continue;
         };
         if let Some(staged) = staged {
             let size = pyos::size(staged)?;
-            if same_size(&entry_size(&entries[index]), size) {
+            let listed = entry_size(&entries[index]);
+            if same_size(&listed, size)
+                || live_size.is_some_and(|live| !same_size(&listed, live) && live == size)
+            {
                 continue;
             }
         }

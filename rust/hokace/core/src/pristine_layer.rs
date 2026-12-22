@@ -24,6 +24,7 @@ use crate::{
 pub struct Restored {
     pub rebuilt: Option<Vec<String>>,
     pub replaced: Vec<String>,
+    pub foreign_base: bool,
 }
 
 pub fn restore_pristine(
@@ -118,6 +119,11 @@ pub fn restore_pristine(
     log(detail);
     Ok(Restored {
         rebuilt: Some(report.rebuilt),
+        foreign_base: primary
+            .info
+            .get("foreign_base")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
         replaced,
     })
 }
@@ -261,17 +267,21 @@ pub fn check_first_delta(
     summary: &Value,
     replaced: &[String],
     log: &mut dyn FnMut(String),
-) -> Result<(), PyError> {
+) -> Result<Option<String>, PyError> {
+    if replaced.is_empty() {
+        if let Some(reason) = delta::foreign_translation_signal(summary)? {
+            log(format!(
+                "  another patcher's translation is present ({reason}); installing over the current files (removing the translation later will restore these pre-install files, not stock Chinese)"
+            ));
+            return Ok(Some(reason));
+        }
+        return Ok(None);
+    }
     if let Some(reason) = delta::text_not_pristine(summary)? {
         log(format!("  not the pristine layer: {reason}"));
-        let key = if replaced.is_empty() {
-            "error_translated_elsewhere"
-        } else {
-            "error_update_kept_translation"
-        };
-        return Err(patch_error(key, &[]));
+        return Err(patch_error("error_update_kept_translation", &[]));
     }
-    Ok(())
+    Ok(None)
 }
 
 #[cfg(test)]
@@ -291,10 +301,20 @@ mod tests {
             "counts": {"tables": 2}, "text_skipped": [], "language": "en",
             "packages": [{"package_id":"15","mode":"graphics","stage_report":{"replacement_count":1}}]
         });
-        let error = check_first_delta(&summary, &[], &mut |_| ()).unwrap_err();
+        let foreign_reason = check_first_delta(&summary, &[], &mut |_| ()).unwrap();
+        assert!(foreign_reason.is_some());
+        let bridged = json!({
+            "counts": {"tables": 2, "bridged_from_english": 5}, "text_skipped": [], "language": "id",
+            "packages": [{"package_id":"1","mode":"full","stage_report":{"replacement_count":2}}]
+        });
+        assert_eq!(
+            check_first_delta(&bridged, &[], &mut |_| ()).unwrap().as_deref(),
+            Some("the text pass bridged 5 English string(s) from an existing translation")
+        );
+        let error = check_first_delta(&summary, &["1/1_0.db".into()], &mut |_| ()).unwrap_err();
         assert!(
             matches!(error.detail.as_deref(), Some(PyErrorDetail::PatchKey { key, .. })
-                         if key == "error_translated_elsewhere")
+                         if key == "error_update_kept_translation")
         );
         let cases = [
             (

@@ -29,6 +29,7 @@ pub struct Restored {
     pub already_pristine: usize,
     pub deleted: bool,
     pub asset_packages: Vec<String>,
+    pub foreign_base: bool,
 }
 
 impl Restored {
@@ -49,6 +50,11 @@ impl Restored {
             already_pristine: report.pristine.len(),
             deleted: !layer.deleted.is_empty(),
             asset_packages,
+            foreign_base: delta
+                .info
+                .get("foreign_base")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
         })
     }
 }
@@ -305,6 +311,11 @@ fn restore<H: Host>(
             already_pristine: report.pristine.len(),
             deleted: delta.files.iter().any(pristine_delta::FileEntry::created),
             asset_packages: Vec::new(),
+            foreign_base: delta
+                .info
+                .get("foreign_base")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
         }),
     }
 }
@@ -358,7 +369,12 @@ pub fn stage<H: Host>(
     });
     pyos::write_text(
         &output.join("device_patch_summary.json"),
-        &pyos::dumps(&summary, Layout::Indent2),
+        &{
+            if restored.foreign_base {
+                summary["foreign_base"] = json!(true);
+            }
+            pyos::dumps(&summary, Layout::Indent2)
+        },
     )?;
     pyos::write_text(
         &hash_path,

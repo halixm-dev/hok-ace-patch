@@ -41,6 +41,8 @@ abstract interface class BridgeClient {
 
   Stream<JobEvent> runPcJob(PcJobRequest request);
 
+  Future<bool> launchGameLauncher(String gameDir);
+
   Future<String?> pollUsbStatus({
     required String workDir,
     required String resourcesDir,
@@ -188,6 +190,12 @@ class LiveBridgeClient implements BridgeClient {
   Stream<JobEvent> runPcJob(PcJobRequest request) async* {
     await _ensureInitialized();
     yield* pcRunJob(request: request);
+  }
+
+  @override
+  Future<bool> launchGameLauncher(String gameDir) async {
+    await _ensureInitialized();
+    return pcLaunchGameLauncher(gameDir: gameDir);
   }
 
   @override

@@ -59,6 +59,8 @@ pub struct CatalogData {
     pub context: IndexMap<Identity, String>,
     pub english_updates: IndexMap<Identity, String>,
     pub english_sources: IndexMap<Identity, String>,
+    /// Optional EN -> (target, cn_base_source) bridge used when patching over a foreign English base.
+    pub english_bridge: IndexMap<String, (String, String)>,
     /// `table_hashes` as `int(h, 16)`.
     pub known: HashSet<i128>,
     /// `graphics` by `int(g["hash"], 16)`, the last entry for a hash at its first position.
@@ -119,6 +121,22 @@ impl CatalogData {
             catalog.english_updates.insert(identity.clone(), target);
             catalog.english_sources.insert(identity, base);
         }
+        if let Some(bridge) = data.get("english_bridge") {
+            let map = bridge
+                .as_object()
+                .ok_or_else(|| CatalogError::new("TypeError", "english_bridge must be an object"))?;
+            for (en_str, pair) in map {
+                let items = rows(pair)?;
+                if items.len() != 2 {
+                    return Err(CatalogError::value("Invalid English bridge record"));
+                }
+                let target = text(&items[0])?;
+                let cn_base = text(&items[1])?;
+                catalog
+                    .english_bridge
+                    .insert(en_str.clone(), (target, cn_base));
+            }
+        }
         for hash in rows(getitem(data, "table_hashes")?)? {
             catalog.known.insert(int_base16(hash)?);
         }
@@ -149,8 +167,63 @@ impl CatalogData {
             .map(String::as_str)
     }
 
+    /// Build an EN -> (target, cn_base_source) bridge and contextual English updates from a bundled
+    /// English catalog so this target catalog can patch over a foreign English installation.
+    pub fn merge_english_bridge(&mut self, english: &CatalogData) {
+        let mut ambiguous: HashSet<String> = HashSet::new();
+        for (cn_source, en_text) in &english.unique {
+            let Some(id_target) = self.unique.get(cn_source) else {
+                continue;
+            };
+            if en_text.is_empty()
+                || crate::translation::contains_cjk(en_text)
+                || en_text == id_target
+            {
+                continue;
+            }
+            if ambiguous.contains(en_text) {
+                continue;
+            }
+            if let Some((existing_target, _)) = self.english_bridge.get(en_text) {
+                if existing_target != id_target {
+                    self.english_bridge.shift_remove(en_text);
+                    ambiguous.insert(en_text.clone());
+                }
+            } else {
+                self.english_bridge
+                    .insert(en_text.clone(), (id_target.clone(), cn_source.clone()));
+            }
+        }
+        for ((asset, key, cn_source), en_text) in &english.context {
+            let Some(id_target) = self
+                .context
+                .get(&(asset.clone(), key.clone(), cn_source.clone()))
+            else {
+                continue;
+            };
+            if en_text.is_empty()
+                || en_text == id_target
+                || crate::translation::contains_cjk(en_text)
+            {
+                continue;
+            }
+            let identity = (asset.clone(), key.clone(), en_text.clone());
+            if !self.english_updates.contains_key(&identity) {
+                self.english_updates
+                    .insert(identity.clone(), id_target.clone());
+                self.english_sources.insert(identity, cn_source.clone());
+                self.targets.insert(id_target.clone());
+            }
+        }
+    }
+
     /// The text view `translation::translate_table` reads, as `engine_hooks` builds it.
     pub fn text_view(&self) -> crate::translation::Catalog {
+        self.build_text_view()
+            .with_english_bridge(self.english_bridge.clone())
+    }
+
+    fn build_text_view(&self) -> crate::translation::Catalog {
         crate::translation::Catalog::from_entries(
             self.unique
                 .iter()
@@ -446,6 +519,91 @@ mod tests {
     fn asset_format_keeps_the_sign_in_the_width() {
         assert_eq!(format_016x(10), "000000000000000A");
         assert_eq!(format_016x(-1), "-000000000000001");
+    }
+
+    #[test]
+    fn merge_english_bridge_and_from_value_round_trip() {
+        let en = CatalogData::from_value(&json!({
+            "schema": 1,
+            "unique": {
+                "开始": "Start",
+                "确认": "Confirm",
+                "取消": "Same",
+                "关闭": "Same",
+                "保留": "Keep",
+                "混合": "Mix中",
+            },
+            "contextual": [
+                ["0000000000000001", "k1", "标题", "Title"],
+                ["0000000000000001", "k2", "相同", "SameCtx"],
+            ],
+            "english_updates": [],
+            "table_hashes": [],
+            "graphics": [],
+        }))
+        .unwrap();
+        let mut id = CatalogData::from_value(&json!({
+            "schema": 1,
+            "unique": {
+                "开始": "Mulai",
+                "确认": "Konfirmasi",
+                "取消": "Batal",
+                "关闭": "Tutup",
+                "保留": "Keep",
+                "混合": "Campur",
+            },
+            "contextual": [
+                ["0000000000000001", "k1", "标题", "Judul"],
+                ["0000000000000001", "k2", "相同", "SameCtx"],
+            ],
+            "english_updates": [],
+            "table_hashes": [],
+            "graphics": [],
+        }))
+        .unwrap();
+        id.merge_english_bridge(&en);
+        assert_eq!(
+            id.english_bridge.get("Start"),
+            Some(&("Mulai".to_owned(), "开始".to_owned()))
+        );
+        assert_eq!(
+            id.english_bridge.get("Confirm"),
+            Some(&("Konfirmasi".to_owned(), "确认".to_owned()))
+        );
+        assert!(!id.english_bridge.contains_key("Same"));
+        assert!(!id.english_bridge.contains_key("Keep"));
+        assert!(!id.english_bridge.contains_key("Mix中"));
+        let ctx_id = (
+            "0000000000000001".to_owned(),
+            "k1".to_owned(),
+            "Title".to_owned(),
+        );
+        assert_eq!(id.english_updates.get(&ctx_id).map(String::as_str), Some("Judul"));
+        assert_eq!(id.english_sources.get(&ctx_id).map(String::as_str), Some("标题"));
+        assert!(!id.english_updates.contains_key(&(
+            "0000000000000001".to_owned(),
+            "k2".to_owned(),
+            "SameCtx".to_owned(),
+        )));
+
+        let bridge_json: Map<String, Value> = id
+            .english_bridge
+            .iter()
+            .map(|(en_s, (target, base))| (en_s.clone(), json!([target, base])))
+            .collect();
+        let reloaded = CatalogData::from_value(&json!({
+            "schema": 1,
+            "unique": {"开始": "Mulai"},
+            "contextual": [],
+            "english_updates": [],
+            "english_bridge": bridge_json,
+            "table_hashes": [],
+            "graphics": [],
+        }))
+        .unwrap();
+        assert_eq!(reloaded.english_bridge, id.english_bridge);
+        let view = reloaded.text_view();
+        assert_eq!(view.english_bridge, id.english_bridge);
     }
 
     #[test]

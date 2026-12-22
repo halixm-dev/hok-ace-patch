@@ -156,11 +156,12 @@ impl Reader {
         language: &str,
         catalog: &str,
         cycle: &[String],
+        foreign_base: bool,
         log: Log<'_>,
     ) -> Result<CacheCandidate, PyError> {
         use serde_json::Value;
 
-        let candidate = cache_candidate(stage, version, language, catalog, cycle);
+        let candidate = cache_candidate(stage, version, language, catalog, cycle, foreign_base);
         let CacheCandidate::Check(text) = candidate else {
             return Ok(candidate);
         };
@@ -259,6 +260,7 @@ pub fn cache_candidate(
     language: &str,
     catalog: &str,
     cycle: &[String],
+    foreign_base: bool,
 ) -> CacheCandidate {
     use serde_json::Value;
     let Ok(text) = fs::read_to_string(stage.join("pc_stage.json")) else {
@@ -284,6 +286,11 @@ pub fn cache_candidate(
         || record.get("version").and_then(Value::as_str) != Some(version)
         || record.get("language").and_then(Value::as_str) != Some(language)
         || record.get("catalog").and_then(Value::as_str) != Some(catalog)
+        || record
+            .get("foreign_base")
+            .and_then(Value::as_bool)
+            .unwrap_or(false)
+            != foreign_base
     {
         return CacheCandidate::Miss;
     }

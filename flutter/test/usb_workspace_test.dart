@@ -14,6 +14,7 @@ import 'package:hokace_patcher/src/pc/pc_controller.dart';
 import 'package:hokace_patcher/src/platform/windows_host.dart';
 import 'package:hokace_patcher/src/settings/app_settings.dart';
 import 'package:hokace_patcher/src/ui/shared/ace_feedback.dart';
+import 'package:hokace_patcher/src/ui/shared/ace_widgets.dart';
 import 'package:hokace_patcher/src/usb/adb_driver.dart';
 import 'package:hokace_patcher/src/usb/usb_controller.dart';
 
@@ -125,6 +126,9 @@ class _MockUsbBridge implements BridgeClient {
 
   @override
   Future<String> sha256File(String path) async => sha256Digest;
+
+  @override
+  Future<bool> launchGameLauncher(String gameDir) async => false;
 
   @override
   Future<Map<String, int>> resultCounts(String summaryJson) async => counts;
@@ -824,6 +828,100 @@ void main() {
         await temp.delete(recursive: true);
       }
     });
+
+    testWidgets(
+      'shows foreign-base warning banner on completed USB install and remove',
+      (tester) async {
+        debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+        final temp = Directory.systemTemp.createTempSync('usb_foreign_test_');
+        try {
+          final deltaFile = File(
+            '${temp.path}${Platform.pathSeparator}pristine${Platform.pathSeparator}delta.bin',
+          )..createSync(recursive: true);
+          deltaFile.writeAsBytesSync(const [1, 2, 3]);
+
+          final bridge = _MockUsbBridge()..usbStatus = 'device';
+          final host = _MockHost();
+
+          await tester.pumpWidget(
+            HokAceApp(
+              bridge: bridge,
+              host: host,
+              settings: _MemorySettings(workDir: temp.path),
+              environment: AppEnvironment(
+                defaultWorkDir: temp.path,
+                resourcesDir: temp.path,
+                supplementDir: temp.path,
+                appVersion: '2.1.4.1',
+                stateDir: temp.path,
+              ),
+              initialTarget: AppTarget.phone,
+            ),
+          );
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 100));
+
+          // 1. Completed USB install with foreign_base: true
+          await tester.ensureVisible(find.text('Start'));
+          await tester.pump();
+          await tester.tap(find.text('Start'));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 50));
+          bridge.activeStream!.add(
+            JobEvent.completed(
+              reportJson: jsonEncode({
+                'counts': bridge.counts,
+                'foreign_base': true,
+              }),
+            ),
+          );
+          await bridge.activeStream!.close();
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 50));
+
+          var banner = tester.widget<AceNoticeBanner>(
+            find.byType(AceNoticeBanner),
+          );
+          expect(banner.tone, AceTone.warning);
+          expect(
+            banner.text,
+            '${en.resultOpenGame}\n${en.mobileForeignInstalledNote}',
+          );
+
+          // 2. Completed USB remove with foreign_base: true
+          await tester.ensureVisible(find.text('Remove translation'));
+          await tester.pump();
+          await tester.tap(find.text('Remove translation'));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 50));
+          await tester.tap(find.text(en.removeTheTranslation));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 50));
+
+          bridge.activeStream!.add(
+            JobEvent.completed(
+              reportJson: jsonEncode({
+                'removed': ['1/1_0.db'],
+                'foreign_base': true,
+              }),
+            ),
+          );
+          await bridge.activeStream!.close();
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 50));
+
+          banner = tester.widget<AceNoticeBanner>(find.byType(AceNoticeBanner));
+          expect(banner.tone, AceTone.warning);
+          expect(
+            banner.text,
+            '${en.removedLoginNote}\n${en.mobileForeignRemoveNote}',
+          );
+        } finally {
+          debugDefaultTargetPlatformOverride = null;
+          temp.deleteSync(recursive: true);
+        }
+      },
+    );
 
     testWidgets('blocks target switch when pending run appears after startup', (
       tester,

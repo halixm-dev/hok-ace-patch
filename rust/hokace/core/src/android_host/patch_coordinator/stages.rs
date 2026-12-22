@@ -806,6 +806,9 @@ impl PatchCoordinator<'_> {
         if journal.phase() == PatchPhase::Building {
             let summary = &built["summary"];
             let mut updates = fields(json!({"counts": self.engine.result_counts(summary)?}));
+            if summary.get("foreign_base").and_then(Value::as_bool) == Some(true) {
+                updates.insert("foreign_base".into(), json!(true));
+            }
             if let Some(removed) = summary["removed"].as_array() {
                 updates.insert("removed_count".into(), removed.len().into());
             }

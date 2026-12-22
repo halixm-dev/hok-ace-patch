@@ -32,7 +32,8 @@ result, the UI shows its exit code. The job log is kept beside the expected resu
 | An older bundled translation is installed | **Update translation** restores its saved originals, then installs the bundled patch. |
 | Another language is installed | **Switch language** restores its saved originals, then installs the selected language. |
 | A patch job was interrupted and its recovery is available | **Recover and install** lets the engine recover before retrying. |
-| The launcher left a mix of translated and updated files, or Check finds another patcher's files | Use **Repair** in the game launcher, close it and run **Check**. |
+| The launcher left a mix of translated and updated files | Use **Repair** in the game launcher, close it and run **Check**. |
+| Check finds another patcher's files | Install directly: if a compatible CPDD backup is present, Install restores the original files first (read-only); otherwise Install deletes the conflicting package files automatically and prompts the player to open the game launcher to re-download the originals, then select **Downloads finished** to finish installing cleanly. |
 
 ## Report
 
@@ -142,12 +143,12 @@ and `check_ui_strings.py` pass on the final branch.
 - **BC7 was the slow step** (ticket 01): etcpak 0.9.15 was added as the first encoder, and BC7 blocks
   are judged by `BC7_MATCH_MEAN` = 14 while ASTC keeps 6, because no encoder brought the alpha'd
   title-edge blocks within 6 levels (user's decisions). The pure-Python `bc7_mode6` stays as the fallback.
-- **Mode 7 went native** (2026-11-26, `.scratch/pc-bc7-rust/`): the Python modes' mode 7 was the rest of
+- **Mode 7 went native** (2026-11-26): the Python modes' mode 7 was the rest of
   the cold build. `crates/hok_bc7` (Rust, PyO3) is a bit-exact port of `bc7_mode6._mode7_python`, frozen into
   the exe as `hok_bc7`. etcpak and modes 6, 5 and 4 are unchanged. Source runs use it when
   `build\native\hok_bc7.pyd` is built and fall back to Python otherwise. Cold builds fell from 80 s to
   28 s (English) and from 78 s to 31 s (Indonesian), with byte-identical catalogs.
-- **Modes 6, 5 and 4 went native** (2026-11-26, `.scratch/pc-bc7-search/`, on the user's request): after
+- **Modes 6, 5 and 4 went native** (2026-11-26, on the user's request): after
   mode 7 they were over half of the cold build. `crates/hok_bc7` now runs `encode_block`'s whole search
   past etcpak (`encode_search`), each mode a bit-exact port of the Python reference, which stays for
   source runs without the extension. `HOK_BC7_ENCODER=native|python` (formerly `HOK_BC7_MODE7`)
@@ -297,7 +298,7 @@ Each item is timed against the fork in the lab notebook.
   - It restores from the receipts first, then installs.
   - When no receipts remain, because a launcher update replaced the files, it goes ahead.
   - When receipts exist but don't match the files, it stops before any write. The player is told to use the launcher's *repair* and then Install again.
-- **Nothing is imported** from the fork (`receipts\`, `pc-installed-language.json`, `pc-graphics-state.json`) or from the upstream PC patcher (`%LOCALAPPDATA%` receipts). When Check finds the game already translated, or its window title changed, with no receipts of ours, Install refuses with the same repair advice. We never write the title back ourselves (ADR 0011).
+- **No state is imported** from the fork (`receipts\`, `pc-installed-language.json`, `pc-graphics-state.json`) or from the upstream PC patcher (`%LOCALAPPDATA%` receipts). When Check finds another patcher's translation (`foreign`), Install stays available: if a compatible read-only CPDD PC backup is found, Install restores the original files before patching; otherwise Install automatically deletes the conflicting package files, enters `redownload_waiting`, and prompts the player to open the game launcher to re-download the original files before selecting **Downloads finished** to resume a clean install. We never write the window title back ourselves (ADR 0011).
 
 ### Running a PC job
 

@@ -18,6 +18,7 @@ const String pcStateNotInstalled = 'not_installed';
 const String pcStateReplaced = 'replaced_by_update';
 const String pcStatePartly = 'partly_installed';
 const String pcStateForeign = 'foreign';
+const String pcStateRedownloadWaiting = 'redownload_waiting';
 
 const int minFreeBytes = 8 * 1024 * 1024 * 1024;
 const int pcMinFreeSameDriveBytes = 4 * 1024 * 1024 * 1024;
@@ -76,11 +77,51 @@ class PcErrorInfo {
       strings.formatError(keys, values, detail);
 }
 
+String _formatByteSize(int bytes) {
+  if (bytes >= 1024 * 1024 * 1024) {
+    return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(1)} GB';
+  }
+  if (bytes >= 1024 * 1024) {
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  }
+  if (bytes >= 1024) {
+    return '${(bytes / 1024).toStringAsFixed(1)} KB';
+  }
+  return '$bytes B';
+}
+
+List<String> _parseStringList(dynamic raw) {
+  if (raw is! List) {
+    return const <String>[];
+  }
+  return raw
+      .map((item) => item.toString())
+      .where((item) => item.isNotEmpty)
+      .toList(growable: false);
+}
+
+int _parseInt(dynamic raw) {
+  if (raw is int) {
+    return raw;
+  }
+  if (raw is num) {
+    return raw.toInt();
+  }
+  if (raw is String) {
+    return int.tryParse(raw) ?? 0;
+  }
+  return 0;
+}
+
 @immutable
 class PcViewState {
   const PcViewState({
     required this.heading,
     required this.detail,
+    this.notice = '',
+    this.state,
+    this.launcherLaunchNote = '',
+    this.showRedownloadActions = false,
     required this.gameLabel,
     required this.stateText,
     required this.stateTone,
@@ -105,6 +146,10 @@ class PcViewState {
 
   final String heading;
   final String detail;
+  final String notice;
+  final String? state;
+  final String launcherLaunchNote;
+  final bool showRedownloadActions;
   final String gameLabel;
   final String stateText;
   final PcStateTone stateTone;
@@ -140,6 +185,16 @@ PcViewState projectPcView({
   required String? installedLanguage,
   required String? installedVersion,
   required bool recoverable,
+  bool foreignBase = false,
+  bool foreignBackupAvailable = false,
+  bool? resultForeignBase,
+  bool restoredFromForeignBackup = false,
+  bool alreadyCurrent = false,
+  List<String> foreignPackages = const <String>[],
+  int foreignPackagesBytes = 0,
+  List<String> missingPackages = const <String>[],
+  List<String> deletedPackages = const <String>[],
+  bool launcherLaunchFailed = false,
   required PcErrorInfo? error,
   required String blocker,
   required Duration elapsed,
@@ -149,6 +204,7 @@ PcViewState projectPcView({
   late String installText;
   late String stateText;
   late PcStateTone stateTone;
+  var notice = '';
 
   if (state == pcStateInstalled) {
     if (installedLanguage != language.code) {
@@ -191,9 +247,15 @@ PcViewState projectPcView({
     stateTone = PcStateTone.warning;
   } else if (state == pcStateForeign) {
     heading = strings.pcHeadingForeign;
-    detail = '${strings.pcForeignInstall} ${strings.pcRepairAdvice}';
+    detail = '';
     installText = strings.pcInstall;
     stateText = strings.pcStateForeign;
+    stateTone = PcStateTone.warning;
+  } else if (state == pcStateRedownloadWaiting) {
+    heading = strings.pcRedownloadWaitingHeading;
+    detail = '';
+    installText = strings.pcRedownloadDownloadsFinished;
+    stateText = strings.pcRedownloadWaitingHeading;
     stateTone = PcStateTone.warning;
   } else if (state == pcStateNotInstalled) {
     heading = strings.pcInstallTranslation;
@@ -211,13 +273,13 @@ PcViewState projectPcView({
 
   if (busy) {
     heading = switch (activeAction) {
-      PcAction.install => strings.pcInstalling,
+      PcAction.install || PcAction.cleanForeign => strings.pcInstalling,
       PcAction.restore => strings.pcRemoving,
       PcAction.status || null => strings.pcChecking,
     };
     detail = strings.pcBusyNote;
     stateText = switch (activeAction) {
-      PcAction.install => strings.pcStateInstalling,
+      PcAction.install || PcAction.cleanForeign => strings.pcStateInstalling,
       PcAction.restore => strings.pcStateRemoving,
       PcAction.status => strings.pcStateChecking,
       null => strings.pcStateWorking,
@@ -249,6 +311,47 @@ PcViewState projectPcView({
     resultText = strings.pcOutcomeSuccess;
   }
 
+  final effectiveResultForeignBase = resultForeignBase ?? foreignBase;
+  if (!busy) {
+    if (visibleResult == PcResultKind.added) {
+      if (alreadyCurrent) {
+        notice = effectiveResultForeignBase
+            ? '${strings.pcForeignAlreadyCurrent}\n${strings.pcForeignInstalledNote}'
+            : strings.pcForeignAlreadyCurrent;
+      } else if (effectiveResultForeignBase) {
+        notice = strings.pcForeignInstalledNote;
+      } else if (restoredFromForeignBackup) {
+        notice = strings.pcForeignRestoredBackupNote;
+      }
+    } else if (visibleResult == PcResultKind.removed) {
+      if (effectiveResultForeignBase) {
+        notice = strings.pcForeignRemoveNote;
+      }
+    } else if (visibleResult == null) {
+      if (state == pcStateForeign) {
+        if (foreignBackupAvailable) {
+          notice = strings.pcForeignWarningBackup;
+        } else if (foreignPackages.isNotEmpty) {
+          notice = strings.pcForeignWarningRedownload(
+            packages: foreignPackages.join(', '),
+            size: _formatByteSize(foreignPackagesBytes),
+          );
+        } else {
+          notice = strings.pcForeignWarningOverpatch;
+        }
+      } else if (state == pcStateRedownloadWaiting) {
+        final packages = deletedPackages.isNotEmpty
+            ? deletedPackages
+            : (missingPackages.isNotEmpty ? missingPackages : foreignPackages);
+        notice = strings.pcRedownloadWaitingBody(
+          packages: packages.join(', '),
+        );
+      } else if (state == pcStateInstalled && foreignBase) {
+        notice = strings.pcForeignInstalledNote;
+      }
+    }
+  }
+
   final attentionHeading =
       stateTone == PcStateTone.warning && visibleResult == null;
   final ready = !busy && gameDir != null;
@@ -256,6 +359,13 @@ PcViewState projectPcView({
   return PcViewState(
     heading: heading,
     detail: detail,
+    notice: notice,
+    state: state,
+    launcherLaunchNote: launcherLaunchFailed
+        ? strings.pcRedownloadLauncherMissing
+        : '',
+    showRedownloadActions:
+        !busy && state == pcStateRedownloadWaiting && visibleResult == null,
     gameLabel: gameDir ?? strings.pcNoGameFound,
     stateText: stateText,
     stateTone: stateTone,
@@ -277,7 +387,6 @@ PcViewState projectPcView({
     installEnabled:
         ready &&
         blocker.isEmpty &&
-        state != pcStateForeign &&
         (state != pcStatePartly || recoverable),
     checkEnabled: ready,
     removeEnabled:
@@ -321,6 +430,19 @@ class PcController extends ChangeNotifier {
   String? _installedLanguage;
   String? _installedVersion;
   bool _recoverable = false;
+  bool _foreignBase = false;
+  bool _foreignBackupAvailable = false;
+  bool _resultForeignBase = false;
+  bool _restoredFromForeignBackup = false;
+  bool _alreadyCurrent = false;
+  List<String> _foreignPackages = const <String>[];
+  int _foreignPackagesBytes = 0;
+  List<String> _missingPackages = const <String>[];
+  List<String> _deletedPackages = const <String>[];
+  String? _launcherExePath;
+  bool _redownloadDialogPending = false;
+  bool _launcherLaunchFailed = false;
+  AceLocale _lastLanguage = AceLocale.en;
 
   bool _busy = false;
   bool _discovering = false;
@@ -350,6 +472,17 @@ class PcController extends ChangeNotifier {
   String? get installedLanguage => _installedLanguage;
   String? get installedVersion => _installedVersion;
   bool get recoverable => _recoverable;
+  bool get foreignBase => _foreignBase;
+  bool get foreignBackupAvailable => _foreignBackupAvailable;
+  bool get restoredFromForeignBackup => _restoredFromForeignBackup;
+  bool get alreadyCurrent => _alreadyCurrent;
+  List<String> get foreignPackages => _foreignPackages;
+  int get foreignPackagesBytes => _foreignPackagesBytes;
+  List<String> get missingPackages => _missingPackages;
+  List<String> get deletedPackages => _deletedPackages;
+  String? get launcherExePath => _launcherExePath;
+  bool get redownloadDialogPending => _redownloadDialogPending;
+  bool get launcherLaunchFailed => _launcherLaunchFailed;
   bool get busy => _busy;
   bool get discovering => _discovering;
   PcAction? get activeAction => _activeAction;
@@ -405,6 +538,16 @@ class PcController extends ChangeNotifier {
       installedLanguage: _installedLanguage,
       installedVersion: _installedVersion,
       recoverable: _recoverable,
+      foreignBase: _foreignBase,
+      foreignBackupAvailable: _foreignBackupAvailable,
+      resultForeignBase: _resultForeignBase,
+      restoredFromForeignBackup: _restoredFromForeignBackup,
+      alreadyCurrent: _alreadyCurrent,
+      foreignPackages: _foreignPackages,
+      foreignPackagesBytes: _foreignPackagesBytes,
+      missingPackages: _missingPackages,
+      deletedPackages: _deletedPackages,
+      launcherLaunchFailed: _launcherLaunchFailed,
       error: _error,
       blocker: blocker(strings),
       elapsed: _elapsed,
@@ -564,6 +707,9 @@ class PcController extends ChangeNotifier {
     if (_resultKind == PcResultKind.added ||
         _resultKind == PcResultKind.removed) {
       _resultKind = null;
+      _resultForeignBase = false;
+      _restoredFromForeignBackup = false;
+      _alreadyCurrent = false;
       notifyListeners();
     }
   }
@@ -591,6 +737,39 @@ class PcController extends ChangeNotifier {
     }
   }
 
+  void acknowledgeRedownloadDialog() {
+    if (_redownloadDialogPending) {
+      _redownloadDialogPending = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> openGameLauncher() async {
+    final game = _gameDir;
+    if (game == null) {
+      _launcherLaunchFailed = true;
+      notifyListeners();
+      return false;
+    }
+    var launched = false;
+    try {
+      launched = await _bridge.launchGameLauncher(game);
+    } catch (err) {
+      _appendLog('PC edition: opening game launcher failed: $err');
+      launched = false;
+    }
+    _launcherLaunchFailed = !launched;
+    notifyListeners();
+    return launched;
+  }
+
+  Future<void> downloadsFinished({AceLocale? language}) async {
+    final targetLanguage = language ?? _lastLanguage;
+    _launcherLaunchFailed = false;
+    _redownloadDialogPending = false;
+    await runAction(PcAction.install, language: targetLanguage);
+  }
+
   Future<void> runAction(
     PcAction action, {
     required AceLocale language,
@@ -603,9 +782,15 @@ class PcController extends ChangeNotifier {
       return;
     }
 
+    _lastLanguage = language;
     if (!followUp) {
+      _launcherLaunchFailed = false;
+      _redownloadDialogPending = false;
       _resultKind = null;
       _error = null;
+      _resultForeignBase = false;
+      _restoredFromForeignBackup = false;
+      _alreadyCurrent = false;
     }
     _activeAction = action;
     _followUp = followUp;
@@ -718,6 +903,24 @@ class PcController extends ChangeNotifier {
         _installedLanguage = completedReport['language'] as String?;
         _installedVersion = completedReport['version'] as String?;
         _recoverable = completedReport['recoverable'] == true;
+        if (completedReport.containsKey('foreign_base') || !_followUp) {
+          _foreignBase = completedReport['foreign_base'] == true;
+        }
+        _foreignBackupAvailable =
+            completedReport['foreign_backup_available'] == true;
+        _foreignPackages = _parseStringList(
+          completedReport['foreign_packages'],
+        );
+        _foreignPackagesBytes = _parseInt(
+          completedReport['foreign_packages_bytes'],
+        );
+        _missingPackages = _parseStringList(
+          completedReport['missing_packages'],
+        );
+        _deletedPackages = _parseStringList(
+          completedReport['deleted_packages'],
+        );
+        _launcherExePath = completedReport['launcher_exe_path'] as String?;
         final suffix = _installedLanguage != null
             ? ' ($_installedLanguage)'
             : '';
@@ -727,6 +930,15 @@ class PcController extends ChangeNotifier {
         _installedLanguage = null;
         _installedVersion = null;
         _recoverable = false;
+        _foreignBase = false;
+        _foreignBackupAvailable = false;
+        _foreignPackages = const <String>[];
+        _foreignPackagesBytes = 0;
+        _missingPackages = const <String>[];
+        _deletedPackages = const <String>[];
+        _launcherExePath = null;
+        _redownloadDialogPending = false;
+        _launcherLaunchFailed = false;
         if (!(_followUp && _error != null)) {
           _error = jobError;
         }
@@ -736,11 +948,62 @@ class PcController extends ChangeNotifier {
         }
       }
     } else {
-      if (jobError == null) {
+      final isRedownloadWaiting =
+          jobError == null &&
+          completedReport?['state'] == pcStateRedownloadWaiting;
+      if (isRedownloadWaiting) {
+        _state = pcStateRedownloadWaiting;
+        _installedLanguage = null;
+        _installedVersion = null;
+        _recoverable = false;
+        _foreignBase = false;
+        _foreignBackupAvailable = false;
+        _resultForeignBase = false;
+        _restoredFromForeignBackup = false;
+        _alreadyCurrent = false;
+        _deletedPackages = _parseStringList(
+          completedReport!['deleted_packages'],
+        );
+        _missingPackages = _parseStringList(
+          completedReport['missing_packages'],
+        );
+        _foreignPackages = _parseStringList(
+          completedReport['foreign_packages'],
+        );
+        _launcherExePath = completedReport['launcher_exe_path'] as String?;
+        _resultKind = null;
+        _resultDuration = duration;
+        _redownloadDialogPending = true;
+        _launcherLaunchFailed = false;
+        final waitingPackages = _deletedPackages.isNotEmpty
+            ? _deletedPackages
+            : _missingPackages;
+        _appendLog(
+          '\nWAITING: deleted conflicting packages (${waitingPackages.join(', ')})',
+        );
+      } else if (jobError == null) {
         _resultKind = action == PcAction.install
             ? PcResultKind.added
             : PcResultKind.removed;
         _resultDuration = duration;
+        _resultForeignBase = completedReport?['foreign_base'] == true;
+        if (action == PcAction.install) {
+          _foreignBase = _resultForeignBase;
+          _restoredFromForeignBackup =
+              completedReport?['restored_from_foreign_backup'] == true;
+          _alreadyCurrent = completedReport?['already_current'] == true;
+        } else {
+          _foreignBase = false;
+          _restoredFromForeignBackup = false;
+          _alreadyCurrent = false;
+        }
+        _foreignBackupAvailable = false;
+        _foreignPackages = const <String>[];
+        _foreignPackagesBytes = 0;
+        _missingPackages = const <String>[];
+        _deletedPackages = const <String>[];
+        _redownloadDialogPending = false;
+        _launcherLaunchFailed = false;
         _appendLog(
           '\nSUCCESS: ${action.name} finished in ${elapsedText(duration)}',
         );
@@ -751,8 +1014,9 @@ class PcController extends ChangeNotifier {
       }
       final firstKey = jobError?.keys.firstOrNull;
       final canFollowUp =
-          jobError == null ||
-          (firstKey != null && !pcNoFollowUpKeys.contains(firstKey));
+          !isRedownloadWaiting &&
+          (jobError == null ||
+              (firstKey != null && !pcNoFollowUpKeys.contains(firstKey)));
       if (autoFollowUp && canFollowUp) {
         _state = null;
         shouldRunFollowUp = true;
@@ -796,6 +1060,18 @@ class PcController extends ChangeNotifier {
     _installedLanguage = null;
     _installedVersion = null;
     _recoverable = false;
+    _foreignBase = false;
+    _foreignBackupAvailable = false;
+    _resultForeignBase = false;
+    _restoredFromForeignBackup = false;
+    _alreadyCurrent = false;
+    _foreignPackages = const <String>[];
+    _foreignPackagesBytes = 0;
+    _missingPackages = const <String>[];
+    _deletedPackages = const <String>[];
+    _launcherExePath = null;
+    _redownloadDialogPending = false;
+    _launcherLaunchFailed = false;
     _resultKind = null;
     _error = null;
   }

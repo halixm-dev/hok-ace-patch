@@ -454,6 +454,7 @@ fn catalog_request<'a>(
         previous,
         cycle_assets: &[],
         follow_btree: false,
+        foreign_base: false,
     }
 }
 

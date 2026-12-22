@@ -175,6 +175,10 @@ class _ObservingBridge implements BridgeClient {
   }
 
   @override
+  Future<bool> launchGameLauncher(String gameDir) =>
+      inner.launchGameLauncher(gameDir);
+
+  @override
   Future<String> sha256File(String path) => inner.sha256File(path);
 
   @override

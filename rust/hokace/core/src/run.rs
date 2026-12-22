@@ -40,6 +40,7 @@ pub struct RunScan<R> {
     pub fingerprints: IndexMap<String, String>,
     pub counts: Map<String, Value>,
     pub skipped: Value,
+    pub foreign_packages: Vec<String>,
 }
 
 /// The platform and catalog operations that the transaction engine delegates.
@@ -471,6 +472,18 @@ fn run_unlocked<H: RunHost>(
     if let Some(cleanup) = cleanup {
         report.insert("cleanup".to_owned(), Value::Object(cleanup));
     }
+    if !scan.foreign_packages.is_empty() {
+        report.insert(
+            "foreign_packages".to_owned(),
+            Value::Array(
+                scan.foreign_packages
+                    .iter()
+                    .cloned()
+                    .map(Value::String)
+                    .collect(),
+            ),
+        );
+    }
     let mut stages: Vec<Value> = Vec::new();
     let mut staged_run = false;
     if scan.plans.is_empty() {
@@ -781,6 +794,7 @@ mod tests {
                 plans: self.plans.clone(),
                 fingerprints: self.fingerprints.clone(),
                 skipped: Value::Array(Vec::new()),
+                foreign_packages: Vec::new(),
             })
         }
 
@@ -977,9 +991,90 @@ fn validate_launcher_changes(game: &Path, changes: &[Change]) -> Result<(), PyEr
     }
     let files = changes
         .iter()
-        .map(|change| (change.relative.clone(), change.staged.clone()))
+        .map(|change| {
+            let live_size = transaction::safe_path(game, &Value::from(change.relative.clone()))
+                .ok()
+                .filter(|path| path.is_file())
+                .and_then(|path| pyos::size(&path).ok());
+            (change.relative.clone(), change.staged.clone(), live_size)
+        })
         .collect::<Vec<_>>();
     launcher::validate_listed_sizes(&manifest, &files)
+}
+
+#[cfg(test)]
+mod launcher_size_tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn validate_launcher_changes_allows_foreign_base_same_size_and_rejects_resizes() {
+        let base = std::env::temp_dir().join(format!(
+            "hokace-launcher-foreign-size-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&base);
+        let game = base.join("game");
+        let stage = base.join("stage");
+        fs::create_dir_all(game.join("WXQ_Data")).unwrap();
+        fs::create_dir_all(&stage).unwrap();
+
+        // Launcher manifest lists 10 bytes for WXQ_Data/table.db
+        fs::write(
+            game.join(LOCAL_FILE_LIST),
+            r#"[{"file":"WXQ_Data/table.db","file_size":10}]"#,
+        )
+        .unwrap();
+        // Foreign patch already changed live file on disk to 12 bytes
+        fs::write(game.join("WXQ_Data/table.db"), b"123456789012").unwrap();
+
+        // Staged file preserves the live 12-byte size -> allowed
+        let staged_same = stage.join("same.db");
+        fs::write(&staged_same, b"abcdefghijkl").unwrap();
+        let ok = validate_launcher_changes(
+            &game,
+            &[Change {
+                relative: "WXQ_Data/table.db".into(),
+                staged: Some(staged_same),
+                before: Value::Null,
+            }],
+        );
+        assert!(ok.is_ok(), "expected foreign-base same-size write to succeed: {ok:?}");
+
+        // Staged file changes size from 12 to 14 -> rejected
+        let staged_bigger = stage.join("bigger.db");
+        fs::write(&staged_bigger, b"abcdefghijklmn").unwrap();
+        let err = validate_launcher_changes(
+            &game,
+            &[Change {
+                relative: "WXQ_Data/table.db".into(),
+                staged: Some(staged_bigger),
+                before: Value::Null,
+            }],
+        )
+        .unwrap_err();
+        assert_eq!(err.class, "RuntimeError");
+
+        // Writing LocalFileList.json directly is still rejected
+        let staged_manifest = stage.join("LocalFileList.json");
+        fs::write(&staged_manifest, b"[]").unwrap();
+        let err = validate_launcher_changes(
+            &game,
+            &[Change {
+                relative: LOCAL_FILE_LIST.into(),
+                staged: Some(staged_manifest),
+                before: Value::Null,
+            }],
+        )
+        .unwrap_err();
+        assert_eq!(err.class, "RuntimeError");
+
+        let _ = fs::remove_dir_all(&base);
+    }
+}
+
+#[allow(dead_code)]
+fn _unused_launcher_size_sentinel() {
 }
 
 /// A staged report's file name, which the runtime joins onto a path.

@@ -404,6 +404,9 @@ class _FakeBridgeClient implements BridgeClient {
   Future<String> sha256File(String path) async => '';
 
   @override
+  Future<bool> launchGameLauncher(String gameDir) async => false;
+
+  @override
   Future<Map<String, int>> resultCounts(String summaryJson) async => const {};
 
   @override
@@ -1579,6 +1582,121 @@ void main() {
       findsNothing,
     );
   });
+
+  _testAndroidWidgets(
+    'renders foreign-base warning banner on completed Android patch and remove',
+    (tester) async {
+      const en = AceStrings(AceLocale.en);
+
+      // 1. Completed Android patch with foreign_base: true
+      final patchHost = _FakeAndroidHost()
+        ..flowResponses['start'] = <String, dynamic>{
+          'step': 'start',
+          'request': <String, dynamic>{
+            'action': 'patch',
+            'run': 'run-foreign-1',
+            'flow': 'flow-foreign-1',
+          },
+        }
+        ..flowResponses['advance'] = <String, dynamic>{
+          'step': 'end',
+          'end': 'result',
+          'record': <String, dynamic>{
+            'status': 'done',
+            'action': 'patch',
+            'launch_allowed': true,
+            'foreign_base': true,
+          },
+        };
+      addTearDown(patchHost.dispose);
+      final patchController = AndroidController(host: patchHost);
+      addTearDown(patchController.dispose);
+      await patchController.initialize(
+        language: AceLocale.en,
+        autoResume: false,
+      );
+      await patchController.startTranslate();
+
+      await tester.pumpWidget(
+        _Harness(
+          key: const ValueKey<String>('foreign-patch-harness'),
+          controller: patchController,
+        ),
+      );
+      await tester.pump();
+
+      patchHost.serviceWorking = false;
+      patchHost.eventController.add(
+        const AndroidPlatformEvent(
+          type: AndroidEventType.workerFinished,
+          record:
+              '{"status":"done","action":"patch","launch_allowed":true,"foreign_base":true}',
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      var banner = tester.widget<AceNoticeBanner>(find.byType(AceNoticeBanner));
+      expect(banner.tone, AceTone.warning);
+      expect(
+        banner.text,
+        '${en.addedLoginNote}\n${en.mobileForeignInstalledNote}',
+      );
+
+      // 2. Completed Android remove with foreign_base: true
+      final removeHost = _FakeAndroidHost()
+        ..flowResponses['start'] = <String, dynamic>{
+          'step': 'start',
+          'request': <String, dynamic>{
+            'action': 'remove',
+            'run': 'run-foreign-2',
+            'flow': 'flow-foreign-2',
+          },
+        }
+        ..flowResponses['advance'] = <String, dynamic>{
+          'step': 'end',
+          'end': 'result',
+          'record': <String, dynamic>{
+            'status': 'done',
+            'action': 'remove',
+            'launch_allowed': true,
+            'foreign_base': true,
+          },
+        };
+      addTearDown(removeHost.dispose);
+      final removeController = AndroidController(host: removeHost);
+      addTearDown(removeController.dispose);
+      await removeController.initialize(
+        language: AceLocale.en,
+        autoResume: false,
+      );
+      await removeController.startRemove();
+
+      await tester.pumpWidget(
+        _Harness(
+          key: const ValueKey<String>('foreign-remove-harness'),
+          controller: removeController,
+        ),
+      );
+      await tester.pump();
+
+      removeHost.serviceWorking = false;
+      removeHost.eventController.add(
+        const AndroidPlatformEvent(
+          type: AndroidEventType.workerFinished,
+          record:
+              '{"status":"done","action":"remove","launch_allowed":true,"foreign_base":true}',
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      banner = tester.widget<AceNoticeBanner>(find.byType(AceNoticeBanner));
+      expect(banner.tone, AceTone.warning);
+      expect(
+        banner.text,
+        '${en.removedLoginNote}\n${en.mobileForeignRemoveNote}',
+      );
+    },
+  );
 
   _testAndroidWidgets('renders live elapsed line, timestamped live logs, and completed patch duration in EN and ID', (
     tester,

@@ -221,6 +221,7 @@ impl RunHost for Host {
                 .collect(),
             counts: result["counts"].as_object().unwrap().clone(),
             skipped: result["skipped"].clone(),
+            foreign_packages: Vec::new(),
         })
     }
 

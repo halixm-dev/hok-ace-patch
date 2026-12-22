@@ -574,6 +574,20 @@ class AceStrings {
   String get statusDone => lookup('status_done');
   String get statusNeedsAttention => lookup('status_needs_attention');
   String communityPatcherVersion({required String version}) => lookup('community_patcher_version', {'version': version});
+  String get pcForeignWarningBackup => lookup('pc_foreign_warning_backup');
+  String get pcForeignWarningOverpatch => lookup('pc_foreign_warning_overpatch');
+  String get pcForeignInstalledNote => lookup('pc_foreign_installed_note');
+  String get pcForeignRestoredBackupNote => lookup('pc_foreign_restored_backup_note');
+  String get pcForeignAlreadyCurrent => lookup('pc_foreign_already_current');
+  String get pcForeignRemoveNote => lookup('pc_foreign_remove_note');
+  String get mobileForeignInstalledNote => lookup('mobile_foreign_installed_note');
+  String get mobileForeignRemoveNote => lookup('mobile_foreign_remove_note');
+  String pcForeignWarningRedownload({required String packages, required String size}) => lookup('pc_foreign_warning_redownload', {'packages': packages, 'size': size});
+  String get pcRedownloadWaitingHeading => lookup('pc_redownload_waiting_heading');
+  String pcRedownloadWaitingBody({required String packages}) => lookup('pc_redownload_waiting_body', {'packages': packages});
+  String get pcRedownloadOpenLauncher => lookup('pc_redownload_open_launcher');
+  String get pcRedownloadDownloadsFinished => lookup('pc_redownload_downloads_finished');
+  String get pcRedownloadLauncherMissing => lookup('pc_redownload_launcher_missing');
 
   static const Map<String, Map<AceLocale, String>> _table = {
     'patcher_version': {AceLocale.en: 'Patcher version', AceLocale.id: 'Versi patcher'},
@@ -1109,5 +1123,19 @@ class AceStrings {
     'status_done': {AceLocale.en: 'Done', AceLocale.id: 'Selesai'},
     'status_needs_attention': {AceLocale.en: 'Needs attention', AceLocale.id: 'Perlu perhatian'},
     'community_patcher_version': {AceLocale.en: 'COMMUNITY PATCHER · V{version}', AceLocale.id: 'PATCHER KOMUNITAS · V{version}'},
+    'pc_foreign_warning_backup': {AceLocale.en: 'Another patcher translated this game and kept its originals. Select Install to restore them first.', AceLocale.id: 'Patcher lain sudah menerjemahkan game ini dan menyimpan file aslinya. Pilih Pasang untuk memulihkannya lebih dulu.'},
+    'pc_foreign_warning_overpatch': {AceLocale.en: 'Another patcher translated this game. You can still select Install. Remove translation restores these files; use Repair in the game launcher for original Chinese.', AceLocale.id: 'Patcher lain sudah menerjemahkan game ini. Anda tetap bisa memilih Pasang. Hapus terjemahan mengembalikan file ini; gunakan Perbaiki di launcher game untuk bahasa Mandarin asli.'},
+    'pc_foreign_installed_note': {AceLocale.en: 'Installed over files from another patcher. Remove translation restores those files. Use Repair in the game launcher for original Chinese.', AceLocale.id: 'Dipasang di atas file dari patcher lain. Hapus terjemahan mengembalikan file tersebut. Gunakan Perbaiki di launcher game untuk bahasa Mandarin asli.'},
+    'pc_foreign_restored_backup_note': {AceLocale.en: 'Restored original files from the previous patcher backup before installing.', AceLocale.id: 'File asli dipulihkan dari cadangan patcher sebelumnya sebelum pemasangan.'},
+    'pc_foreign_already_current': {AceLocale.en: 'The existing translation already matches this language pack. No files needed changes.', AceLocale.id: 'Terjemahan yang ada sudah cocok dengan paket bahasa ini. Tidak ada file yang perlu diubah.'},
+    'pc_foreign_remove_note': {AceLocale.en: 'Restored the files saved before this patcher ran. Use Repair in the game launcher for original Chinese.', AceLocale.id: 'File sebelum patcher ini dijalankan telah dipulihkan. Gunakan Perbaiki di launcher game untuk bahasa Mandarin asli.'},
+    'mobile_foreign_installed_note': {AceLocale.en: 'Installed over files from another patcher. Remove translation restores those files. Clear the game\'s data for original Chinese.', AceLocale.id: 'Dipasang di atas file dari patcher lain. Hapus terjemahan mengembalikan file tersebut. Hapus data game untuk bahasa Mandarin asli.'},
+    'mobile_foreign_remove_note': {AceLocale.en: 'Restored the files saved before this patcher ran. Clear the game\'s data for original Chinese.', AceLocale.id: 'File sebelum patcher ini dijalankan telah dipulihkan. Hapus data game untuk bahasa Mandarin asli.'},
+    'pc_foreign_warning_redownload': {AceLocale.en: 'Another patcher translated packages {packages} ({size}) with no saved originals. Select Install to delete them and re-download.', AceLocale.id: 'Patcher lain menerjemahkan paket {packages} ({size}) tanpa file asli. Pilih Pasang untuk menghapusnya dan unduh ulang.'},
+    'pc_redownload_waiting_heading': {AceLocale.en: 'Re-download original files', AceLocale.id: 'Unduh ulang file asli'},
+    'pc_redownload_waiting_body': {AceLocale.en: 'Conflicting packages were deleted ({packages}). Open the game launcher to download original files. Close it, then select Downloads finished.', AceLocale.id: 'Paket yang bentrok telah dihapus ({packages}). Buka launcher game untuk mengunduh file asli. Tutup launcher, lalu pilih Unduhan selesai.'},
+    'pc_redownload_open_launcher': {AceLocale.en: 'Open game launcher', AceLocale.id: 'Buka launcher game'},
+    'pc_redownload_downloads_finished': {AceLocale.en: 'Downloads finished', AceLocale.id: 'Unduhan selesai'},
+    'pc_redownload_launcher_missing': {AceLocale.en: 'Open the game launcher manually to download the original files.', AceLocale.id: 'Buka launcher game secara manual untuk mengunduh file asli.'},
   };
 }

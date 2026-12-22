@@ -147,8 +147,17 @@ pub fn load_catalog(folder: &Path, supplement: &Supplement) -> Result<Loaded, Py
     let changed = terminology::apply(&mut data, language.terms())
         .map_err(|error| PyError::new("TypeError", error.0))?;
     catalog_updates::apply(&mut data, language.code).map_err(text_error)?;
-    let catalog =
+    let mut catalog =
         CatalogData::from_value(&data).map_err(|error| PyError::new(error.class, error.message))?;
+    if language.code == "id"
+        && let Some(english_dir) = folder
+            .parent()
+            .map(|parent| parent.join(languages::ENGLISH.catalog))
+            .filter(|dir| dir.join("catalog.json.gz").is_file())
+    {
+        let english = load_catalog(&english_dir, supplement)?;
+        catalog.merge_english_bridge(&english.catalog);
+    }
     Ok(Loaded {
         catalog,
         terminology: changed,
@@ -1105,6 +1114,14 @@ pub fn drop_uncatalogued_tables(
                 .map(|(_, counts)| counts.iter().map(|(k, v)| (*k, *v as i64)).collect())
                 .unwrap_or_default();
             *counts.entry("tables".to_owned()).or_insert(0) -= 1;
+            if let Some(bridged) = seen.get("bridged_from_english").copied().filter(|&n| n > 0) {
+                let next = counts.get("bridged_from_english").copied().unwrap_or(0) - bridged;
+                if next > 0 {
+                    counts.insert("bridged_from_english".to_owned(), next);
+                } else {
+                    counts.shift_remove("bridged_from_english");
+                }
+            }
             for key in ["records", "translated", "unknown"] {
                 let value =
                     counts.get(key).copied().unwrap_or(0) - seen.get(key).copied().unwrap_or(0);
@@ -1294,6 +1311,7 @@ pub fn build_patch(
     let skipped_count = report.skipped.len();
     let fingerprints = report.fingerprints;
     let fallbacks = report.fallbacks;
+    let foreign_packages = report.foreign_packages;
     let plans = drop_uncatalogued_tables(report.plans, catalog, &mut counts, log)?;
     let folders: Vec<PathBuf> = plans.iter().map(|plan| plan.replacements.clone()).collect();
     resource_tokens::expand_staged(
@@ -1535,7 +1553,7 @@ pub fn build_patch(
 
     let counts_value: Map<String, Value> =
         counts.iter().map(|(k, v)| (k.clone(), json!(v))).collect();
-    let summary = json!({
+    let mut summary = json!({
         "language": language.code,
         "counts": counts_value,
         "skipped_count": skipped_count,
@@ -1546,6 +1564,9 @@ pub fn build_patch(
         "append_skipped": append_skipped,
         "cycle_assets": candidates.iter().map(|h| format!("{h:016X}")).collect::<Vec<_>>(),
     });
+    if !foreign_packages.is_empty() {
+        summary["foreign_packages"] = json!(foreign_packages);
+    }
     pyos::write_text(
         &output.join("device_patch_summary.json"),
         &pyos::dumps(&summary, Layout::Indent2),
@@ -1623,5 +1644,69 @@ mod tests {
                            "loop": "full", "key": "k", "dropped": ["0000000000000001"], "attributions": []});
         let confirmed = confirm_retry_proofs(&[proof.clone(), proof]);
         assert_eq!(confirmed["proofs"][0]["confirmations"], json!(2));
+    }
+
+    #[test]
+    fn load_catalog_merges_english_bridge_for_indonesian() {
+        use flate2::{Compression, write::GzEncoder};
+        use std::io::Write;
+
+        let root = std::env::temp_dir().join(format!(
+            "hokace-id-bridge-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&root);
+        let en_dir = root.join("catalog");
+        let id_dir = root.join("catalog_id");
+        fs::create_dir_all(&en_dir).unwrap();
+        fs::create_dir_all(&id_dir).unwrap();
+
+        let write_gz = |dir: &Path, body: Value| {
+            let mut encoder = GzEncoder::new(Vec::new(), Compression::default());
+            encoder
+                .write_all(serde_json::to_string(&body).unwrap().as_bytes())
+                .unwrap();
+            fs::write(dir.join("catalog.json.gz"), encoder.finish().unwrap()).unwrap();
+        };
+        let supp_dir = root.join("supplement");
+        fs::create_dir_all(&supp_dir).unwrap();
+        fs::write(supp_dir.join("texts.json"), "[]").unwrap();
+        fs::write(supp_dir.join("leaderboards.json"), "[]").unwrap();
+        let supplement = Supplement::load(&supp_dir).unwrap();
+        write_gz(
+            &en_dir,
+            json!({
+                "schema": 1,
+                "unique": {"你好": "Hello", "开始": "Start"},
+                "contextual": [],
+                "table_hashes": ["0000000000000001"],
+                "graphics": []
+            }),
+        );
+        write_gz(
+            &id_dir,
+            json!({
+                "schema": 1,
+                "unique": {"你好": "Halo", "开始": "Mulai"},
+                "contextual": [],
+                "table_hashes": ["0000000000000001"],
+                "graphics": []
+            }),
+        );
+
+        let loaded_id = load_catalog(&id_dir, &supplement).unwrap();
+        assert_eq!(
+            loaded_id.catalog.english_bridge.get("Hello"),
+            Some(&("Halo".to_owned(), "你好".to_owned()))
+        );
+        assert_eq!(
+            loaded_id.catalog.english_bridge.get("Start"),
+            Some(&("Mulai".to_owned(), "开始".to_owned()))
+        );
+
+        let loaded_en = load_catalog(&en_dir, &supplement).unwrap();
+        assert!(loaded_en.catalog.english_bridge.is_empty());
+
+        let _ = fs::remove_dir_all(&root);
     }
 }

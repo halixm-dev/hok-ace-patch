@@ -281,6 +281,114 @@ pub fn file_digest(path: &Path) -> Result<Option<String>, PyError> {
     }
 }
 
+/// Read `launcherExePath` from `<game>/launcherConfig.json` when it is non-empty and exists on disk.
+pub fn read_launcher_exe_path(game: &Path) -> Option<PathBuf> {
+    let text = fs::read_to_string(game.join("launcherConfig.json")).ok()?;
+    let value: serde_json::Value = serde_json::from_str(&text).ok()?;
+    let raw = value.get("launcherExePath")?.as_str()?.trim();
+    if raw.is_empty() {
+        return None;
+    }
+    let path = PathBuf::from(raw);
+    path.is_file().then_some(path)
+}
+
+fn builtin_package_id(relative: &str) -> Option<&str> {
+    let normalized = relative.trim_start_matches(['/', '\\']);
+    let mut parts = normalized.split(['/', '\\']);
+    let p0 = parts.next()?;
+    let p1 = parts.next()?;
+    let p2 = parts.next()?;
+    let pkg = parts.next()?;
+    let _file = parts.next()?;
+    if crate::pyos::casefold(p0) == "wxq_data"
+        && crate::pyos::casefold(p1) == "package"
+        && crate::pyos::casefold(p2) == "builtin"
+        && crate::pyos::is_ascii_decimal(pkg)
+    {
+        Some(pkg)
+    } else {
+        None
+    }
+}
+
+/// Return sorted unique decimal package IDs listed in `LocalFileList.json` under
+/// `WXQ_Data/Package/builtin/<pkg>/...` whose file is missing on disk.
+pub fn missing_listed_packages(game: &Path) -> Result<Vec<String>, PyError> {
+    let list_path = game.join(crate::launcher::LOCAL_FILE_LIST);
+    if !crate::pyos::is_file(&list_path)? {
+        return Ok(Vec::new());
+    }
+    let entries = crate::launcher::load_entries(&list_path)?;
+    let mut missing = HashSet::new();
+    for entry in &entries {
+        let file = crate::launcher::entry_file(entry);
+        let Some(pkg) = builtin_package_id(file) else {
+            continue;
+        };
+        let normalized = file.replace('\\', "/");
+        let relative = normalized.trim_start_matches('/');
+        let path = crate::transaction::safe_path(
+            game,
+            &serde_json::Value::String(relative.to_owned()),
+        )?;
+        if !crate::pyos::is_file(&path)? {
+            missing.insert(pkg.to_owned());
+        }
+    }
+    let mut out: Vec<String> = missing.into_iter().collect();
+    out.sort_by_key(|name| crate::pristine_delta::decimal_key(name));
+    Ok(out)
+}
+
+/// Return sorted unique decimal package IDs listed in `LocalFileList.json` under
+/// `WXQ_Data/Package/builtin/<pkg>/...` whose on-disk size differs from the listed size.
+pub fn mismatched_size_packages(game: &Path) -> Result<Vec<String>, PyError> {
+    let list_path = game.join(crate::launcher::LOCAL_FILE_LIST);
+    if !crate::pyos::is_file(&list_path)? {
+        return Ok(Vec::new());
+    }
+    let entries = crate::launcher::load_entries(&list_path)?;
+    let mut mismatched = HashSet::new();
+    for entry in &entries {
+        let file = crate::launcher::entry_file(entry);
+        let Some(pkg) = builtin_package_id(file) else {
+            continue;
+        };
+        let normalized = file.replace('\\', "/");
+        let relative = normalized.trim_start_matches('/');
+        let path = crate::transaction::safe_path(
+            game,
+            &serde_json::Value::String(relative.to_owned()),
+        )?;
+        let Ok(meta) = fs::metadata(&path) else {
+            continue;
+        };
+        if meta.is_file()
+            && !crate::launcher::same_size(&crate::launcher::entry_size(entry), meta.len())
+        {
+            mismatched.insert(pkg.to_owned());
+        }
+    }
+    let mut out: Vec<String> = mismatched.into_iter().collect();
+    out.sort_by_key(|name| crate::pristine_delta::decimal_key(name));
+    Ok(out)
+}
+
+/// Sum on-disk file sizes of `WXQ_Data/Package/builtin/<pkg>` for each package ID in `packages`.
+pub fn package_dirs_bytes(game: &Path, packages: &[String]) -> u64 {
+    let builtin = game.join("WXQ_Data").join("Package").join("builtin");
+    let mut total = 0u64;
+    for pkg in packages {
+        if !crate::pyos::is_ascii_decimal(pkg) {
+            continue;
+        }
+        let (_, bytes) = crate::build_device_patch::tree_size(&builtin.join(pkg));
+        total = total.saturating_add(bytes);
+    }
+    total
+}
+
 /// Detect title changes left by an older patch. Filesystem errors mean no evidence.
 pub fn title_changed(path: &Path) -> Result<bool, PyError> {
     let Ok(bytes) = fs::read(path) else {

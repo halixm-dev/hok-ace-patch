@@ -4065,6 +4065,106 @@
       ],
       "en": "COMMUNITY PATCHER · V{version}",
       "id": "PATCHER KOMUNITAS · V{version}"
+    },
+    "pc_foreign_warning_backup": {
+      "platforms": [
+        "windows"
+      ],
+      "en": "Another patcher translated this game and kept its originals. Select Install to restore them first.",
+      "id": "Patcher lain sudah menerjemahkan game ini dan menyimpan file aslinya. Pilih Pasang untuk memulihkannya lebih dulu."
+    },
+    "pc_foreign_warning_overpatch": {
+      "platforms": [
+        "windows"
+      ],
+      "en": "Another patcher translated this game. You can still select Install. Remove translation restores these files; use Repair in the game launcher for original Chinese.",
+      "id": "Patcher lain sudah menerjemahkan game ini. Anda tetap bisa memilih Pasang. Hapus terjemahan mengembalikan file ini; gunakan Perbaiki di launcher game untuk bahasa Mandarin asli."
+    },
+    "pc_foreign_installed_note": {
+      "platforms": [
+        "windows"
+      ],
+      "en": "Installed over files from another patcher. Remove translation restores those files. Use Repair in the game launcher for original Chinese.",
+      "id": "Dipasang di atas file dari patcher lain. Hapus terjemahan mengembalikan file tersebut. Gunakan Perbaiki di launcher game untuk bahasa Mandarin asli."
+    },
+    "pc_foreign_restored_backup_note": {
+      "platforms": [
+        "windows"
+      ],
+      "en": "Restored original files from the previous patcher backup before installing.",
+      "id": "File asli dipulihkan dari cadangan patcher sebelumnya sebelum pemasangan."
+    },
+    "pc_foreign_already_current": {
+      "platforms": [
+        "windows"
+      ],
+      "en": "The existing translation already matches this language pack. No files needed changes.",
+      "id": "Terjemahan yang ada sudah cocok dengan paket bahasa ini. Tidak ada file yang perlu diubah."
+    },
+    "pc_foreign_remove_note": {
+      "platforms": [
+        "windows"
+      ],
+      "en": "Restored the files saved before this patcher ran. Use Repair in the game launcher for original Chinese.",
+      "id": "File sebelum patcher ini dijalankan telah dipulihkan. Gunakan Perbaiki di launcher game untuk bahasa Mandarin asli."
+    },
+    "mobile_foreign_installed_note": {
+      "platforms": [
+        "android",
+        "windows"
+      ],
+      "en": "Installed over files from another patcher. Remove translation restores those files. Clear the game's data for original Chinese.",
+      "id": "Dipasang di atas file dari patcher lain. Hapus terjemahan mengembalikan file tersebut. Hapus data game untuk bahasa Mandarin asli."
+    },
+    "mobile_foreign_remove_note": {
+      "platforms": [
+        "android",
+        "windows"
+      ],
+      "en": "Restored the files saved before this patcher ran. Clear the game's data for original Chinese.",
+      "id": "File sebelum patcher ini dijalankan telah dipulihkan. Hapus data game untuk bahasa Mandarin asli."
+    },
+    "pc_foreign_warning_redownload": {
+      "platforms": [
+        "windows"
+      ],
+      "en": "Another patcher translated packages {packages} ({size}) with no saved originals. Select Install to delete them and re-download.",
+      "id": "Patcher lain menerjemahkan paket {packages} ({size}) tanpa file asli. Pilih Pasang untuk menghapusnya dan unduh ulang."
+    },
+    "pc_redownload_waiting_heading": {
+      "platforms": [
+        "windows"
+      ],
+      "en": "Re-download original files",
+      "id": "Unduh ulang file asli"
+    },
+    "pc_redownload_waiting_body": {
+      "platforms": [
+        "windows"
+      ],
+      "en": "Conflicting packages were deleted ({packages}). Open the game launcher to download original files. Close it, then select Downloads finished.",
+      "id": "Paket yang bentrok telah dihapus ({packages}). Buka launcher game untuk mengunduh file asli. Tutup launcher, lalu pilih Unduhan selesai."
+    },
+    "pc_redownload_open_launcher": {
+      "platforms": [
+        "windows"
+      ],
+      "en": "Open game launcher",
+      "id": "Buka launcher game"
+    },
+    "pc_redownload_downloads_finished": {
+      "platforms": [
+        "windows"
+      ],
+      "en": "Downloads finished",
+      "id": "Unduhan selesai"
+    },
+    "pc_redownload_launcher_missing": {
+      "platforms": [
+        "windows"
+      ],
+      "en": "Open the game launcher manually to download the original files.",
+      "id": "Buka launcher game secara manual untuk mengunduh file asli."
     }
   }
 }

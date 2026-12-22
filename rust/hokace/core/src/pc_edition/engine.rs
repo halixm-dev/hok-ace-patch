@@ -138,8 +138,17 @@ impl<L: package_metadata::Loader + OfficialPackageBuilder> RunHost for Engine<'_
                 .total
                 .into_iter()
                 .map(|(key, count)| (key.to_owned(), Value::from(count)))
+                .chain(
+                    (report.foreign_non_cjk > 0).then(|| {
+                        (
+                            "foreign_non_cjk".to_owned(),
+                            Value::from(report.foreign_non_cjk),
+                        )
+                    }),
+                )
                 .collect(),
             skipped: Value::Array(skipped),
+            foreign_packages: report.foreign_packages,
         })
     }
 

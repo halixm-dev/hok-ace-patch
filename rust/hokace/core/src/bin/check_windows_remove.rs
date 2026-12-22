@@ -183,7 +183,7 @@ fn action(
     let mut input = None;
     let (summary, rebuilt) = if let Some((staged, summary)) = staged.zip(summary) {
         if restored.rebuilt.is_none() || !restored.replaced.is_empty() {
-            check_first_delta(&summary, &restored.replaced, &mut |_| ())?;
+            let _ = check_first_delta(&summary, &restored.replaced, &mut |_| ())?;
         }
         let payload = attempt.join("payload");
         fs::create_dir(&payload)?;

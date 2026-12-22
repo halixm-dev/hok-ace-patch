@@ -292,6 +292,7 @@ class AndroidWorkerRecord {
   int get freeBytes => _intValue('free_bytes');
   bool get removedSavedApks => raw['removed_saved_apks'] == true;
   bool get storageWait => raw['storage_wait'] == true;
+  bool get foreignBase => raw['foreign_base'] == true;
 
   int _intValue(String key) {
     final value = raw[key];

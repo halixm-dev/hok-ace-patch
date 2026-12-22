@@ -12,6 +12,7 @@ import 'package:hokace_patcher/src/generated/strings.g.dart';
 import 'package:hokace_patcher/src/generated/tokens.g.dart';
 import 'package:hokace_patcher/src/platform/windows_host.dart';
 import 'package:hokace_patcher/src/settings/app_settings.dart';
+import 'package:hokace_patcher/src/ui/shared/ace_widgets.dart';
 import 'package:hokace_patcher/src/ui/shared/ace_surface_card.dart';
 
 class _MockPcBridge implements BridgeClient {
@@ -23,6 +24,20 @@ class _MockPcBridge implements BridgeClient {
   String installedState = 'not_installed';
   String? installedLanguage;
   String? installedVersion;
+  bool foreignBase = false;
+  bool foreignBackupAvailable = false;
+  bool installForeignBase = false;
+  bool installRestoredFromForeignBackup = false;
+  bool installAlreadyCurrent = false;
+  bool restoreForeignBase = false;
+  bool launchGameLauncherResult = true;
+  final List<String> launchedGameDirs = [];
+  List<String> foreignPackages = const [];
+  int foreignPackagesBytes = 0;
+  List<String> missingPackages = const [];
+  List<String> deletedPackages = const [];
+  String? launcherExePath;
+  bool installRedownloadWaiting = false;
   Completer<void>? holdJobCompleter;
   final List<PcJobRequest> recordedJobs = [];
 
@@ -68,20 +83,44 @@ class _MockPcBridge implements BridgeClient {
     if (holdJobCompleter != null && request.action != PcAction.status) {
       await holdJobCompleter!.future;
     }
-    if (request.action == PcAction.install) {
+    if (request.action == PcAction.install && installRedownloadWaiting) {
+      installedState = 'redownload_waiting';
+      installedLanguage = null;
+      installedVersion = null;
+      foreignBase = false;
+      foreignBackupAvailable = false;
+      pendingRecovery = false;
+      yield JobEvent.completed(
+        reportJson: jsonEncode({
+          'action': 'install',
+          'state': 'redownload_waiting',
+          'deleted_packages': deletedPackages,
+          'missing_packages': missingPackages,
+          'foreign_packages': foreignPackages,
+          'launcher_exe_path': launcherExePath,
+        }),
+      );
+    } else if (request.action == PcAction.install) {
       installedState = 'installed';
       installedLanguage = request.language == BridgeLanguage.id ? 'id' : 'en';
       installedVersion = request.version;
+      foreignBase = installForeignBase;
+      foreignBackupAvailable = false;
       pendingRecovery = false;
       yield JobEvent.completed(
         reportJson: jsonEncode({
           'action': 'install',
           'state': installedState,
           'language': installedLanguage,
+          'foreign_base': installForeignBase,
+          'restored_from_foreign_backup': installRestoredFromForeignBackup,
+          'already_current': installAlreadyCurrent,
           'counts': {'translated': 10},
         }),
       );
     } else if (request.action == PcAction.restore) {
+      foreignBase = false;
+      foreignBackupAvailable = false;
       installedState = 'not_installed';
       installedLanguage = null;
       installedVersion = null;
@@ -91,6 +130,7 @@ class _MockPcBridge implements BridgeClient {
           'action': 'restore',
           'state': installedState,
           'language': null,
+          'foreign_base': restoreForeignBase,
         }),
       );
     } else {
@@ -101,6 +141,13 @@ class _MockPcBridge implements BridgeClient {
           'language': installedLanguage,
           'version': installedVersion,
           'recoverable': pendingRecovery,
+          'foreign_base': foreignBase,
+          'foreign_backup_available': foreignBackupAvailable,
+          'foreign_packages': foreignPackages,
+          'foreign_packages_bytes': foreignPackagesBytes,
+          'missing_packages': missingPackages,
+          'deleted_packages': deletedPackages,
+          'launcher_exe_path': launcherExePath,
         }),
       );
     }
@@ -148,6 +195,12 @@ class _MockPcBridge implements BridgeClient {
 
   @override
   Future<String> sha256File(String path) async => '';
+
+  @override
+  Future<bool> launchGameLauncher(String gameDir) async {
+    launchedGameDirs.add(gameDir);
+    return launchGameLauncherResult;
+  }
 
   @override
   Future<Map<String, int>> resultCounts(String summaryJson) async => const {};
@@ -252,6 +305,284 @@ Widget _buildPcApp({
 }
 
 void main() {
+  testWidgets(
+    'PC foreign without backup shows package/size warning, redownload dialog, launcher fallback, persistent card, and Downloads finished flow',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      const en = AceStrings(AceLocale.en);
+      try {
+        tester.view.physicalSize = const Size(1040, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final bridge = _MockPcBridge()
+          ..installedState = 'foreign'
+          ..foreignBackupAvailable = false
+          ..foreignPackages = const ['0', '10']
+          ..foreignPackagesBytes = 2 * 1024 * 1024 * 1024
+          ..deletedPackages = const ['0', '10']
+          ..missingPackages = const ['0', '10']
+          ..installRedownloadWaiting = true;
+        final host = _MockHost();
+        final settings = _MemorySettings();
+
+        await tester.pumpWidget(
+          _buildPcApp(bridge: bridge, host: host, settings: settings),
+        );
+        await tester.pumpAndSettle();
+
+        // 1. Check reports foreign without backup + package list & size.
+        await tester.tap(find.text(en.pcCheck));
+        await tester.pumpAndSettle();
+
+        final expectedForeignWarning = en.pcForeignWarningRedownload(
+          packages: '0, 10',
+          size: '2.0 GB',
+        );
+        final warningBanner = tester.widget<AceNoticeBanner>(
+          find.byType(AceNoticeBanner),
+        );
+        expect(warningBanner.tone, AceTone.warning);
+        expect(warningBanner.text, expectedForeignWarning);
+        final installBtn = tester.widget<FilledButton>(
+          find.widgetWithText(FilledButton, en.pcInstall),
+        );
+        expect(installBtn.onPressed, isNotNull);
+
+        // 2. Install deletes conflicting packages and opens the redownload dialog.
+        await tester.tap(find.widgetWithText(FilledButton, en.pcInstall));
+        await tester.pumpAndSettle();
+
+        final expectedWaitingBody = en.pcRedownloadWaitingBody(
+          packages: '0, 10',
+        );
+        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text(en.pcRedownloadWaitingHeading),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text(expectedWaitingBody),
+          ),
+          findsOneWidget,
+        );
+
+        // 3. Open game launcher succeeds -> calls bridge without missing note.
+        bridge.launchGameLauncherResult = true;
+        await tester.tap(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text(en.pcRedownloadOpenLauncher),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(bridge.launchedGameDirs, [r'D:\Games\WXQ']);
+        expect(find.text(en.pcRedownloadLauncherMissing), findsNothing);
+
+        // 4. Open game launcher returns false -> shows manual fallback note in dialog.
+        bridge.launchGameLauncherResult = false;
+        await tester.tap(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text(en.pcRedownloadOpenLauncher),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(bridge.launchedGameDirs, [r'D:\Games\WXQ', r'D:\Games\WXQ']);
+        expect(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text(en.pcRedownloadLauncherMissing),
+          ),
+          findsOneWidget,
+        );
+
+        // 5. Dismissing dialog leaves persistent redownload_waiting status card + buttons.
+        Navigator.of(tester.element(find.byType(AlertDialog))).pop();
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(find.text(en.pcRedownloadWaitingHeading), findsOneWidget);
+        expect(find.text(expectedWaitingBody), findsOneWidget);
+        expect(find.text(en.pcRedownloadLauncherMissing), findsOneWidget);
+        expect(
+          find.widgetWithText(FilledButton, en.pcRedownloadDownloadsFinished),
+          findsOneWidget,
+        );
+        expect(
+          find.widgetWithText(OutlinedButton, en.pcRedownloadOpenLauncher),
+          findsOneWidget,
+        );
+        expect(
+          find.widgetWithText(OutlinedButton, en.pcCheck),
+          findsOneWidget,
+        );
+
+        // 6a. Tapping Downloads finished while packages are still missing re-opens dialog.
+        await tester.tap(
+          find.widgetWithText(FilledButton, en.pcRedownloadDownloadsFinished),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsOneWidget);
+
+        // 6b. Once originals are downloaded, Downloads finished completes install cleanly.
+        bridge.installRedownloadWaiting = false;
+        await tester.tap(
+          find.descendant(
+            of: find.byType(AlertDialog),
+            matching: find.text(en.pcRedownloadDownloadsFinished),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsNothing);
+        expect(find.text(en.pcOutcomeSuccess), findsOneWidget);
+        expect(find.text(en.translationAdded), findsOneWidget);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    },
+  );
+  testWidgets(
+    'PC foreign state enables Install and shows backup or overpatch warning banner without repair advice',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      const en = AceStrings(AceLocale.en);
+      try {
+        tester.view.physicalSize = const Size(1040, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final bridge = _MockPcBridge()
+          ..installedState = 'foreign'
+          ..foreignBackupAvailable = true;
+        final host = _MockHost();
+        final settings = _MemorySettings();
+
+        await tester.pumpWidget(
+          _buildPcApp(bridge: bridge, host: host, settings: settings),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text(en.pcCheck));
+        await tester.pumpAndSettle();
+
+        final backupBanner = tester.widget<AceNoticeBanner>(
+          find.byType(AceNoticeBanner),
+        );
+        expect(backupBanner.tone, AceTone.warning);
+        expect(backupBanner.text, en.pcForeignWarningBackup);
+        expect(find.text(en.pcRepairAdvice), findsNothing);
+        final installButton = tester.widget<FilledButton>(
+          find.widgetWithText(FilledButton, en.pcInstall),
+        );
+        expect(installButton.onPressed, isNotNull);
+
+        // Without backup available -> overpatch warning banner, still enabled.
+        bridge.foreignBackupAvailable = false;
+        await tester.tap(find.text(en.pcCheck));
+        await tester.pumpAndSettle();
+
+        final overpatchBanner = tester.widget<AceNoticeBanner>(
+          find.byType(AceNoticeBanner),
+        );
+        expect(overpatchBanner.tone, AceTone.warning);
+        expect(overpatchBanner.text, en.pcForeignWarningOverpatch);
+        expect(find.text(en.pcRepairAdvice), findsNothing);
+        final installButton2 = tester.widget<FilledButton>(
+          find.widgetWithText(FilledButton, en.pcInstall),
+        );
+        expect(installButton2.onPressed, isNotNull);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    },
+  );
+
+  testWidgets(
+    'PC foreign-base install, already-current, backup restore, installed check, and remove show expected banners',
+    (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      const en = AceStrings(AceLocale.en);
+      try {
+        tester.view.physicalSize = const Size(1040, 800);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final bridge = _MockPcBridge()
+          ..installedState = 'foreign'
+          ..foreignBackupAvailable = false
+          ..installForeignBase = true;
+        final host = _MockHost();
+        final settings = _MemorySettings();
+
+        await tester.pumpWidget(
+          _buildPcApp(bridge: bridge, host: host, settings: settings),
+        );
+        await tester.pumpAndSettle();
+
+        // 1. Completed install with foreign_base: true
+        await tester.tap(find.widgetWithText(FilledButton, en.pcInstall));
+        await tester.pumpAndSettle();
+        var banner = tester.widget<AceNoticeBanner>(
+          find.byType(AceNoticeBanner),
+        );
+        expect(banner.tone, AceTone.warning);
+        expect(banner.text, en.pcForeignInstalledNote);
+
+        // 2. Completed install with foreign_base: true and already_current: true
+        bridge.installAlreadyCurrent = true;
+        await tester.tap(find.widgetWithText(FilledButton, en.pcReapply));
+        await tester.pumpAndSettle();
+        banner = tester.widget<AceNoticeBanner>(find.byType(AceNoticeBanner));
+        expect(banner.tone, AceTone.warning);
+        expect(
+          banner.text,
+          '${en.pcForeignAlreadyCurrent}\n${en.pcForeignInstalledNote}',
+        );
+
+        // 3. Completed install with restored_from_foreign_backup: true
+        bridge
+          ..installForeignBase = false
+          ..installAlreadyCurrent = false
+          ..installRestoredFromForeignBackup = true;
+        await tester.tap(find.widgetWithText(FilledButton, en.pcReapply));
+        await tester.pumpAndSettle();
+        banner = tester.widget<AceNoticeBanner>(find.byType(AceNoticeBanner));
+        expect(banner.tone, AceTone.warning);
+        expect(banner.text, en.pcForeignRestoredBackupNote);
+
+        // 4. Standalone Check with state == 'installed' and foreign_base: true
+        bridge
+          ..installedState = 'installed'
+          ..installedLanguage = 'en'
+          ..foreignBase = true;
+        await tester.tap(find.text(en.pcCheck));
+        await tester.pumpAndSettle();
+        banner = tester.widget<AceNoticeBanner>(find.byType(AceNoticeBanner));
+        expect(banner.tone, AceTone.warning);
+        expect(banner.text, en.pcForeignInstalledNote);
+
+        // 5. Completed restore with foreign_base: true
+        bridge.restoreForeignBase = true;
+        await tester.tap(find.text('Remove translation'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(en.removeTheTranslation));
+        await tester.pumpAndSettle();
+        banner = tester.widget<AceNoticeBanner>(find.byType(AceNoticeBanner));
+        expect(banner.tone, AceTone.warning);
+        expect(banner.text, en.pcForeignRemoveNote);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    },
+  );
   testWidgets('auto-discovers PC game and runs Check -> Install -> Switch -> Restore',
       (tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.windows;

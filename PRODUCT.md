@@ -8,7 +8,7 @@ adaptive
 
 One product on two platforms: the **Windows patcher** (a desktop app that patches a phone connected
 over USB, or the PC edition of the game on the same computer) and the **Android patcher** (an app that
-patches the phone it runs on, through Shizuku).
+patches the phone it runs on, through Wireless debugging, Shizuku, or Root).
 Both follow one shared design (`DESIGN.md`) rather than each platform's native design language.
 
 ## Users
@@ -42,8 +42,12 @@ affiliated with Tencent.
   - **PC**: the patcher finds the game from the launcher's records or a folder
     the player picks (it remembers the folder), and offers **Install**, **Check** and **Remove
     translation**. Check runs on request and after a translation job, and says *installed*, *not
-    installed*, *replaced by an update* or *partly installed*; a game another patcher translated is
-    refused with the launcher's *Repair* as the next step. The game and its launcher must stay closed.
+    installed*, *replaced by an update*, *partly installed*, or *another patcher's translation*.
+    When another patcher's files are present, Install stays available: if a compatible read-only
+    backup from that patcher exists it restores the original files first; otherwise it deletes the
+    conflicting package files automatically and guides the player to open the game launcher to
+    re-download the originals, then select **Downloads finished** to complete a clean install. The
+    game and its launcher must stay closed during checks and installs.
     A PC job cannot be stopped part-way (no Stop safely); an install takes about 10 minutes, Check
     and Remove translation under a minute each. The working folder keeps the original files the
     install replaced (about 4 GB), which Remove translation and a language switch put back.
@@ -80,9 +84,12 @@ affiliated with Tencent.
 - Coverage is partial: catalog text tables, catalog edits, two Career-atlas labels, 32 card titles and one Lua label.
   Some game text always stays Chinese. Never call it a complete translation.
 - Switching language, or applying a newer translation, needs no clear on a phone the same patcher
-  translated: each keeps a pristine delta and rebuilds the untranslated files first. A phone the
-  other patcher (or a version from before deltas) translated, or one a game update changed, still
-  needs the game's data cleared. Repatching after an in-game update needs no clear either, in both
+  translated: each keeps a pristine delta and rebuilds the untranslated files first. When a phone
+  already carries another patcher's translation (including EN→ID bridging), installing over it is
+  supported without clearing game data; the result card warns that Remove restores the prior foreign
+  translation rather than clean Chinese unless you clear game data. A phone translated by a version
+  from before deltas, or one a game update changed without a compatible delta, still needs the
+  game's data cleared. Repatching after an in-game update needs no clear either, in both
   patchers; on Android it ran on real updates (2026-11-13 and 2026-11-18). When an update left a
   package holding both updated and translated files, the Android patcher writes the original bytes back
   where it can and re-downloads the rest; the Windows patcher still refuses it, and then a clear is

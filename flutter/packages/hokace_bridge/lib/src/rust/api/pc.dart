@@ -50,13 +50,17 @@ Future<PcDiscoveryResult> pcDiscoverGames({
 Future<PcProcessGuardResult> pcRunningGameProcesses() =>
     RustLib.instance.api.crateApiPcPcRunningGameProcesses();
 
+/// Launch the official game launcher configured in `launcherConfig.json`, if present.
+Future<bool> pcLaunchGameLauncher({required String gameDir}) =>
+    RustLib.instance.api.crateApiPcPcLaunchGameLauncher(gameDir: gameDir);
+
 /// Run a PC edition job directly in Rust (`hokace_core::pc_edition::job::run`) and stream log
 /// and terminal events.
 Stream<JobEvent> pcRunJob({required PcJobRequest request}) =>
     RustLib.instance.api.crateApiPcPcRunJob(request: request);
 
 /// PC edition job action.
-enum PcAction { status, install, restore }
+enum PcAction { status, install, restore, cleanForeign }
 
 /// Discovered PC game root paths.
 class PcDiscoveryResult {

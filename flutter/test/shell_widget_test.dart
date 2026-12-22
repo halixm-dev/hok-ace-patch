@@ -94,6 +94,9 @@ class FakeBridgeClient implements BridgeClient {
   Future<String> sha256File(String path) async => '';
 
   @override
+  Future<bool> launchGameLauncher(String gameDir) async => false;
+
+  @override
   Future<Map<String, int>> resultCounts(String summaryJson) async => const {};
 
   @override

@@ -315,6 +315,7 @@ fn test_pc_catalog_caching(scratch: &Path, repo_root: &Path) -> CheckResult<()> 
         previous: &previous,
         cycle_assets: cycle,
         follow_btree: false,
+        foreign_base: false,
     };
 
     let first = pc_catalog::build(&build_req(&[]), &mut noop)?;
@@ -376,6 +377,7 @@ fn test_pc_catalog_moved_atlas_drop(scratch: &Path, repo_root: &Path) -> CheckRe
         previous: &previous,
         cycle_assets: &[],
         follow_btree: false,
+        foreign_base: false,
     };
 
     let stage = pc_catalog::build(&req, &mut noop)?;
@@ -431,6 +433,7 @@ fn test_pc_catalog_refusal_never_falls_back_adr0006(
         previous: &previous,
         cycle_assets: &[],
         follow_btree: false,
+        foreign_base: false,
     };
 
     let stage = pc_catalog::build(&req, &mut noop)?;
@@ -478,6 +481,7 @@ fn test_pc_catalog_title_relayout_rollback_adr0009(
         previous: &previous,
         cycle_assets: &[],
         follow_btree: false,
+        foreign_base: false,
     };
 
     let stage = pc_catalog::build(&req, &mut noop)?;

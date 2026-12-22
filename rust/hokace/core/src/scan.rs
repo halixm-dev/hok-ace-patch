@@ -212,6 +212,10 @@ pub struct ScanReport {
     /// catalog has no record for that translated nothing, plus one `tables` each. `total` still
     /// includes them; `build_device_patch::scan_text` takes them out.
     pub uncatalogued_noop: IndexMap<&'static str, usize>,
+    /// Non-CJK records in tables that did not match the catalog (used to detect foreign patches).
+    pub foreign_non_cjk: usize,
+    /// Package IDs containing foreign-translated tables or graphics, sorted numerically.
+    pub foreign_packages: Vec<String>,
 }
 
 fn file_name(path: &Path) -> String {
@@ -773,6 +777,11 @@ fn scan_impl(
                 .any(|&hash| catalog.known.contains(&i128::from(hash)));
         let mut hashes: Vec<u64> = package.entries.keys().copied().collect();
         hashes.sort_unstable();
+        let mut pkg_already: usize = 0;
+        let mut pkg_bridged: usize = 0;
+        let mut pkg_foreign_non_cjk: usize = 0;
+        let mut pkg_translated: usize = 0;
+        let mut pkg_graphics_already: usize = 0;
         for hash in hashes {
             let graphic = catalog.graphics.get(&i128::from(hash));
             if !scan_tables && graphic.is_none() {
@@ -802,6 +811,7 @@ fn scan_impl(
                 let digest = hex(&Sha256::digest(&raw));
                 if digest == graphic_text(graphic, "patched_sha256")? {
                     total.add("graphics_already", 1);
+                    pkg_graphics_already += 1;
                     continue;
                 }
                 let source = graphic_text(graphic, "source_sha256")?;
@@ -837,6 +847,11 @@ fn scan_impl(
                     }
                 };
                 total.add("tables", 1);
+                report.foreign_non_cjk += result.foreign_non_cjk;
+                pkg_foreign_non_cjk += result.foreign_non_cjk;
+                pkg_already += get(&result.counts, "already_english");
+                pkg_bridged += get(&result.counts, "bridged_from_english");
+                pkg_translated += get(&result.counts, "translated");
                 for &(key, count) in &result.counts {
                     if key != "translated" {
                         total.add(key, count);
@@ -873,6 +888,12 @@ fn scan_impl(
                 per_asset.push((hash, counts));
             }
         }
+        if (pkg_already + pkg_foreign_non_cjk + pkg_bridged)
+            > pkg_translated.saturating_sub(pkg_bridged)
+            || pkg_graphics_already > 0
+        {
+            report.foreign_packages.push(package.package_id.clone());
+        }
         if !per_asset.is_empty() {
             report.plans.push(Plan {
                 package,
@@ -884,6 +905,9 @@ fn scan_impl(
             report.fingerprints.extend(before);
         }
     }
+    report
+        .foreign_packages
+        .sort_by_key(|name| crate::pristine_delta::decimal_key(name));
     report.total = total.0;
     report.uncatalogued_noop = noop.0;
     report.skipped = skipped.into_iter().chain(details).collect();
@@ -939,5 +963,153 @@ mod tests {
     fn python_path_uses_native_separators() {
         let path = python_path(Path::new("game/./WXQ_Data/"));
         assert_eq!(path, Path::new("game").join("WXQ_Data"));
+    }
+
+    #[test]
+    fn foreign_packages_includes_only_foreign_and_excludes_pristine_chinese() {
+        use crate::qts_insert;
+        use crate::qts_relocate::Shard;
+        const RAW_LENGTH_AT: usize = 44;
+        const CHUNK_SIZE_AT: usize = 16;
+
+        fn write_words(data: &mut [u8], offset: usize, values: &[u32]) {
+            for (i, &value) in values.iter().enumerate() {
+                let at = offset + i * 4;
+                data[at..at + 4].copy_from_slice(&value.to_le_bytes());
+            }
+        }
+
+        fn one_leaf_shard(path: &Path) {
+            let data_start: u32 = 0x1b000;
+            let table: usize = 0x1a000;
+            let table_size: u32 = 0x318;
+            let nil = u32::MAX;
+            let page_bytes = PAGE as usize;
+            let mut data = vec![0u8; data_start as usize];
+            write_words(
+                &mut data,
+                0x08,
+                &[data_start, data_start, 0x1000, 0x1000, 0x3000, nil],
+            );
+            write_words(&mut data, 0x30, &[table as u32, table_size, table as u32, table_size]);
+            for offset in [0x1000usize, 0x2000usize] {
+                write_words(
+                    &mut data,
+                    offset + page_bytes - 16,
+                    &[0x1000, nil, nil, LEAF_TYPE << 16],
+                );
+            }
+            write_words(&mut data, table, &[0x20, 1, 1, 0, 5, 0x20]);
+            write_words(&mut data, table + 24, &[0x1000, 0x1000, 0x2000, nil, nil, nil]);
+            fs::write(path, data).unwrap();
+        }
+
+        fn build_package(package_dir: &Path, package_id: &str, file_hash: u64, raw: &[u8]) {
+            fs::create_dir_all(package_dir).unwrap();
+            let index_path = package_dir.join(format!("{package_id}.db"));
+            let shard0_path = package_dir.join(format!("{package_id}_0.db"));
+            one_leaf_shard(&index_path);
+            one_leaf_shard(&shard0_path);
+
+            let mut index = Shard::open(&index_path).unwrap();
+            let mut shard0 = Shard::open(&shard0_path).unwrap();
+            let hash1: u64 = 0x0102_0304_0506_0708;
+            let compression: u16 = 1;
+            let payload = qts_insert::encode(raw, compression).unwrap().unwrap();
+            let trailer = (32 + payload.len() + 3) & !3;
+            let mut slot_buf = vec![0u8; trailer + 16];
+            slot_buf[0..4].copy_from_slice(&0u32.to_le_bytes());
+            slot_buf[4..8].copy_from_slice(&(-1i32).to_le_bytes());
+            slot_buf[8..12].copy_from_slice(&((trailer + 16) as u32).to_le_bytes());
+            slot_buf[12..20].copy_from_slice(&hash1.to_le_bytes());
+            slot_buf[20..24].copy_from_slice(&16u32.to_le_bytes());
+            slot_buf[24..28].copy_from_slice(&((payload.len() + 4) as u32).to_le_bytes());
+            slot_buf[28..32].copy_from_slice(&(raw.len() as u32).to_le_bytes());
+            slot_buf[32..32 + payload.len()].copy_from_slice(&payload);
+            slot_buf[trailer..trailer + 8].copy_from_slice(&file_hash.to_le_bytes());
+            shard0
+                .append_record(&slot_buf, (hash1 & 0xFFFF_FFFF) as u32)
+                .unwrap();
+
+            let head_size: usize = 60;
+            let entry_size: usize = 28 + head_size + 8;
+            let mut rec = vec![0u8; entry_size];
+            rec[0..4].copy_from_slice(&0u32.to_le_bytes());
+            rec[4..8].copy_from_slice(&(-1i32).to_le_bytes());
+            rec[8..12].copy_from_slice(&(entry_size as u32).to_le_bytes());
+            rec[12..20].copy_from_slice(&hash1.to_le_bytes());
+            rec[24..28].copy_from_slice(&(head_size as u32).to_le_bytes());
+            rec[28 + head_size - 8..28 + head_size - 6].copy_from_slice(&compression.to_le_bytes());
+            rec[28 + head_size..28 + head_size + 8].copy_from_slice(&file_hash.to_le_bytes());
+            rec[RAW_LENGTH_AT..RAW_LENGTH_AT + 4].copy_from_slice(&(raw.len() as u32).to_le_bytes());
+            rec[head_size + CHUNK_SIZE_AT..head_size + CHUNK_SIZE_AT + 4]
+                .copy_from_slice(&(raw.len() as u32).to_le_bytes());
+            let key = u32::from_le_bytes(rec[12..16].try_into().unwrap());
+            index.append_record(&rec, key).unwrap();
+
+            shard0.save().unwrap();
+            index.save().unwrap();
+        }
+
+        fn put_field(out: &mut Vec<u8>, tag: u8, bytes: &[u8]) {
+            out.push(tag);
+            out.extend_from_slice(&crate::protobuf::encode_varint(bytes.len() as u128));
+            out.extend_from_slice(bytes);
+        }
+
+        fn build_table(rows: &[(&str, &str)]) -> Vec<u8> {
+            let mut out = Vec::new();
+            for &(key, value) in rows {
+                let mut rec = Vec::new();
+                put_field(&mut rec, 10, key.as_bytes());
+                put_field(&mut rec, 18, value.as_bytes());
+                put_field(&mut out, 10, &rec);
+            }
+            out
+        }
+
+        let base = std::env::temp_dir().join(format!(
+            "hokace-scan-foreign-pkgs-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&base);
+        let game = base.join("game");
+        let builtin = game.join("WXQ_Data/Package/builtin");
+        let assets = base.join("assets");
+        let work = base.join("work");
+        fs::create_dir_all(&assets).unwrap();
+        fs::create_dir_all(&work).unwrap();
+
+        let h_cn: u64 = 0x1111_1111_1111_1111;
+        let h_en: u64 = 0x2222_2222_2222_2222;
+        let h_gfx: u64 = 0x3333_3333_3333_3333;
+
+        let cn_raw = build_table(&[("k1", "开始游戏"), ("k2", "设置")]);
+        let en_raw = build_table(&[("k1", "Start Game"), ("k2", "Settings")]);
+        let gfx_raw = b"already patched graphic bytes".to_vec();
+        let gfx_sha = hex(&Sha256::digest(&gfx_raw));
+
+        build_package(&builtin.join("1"), "1", h_cn, &cn_raw);
+        build_package(&builtin.join("2"), "2", h_en, &en_raw);
+        build_package(&builtin.join("10"), "10", h_gfx, &gfx_raw);
+
+        let mut unique = IndexMap::new();
+        unique.insert("开始游戏".to_owned(), "Start Game".to_owned());
+        unique.insert("设置".to_owned(), "Settings".to_owned());
+        let mut catalog = CatalogData {
+            unique: unique.clone(),
+            ..CatalogData::default()
+        };
+        catalog.known.insert(i128::from(h_cn));
+        catalog.known.insert(i128::from(h_en));
+        catalog.graphics.insert(
+            i128::from(h_gfx),
+            graphic(json!({"patched_sha256": gfx_sha, "source_sha256": "0000"})),
+        );
+        let text = Catalog::from_entries(unique.into_iter().collect(), Vec::new(), Vec::new());
+
+        let report = scan(&game, &assets, &catalog, &text, &work, false).unwrap();
+        assert_eq!(report.foreign_packages, vec!["2", "10"]);
+        let _ = fs::remove_dir_all(&base);
     }
 }
