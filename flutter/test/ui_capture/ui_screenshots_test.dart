@@ -1676,6 +1676,8 @@ void main() {
           step: 'VERIFY',
           id: 'emerg-uuid-1',
           recoveryApk: true,
+          savedBytes: 4200000000,
+          prepareBytes: 8500000000,
           recoveryApkId: 'a' * 64,
         );
       await runAndroidScenario(

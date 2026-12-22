@@ -83,6 +83,8 @@ class _FakeAndroidHost implements AndroidHostClient {
     bool recoveryPatch = false,
     bool recoverySetup = false,
     bool recoveryApk = false,
+    int savedBytes = 0,
+    int prepareBytes = 0,
     String? recoveryApkId,
     Map<String, dynamic>? savedRun,
     Map<String, dynamic>? workerState,
@@ -101,6 +103,8 @@ class _FakeAndroidHost implements AndroidHostClient {
         'patch': recoveryPatch,
         'setup': recoverySetup,
         'saved_apk': recoveryApk,
+        'saved_bytes': savedBytes,
+        'prepare_bytes': prepareBytes,
         'any': recoveryPatch || recoverySetup || recoveryApk,
       },
       'recovery_apk_id': recoveryApkId,
@@ -1107,6 +1111,8 @@ void main() {
         step: 'VERIFY',
         id: 'emerg-uuid-1',
         recoveryApk: true,
+        savedBytes: 4200000000,
+        prepareBytes: 8500000000,
         recoveryApkId: recoverySha,
       );
     addTearDown(host.dispose);
@@ -1143,9 +1149,22 @@ void main() {
       find.byKey(const ValueKey<String>('android-free-space-button')),
     );
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.byKey(const ValueKey<String>('free-space-remove-apks-checkbox')),
+    const en = AceStrings(AceLocale.en);
+    expect(
+      find.text(
+        en.removeSavedApks(
+          saved: '4.2\u00A0GB',
+          prepare: '8.5\u00A0GB',
+        ),
+      ),
+      findsOneWidget,
     );
+    final checkbox = find.byKey(
+      const ValueKey<String>('free-space-remove-apks-checkbox'),
+    );
+    await tester.ensureVisible(checkbox);
+    await tester.pumpAndSettle();
+    await tester.tap(checkbox);
     await tester.pumpAndSettle();
     await tester.tap(
       find.byKey(const ValueKey<String>('free-space-dialog-confirm')),
@@ -2054,4 +2073,191 @@ void main() {
     );
     expect(find.text('Text tables applied'), findsNothing);
   });
+
+  _testAndroidWidgets(
+    'free up space dialog shows localized sizes, hides checkbox without prepareBytes or during storage wait, works under root, and blocks during flowActive',
+    (tester) async {
+      const idStrings = AceStrings(AceLocale.id);
+      const enStrings = AceStrings(AceLocale.en);
+
+      // 1. Indonesian copy with non-breaking spaces and visible under Root when byte counts are non-zero.
+      final rootHost = _FakeAndroidHost()
+        ..reopenPayload = _FakeAndroidHost._reopenJson(
+          provider: 'root',
+          savedBytes: 2499999999,
+          prepareBytes: 8500000000,
+        );
+      addTearDown(rootHost.dispose);
+      final rootController = AndroidController(host: rootHost);
+      addTearDown(rootController.dispose);
+      await rootController.initialize(language: AceLocale.id, autoResume: false);
+      await tester.pumpWidget(
+        _Harness(
+          key: const ValueKey<String>('free-space-root-id'),
+          controller: rootController,
+          initialLocale: AceLocale.id,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _openOverflowMenu(tester);
+      await tester.tap(
+        find.byKey(const ValueKey<String>('android-free-space-button')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey<String>('free-space-remove-apks-checkbox')),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          idStrings.removeSavedApks(
+            saved: '2.4\u00A0GB',
+            prepare: '8.5\u00A0GB',
+          ),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.byKey(const ValueKey<String>('free-space-dialog-cancel')),
+      );
+      await tester.pumpAndSettle();
+
+      // 2. Checkbox hidden when prepareBytes == 0 even if savedApk == true and savedBytes > 0.
+      final noPrepareHost = _FakeAndroidHost()
+        ..reopenPayload = _FakeAndroidHost._reopenJson(
+          recoveryApk: true,
+          savedBytes: 1024000,
+          prepareBytes: 0,
+        );
+      addTearDown(noPrepareHost.dispose);
+      final noPrepareController = AndroidController(host: noPrepareHost);
+      addTearDown(noPrepareController.dispose);
+      await noPrepareController.initialize(
+        language: AceLocale.en,
+        autoResume: false,
+      );
+      await tester.pumpWidget(
+        _Harness(
+          key: const ValueKey<String>('free-space-no-prepare'),
+          controller: noPrepareController,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _openOverflowMenu(tester);
+      await tester.tap(
+        find.byKey(const ValueKey<String>('android-free-space-button')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey<String>('free-space-remove-apks-checkbox')),
+        findsNothing,
+      );
+      expect(find.text(enStrings.freeUpSpaceConfirmation), findsOneWidget);
+      await tester.tap(
+        find.byKey(const ValueKey<String>('free-space-dialog-cancel')),
+      );
+      await tester.pumpAndSettle();
+
+      // 3. Checkbox hidden when wait == STORAGE.
+      final waitHost = _FakeAndroidHost()
+        ..reopenPayload = _FakeAndroidHost._reopenJson(
+          pendingWork: true,
+          wait: 'STORAGE',
+          recoveryApk: true,
+          savedBytes: 4200000000,
+          prepareBytes: 8500000000,
+        );
+      addTearDown(waitHost.dispose);
+      final waitController = AndroidController(host: waitHost);
+      addTearDown(waitController.dispose);
+      await waitController.initialize(language: AceLocale.en, autoResume: false);
+      await tester.pumpWidget(
+        _Harness(
+          key: const ValueKey<String>('free-space-storage-wait'),
+          controller: waitController,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _openOverflowMenu(tester);
+      await tester.tap(
+        find.byKey(const ValueKey<String>('android-free-space-button')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey<String>('free-space-remove-apks-checkbox')),
+        findsNothing,
+      );
+      await tester.tap(
+        find.byKey(const ValueKey<String>('free-space-dialog-cancel')),
+      );
+      await tester.pumpAndSettle();
+
+      // 4. Overflow menu item disabled when awaitingUserConfirmation (busy == false, flowActive == true).
+      final setupHost = _FakeAndroidHost()
+        ..reopenPayload = _FakeAndroidHost._reopenJson(
+          active: true,
+          pendingWork: true,
+        );
+      setupHost.flowResponses['start'] = <String, dynamic>{
+        'step': 'confirm_first_setup',
+        'preparation': 'prep-42',
+        'run': 'run-99',
+      };
+      addTearDown(setupHost.dispose);
+      final setupController = AndroidController(host: setupHost);
+      addTearDown(setupController.dispose);
+      await setupController.initialize(language: AceLocale.en, autoResume: false);
+      await setupController.startTranslate();
+      expect(setupController.awaitingUserConfirmation, isTrue);
+      expect(setupController.busy, isFalse);
+      expect(setupController.flowActive, isTrue);
+      await tester.pumpWidget(
+        _Harness(
+          key: const ValueKey<String>('free-space-setup-confirm'),
+          controller: setupController,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _openOverflowMenu(tester);
+      final menuItem = tester.widget<PopupMenuItem<dynamic>>(
+        find.byKey(const ValueKey<String>('android-free-space-button')),
+      );
+      expect(menuItem.enabled, isFalse);
+
+      // 5. Confirm callback ignores stale dialog if flowActive flips true while dialog is open.
+      await tester.pumpWidget(
+        _Harness(
+          key: const ValueKey<String>('free-space-stale-confirm'),
+          controller: rootController,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _openOverflowMenu(tester);
+      await tester.tap(
+        find.byKey(const ValueKey<String>('android-free-space-button')),
+      );
+      await tester.pumpAndSettle();
+      rootHost.reopenPayload = _FakeAndroidHost._reopenJson(
+        active: true,
+        provider: 'root',
+        savedBytes: 2499999999,
+        prepareBytes: 8500000000,
+      );
+      await rootController.refreshState();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+      final launchesBefore = rootHost.flowCalls
+          .where((c) => c['op'] == 'launch')
+          .length;
+      await tester.tap(
+        find.byKey(const ValueKey<String>('free-space-dialog-confirm')),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 250));
+      final launchesAfter = rootHost.flowCalls
+          .where((c) => c['op'] == 'launch')
+          .length;
+      expect(launchesAfter, launchesBefore);
+    },
+  );
 }

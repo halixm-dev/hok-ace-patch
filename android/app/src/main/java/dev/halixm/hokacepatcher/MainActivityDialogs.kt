@@ -137,7 +137,7 @@ internal fun MainActivity.showFreeSpaceConfirmation() {
         text = UiText.removeSavedApks(this@showFreeSpaceConfirmation, saved, StorageBudget.required(apk, apk, apk, apk))
     }
     AlertDialog.Builder(this).setTitle(ui("Free up space?"))
-        .setMessage(ui("The patcher deletes files from earlier or interrupted runs. It also deletes saved game apps that this game version does not need.\n\nThe patcher keeps the original game files. You can remove the translation or switch languages without clearing the game data.\n\nKeep the game closed until the operation is complete."))
+        .setMessage(ui("The patcher deletes old files and saved game apps for other versions. It keeps the game data and the original files to change languages or remove the translation.\n\nKeep the game closed until the operation is complete."))
         .also { if (saved > 0 && apk > 0) it.setView(remove) }
         .setNegativeButton(ui("Cancel"), null).setPositiveButton(ui("Free space")) { _, _ ->
             if (!busy && !automatic && !PatchWorkerService.isWorking)

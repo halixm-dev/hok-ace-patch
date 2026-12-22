@@ -205,6 +205,18 @@ void main() {
       expect(formatAndroidFreeSpaceLabel(1000000000), '1.0 GB');
       expect(formatAndroidFreeSpaceLabel(2500000000), '2.5 GB');
       expect(formatAndroidFreeSpaceLabel(2499999999), '2.4 GB');
+      expect(
+        formatAndroidFreeSpaceLabel(2499999999, nonBreaking: true),
+        '2.4\u00A0GB',
+      );
+      expect(
+        formatAndroidFreeSpaceLabel(37896229, nonBreaking: true),
+        '37\u00A0MB',
+      );
+      expect(
+        formatAndroidFreeSpaceLabel(1, nonBreaking: true),
+        '<1\u00A0MB',
+      );
     });
 
     test('androidStagePillLabel strips numbered stage prefixes', () {

@@ -384,15 +384,15 @@
       "platforms": [
         "android"
       ],
-      "en": "The patcher deletes files from earlier or interrupted runs. It also deletes saved game apps that this game version does not need.\n\nThe patcher keeps the original game files. You can remove the translation or switch languages without clearing the game data.\n\nKeep the game closed until the operation is complete.",
-      "id": "Patcher menghapus file dari proses sebelumnya atau proses yang terhenti. Patcher juga menghapus salinan aplikasi yang tidak diperlukan versi game ini.\n\nPatcher menyimpan file game asli. Anda dapat menghapus terjemahan atau mengganti bahasa tanpa menghapus data game.\n\nJangan buka game sampai proses selesai."
+      "en": "The patcher deletes old files and saved game apps for other versions. It keeps the game data and the original files to change languages or remove the translation.\n\nKeep the game closed until the operation is complete.",
+      "id": "Patcher menghapus file lama dan salinan aplikasi game untuk versi lain. Data game dan file game asli tetap disimpan untuk mengganti bahasa atau menghapus terjemahan.\n\nJangan buka game sampai proses selesai."
     },
     "remove_saved_apks": {
       "platforms": [
         "android"
       ],
-      "en": "Also delete all saved game apps, including the recovery copy. This makes approximately {saved} available.\n\nThe next patch needs approximately {prepare} of free space to copy the game apps again.",
-      "id": "Hapus juga semua salinan aplikasi game, termasuk salinan pemulihan. Tindakan ini mengosongkan sekitar {saved}.\n\nPemasangan berikutnya memerlukan sekitar {prepare} ruang kosong untuk menyalin aplikasi game lagi."
+      "en": "Also delete all saved game apps and the recovery copy to make approximately {saved} available. The next patch needs approximately {prepare} of available space.",
+      "id": "Hapus juga semua salinan aplikasi game dan salinan pemulihan untuk mengosongkan sekitar {saved}. Pemasangan berikutnya memerlukan sekitar {prepare} ruang kosong."
     },
     "finish_work_before_freeing_space": {
       "platforms": [

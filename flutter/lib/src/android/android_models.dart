@@ -125,6 +125,8 @@ class AndroidRecoveryMaterial {
     this.patch = false,
     this.setup = false,
     this.savedApk = false,
+    this.savedBytes = 0,
+    this.prepareBytes = 0,
   });
 
   factory AndroidRecoveryMaterial.fromJson(Map<String, dynamic>? json) {
@@ -135,12 +137,16 @@ class AndroidRecoveryMaterial {
       patch: (json['patch'] as bool?) ?? false,
       setup: (json['setup'] as bool?) ?? false,
       savedApk: (json['saved_apk'] as bool?) ?? false,
+      savedBytes: _tryParseInt(json['saved_bytes']) ?? 0,
+      prepareBytes: _tryParseInt(json['prepare_bytes']) ?? 0,
     );
   }
 
   final bool patch;
   final bool setup;
   final bool savedApk;
+  final int savedBytes;
+  final int prepareBytes;
 
   bool get any => patch || setup || savedApk;
 }

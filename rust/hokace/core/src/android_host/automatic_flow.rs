@@ -1012,6 +1012,8 @@ pub fn dispatch_flow(
                     "patch": recovery.patch,
                     "setup": recovery.setup,
                     "saved_apk": recovery.saved_apk,
+                    "saved_bytes": recovery.saved_bytes,
+                    "prepare_bytes": recovery.prepare_bytes,
                     "any": recovery.any(),
                 },
                 "recovery_apk_id": recovery_apk_id,
@@ -1394,7 +1396,11 @@ mod tests {
         let reopened =
             dispatch_flow(files.clone(), &platform, &mut state, r#"{"op":"reopen"}"#)
                 .expect("reopen shizuku");
+        let expected_prepare =
+            super::super::storage_budget::required(&[3, 3, 3, 3]).expect("required budget");
         assert_eq!(reopened["recovery_material"]["saved_apk"], true);
+        assert_eq!(reopened["recovery_material"]["saved_bytes"], 3);
+        assert_eq!(reopened["recovery_material"]["prepare_bytes"], expected_prepare);
         assert_eq!(reopened["recovery_apk_id"], sha);
 
         let _ = dispatch_flow(
@@ -1407,6 +1413,12 @@ mod tests {
         let reopened_root =
             dispatch_flow(files, &platform, &mut state, r#"{"op":"reopen"}"#)
                 .expect("reopen root");
+        assert_eq!(reopened_root["recovery_material"]["saved_apk"], false);
+        assert_eq!(reopened_root["recovery_material"]["saved_bytes"], 3);
+        assert_eq!(
+            reopened_root["recovery_material"]["prepare_bytes"],
+            expected_prepare
+        );
         assert_eq!(reopened_root["recovery_apk_id"], Value::Null);
     }
 

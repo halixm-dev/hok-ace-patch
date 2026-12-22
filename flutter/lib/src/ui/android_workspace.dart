@@ -33,14 +33,38 @@ Future<void> showAndroidRemoveConfirmationDialog(
   }
 }
 
+/// White rounded consent checkbox row shared by Android setup cards and dialogs.
+Widget _buildConsentCheckboxRow({required Widget child}) {
+  return Material(
+    color: AceColors.surface,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(AceRadius.field),
+      side: const BorderSide(color: AceColors.cardEdge),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AceSpace.xs,
+        vertical: AceSpace.xxs,
+      ),
+      child: child,
+    ),
+  );
+}
+
 /// Shows the Free up space confirmation dialog with optional saved APK removal.
 Future<void> showAndroidFreeSpaceConfirmationDialog(
   BuildContext context,
   AndroidController controller,
   AceStrings strings,
 ) async {
-  final hasSavedApk =
-      controller.reopenState?.recoveryMaterial.savedApk ?? false;
+  final recovery = controller.reopenState?.recoveryMaterial;
+  final isStorageWait =
+      controller.reopenState?.wait == AndroidSavedWait.storage;
+  final showRemoveSavedApks =
+      !isStorageWait &&
+      (recovery?.savedBytes ?? 0) > 0 &&
+      (recovery?.prepareBytes ?? 0) > 0;
   var removeSavedApks = false;
   final confirmed = await showAceConfirmDialog(
     context,
@@ -51,37 +75,56 @@ Future<void> showAndroidFreeSpaceConfirmationDialog(
     confirmKey: const ValueKey<String>('free-space-dialog-confirm'),
     content: StatefulBuilder(
       builder: (dialogContext, setDialogState) {
-        return Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              strings.freeUpSpaceConfirmation,
-              style: AceType.body.copyWith(color: AceColors.textMuted),
-            ),
-            if (hasSavedApk) ...[
-              const SizedBox(height: AceSpace.sm),
-              CheckboxListTile(
-                key: const ValueKey<String>(
-                  'free-space-remove-apks-checkbox',
-                ),
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
-                value: removeSavedApks,
-                onChanged: (value) {
-                  setDialogState(() {
-                    removeSavedApks = value ?? false;
-                  });
-                },
-                title: Text(strings.savedApk, style: AceType.body),
+        return SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                strings.freeUpSpaceConfirmation,
+                style: AceType.body.copyWith(color: AceColors.textMuted),
               ),
+              if (showRemoveSavedApks) ...[
+                const SizedBox(height: AceSpace.sm),
+                _buildConsentCheckboxRow(
+                  child: CheckboxListTile(
+                    key: const ValueKey<String>(
+                      'free-space-remove-apks-checkbox',
+                    ),
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    value: removeSavedApks,
+                    onChanged: (value) {
+                      setDialogState(() {
+                        removeSavedApks = value ?? false;
+                      });
+                    },
+                    title: Text(
+                      strings.removeSavedApks(
+                        saved: formatAndroidFreeSpaceLabel(
+                          recovery!.savedBytes,
+                          nonBreaking: true,
+                        ),
+                        prepare: formatAndroidFreeSpaceLabel(
+                          recovery.prepareBytes,
+                          nonBreaking: true,
+                        ),
+                      ),
+                      style: AceType.body,
+                    ),
+                  ),
+                ),
+              ],
             ],
-          ],
+          ),
         );
       },
     ),
   );
-  if (confirmed == true && context.mounted) {
+  if (confirmed == true &&
+      context.mounted &&
+      !controller.busy &&
+      !controller.flowActive) {
     await controller.launchFreeSpace(removeSavedApks: removeSavedApks);
   }
 }
@@ -163,7 +206,7 @@ class AndroidOverflowMenuButton extends StatelessWidget {
               PopupMenuItem<_AndroidOverflowAction>(
                 key: const ValueKey<String>('android-free-space-button'),
                 value: _AndroidOverflowAction.freeSpace,
-                enabled: !controller.busy,
+                enabled: !controller.busy && !controller.flowActive,
                 child: Text(strings.freeUpSpace),
               ),
               PopupMenuItem<_AndroidOverflowAction>(
@@ -362,24 +405,6 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
       }
       _logScrollController.jumpTo(_logScrollController.position.maxScrollExtent);
     });
-  }
-
-  Widget _buildConsentCheckboxRow({required Widget child}) {
-    return Material(
-      color: AceColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AceRadius.field),
-        side: const BorderSide(color: AceColors.cardEdge),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AceSpace.xs,
-          vertical: AceSpace.xxs,
-        ),
-        child: child,
-      ),
-    );
   }
 
   @override

@@ -2,6 +2,7 @@
 //!
 //! Port of `AutomaticRoute.kt`, `RecoveryMaterial.kt`, and `PatchCoordinator.freeSpaceScope`.
 
+use std::fs;
 use std::path::Path;
 
 use serde_json::Value;
@@ -13,6 +14,7 @@ use crate::android_stores::{
 };
 
 use super::stop_card::{self, SavedWait};
+use super::storage_budget;
 
 /// Deterministic step chosen by `choose`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -287,6 +289,8 @@ pub struct RecoveryMaterial {
     pub patch: bool,
     pub setup: bool,
     pub saved_apk: bool,
+    pub saved_bytes: u64,
+    pub prepare_bytes: i64,
 }
 
 impl RecoveryMaterial {
@@ -307,6 +311,8 @@ impl RecoveryMaterial {
             patch,
             setup,
             saved_apk: emergency || (retained && !root),
+            saved_bytes: 0,
+            prepare_bytes: 0,
         }
     }
 
@@ -331,7 +337,80 @@ impl RecoveryMaterial {
         } else {
             false
         };
-        Ok(Self::of(patch, setup, emergency, retained, root))
+        let (saved_bytes, prepare_bytes) = saved_apk_bytes(files_dir);
+        let mut material = Self::of(patch, setup, emergency, retained, root);
+        material.saved_bytes = saved_bytes;
+        material.prepare_bytes = prepare_bytes;
+        Ok(material)
+    }
+}
+
+/// Returns `(saved_bytes, prepare_bytes)` across `files_dir/preparations` and `files_dir/recovery`.
+///
+/// Mirrors legacy Android `MainActivityDialogs.showFreeSpaceConfirmation`: walks up to depth 4
+/// using `symlink_metadata` so symlinks are never traversed or double-counted, sums regular file
+/// lengths into `saved_bytes`, and computes `storage_budget::required(&[apk, apk, apk, apk])`
+/// from the largest regular `normal.apk` under `files_dir/recovery` (or `0` when absent).
+pub fn saved_apk_bytes(files_dir: &Path) -> (u64, i64) {
+    let mut saved_bytes: u64 = 0;
+    let mut normal_apk_bytes: u64 = 0;
+    for (dir_name, track_normal_apk) in [("preparations", false), ("recovery", true)] {
+        accumulate_saved_tree(
+            &files_dir.join(dir_name),
+            0,
+            4,
+            track_normal_apk,
+            &mut saved_bytes,
+            &mut normal_apk_bytes,
+        );
+    }
+    let prepare_bytes = if normal_apk_bytes == 0 {
+        0
+    } else {
+        i64::try_from(normal_apk_bytes)
+            .ok()
+            .and_then(|apk| storage_budget::required(&[apk, apk, apk, apk]).ok())
+            .unwrap_or(i64::MAX)
+    };
+    (saved_bytes, prepare_bytes)
+}
+
+fn accumulate_saved_tree(
+    dir: &Path,
+    depth: usize,
+    max_depth: usize,
+    track_normal_apk: bool,
+    saved_bytes: &mut u64,
+    normal_apk_bytes: &mut u64,
+) {
+    if depth >= max_depth {
+        return;
+    }
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.filter_map(Result::ok) {
+        let path = entry.path();
+        let Ok(meta) = fs::symlink_metadata(&path) else {
+            continue;
+        };
+        let ft = meta.file_type();
+        if ft.is_dir() {
+            accumulate_saved_tree(
+                &path,
+                depth + 1,
+                max_depth,
+                track_normal_apk,
+                saved_bytes,
+                normal_apk_bytes,
+            );
+        } else if ft.is_file() {
+            let len = meta.len();
+            *saved_bytes = saved_bytes.saturating_add(len);
+            if track_normal_apk && path.file_name().is_some_and(|name| name == "normal.apk") {
+                *normal_apk_bytes = (*normal_apk_bytes).max(len);
+            }
+        }
     }
 }
 
@@ -650,5 +729,81 @@ mod tests {
             Some("tok-1"),
             false
         ));
+    }
+
+    #[test]
+    fn saved_apk_bytes_handles_missing_dirs_preparations_only_and_recovery_apk() {
+        let base = std::env::temp_dir().join(format!(
+            "hokace-route-saved-bytes-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&base);
+        fs::create_dir_all(&base).expect("mkdir base");
+
+        // Missing directories yield (0, 0).
+        assert_eq!(saved_apk_bytes(&base), (0, 0));
+
+        // Empty recovery/<sha256> directory yields (0, 0).
+        let sha = "a".repeat(64);
+        let recovery_dir = base.join("recovery").join(&sha);
+        fs::create_dir_all(&recovery_dir).expect("mkdir recovery");
+        assert_eq!(saved_apk_bytes(&base), (0, 0));
+
+        // Files in preparations/ without recovery normal.apk keep prepare_bytes == 0 (never 256 MiB margin).
+        let prep_dir = base.join("preparations").join("prep-1").join("apks");
+        fs::create_dir_all(&prep_dir).expect("mkdir prep");
+        fs::write(prep_dir.join("access.apk"), vec![1u8; 1024]).expect("write access.apk");
+        assert_eq!(saved_apk_bytes(&base), (1024, 0));
+
+        // Adding recovery/<sha256>/normal.apk populates both saved_bytes and prepare_bytes.
+        let apk_bytes = 4096u64;
+        fs::write(recovery_dir.join("normal.apk"), vec![2u8; apk_bytes as usize])
+            .expect("write normal.apk");
+        let expected_prepare =
+            storage_budget::required(&[4096, 4096, 4096, 4096]).expect("required budget");
+        assert_eq!(saved_apk_bytes(&base), (1024 + apk_bytes, expected_prepare));
+
+        // Root RecoveryMaterial::read hides saved_apk but still exposes saved_bytes and prepare_bytes.
+        let root_material = RecoveryMaterial::read(&base, true).expect("read root material");
+        assert!(!root_material.saved_apk);
+        assert_eq!(root_material.saved_bytes, 1024 + apk_bytes);
+        assert_eq!(root_material.prepare_bytes, expected_prepare);
+
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn saved_apk_bytes_ignores_symlinks_and_depth_limit() {
+        let base = std::env::temp_dir().join(format!(
+            "hokace-route-saved-symlink-{}",
+            std::process::id()
+        ));
+        let _ = fs::remove_dir_all(&base);
+        let outside = base.join("outside.apk");
+        let recovery_dir = base.join("recovery").join("b".repeat(64));
+        fs::create_dir_all(&recovery_dir).expect("mkdir recovery");
+        fs::write(&outside, vec![9u8; 2048]).expect("write outside");
+
+        // File deeper than max_depth (4) under recovery/ is ignored.
+        let too_deep = recovery_dir.join("d1").join("d2").join("d3");
+        fs::create_dir_all(&too_deep).expect("mkdir too_deep");
+        fs::write(too_deep.join("normal.apk"), vec![3u8; 512]).expect("write deep");
+
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink(&outside, recovery_dir.join("normal.apk"))
+                .expect("symlink normal.apk");
+            std::os::unix::fs::symlink(&recovery_dir, recovery_dir.join("loop"))
+                .expect("symlink loop");
+        }
+        #[cfg(windows)]
+        {
+            // Symlink creation may require Developer Mode / elevation on Windows; test only when permitted.
+            let _ = std::os::windows::fs::symlink_file(&outside, recovery_dir.join("normal.apk"));
+            let _ = std::os::windows::fs::symlink_dir(&recovery_dir, recovery_dir.join("loop"));
+        }
+
+        assert_eq!(saved_apk_bytes(&base), (0, 0));
+        let _ = fs::remove_dir_all(&base);
     }
 }

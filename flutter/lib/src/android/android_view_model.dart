@@ -184,19 +184,24 @@ String androidStagePillLabel(String raw) {
 }
 
 /// Decimal size label matching Rust `storage_budget::free_space_label`.
-String formatAndroidFreeSpaceLabel(int bytes) {
+///
+/// When [nonBreaking] is true, replaces regular spaces with `\u00A0` so
+/// numbers and units never wrap across lines (matching Android `UiText.size`).
+String formatAndroidFreeSpaceLabel(int bytes, {bool nonBreaking = false}) {
   const gb = 1000000000;
   const tenthGb = 100000000;
   const mb = 1000000;
   final value = bytes < 0 ? 0 : bytes;
+  final String label;
   if (value >= gb) {
     final tenths = value ~/ tenthGb;
-    return '${tenths ~/ 10}.${tenths % 10} GB';
+    label = '${tenths ~/ 10}.${tenths % 10} GB';
+  } else if (value > 0 && value < mb) {
+    label = '<1 MB';
+  } else {
+    label = '${value ~/ mb} MB';
   }
-  if (value > 0 && value < mb) {
-    return '<1 MB';
-  }
-  return '${value ~/ mb} MB';
+  return nonBreaking ? label.replaceAll(' ', '\u00A0') : label;
 }
 
 String formatAndroidBytes(int bytes) {
