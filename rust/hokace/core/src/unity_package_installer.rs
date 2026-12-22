@@ -1213,7 +1213,8 @@ fn stage(
         asset.fit = find_fit(&asset.raw, &effective, asset.entry.chunk_size)?;
     }
     pyos::mkdir(stage_root, true)?;
-    let build_root = mkdtemp(stage_root, &format!("package{package_id}_metadata_"))?;
+    let build_root_guard =
+        ScratchDirGuard(mkdtemp(stage_root, &format!("package{package_id}_metadata_"))?);
     let official = match &mut mode {
         StageMode::Synthetic(_) => {
             let requests: Vec<MetadataAsset> = assets
@@ -1226,7 +1227,9 @@ fn stage(
                 .collect();
             bdp::synthetic_metadata_with_slots(source, &all_slots, &requests)?
         }
-        StageMode::Official(builder) => builder.metadata(&assets, &build_root, &package_id)?,
+        StageMode::Official(builder) => {
+            builder.metadata(&assets, &build_root_guard.0, &package_id)?
+        }
     };
     for asset in &mut assets {
         let report = official
@@ -1234,11 +1237,36 @@ fn stage(
             .ok_or_else(|| PyError::new("KeyError", asset.file_hash.to_string()))?;
         apply_official_chunk_metadata(&mut asset.fit, report)?;
     }
+    drop(build_root_guard);
     let staged_dir = stage_root.join(&package_id);
     pyos::mkdir(&staged_dir, true)?;
+    let is_official = matches!(mode, StageMode::Official(_));
+    let mut mutated_files: HashSet<String> = HashSet::new();
+    mutated_files.insert(file_name(&source.index_path));
+    for plan in &donation_plans {
+        mutated_files.insert(file_name(&plan.original_slots[0].shard_path));
+    }
+    for asset in &assets {
+        let count = asset
+            .fit
+            .slots
+            .len()
+            .min(asset.fit.chunks.len())
+            .min(asset.fit.compressed.len());
+        for chunk in 0..count {
+            mutated_files.insert(file_name(&asset.fit.slots[chunk].shard_path));
+        }
+    }
     for path in std::iter::once(&source.index_path).chain(&source.shard_paths) {
         let target = staged_dir.join(file_name(path));
-        fs::copy(path, &target).map_err(|e| PyError::os(&e, path))?;
+        let name = file_name(path);
+        if is_official && !mutated_files.contains(&name) {
+            if fs::hard_link(path, &target).is_err() {
+                fs::copy(path, &target).map_err(|e| PyError::os(&e, path))?;
+            }
+        } else {
+            fs::copy(path, &target).map_err(|e| PyError::os(&e, path))?;
+        }
     }
     let mut donation_updates: Vec<Value> = Vec::new();
     let mut donation_moves: HashMap<(String, u64), u64> = HashMap::new();
@@ -1250,6 +1278,12 @@ fn stage(
             .push(index);
     }
     for (source_shard, indexes) in &plans_by_shard {
+        if !mutated_files.contains(&file_name(source_shard)) {
+            return Err(runtime(format!(
+                "internal error: donation target shard {} was not copied for mutation",
+                file_name(source_shard)
+            )));
+        }
         let shard = file_name(source_shard);
         for update in
             apply_preceding_slot_donations(&staged_dir.join(&shard), &donation_plans, indexes)?
@@ -1313,6 +1347,12 @@ fn stage(
         }
     }
     for (source_shard, mut writes) in writes_by_shard {
+        if !mutated_files.contains(&file_name(&source_shard)) {
+            return Err(runtime(format!(
+                "internal error: write target shard {} was not copied for mutation",
+                file_name(&source_shard)
+            )));
+        }
         let shard = file_name(&source_shard);
         let staged_shard = staged_dir.join(&shard);
         let slots_now = shard_slots(&staged_shard)?;
@@ -1523,11 +1563,13 @@ fn stage(
         "files": files,
     });
     if let StageMode::Official(builder) = mode {
+        let verify_guard =
+            ScratchDirGuard(stage_root.join(format!("native_verify_{}", pyos::random_hex())));
         report["native_verification"] = builder.verify(
             source,
             &staged_dir,
             assets.into_iter().map(|a| (a.file_hash, a.raw)).collect(),
-            &stage_root.join(format!("native_verify_{}", pyos::random_hex())),
+            &verify_guard.0,
         )?;
     }
     let manifest = if package_id == "19" {
@@ -1540,6 +1582,14 @@ fn stage(
         &(pyos::dumps(&report, Layout::Indent2Sorted) + "\n"),
     )?;
     Ok(report)
+}
+
+struct ScratchDirGuard(PathBuf);
+
+impl Drop for ScratchDirGuard {
+    fn drop(&mut self) {
+        let _ = pyos::rmtree(&self.0);
+    }
 }
 
 fn failure(error: PyError, staging_hash: Option<u64>) -> StageFailure {
@@ -1627,7 +1677,287 @@ impl Stager for StockStager {
 
 #[cfg(test)]
 mod tests {
+    use super::official::OfficialStage;
     use super::*;
+    use crate::qts_insert::{self, CHUNK_SIZE_AT, RAW_LENGTH_AT};
+    use crate::qts_relocate::{KEYS_PER_PAGE, LEAF_TYPE, PAGE, Shard};
+
+    fn same_file_identity(a: &Path, b: &Path) -> bool {
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::OpenOptionsExt;
+            let Ok(ha) = fs::OpenOptions::new().access_mode(0).open(a) else {
+                return false;
+            };
+            let Ok(hb) = fs::OpenOptions::new().access_mode(0).open(b) else {
+                return false;
+            };
+            let (Ok(ia), Ok(ib)) = (
+                winapi_util::file::information(&ha),
+                winapi_util::file::information(&hb),
+            ) else {
+                return false;
+            };
+            ia.volume_serial_number() == ib.volume_serial_number()
+                && ia.file_index() == ib.file_index()
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            let (Ok(ma), Ok(mb)) = (fs::metadata(a), fs::metadata(b)) else {
+                return false;
+            };
+            ma.dev() == mb.dev() && ma.ino() == mb.ino()
+        }
+        #[cfg(not(any(windows, unix)))]
+        {
+            let _ = (a, b);
+            true
+        }
+    }
+
+    fn write_words(data: &mut [u8], offset: usize, values: &[u32]) {
+        for (i, &value) in values.iter().enumerate() {
+            let at = offset + i * 4;
+            data[at..at + 4].copy_from_slice(&value.to_le_bytes());
+        }
+    }
+
+    fn one_leaf_shard(path: &Path) {
+        let data_start: u32 = 0x1b000;
+        let table: usize = 0x1a000;
+        let table_size: u32 = 0x318;
+        let nil = u32::MAX;
+        let page_bytes = PAGE as usize;
+        let mut data = vec![0u8; data_start as usize];
+        write_words(
+            &mut data,
+            0x08,
+            &[data_start, data_start, 0x1000, 0x1000, 0x3000, nil],
+        );
+        write_words(&mut data, 0x30, &[table as u32, table_size, table as u32, table_size]);
+        for offset in [0x1000usize, 0x2000usize] {
+            write_words(
+                &mut data,
+                offset + page_bytes - 16,
+                &[0x1000, nil, nil, LEAF_TYPE << 16],
+            );
+        }
+        write_words(&mut data, table, &[0x20, 1, 1, 0, 5, 0x20]);
+        write_words(&mut data, table + 24, &[0x1000, 0x1000, 0x2000, nil, nil, nil]);
+        let _ = KEYS_PER_PAGE;
+        fs::write(path, data).unwrap();
+    }
+
+    fn build_two_shard_package(package_dir: &Path, package_id: &str, file_hash: u64, raw: &[u8]) {
+        fs::create_dir_all(package_dir).unwrap();
+        let index_path = package_dir.join(format!("{package_id}.db"));
+        let shard0_path = package_dir.join(format!("{package_id}_0.db"));
+        let shard1_path = package_dir.join(format!("{package_id}_1.db"));
+        one_leaf_shard(&index_path);
+        one_leaf_shard(&shard0_path);
+        one_leaf_shard(&shard1_path);
+
+        let mut index = Shard::open(&index_path).unwrap();
+        let mut shard0 = Shard::open(&shard0_path).unwrap();
+        let hash1: u64 = 0x0102_0304_0506_0708;
+        let compression: u16 = 1;
+        let payload = qts_insert::encode(raw, compression).unwrap().unwrap();
+        let trailer = (32 + payload.len() + 3) & !3;
+        let mut slot_buf = vec![0u8; trailer + 16];
+        slot_buf[0..4].copy_from_slice(&0u32.to_le_bytes());
+        slot_buf[4..8].copy_from_slice(&(-1i32).to_le_bytes());
+        slot_buf[8..12].copy_from_slice(&((trailer + 16) as u32).to_le_bytes());
+        slot_buf[12..20].copy_from_slice(&hash1.to_le_bytes());
+        slot_buf[20..24].copy_from_slice(&16u32.to_le_bytes());
+        slot_buf[24..28].copy_from_slice(&((payload.len() + 4) as u32).to_le_bytes());
+        slot_buf[28..32].copy_from_slice(&(raw.len() as u32).to_le_bytes());
+        slot_buf[32..32 + payload.len()].copy_from_slice(&payload);
+        slot_buf[trailer..trailer + 8].copy_from_slice(&file_hash.to_le_bytes());
+        shard0
+            .append_record(&slot_buf, (hash1 & 0xFFFF_FFFF) as u32)
+            .unwrap();
+
+        let head_size: usize = 60;
+        let entry_size: usize = 28 + head_size + 8;
+        let mut rec = vec![0u8; entry_size];
+        rec[0..4].copy_from_slice(&0u32.to_le_bytes());
+        rec[4..8].copy_from_slice(&(-1i32).to_le_bytes());
+        rec[8..12].copy_from_slice(&(entry_size as u32).to_le_bytes());
+        rec[12..20].copy_from_slice(&hash1.to_le_bytes());
+        rec[24..28].copy_from_slice(&(head_size as u32).to_le_bytes());
+        rec[28 + head_size - 8..28 + head_size - 6].copy_from_slice(&compression.to_le_bytes());
+        rec[28 + head_size..28 + head_size + 8].copy_from_slice(&file_hash.to_le_bytes());
+        rec[RAW_LENGTH_AT..RAW_LENGTH_AT + 4].copy_from_slice(&(raw.len() as u32).to_le_bytes());
+        rec[head_size + CHUNK_SIZE_AT..head_size + CHUNK_SIZE_AT + 4]
+            .copy_from_slice(&(raw.len() as u32).to_le_bytes());
+        let key = u32::from_le_bytes(rec[12..16].try_into().unwrap());
+        index.append_record(&rec, key).unwrap();
+
+        shard0.save().unwrap();
+        index.save().unwrap();
+    }
+
+    struct StubOfficialBuilder<'a> {
+        source: &'a Package,
+        fail_verify: bool,
+        saw_build_root_removed_before_verify: bool,
+    }
+
+    impl OfficialStage for StubOfficialBuilder<'_> {
+        fn metadata(
+            &mut self,
+            assets: &[Asset<'_>],
+            build_root: &Path,
+            _package_id: &str,
+        ) -> Result<IndexMap<u64, bdp::Metadata>, PyError> {
+            fs::write(build_root.join("scratch.tmp"), b"meta-scratch")
+                .map_err(|e| PyError::os(&e, build_root))?;
+            let slots = btree_slots(self.source)?;
+            let requests: Vec<MetadataAsset> = assets
+                .iter()
+                .map(|a| MetadataAsset {
+                    file_hash: a.file_hash,
+                    raw_len: a.raw.len() as u32,
+                    chunk_count: a.fit.chunks.len() as u32,
+                })
+                .collect();
+            bdp::synthetic_metadata_with_slots(self.source, &slots, &requests)
+        }
+
+        fn verify(
+            &mut self,
+            _source: &Package,
+            staged_dir: &Path,
+            _assets: std::collections::BTreeMap<u64, Vec<u8>>,
+            verify_root: &Path,
+        ) -> Result<Value, PyError> {
+            fs::create_dir_all(verify_root).map_err(|e| PyError::os(&e, verify_root))?;
+            fs::write(verify_root.join("verify.tmp"), b"verify-scratch")
+                .map_err(|e| PyError::os(&e, verify_root))?;
+            let stage_root = staged_dir.parent().unwrap();
+            let leftover_meta = fs::read_dir(stage_root)
+                .unwrap()
+                .filter_map(|e| e.ok())
+                .any(|e| e.file_name().to_string_lossy().contains("_metadata_"));
+            self.saw_build_root_removed_before_verify = !leftover_meta;
+            if self.fail_verify {
+                return Err(runtime("forced native verify failure"));
+            }
+            Ok(json!({"status": "verified"}))
+        }
+    }
+
+    #[test]
+    fn official_and_synthetic_staging_hardlink_and_cleanup() {
+        let base = std::env::temp_dir().join(format!("hokace-stage-test-{}", pyos::random_hex()));
+        let pkg_dir = base.join("source").join("99");
+        let rep_dir = base.join("replacements");
+        let file_hash: u64 = 0x1111_2222_3333_4444;
+        build_two_shard_package(&pkg_dir, "99", file_hash, b"hello world original!!");
+        fs::create_dir_all(&rep_dir).unwrap();
+        fs::write(
+            rep_dir.join(format!("{file_hash:016X}.assets")),
+            b"hello world replaced!!",
+        )
+        .unwrap();
+
+        let orig_index = fs::read(pkg_dir.join("99.db")).unwrap();
+        let orig_shard0 = fs::read(pkg_dir.join("99_0.db")).unwrap();
+        let orig_shard1 = fs::read(pkg_dir.join("99_1.db")).unwrap();
+
+        let source = Package::open(&pkg_dir).unwrap();
+
+        // 1. Official mode success: unmodified shard hard-linked, modified files copied, scratch removed.
+        let official_stage = base.join("stage_official_ok");
+        let mut builder = StubOfficialBuilder {
+            source: &source,
+            fail_verify: false,
+            saw_build_root_removed_before_verify: false,
+        };
+        let mut local = None;
+        stage(
+            &rep_dir,
+            &official_stage,
+            &source,
+            true,
+            None,
+            &mut local,
+            StageMode::Official(&mut builder),
+        )
+        .unwrap();
+        assert!(
+            builder.saw_build_root_removed_before_verify,
+            "build_root must be dropped before verify runs"
+        );
+        assert!(same_file_identity(
+            &pkg_dir.join("99_1.db"),
+            &official_stage.join("99").join("99_1.db")
+        ));
+        assert!(!same_file_identity(
+            &pkg_dir.join("99_0.db"),
+            &official_stage.join("99").join("99_0.db")
+        ));
+        assert!(!same_file_identity(
+            &pkg_dir.join("99.db"),
+            &official_stage.join("99").join("99.db")
+        ));
+        assert_eq!(fs::read(pkg_dir.join("99.db")).unwrap(), orig_index);
+        assert_eq!(fs::read(pkg_dir.join("99_0.db")).unwrap(), orig_shard0);
+        assert_eq!(fs::read(pkg_dir.join("99_1.db")).unwrap(), orig_shard1);
+        for entry in fs::read_dir(&official_stage).unwrap().filter_map(|e| e.ok()) {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            assert!(!name.contains("_metadata_"), "leftover metadata dir: {name}");
+            assert!(
+                !name.starts_with("native_verify_"),
+                "leftover native_verify dir: {name}"
+            );
+        }
+
+        // 2. Official mode verify error: both metadata and native_verify scratch dirs removed.
+        let official_err_stage = base.join("stage_official_err");
+        let mut failing_builder = StubOfficialBuilder {
+            source: &source,
+            fail_verify: true,
+            saw_build_root_removed_before_verify: false,
+        };
+        let mut local = None;
+        let err = stage(
+            &rep_dir,
+            &official_err_stage,
+            &source,
+            true,
+            None,
+            &mut local,
+            StageMode::Official(&mut failing_builder),
+        );
+        assert!(err.is_err());
+        for entry in fs::read_dir(&official_err_stage)
+            .unwrap()
+            .filter_map(|e| e.ok())
+        {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            assert!(!name.contains("_metadata_"), "leftover metadata dir: {name}");
+            assert!(
+                !name.starts_with("native_verify_"),
+                "leftover native_verify dir: {name}"
+            );
+        }
+
+        // 3. Synthetic mode: unmodified shard is copied (not hard-linked), metadata dir removed.
+        let synth_stage = base.join("stage_synthetic");
+        stage_unity_package(&synth_stage, &rep_dir, &source, true, None).unwrap();
+        assert!(!same_file_identity(
+            &pkg_dir.join("99_1.db"),
+            &synth_stage.join("99").join("99_1.db")
+        ));
+        for entry in fs::read_dir(&synth_stage).unwrap().filter_map(|e| e.ok()) {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            assert!(!name.contains("_metadata_"), "leftover metadata dir: {name}");
+        }
+
+        let _ = fs::remove_dir_all(&base);
+    }
 
     #[test]
     fn python_hex_follows_int() {

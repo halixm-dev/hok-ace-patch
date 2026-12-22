@@ -239,6 +239,53 @@ fn expand_vars(mut path: &str, lookup: impl Fn(&str) -> Option<String>) -> Strin
     output
 }
 
+fn nearest_existing(path: &Path) -> Option<&Path> {
+    let mut probe = path;
+    while !probe.exists() {
+        let parent = probe.parent()?;
+        if parent == probe {
+            break;
+        }
+        probe = parent;
+    }
+    Some(probe)
+}
+
+fn volume_serial(path: &Path) -> Option<u64> {
+    use std::os::windows::fs::OpenOptionsExt;
+    const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
+    let probe = nearest_existing(path)?;
+    let handle = std::fs::OpenOptions::new()
+        .access_mode(0)
+        .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
+        .open(probe)
+        .ok()?;
+    winapi_util::file::information(&handle)
+        .ok()
+        .map(|info| info.volume_serial_number())
+}
+
+fn path_prefix(path: &Path) -> Option<String> {
+    let resolved = std::fs::canonicalize(nearest_existing(path)?).ok()?;
+    for component in resolved.components() {
+        if let std::path::Component::Prefix(prefix) = component {
+            return Some(prefix.as_os_str().to_string_lossy().to_ascii_lowercase());
+        }
+    }
+    None
+}
+
+/// Whether `a` and `b` reside on the same Windows volume (mount-point aware).
+pub fn same_volume(a: &Path, b: &Path) -> Option<bool> {
+    if let (Some(sa), Some(sb)) = (volume_serial(a), volume_serial(b)) {
+        return Some(sa == sb);
+    }
+    match (path_prefix(a), path_prefix(b)) {
+        (Some(pa), Some(pb)) => Some(pa == pb),
+        _ => None,
+    }
+}
+
 /// Free bytes available to the caller on the drive holding `path` (or its nearest existing parent).
 pub fn free_space_bytes(path: &Path) -> Option<u64> {
     let mut probe = path;

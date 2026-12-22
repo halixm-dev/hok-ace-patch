@@ -3366,8 +3366,8 @@
       "platforms": [
         "windows"
       ],
-      "en": "A drive has insufficient free space. Installation needs approximately 10 GB free on each of these drives.\n• The system drive\n• The drive for {folder}\n\nMake more space available on the drive. Then, try again.",
-      "id": "Ruang kosong di drive tidak cukup. Pemasangan memerlukan sekitar 10 GB ruang kosong di setiap drive berikut.\n• Drive sistem\n• Drive tempat folder {folder} berada\n\nKosongkan lebih banyak ruang di drive. Coba lagi.",
+      "en": "The drive for {folder} does not have enough free space.\n\nInstallation needs at least 4 GB free when both folders share a drive. If they are on different drives, keep 5 GB free for the working folder and 2 GB for the game.\n\nMake more space available on the drive. Then, try again.",
+      "id": "Drive untuk {folder} tidak memiliki cukup ruang kosong.\n\nPemasangan memerlukan minimal 4 GB kosong jika kedua folder berada di drive yang sama. Jika berbeda drive, sediakan minimal 5 GB di drive folder kerja dan 2 GB di drive game.\n\nKosongkan lebih banyak ruang di drive. Coba lagi.",
       "draft": true
     },
     "target_eyebrow": {
@@ -3422,8 +3422,8 @@
       "platforms": [
         "windows"
       ],
-      "en": "1. Wait for the launcher update to finish.\n2. Close the game.\n3. Close the launcher.\n4. Keep the game and the launcher closed until the patcher stops.\n\nInstallation takes approximately 10 minutes. The system drive and the working folder drive each need approximately 10 GB free.",
-      "id": "1. Tunggu sampai pembaruan di launcher selesai.\n2. Tutup game.\n3. Tutup launcher.\n4. Jangan buka game atau launcher sampai patcher selesai.\n\nPemasangan memerlukan sekitar 10 menit. Drive folder kerja dan drive sistem masing-masing memerlukan sekitar 10 GB ruang kosong.",
+      "en": "1. Wait for the launcher update to finish.\n2. Close the game.\n3. Close the launcher.\n4. Keep the game and the launcher closed until the patcher stops.\n\nInstallation takes approximately 10 minutes. Keep at least 4 GB free when both folders share a drive. On separate drives, keep 5 GB on the working folder drive and 2 GB on the game drive.",
+      "id": "1. Tunggu sampai pembaruan di launcher selesai.\n2. Tutup game.\n3. Tutup launcher.\n4. Jangan buka game atau launcher sampai patcher selesai.\n\nPemasangan memerlukan sekitar 10 menit. Sediakan minimal 4 GB kosong jika kedua folder berada di drive yang sama. Jika berbeda drive, sediakan 5 GB di drive folder kerja dan 2 GB di drive game.",
       "draft": true
     },
     "pc_workspace": {
@@ -3446,8 +3446,8 @@
       "platforms": [
         "windows"
       ],
-      "en": "Wait for the launcher update to finish.\n\nInstallation takes approximately 10 minutes. The working folder drive and the system drive each need approximately 10 GB free.",
-      "id": "Tunggu sampai pembaruan di launcher selesai.\n\nPemasangan memerlukan sekitar 10 menit. Drive folder kerja dan drive sistem masing-masing memerlukan sekitar 10 GB ruang kosong.",
+      "en": "Wait for the launcher update to finish.\n\nInstallation takes approximately 10 minutes. Keep at least 4 GB free when both folders share a drive. On separate drives, keep 5 GB on the working folder drive and 2 GB on the game drive.",
+      "id": "Tunggu sampai pembaruan di launcher selesai.\n\nPemasangan memerlukan sekitar 10 menit. Sediakan minimal 4 GB kosong jika kedua folder berada di drive yang sama. Jika berbeda drive, sediakan 5 GB di drive folder kerja dan 2 GB di drive game.",
       "draft": true
     },
     "pc_install_translation": {

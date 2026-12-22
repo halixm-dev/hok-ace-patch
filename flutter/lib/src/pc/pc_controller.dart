@@ -20,6 +20,23 @@ const String pcStatePartly = 'partly_installed';
 const String pcStateForeign = 'foreign';
 
 const int minFreeBytes = 8 * 1024 * 1024 * 1024;
+const int pcMinFreeSameDriveBytes = 4 * 1024 * 1024 * 1024;
+const int pcMinFreeWorkCrossDriveBytes = 5 * 1024 * 1024 * 1024;
+const int pcMinFreeGameCrossDriveBytes = 2 * 1024 * 1024 * 1024;
+
+final RegExp _windowsDrivePrefix = RegExp(r'^([A-Za-z]):');
+
+bool _sameWindowsDrive(String? a, String? b) {
+  if (a == null || b == null) {
+    return false;
+  }
+  final aMatch = _windowsDrivePrefix.firstMatch(a.trim());
+  final bMatch = _windowsDrivePrefix.firstMatch(b.trim());
+  if (aMatch == null || bMatch == null) {
+    return false;
+  }
+  return aMatch.group(1)!.toUpperCase() == bMatch.group(1)!.toUpperCase();
+}
 const Set<String> pcNoFollowUpKeys = {
   'pc_close_game',
   'pc_game_folder_invalid',
@@ -297,6 +314,7 @@ class PcController extends ChangeNotifier {
   String _workDir;
   String? _gameDir;
   int? _freeBytes;
+  int? _gameFreeBytes;
   bool _spaceLoaded = false;
 
   String? _state;
@@ -326,6 +344,7 @@ class PcController extends ChangeNotifier {
   String get workDir => _workDir;
   String? get gameDir => _gameDir;
   int? get freeBytes => _freeBytes;
+  int? get gameFreeBytes => _gameFreeBytes;
   bool get spaceLoaded => _spaceLoaded;
   String? get state => _state;
   String? get installedLanguage => _installedLanguage;
@@ -353,8 +372,21 @@ class PcController extends ChangeNotifier {
       return strings.driveNotAvailable;
     }
     final gb = (free / (1024 * 1024 * 1024)).toStringAsFixed(1);
-    if (free < minFreeBytes) {
-      return strings.driveFreeNotEnough(free: gb);
+    final game = _gameDir;
+    final sameDrive = game != null && _sameWindowsDrive(_workDir, game);
+    final workShort =
+        free <
+        (sameDrive ? pcMinFreeSameDriveBytes : pcMinFreeWorkCrossDriveBytes);
+    final gameFree = _gameFreeBytes;
+    final gameShort =
+        !sameDrive &&
+        game != null &&
+        gameFree != null &&
+        gameFree < pcMinFreeGameCrossDriveBytes;
+    if (workShort || gameShort) {
+      return workShort
+          ? strings.driveFreeNotEnough(free: gb)
+          : strings.pcDiskFull(folder: game!);
     }
     return '';
   }
@@ -407,6 +439,9 @@ class PcController extends ChangeNotifier {
 
   Future<void> refreshSpace() async {
     _freeBytes = await _host.freeSpaceBytes(_workDir);
+    _gameFreeBytes = _gameDir == null
+        ? null
+        : await _host.freeSpaceBytes(_gameDir!);
     _spaceLoaded = true;
     notifyListeners();
   }
@@ -425,6 +460,7 @@ class PcController extends ChangeNotifier {
         _gameDir = candidates.first;
         _resetMeasuredState();
         await _settings.save(pcGame: _gameDir);
+        await refreshSpace();
         await checkPendingRecovery();
       }
     } catch (error) {
@@ -464,6 +500,7 @@ class PcController extends ChangeNotifier {
       _gameDir = resolved;
       _resetMeasuredState();
       await _settings.save(pcGame: resolved);
+      await refreshSpace();
       await checkPendingRecovery();
     } on BridgeError catch (err) {
       _resultKind = PcResultKind.failed;

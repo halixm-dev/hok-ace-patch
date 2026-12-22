@@ -179,6 +179,30 @@ fn stage_package_hashes<H: RunHost>(
     Ok((Some(result), Some(change)))
 }
 
+fn stage_package_hashes_from_values<H: RunHost>(
+    game: &Path,
+    work: &Path,
+    host: &mut H,
+    hashes: &Map<String, Value>,
+) -> Result<Staged<Value>, PyError> {
+    if hashes.is_empty() {
+        return Ok((None, None));
+    }
+    let staged = work.join("staged").join("package-metadata").join("0.db");
+    let result = host.stage_package_hash_metadata_batch(game, hashes, &staged)?;
+    if !pyos::truthy(pyos::subscript(&result, "updated")?) {
+        return Ok((Some(result), None));
+    }
+    let index = transaction::internal_index();
+    let before = pyos::sha256_file(&game.join(&index))?;
+    let change = Change {
+        relative: index.display().to_string(),
+        staged: Some(staged),
+        before: Value::String(before),
+    };
+    Ok((Some(result), Some(change)))
+}
+
 /// `_stage_launcher_manifest(game, work, changes, include_receipts=...)`: the launcher list with
 /// the staged sizes, and the change that installs it when it differs.
 fn stage_launcher_manifest(
@@ -518,6 +542,8 @@ fn run_unlocked<H: RunHost>(
         let mut changes: Vec<Change> = Vec::new();
         let mut staged_hashes: IndexMap<String, Value> = IndexMap::new();
         let mut package_hash_targets: IndexMap<String, PathBuf> = IndexMap::new();
+        let mut queried_package_hashes: std::collections::BTreeMap<String, Value> =
+            std::collections::BTreeMap::new();
         for plan in &scan.plans {
             let stage = work.join("staged").join(&plan.package_id);
             let mut source_hashes = IndexMap::new();
@@ -542,6 +568,7 @@ fn run_unlocked<H: RunHost>(
             )?;
             stages.push(staged_report.clone());
             let mut staged_names: Vec<Value> = Vec::new();
+            let mut unchanged_staged_files: Vec<PathBuf> = Vec::new();
             for item in pyos::iterate(pyos::subscript(&staged_report, "files")?)? {
                 let name = pyos::subscript(&item, "name")?.clone();
                 if !staged_names.contains(&name) {
@@ -570,6 +597,9 @@ fn run_unlocked<H: RunHost>(
                 }
                 let staged_sha = pyos::subscript(&item, "staged_sha256")?;
                 if source_hash == *staged_sha {
+                    if action == "install" {
+                        unchanged_staged_files.push(staged);
+                    }
                     continue;
                 }
                 let staged_sha = staged_sha.clone();
@@ -608,8 +638,32 @@ fn run_unlocked<H: RunHost>(
                     before: Value::String(expected.unwrap_or_default()),
                 });
             }
-            package_hash_targets.insert(plan.package_id.clone(), stage.join(&plan.package_id));
+            if action == "install" {
+                let package_dir = stage.join(&plan.package_id);
+                let hash = host.query_package_hash(game, &package_dir, work)?;
+                queried_package_hashes.insert(plan.package_id.clone(), hash);
+                for path in unchanged_staged_files {
+                    match pyos::unlink(&path) {
+                        Err(error) if error.class == "FileNotFoundError" => (),
+                        other => other?,
+                    }
+                }
+            } else {
+                package_hash_targets.insert(plan.package_id.clone(), stage.join(&plan.package_id));
+            }
         }
+        let prequeried_metadata = if !queried_package_hashes.is_empty() {
+            let mut hashes = Map::new();
+            for (name, value) in queried_package_hashes {
+                hashes.insert(name, value);
+            }
+            let (metadata, metadata_change) =
+                stage_package_hashes_from_values(game, work, host, &hashes)?;
+            changes.extend(metadata_change);
+            metadata
+        } else {
+            None
+        };
         let (package_metadata, manifest) = stage_metadata(
             game,
             &root,
@@ -619,6 +673,7 @@ fn run_unlocked<H: RunHost>(
             &mut changes,
             false,
         )?;
+        let package_metadata = prequeried_metadata.or(package_metadata);
         if preserve_launcher_list {
             validate_launcher_changes(game, &changes)?;
         }
@@ -681,6 +736,230 @@ fn run_unlocked<H: RunHost>(
     let seconds = (start.elapsed().as_secs_f64() * 1000.0).round() / 1000.0;
     report.insert("seconds".to_owned(), Value::from(seconds));
     Ok(report)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+    use std::fs;
+
+    struct MockRunHost {
+        receipts: PathBuf,
+        plans: Vec<RunPlan<PathBuf>>,
+        fingerprints: IndexMap<String, String>,
+        queried_packages: Vec<String>,
+        batch_keys: Vec<String>,
+        saw_pkg19_pruned_before_pkg1: bool,
+    }
+
+    impl RunHost for MockRunHost {
+        type Replacements = PathBuf;
+
+        fn receipt_root(&mut self, _game: &Path) -> Result<PathBuf, PyError> {
+            Ok(self.receipts.clone())
+        }
+
+        fn assert_game_stopped(&mut self) -> Result<(), PyError> {
+            Ok(())
+        }
+
+        fn scan(
+            &mut self,
+            _game: &Path,
+            _assets: &Path,
+            _work: &Path,
+            _materialize: bool,
+        ) -> Result<RunScan<PathBuf>, PyError> {
+            let mut counts = Map::new();
+            counts.insert("translated".to_owned(), Value::from(2));
+            counts.insert("unknown".to_owned(), Value::from(0));
+            counts.insert("graphics".to_owned(), Value::from(0));
+            counts.insert("capacity_skipped".to_owned(), Value::from(0));
+            Ok(RunScan {
+                counts,
+                plans: self.plans.clone(),
+                fingerprints: self.fingerprints.clone(),
+                skipped: Value::Array(Vec::new()),
+            })
+        }
+
+        fn stage_unity_package(
+            &mut self,
+            _game: &Path,
+            _replacements: &PathBuf,
+            stage: &Path,
+            package_dir: &Path,
+            source_hashes: &IndexMap<String, String>,
+        ) -> Result<Value, PyError> {
+            let pkg_id = package_dir
+                .file_name()
+                .unwrap()
+                .to_string_lossy()
+                .into_owned();
+            if pkg_id == "1" {
+                let work_staged = stage.parent().unwrap();
+                let pkg19_unchanged = work_staged.join("19").join("19").join("19_1.db");
+                let pkg19_changed = work_staged.join("19").join("19").join("19_0.db");
+                self.saw_pkg19_pruned_before_pkg1 = !pkg19_unchanged.exists() && pkg19_changed.exists();
+            }
+            let out_dir = stage.join(&pkg_id);
+            fs::create_dir_all(&out_dir).unwrap();
+            let mut files = Vec::new();
+            for (name, src_sha) in source_hashes {
+                let dst = out_dir.join(name);
+                if name.ends_with("_0.db") {
+                    fs::write(&dst, format!("patched-{pkg_id}-{name}")).unwrap();
+                    let new_sha = pyos::sha256_file(&dst)?;
+                    files.push(json!({
+                        "name": name,
+                        "source_sha256": src_sha,
+                        "staged_sha256": new_sha,
+                    }));
+                } else {
+                    fs::copy(package_dir.join(name), &dst).unwrap();
+                    files.push(json!({
+                        "name": name,
+                        "source_sha256": src_sha,
+                        "staged_sha256": src_sha,
+                    }));
+                }
+            }
+            Ok(json!({
+                "status": "verified",
+                "package_id": pkg_id,
+                "files": files,
+            }))
+        }
+
+        fn query_package_hash(
+            &mut self,
+            _game: &Path,
+            package_dir: &Path,
+            _work: &Path,
+        ) -> Result<Value, PyError> {
+            let pkg_id = package_dir
+                .file_name()
+                .unwrap()
+                .to_string_lossy()
+                .into_owned();
+            assert!(
+                package_dir.join(format!("{pkg_id}_1.db")).exists(),
+                "unchanged file must exist during query_package_hash for {pkg_id}"
+            );
+            self.queried_packages.push(pkg_id.clone());
+            Ok(Value::from(if pkg_id == "19" { 1900u64 } else { 100u64 }))
+        }
+
+        fn stage_package_hash_metadata_batch(
+            &mut self,
+            _game: &Path,
+            hashes: &Map<String, Value>,
+            _staged: &Path,
+        ) -> Result<Value, PyError> {
+            self.batch_keys = hashes.keys().cloned().collect();
+            Ok(json!({"updated": false}))
+        }
+
+        fn preserve_launcher_list(&self) -> bool {
+            false
+        }
+    }
+
+    fn setup_mock_run(base: &Path) -> (PathBuf, PathBuf, PathBuf, MockRunHost) {
+        let game = base.join("game");
+        let work = base.join("work");
+        let assets = base.join("assets");
+        let receipts = work.join("receipts");
+        fs::create_dir_all(&assets).unwrap();
+        fs::create_dir_all(&receipts).unwrap();
+        fs::create_dir_all(&game).unwrap();
+        fs::write(game.join("LocalFileList.json"), "[]").unwrap();
+
+        let mut plans = Vec::new();
+        let mut fingerprints = IndexMap::new();
+        for pkg_id in ["19", "1"] {
+            let pkg_dir = game
+                .join("WXQ_Data")
+                .join("Package")
+                .join("builtin")
+                .join(pkg_id);
+            fs::create_dir_all(&pkg_dir).unwrap();
+            let index_path = pkg_dir.join(format!("{pkg_id}.db"));
+            let shard0 = pkg_dir.join(format!("{pkg_id}_0.db"));
+            let shard1 = pkg_dir.join(format!("{pkg_id}_1.db"));
+            fs::write(&index_path, format!("orig-idx-{pkg_id}")).unwrap();
+            fs::write(&shard0, format!("orig-s0-{pkg_id}")).unwrap();
+            fs::write(&shard1, format!("orig-s1-{pkg_id}")).unwrap();
+            for p in [&index_path, &shard0, &shard1] {
+                let rel = pyos::relative_to(p, &game).unwrap();
+                let sha = pyos::sha256_file(p).unwrap();
+                fingerprints.insert(rel, sha);
+            }
+            plans.push(RunPlan {
+                package_id: pkg_id.to_owned(),
+                package_dir: pkg_dir,
+                index_path,
+                shard_paths: vec![shard0, shard1],
+                replacements: assets.join(pkg_id),
+            });
+        }
+        let host = MockRunHost {
+            receipts,
+            plans,
+            fingerprints,
+            queried_packages: Vec::new(),
+            batch_keys: Vec::new(),
+            saw_pkg19_pruned_before_pkg1: false,
+        };
+        (game, assets, work, host)
+    }
+
+    #[test]
+    fn install_queries_hash_per_package_and_prunes_unchanged_before_next_package() {
+        let base = std::env::temp_dir().join(format!("hokace-run-install-{}", pyos::random_hex()));
+        let (game, assets, work, mut host) = setup_mock_run(&base);
+
+        let report = run("install", &game, &assets, &work, &mut host).unwrap();
+        assert_eq!(report.get("state").and_then(Value::as_str), Some("current"));
+        assert!(
+            host.saw_pkg19_pruned_before_pkg1,
+            "package 19 unchanged shard should be pruned before package 1 stages"
+        );
+        assert_eq!(host.queried_packages, vec!["19", "1"]);
+        assert_eq!(host.batch_keys, vec!["1", "19"]);
+        assert!(
+            !work.join("staged").join("1").join("1").join("1_1.db").exists(),
+            "package 1 unchanged shard should also be pruned"
+        );
+        assert_eq!(
+            fs::read_to_string(
+                game.join("WXQ_Data/Package/builtin/19/19_0.db")
+            )
+            .unwrap(),
+            "patched-19-19_0.db"
+        );
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn stage_action_keeps_unchanged_staged_files_unpruned() {
+        let base = std::env::temp_dir().join(format!("hokace-run-stage-{}", pyos::random_hex()));
+        let (game, assets, work, mut host) = setup_mock_run(&base);
+
+        let report = run("stage", &game, &assets, &work, &mut host).unwrap();
+        assert_eq!(report.get("state").and_then(Value::as_str), Some("clean"));
+        assert!(
+            work.join("staged").join("19").join("19").join("19_1.db").exists(),
+            "stage action must leave unchanged staged files unpruned"
+        );
+        assert!(
+            work.join("staged").join("1").join("1").join("1_1.db").exists(),
+            "stage action must leave unchanged staged files unpruned"
+        );
+        assert_eq!(host.batch_keys, vec!["1", "19"]);
+        let _ = fs::remove_dir_all(&base);
+    }
 }
 
 fn validate_launcher_changes(game: &Path, changes: &[Change]) -> Result<(), PyError> {

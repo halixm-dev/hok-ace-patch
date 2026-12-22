@@ -23,6 +23,13 @@ use crate::{
     unity_package_installer::OfficialPackageBuilder,
 };
 
+/// Minimum free space required on the shared volume when game and work folders are on the same drive.
+pub const PC_MIN_FREE_SAME_DRIVE_BYTES: u64 = 4 * 1024 * 1024 * 1024;
+/// Minimum free space required on the work volume when game and work folders are on different drives.
+pub const PC_MIN_FREE_WORK_CROSS_DRIVE_BYTES: u64 = 5 * 1024 * 1024 * 1024;
+/// Minimum free space required on the game volume when game and work folders are on different drives.
+pub const PC_MIN_FREE_GAME_CROSS_DRIVE_BYTES: u64 = 2 * 1024 * 1024 * 1024;
+
 pub struct Request<'a> {
     pub action: &'a str,
     pub game: &'a Path,
@@ -476,6 +483,68 @@ impl<L: Loader + OfficialPackageBuilder> Host for Job<'_, L> {
     }
 }
 
+fn same_volume(a: &Path, b: &Path) -> Option<bool> {
+    #[cfg(windows)]
+    {
+        super::windows_host::same_volume(a, b)
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        let nearest = |mut p: &Path| -> Option<u64> {
+            while !p.exists() {
+                let parent = p.parent()?;
+                if parent == p {
+                    break;
+                }
+                p = parent;
+            }
+            fs::metadata(p).ok().map(|m| m.dev())
+        };
+        match (nearest(a), nearest(b)) {
+            (Some(da), Some(db)) => Some(da == db),
+            _ => None,
+        }
+    }
+    #[cfg(not(any(windows, unix)))]
+    {
+        let _ = (a, b);
+        None
+    }
+}
+
+fn preflight_free_space_with(
+    action: &str,
+    game: &Path,
+    work: &Path,
+    same_vol: impl Fn(&Path, &Path) -> Option<bool>,
+    free_bytes: impl Fn(&Path) -> Option<u64>,
+) -> Result<(), Error> {
+    if action != "install" {
+        return Ok(());
+    }
+    let same = same_vol(game, work).unwrap_or(false);
+    if same {
+        if let Some(free) = free_bytes(work)
+            && free < PC_MIN_FREE_SAME_DRIVE_BYTES
+        {
+            return Err(user(&["pc_disk_full"], json!({"folder": work})));
+        }
+    } else {
+        if let Some(free) = free_bytes(work)
+            && free < PC_MIN_FREE_WORK_CROSS_DRIVE_BYTES
+        {
+            return Err(user(&["pc_disk_full"], json!({"folder": work})));
+        }
+        if let Some(free) = free_bytes(game)
+            && free < PC_MIN_FREE_GAME_CROSS_DRIVE_BYTES
+        {
+            return Err(user(&["pc_disk_full"], json!({"folder": game})));
+        }
+    }
+    Ok(())
+}
+
 /// Run a PC job using the native host. Progress logging is its only caller callback.
 pub fn run<L: Loader + OfficialPackageBuilder>(
     request: &Request<'_>,
@@ -501,6 +570,13 @@ pub fn run_with_engine_observer<L: Loader + OfficialPackageBuilder>(
         .flatten()
         .ok_or_else(|| user(&["pc_game_folder_invalid"], json!({"path": request.game})))?;
     engine::assert_game_stopped().map_err(stop_check_error)?;
+    preflight_free_space_with(
+        request.action,
+        &game,
+        request.work,
+        same_volume,
+        crate::patcher_core::free_space_bytes,
+    )?;
     let started = Instant::now();
     let pc = request.work.join("pc");
     let receipts = pc.join("receipts");
@@ -558,6 +634,95 @@ pub fn run_with_engine_observer<L: Loader + OfficialPackageBuilder>(
 mod tests {
     use super::*;
     use crate::scan::PyErrorDetail;
+
+    #[test]
+    fn preflight_free_space_same_and_cross_drive_thresholds() {
+        let game = Path::new("D:/Game");
+        let work = Path::new("C:/Work");
+        let gib = 1024 * 1024 * 1024u64;
+
+        // Same drive: pass at 4 GiB, fail below 4 GiB reporting work folder.
+        assert!(preflight_free_space_with(
+            "install",
+            game,
+            work,
+            |_, _| Some(true),
+            |_| Some(4 * gib),
+        )
+        .is_ok());
+
+        match preflight_free_space_with(
+            "install",
+            game,
+            work,
+            |_, _| Some(true),
+            |_| Some(4 * gib - 1),
+        ) {
+            Err(Error::User { keys, values }) => {
+                assert_eq!(keys, vec!["pc_disk_full"]);
+                assert_eq!(values, json!({"folder": work}));
+            }
+            other => panic!("expected pc_disk_full on work, got {:?}", other.is_ok()),
+        }
+
+        // Cross drive: work short (< 5 GiB) fails reporting work folder.
+        match preflight_free_space_with(
+            "install",
+            game,
+            work,
+            |_, _| Some(false),
+            |p| Some(if p == work { 5 * gib - 1 } else { 10 * gib }),
+        ) {
+            Err(Error::User { keys, values }) => {
+                assert_eq!(keys, vec!["pc_disk_full"]);
+                assert_eq!(values, json!({"folder": work}));
+            }
+            other => panic!("expected pc_disk_full on work, got {:?}", other.is_ok()),
+        }
+
+        // Cross drive: work ok (>= 5 GiB), game short (< 2 GiB) fails reporting game folder.
+        match preflight_free_space_with(
+            "install",
+            game,
+            work,
+            |_, _| Some(false),
+            |p| Some(if p == work { 5 * gib } else { 2 * gib - 1 }),
+        ) {
+            Err(Error::User { keys, values }) => {
+                assert_eq!(keys, vec!["pc_disk_full"]);
+                assert_eq!(values, json!({"folder": game}));
+            }
+            other => panic!("expected pc_disk_full on game, got {:?}", other.is_ok()),
+        }
+
+        // Cross drive: both pass at thresholds.
+        assert!(preflight_free_space_with(
+            "install",
+            game,
+            work,
+            |_, _| Some(false),
+            |p| Some(if p == work { 5 * gib } else { 2 * gib }),
+        )
+        .is_ok());
+
+        // Non-install actions are never blocked even with 0 bytes free.
+        assert!(preflight_free_space_with(
+            "status",
+            game,
+            work,
+            |_, _| Some(true),
+            |_| Some(0),
+        )
+        .is_ok());
+        assert!(preflight_free_space_with(
+            "restore",
+            game,
+            work,
+            |_, _| Some(false),
+            |_| Some(0),
+        )
+        .is_ok());
+    }
 
     #[test]
     fn engine_error_routes_on_typed_refusal_variants() {

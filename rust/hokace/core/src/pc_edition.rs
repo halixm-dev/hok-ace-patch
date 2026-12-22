@@ -6,6 +6,11 @@ pub mod job;
 pub mod windows_host;
 pub mod workflow;
 
+pub use job::{
+    PC_MIN_FREE_GAME_CROSS_DRIVE_BYTES, PC_MIN_FREE_SAME_DRIVE_BYTES,
+    PC_MIN_FREE_WORK_CROSS_DRIVE_BYTES,
+};
+
 use std::collections::HashSet;
 use std::fs::{self, OpenOptions};
 use std::io::{Read, Write};

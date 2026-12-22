@@ -42,6 +42,15 @@ A standalone Check reports the measured installation state (such as **Installed:
 The Windows UI was checked with simulated install, remove, failure, running and idle states in both languages.
 The desktop masthead also includes a three-dot overflow menu (`Check for updates`, `Report to Discord`, and `GitHub source`) shared across the Windows PC and Android USB targets. Checking for updates queries the repository's latest `android-v<VERSION>` GitHub release for `hok-ace-patch-windows-x64.exe`, verifies the download byte count and SHA-256 digest, and restarts through the bootstrap's `--hokace-apply-update` self-replacement helper (or opens the verified GitHub download link when running outside the single-file bootstrap).
 
+### Disk space and drive-aware preflight
+
+PC staging and preflight now reduce peak disk usage and check free space per volume:
+
+- Scratch directories (`package<id>_metadata_*` and `native_verify_*`) use immediate RAII cleanup during staging instead of lingering until job exit.
+- Unmodified shards are hard-linked during Official PC staging and `query_package_hash_in` (falling back to a copy across drives), guarded at runtime against in-place mutation.
+- `install` queries package hashes per package and prunes unchanged staged files immediately, while `stage` leaves staged output unpruned.
+- Both Rust (`pc_edition/job.rs`) and Flutter (`pc_controller.dart`) enforce drive-aware preflight thresholds: 4 GiB when the game and working folders share a volume, or 5 GiB on the working drive and 2 GiB on the game drive when on separate volumes, replacing the obsolete system-drive 10 GB requirement.
+
 ### S2 Lua layouts
 
 Windows stages the S2 compiled Lua edits as whole-file entries in package 10. The Rust rewriter

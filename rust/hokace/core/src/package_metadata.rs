@@ -341,7 +341,15 @@ fn query_in<L: Loader>(
     root: &Path,
 ) -> Result<u64, PyError> {
     pyos::copytree(internal_dir, &root.join("0"), false)?;
-    pyos::copytree(package_dir, &root.join(name), false)?;
+    let target = root.join(name);
+    if let Err(error) = pyos::copytree(package_dir, &target, true) {
+        if is_os_error(&error) {
+            let _ = pyos::rmtree(&target);
+            pyos::copytree(package_dir, &target, false)?;
+        } else {
+            return Err(error);
+        }
+    }
     let scratch = root.join("scratch");
     fs::create_dir(&scratch).map_err(|e| pyos::os_error(&e, Call::Win, &[&scratch]))?;
     let bin_dir = qtsvfs_bin_dir(game)?;
@@ -408,6 +416,19 @@ fn runtime(message: String) -> PyError {
     PyError::new("RuntimeError", message)
 }
 
+fn is_os_error(error: &PyError) -> bool {
+    matches!(
+        error.class,
+        "OSError"
+            | "Error"
+            | "FileNotFoundError"
+            | "FileExistsError"
+            | "PermissionError"
+            | "NotADirectoryError"
+            | "IsADirectoryError"
+    )
+}
+
 /// `str(path).encode()`: the path's UTF-8 bytes, as the runtime hands them to QtsVFS.
 pub fn path_bytes(path: &Path) -> Vec<u8> {
     path.display().to_string().into_bytes()
@@ -425,8 +446,170 @@ pub fn qtsvfs_bin_dir(game: &Path) -> Result<PathBuf, PyError> {
     Ok(path)
 }
 
-/// Loads the game's QtsVFS (`installer._load_qtsvfs`): `QtskDB.dll`, then `QtsVFS.dll` from
-/// `bin_dir`, each initializer that exists called once per load. The DLLs stay loaded.
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    fn same_file_identity(a: &Path, b: &Path) -> bool {
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::OpenOptionsExt;
+            let Ok(ha) = fs::OpenOptions::new().access_mode(0).open(a) else {
+                return false;
+            };
+            let Ok(hb) = fs::OpenOptions::new().access_mode(0).open(b) else {
+                return false;
+            };
+            let (Ok(ia), Ok(ib)) = (
+                winapi_util::file::information(&ha),
+                winapi_util::file::information(&hb),
+            ) else {
+                return false;
+            };
+            ia.volume_serial_number() == ib.volume_serial_number()
+                && ia.file_index() == ib.file_index()
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt;
+            let (Ok(ma), Ok(mb)) = (fs::metadata(a), fs::metadata(b)) else {
+                return false;
+            };
+            ma.dev() == mb.dev() && ma.ino() == mb.ino()
+        }
+        #[cfg(not(any(windows, unix)))]
+        {
+            let _ = (a, b);
+            true
+        }
+    }
+
+    struct StubVfs {
+        source_shard: PathBuf,
+        source_internal: PathBuf,
+        shard_hardlinked: Rc<RefCell<Option<bool>>>,
+        internal_copied: Rc<RefCell<Option<bool>>>,
+    }
+
+    impl QtsVfs for StubVfs {
+        fn require(&mut self, _symbols: &[&str]) -> Result<(), PyError> {
+            Ok(())
+        }
+        fn last_error(&mut self) -> i32 {
+            0
+        }
+        fn create_system(&mut self, _system: &[u8], root: &[u8], _scratch: &[u8]) -> bool {
+            let root_path = PathBuf::from(String::from_utf8_lossy(root).into_owned());
+            let mounted_shard = root_path.join("19").join("19_0.db");
+            let mounted_internal = root_path.join("0").join("0.db");
+            *self.shard_hardlinked.borrow_mut() =
+                Some(same_file_identity(&self.source_shard, &mounted_shard));
+            *self.internal_copied.borrow_mut() =
+                Some(!same_file_identity(&self.source_internal, &mounted_internal));
+            true
+        }
+        fn describe(&mut self, _system: &[u8], _package: &[u8], _internal: bool) -> i32 {
+            1
+        }
+        fn set_prime(&mut self, _handle: i32, _prime: bool) -> bool {
+            true
+        }
+        fn mount(&mut self, _handle: i32) -> bool {
+            true
+        }
+        fn new_info(&mut self) -> usize {
+            1
+        }
+        fn query_info(&mut self, _handle: i32, _info: usize) -> bool {
+            true
+        }
+        fn info_hash(&mut self, _info: usize) -> u64 {
+            0x1234_5678_9ABC_DEF0
+        }
+        fn delete_info(&mut self, _info: usize) {}
+        fn release(&mut self, _handle: i32) {}
+        fn destroy(&mut self, _system: &[u8]) {}
+        fn file_length(&mut self, _system: &[u8], _hash: u64) -> u32 {
+            0
+        }
+        fn open_file(&mut self, _system: &[u8], _hash: u64) -> usize {
+            0
+        }
+        fn read(&mut self, _buffer: &mut [u8], _file: usize) -> u32 {
+            0
+        }
+        fn close_file(&mut self, _file: usize) {}
+    }
+
+    struct StubLoader {
+        source_shard: PathBuf,
+        source_internal: PathBuf,
+        shard_hardlinked: Rc<RefCell<Option<bool>>>,
+        internal_copied: Rc<RefCell<Option<bool>>>,
+    }
+
+    impl Loader for StubLoader {
+        type Api = StubVfs;
+        fn load(&mut self, _bin_dir: &Path) -> Result<Self::Api, PyError> {
+            Ok(StubVfs {
+                source_shard: self.source_shard.clone(),
+                source_internal: self.source_internal.clone(),
+                shard_hardlinked: Rc::clone(&self.shard_hardlinked),
+                internal_copied: Rc::clone(&self.internal_copied),
+            })
+        }
+    }
+
+    #[test]
+    fn query_package_hash_hardlinks_package_dir_and_cleans_up_scratch() {
+        let base = std::env::temp_dir().join(format!("hokace-pkg-meta-{}", pyos::random_hex()));
+        let game = base.join("game");
+        let internal_dir = game
+            .join("WXQ_Data")
+            .join("Package")
+            .join("builtin")
+            .join("0");
+        let bin_dir = game.join("WXQ_Data").join("Plugins").join("x86_64");
+        let pkg_dir = base.join("staged").join("19");
+        let scratch = base.join("work");
+        fs::create_dir_all(&internal_dir).unwrap();
+        fs::create_dir_all(&bin_dir).unwrap();
+        fs::create_dir_all(&pkg_dir).unwrap();
+        fs::create_dir_all(&scratch).unwrap();
+
+        let source_internal = internal_dir.join("0.db");
+        let source_shard = pkg_dir.join("19_0.db");
+        fs::write(&source_internal, b"internal-index").unwrap();
+        fs::write(bin_dir.join("QtsVFS.dll"), b"dll").unwrap();
+        fs::write(bin_dir.join("QtskDB.dll"), b"dll").unwrap();
+        fs::write(&source_shard, b"package-shard-bytes").unwrap();
+
+        let shard_hardlinked = Rc::new(RefCell::new(None));
+        let internal_copied = Rc::new(RefCell::new(None));
+        let mut loader = StubLoader {
+            source_shard: source_shard.clone(),
+            source_internal: source_internal.clone(),
+            shard_hardlinked: Rc::clone(&shard_hardlinked),
+            internal_copied: Rc::clone(&internal_copied),
+        };
+
+        let hash = query_package_hash_in(&mut loader, &game, &pkg_dir, &scratch).unwrap();
+        assert_eq!(hash, 0x1234_5678_9ABC_DEF0);
+        assert_eq!(*shard_hardlinked.borrow(), Some(true));
+        assert_eq!(*internal_copied.borrow(), Some(true));
+
+        let remaining: Vec<_> = fs::read_dir(&scratch)
+            .unwrap()
+            .filter_map(|e| e.ok())
+            .collect();
+        assert!(remaining.is_empty(), "expected scratch dir cleaned up");
+
+        let _ = fs::remove_dir_all(&base);
+    }
+}
+
 pub trait Loader {
     type Api: QtsVfs;
     fn load(&mut self, bin_dir: &Path) -> Result<Self::Api, PyError>;
