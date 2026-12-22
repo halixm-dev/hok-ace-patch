@@ -290,9 +290,9 @@ impl WorkerActions<'_> {
                 }
                 Ok(json!({"status": "verified", "action": "verify"}))
             }
-            WorkerAction::FreeSpace { remove_saved_apks } => {
-                self.patch.free_space(*remove_saved_apks)
-            }
+            WorkerAction::FreeSpace { remove_saved_apks } => self
+                .patch
+                .free_space_for(*remove_saved_apks, self.provider == ShellProvider::Root),
         }
     }
 

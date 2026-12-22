@@ -774,7 +774,9 @@ impl<'a> PatchCoordinator<'a> {
             }
             Ok(Stage::Complete) => {
                 self.settle(journal);
-                ("complete", self.completed_result(journal, run))
+                let out = self.completed_result(journal, run);
+                self.auto_cleanup_after_completion(apks, &engine);
+                ("complete", out)
             }
             Err(error) => self.after_failure(journal, run, error),
         };

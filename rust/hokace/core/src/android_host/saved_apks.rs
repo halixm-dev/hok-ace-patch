@@ -205,6 +205,81 @@ impl SavedApks {
         Ok(prepared)
     }
 
+    /// Cheap pre-check: whether `preparations/` contains any releasable shell `original.apk` or
+    /// any folder made for a game version other than `(version_code, version_name)`. Avoids
+    /// hashing ~2.4 GB APKs on no-op `free_space(false)` calls. Root preparations keep their
+    /// current-version `original.apk` as their sole saved copy.
+    pub fn has_unneeded_candidates(&self, version_code: u64, version_name: &str) -> bool {
+        let Ok(requests) = PatchRequestStore::new(self.files_dir.clone()) else {
+            return true;
+        };
+        for folder in folders(&self.preparations()) {
+            if !folder.is_dir() || is_link(&folder) || !folder.join("receipt.json").is_file() {
+                continue;
+            }
+            let id = folder
+                .file_name()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .into_owned();
+            let Ok(receipt) = requests.load_receipt(&id) else {
+                continue;
+            };
+            if receipt.root {
+                continue;
+            }
+            if fs::symlink_metadata(folder.join("original.apk")).is_ok() {
+                return true;
+            }
+            if receipt.normal.is_some_and(|normal| {
+                normal.version_code != version_code || normal.version_name != version_name
+            }) {
+                return true;
+            }
+        }
+        false
+    }
+
+    /// Remove unfinished preparation folders without `receipt.json` when no retained link points
+    /// into them. Holds the preparation lock so an active preparation is never disturbed.
+    pub fn release_abandoned(&self, report: &mut dyn FnMut(&str)) {
+        let Ok(Some(_lock)) = self.lock() else {
+            return;
+        };
+        let root = self.preparations();
+        let roots = ["recovery", "sessions", "preparations"].map(|name| self.files_dir.join(name));
+        let Some(linked) = super::session_cleanup::link_targets(&roots, &HashSet::new()) else {
+            return;
+        };
+        let mut freed = 0u64;
+        for folder in fs::read_dir(&root).into_iter().flatten().flatten() {
+            let path = folder.path();
+            let plain = folder.file_type().is_ok_and(|kind| kind.is_dir());
+            let Ok(canonical) = fs::canonicalize(&path) else {
+                continue;
+            };
+            if !plain
+                || fs::symlink_metadata(path.join("receipt.json")).is_ok()
+                || linked.iter().any(|target| target.starts_with(&canonical))
+            {
+                continue;
+            }
+            match durable_files::delete_tree(&path) {
+                Ok(bytes) => freed += bytes,
+                Err(_) => {
+                    report("Could not remove an unfinished earlier preparation; keeping it");
+                }
+            }
+        }
+        if freed > 0 {
+            let _ = durable_files::sync_directory(&root);
+            report(&format!(
+                "Freed {} left by unfinished earlier preparations",
+                label(freed)
+            ));
+        }
+    }
+
     /// Free saved APKs that `installed`, verified as the installed normal build, can no longer use:
     /// each saved official source, and each preparation for another game version.
     ///
@@ -278,7 +353,12 @@ impl SavedApks {
                 continue;
             }
             let source = folder.join("original.apk");
-            if used(folder)
+            let is_root = requests
+                .load_receipt(&name(folder))
+                .ok()
+                .is_some_and(|receipt| receipt.root);
+            if is_root
+                || used(folder)
                 || completed.contains(&name(folder))
                 || fs::symlink_metadata(&source).is_err()
                 || protects(&source)
@@ -400,22 +480,43 @@ impl SavedApks {
         for root in ["recovery", "preparations"] {
             apks_under(&self.files_dir.join(root), &mut saved);
         }
+        // Pre-filter by byte length and distinct (dev, ino) so non-duplicate ~2.4 GB APKs are
+        // never SHA-256 hashed or parsed via JNI.
+        let mut buckets: HashMap<u64, Vec<(PathBuf, Option<(u64, u64)>)>> = HashMap::new();
+        for file in saved.into_iter().filter(|file| read_only(file)) {
+            let Ok(meta) = fs::metadata(&file) else {
+                continue;
+            };
+            let id = file_number(&file).ok();
+            buckets.entry(meta.len()).or_default().push((file, id));
+        }
         let mut retained: HashMap<String, PathBuf> = HashMap::new();
         let mut reclaimed = 0;
-        for file in saved.into_iter().filter(|file| read_only(file)) {
-            if !proceed() {
-                break;
+        for candidates in buckets.into_values() {
+            if candidates.len() < 2 {
+                continue;
             }
-            let Ok(identity) = read_apk(&file) else {
+            let distinct_inodes: HashSet<(u64, u64)> =
+                candidates.iter().filter_map(|(_, id)| *id).collect();
+            let has_unknown = candidates.iter().any(|(_, id)| id.is_none());
+            if !has_unknown && distinct_inodes.len() < 2 {
                 continue;
-            };
-            let Some(kept) = retained.get(&identity.sha256) else {
-                retained.insert(identity.sha256, file);
-                continue;
-            };
-            match share(kept, &file, &identity.sha256) {
-                Ok(freed) => reclaimed += freed,
-                Err(_) => report("Could not share a duplicate APK; keeping its saved copy"),
+            }
+            for (file, _) in candidates {
+                if !proceed() {
+                    break;
+                }
+                let Ok(identity) = read_apk(&file) else {
+                    continue;
+                };
+                let Some(kept) = retained.get(&identity.sha256) else {
+                    retained.insert(identity.sha256, file);
+                    continue;
+                };
+                match share(kept, &file, &identity.sha256) {
+                    Ok(freed) => reclaimed += freed,
+                    Err(_) => report("Could not share a duplicate APK; keeping its saved copy"),
+                }
             }
         }
         if reclaimed > 0 {
@@ -654,5 +755,35 @@ mod tests {
             assert_eq!(lines.len(), 1, "{lines:?}");
             assert!(lines[0].starts_with("Freed <1 MB by sharing"), "{lines:?}");
         }
+    }
+
+    #[test]
+    fn share_duplicates_skips_hashing_distinct_size_apks() {
+        let files = temp_dir("saved-distinct-sizes");
+        let saved = SavedApks::new(&files).unwrap();
+        let a = files.join("recovery").join("a".repeat(64)).join("normal.apk");
+        let b = files.join("preparations").join(NOW).join("original.apk");
+        let c = files.join("preparations").join(NOW).join("apks/access.apk");
+        for (path, body) in [
+            (&a, "1 short"),
+            (&b, "1 medium-length-body"),
+            (&c, "1 much-longer-different-size-body"),
+        ] {
+            put(path, body);
+            let mut perms = fs::metadata(path).unwrap().permissions();
+            perms.set_readonly(true);
+            fs::set_permissions(path, perms).unwrap();
+        }
+        let reads = std::sync::atomic::AtomicUsize::new(0);
+        saved
+            .share_duplicates(
+                |path| {
+                    reads.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                    read(path)
+                },
+                &mut |_| (),
+            )
+            .unwrap();
+        assert_eq!(reads.load(std::sync::atomic::Ordering::SeqCst), 0);
     }
 }

@@ -72,6 +72,7 @@ fn broken_list() -> Vec<u8> {
 }
 
 type Hook = Box<dyn FnOnce() + Send>;
+type SnapshotHook = Box<dyn FnOnce(&Path) + Send>;
 
 /// The real engine, except that "translating" replaces the language tag of package 1.
 #[derive(Default)]
@@ -79,6 +80,7 @@ struct FakeEngine {
     native: NativeEngine,
     builds: AtomicU64,
     during_build: Mutex<Option<Hook>>,
+    during_build_snapshot: Mutex<Option<SnapshotHook>>,
     during_prepare: Mutex<Option<Hook>>,
     during_preflight: Mutex<Option<Hook>>,
     extra_staged: Mutex<Vec<(String, Vec<u8>)>>,
@@ -313,6 +315,10 @@ impl CoordinatorEngine for FakeEngine {
         if let Some(hook) = self.during_build.lock().unwrap().take() {
             hook();
         }
+        if let Some(hook) = self.during_build_snapshot.lock().unwrap().take() {
+            let snap = request.inputs.session.join("snapshot");
+            hook(&snap);
+        }
         build_checkpoint::build(
             request,
             &mut Stage {
@@ -355,7 +361,27 @@ fn selective_snapshot_stores_only_metadata_and_selected_shards() {
     fs::write(root.join("packages/999/999.db"), b"pkg999-index").unwrap();
     fs::write(root.join("packages/999/999_0.db"), b"pkg999-huge-unselected-shard").unwrap();
 
+    let checked = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let flag = checked.clone();
+    world.during_build_snapshot(move |snapshot| {
+        let manifest: Value =
+            serde_json::from_slice(&fs::read(snapshot.join("manifest.json")).unwrap()).unwrap();
+        assert_eq!(manifest["schema"], 2);
+        assert!(snapshot.join("packages/1/1_0.db").is_file());
+        assert!(snapshot.join("packages/999/999.db").is_file());
+        assert!(!snapshot.join("packages/999/999_0.db").exists());
+        // Full manifest still records the unselected shard for full live validation.
+        assert!(manifest["files"].get("packages/999/999_0.db").is_some());
+        let verified = crate::mobile_snapshot::verify_snapshot(snapshot).unwrap();
+        assert_eq!(verified["schema"], 2);
+        let mat = crate::mobile_snapshot::materialized_packages(&verified).unwrap();
+        assert!(mat.contains("1"));
+        assert!(!mat.contains("999"));
+        flag.store(true, Ordering::SeqCst);
+    });
+
     world.translate("en");
+    assert!(checked.load(Ordering::SeqCst));
 
     let session = world
         .files
@@ -365,16 +391,8 @@ fn selective_snapshot_stores_only_metadata_and_selected_shards() {
     let manifest: Value =
         serde_json::from_slice(&fs::read(snapshot.join("manifest.json")).unwrap()).unwrap();
     assert_eq!(manifest["schema"], 2);
-    assert!(snapshot.join("packages/1/1_0.db").is_file());
-    assert!(snapshot.join("packages/999/999.db").is_file());
-    assert!(!snapshot.join("packages/999/999_0.db").exists());
-    // Full manifest still records the unselected shard for full live validation.
-    assert!(manifest["files"].get("packages/999/999_0.db").is_some());
-    let verified = crate::mobile_snapshot::verify_snapshot(&snapshot).unwrap();
-    assert_eq!(verified["schema"], 2);
-    let mat = crate::mobile_snapshot::materialized_packages(&verified).unwrap();
-    assert!(mat.contains("1"));
-    assert!(!mat.contains("999"));
+    // Post-completion auto-cleanup removes materialized shard files while keeping manifest.json.
+    assert!(!snapshot.join("packages/1/1_0.db").exists());
 }
 
 #[test]
@@ -387,8 +405,17 @@ fn selective_snapshot_failure_between_phases_resets_attempt_and_recovers() {
         WorkerError::Disconnected("lost worker during shard copy".to_owned()),
     );
 
+    let checked = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let flag = checked.clone();
+    world.during_build_snapshot(move |snapshot| {
+        assert!(snapshot.join("manifest.json").is_file());
+        assert!(snapshot.join("packages/1/1_0.db").is_file());
+        flag.store(true, Ordering::SeqCst);
+    });
+
     let first = world.start("en");
     assert_eq!(first, FlowStep::End(FlowEnd::Result), "{}", world.trace());
+    assert!(checked.load(Ordering::SeqCst));
     let session = world
         .files
         .join("sessions")
@@ -401,7 +428,7 @@ fn selective_snapshot_failure_between_phases_resets_attempt_and_recovers() {
         .count();
     assert_eq!(shard_calls, 2);
     assert!(session.join("snapshot/manifest.json").is_file());
-    assert!(session.join("snapshot/packages/1/1_0.db").is_file());
+    assert!(!session.join("snapshot/packages/1/1_0.db").exists());
 }
 
 #[test]
@@ -527,11 +554,11 @@ impl CoordinatorPlatform for FakePlatform {
 
     fn release_unneeded(
         &self,
-        _: &ApkIdentity,
-        _: Option<&Path>,
-        _: &mut dyn FnMut(&str),
+        keep: &ApkIdentity,
+        in_use: Option<&Path>,
+        report: &mut dyn FnMut(&str),
     ) -> Result<(), StoreError> {
-        Ok(())
+        SavedApks::new(&self.files)?.release_unneeded(keep, in_use, report)
     }
 
     fn remove_saved(&self, _: &ApkIdentity, _: &mut dyn FnMut(&str)) -> Result<bool, StoreError> {
@@ -844,6 +871,10 @@ impl World {
         *self.engine.during_build.lock().unwrap() = Some(Box::new(hook));
     }
 
+    fn during_build_snapshot(&self, hook: impl FnOnce(&Path) + Send + 'static) {
+        *self.engine.during_build_snapshot.lock().unwrap() = Some(Box::new(hook));
+    }
+
     /// Send `signal` while the new APKs are being prepared.
     fn during_prepare(&self, signal: WorkerSignal) {
         let signals = self.signals.clone();
@@ -894,16 +925,26 @@ fn translate_switch_and_remove_end_with_the_original_files() {
 }
 
 #[test]
-fn the_same_translation_again_reuses_the_completed_output() {
-    let world = World::new("coordinator-reuse");
+fn the_same_translation_again_auto_cleans_and_reuses_saved_apks() {
+    let world = World::new("coordinator-auto-clean");
     world.translate("en");
+    let first_session = world
+        .files
+        .join("sessions")
+        .join(world.result()["session"].as_str().unwrap());
+    assert!(!first_session.join("completion-receipt.json").exists());
+    assert!(!first_session.join("build-attempts").exists());
+    assert!(first_session.join("snapshot/manifest.json").is_file());
+
+    // With keep_newest = false auto-cleanup on completion, a second identical patch rebuilds
+    // while still reusing the prepared saved APKs (no new APK copy/preparation).
     world.translate("en");
     assert!(
-        world.reported("Reusing verified completed output"),
+        world.reported("Reusing verified saved APKs — no new APK copies needed"),
         "{}",
         world.trace()
     );
-    assert_eq!(world.engine.builds.load(Ordering::SeqCst), 1);
+    assert_eq!(world.engine.builds.load(Ordering::SeqCst), 2);
 }
 
 #[test]
@@ -1891,7 +1932,24 @@ fn redownload_snapshot2_reuses_unchanged_shard_and_streams_only_changed_shard() 
         .confirm_redownload_downloads(&run.id, &target())
         .unwrap();
 
+    let checked = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let flag = checked.clone();
+    world.during_build_snapshot(move |snapshot| {
+        let verified = crate::mobile_snapshot::verify_snapshot(snapshot).unwrap();
+        assert_eq!(verified["schema"], 2);
+        assert_eq!(
+            fs::read(snapshot.join("packages/1/1_0.db")).unwrap(),
+            b"pkg1-shard0-unchanged"
+        );
+        assert_eq!(
+            fs::read(snapshot.join("packages/1/1_1.db")).unwrap(),
+            b"pkg1-shard1-v2-changed"
+        );
+        flag.store(true, Ordering::SeqCst);
+    });
+
     world.translate("id");
+    assert!(checked.load(Ordering::SeqCst));
 
     let selections_after = world.worker.snapshot_file_selections();
     assert_eq!(selections_after.len(), selections_before.len() + 1);
@@ -1901,21 +1959,6 @@ fn redownload_snapshot2_reuses_unchanged_shard_and_streams_only_changed_shard() 
         "snapshot #2 should stream only the changed shard"
     );
 
-    let session_dir = world
-        .files
-        .join("sessions")
-        .join(world.result()["session"].as_str().unwrap());
-    let snapshot = session_dir.join("snapshot");
-    let verified = crate::mobile_snapshot::verify_snapshot(&snapshot).unwrap();
-    assert_eq!(verified["schema"], 2);
-    assert_eq!(
-        fs::read(snapshot.join("packages/1/1_0.db")).unwrap(),
-        b"pkg1-shard0-unchanged"
-    );
-    assert_eq!(
-        fs::read(snapshot.join("packages/1/1_1.db")).unwrap(),
-        b"pkg1-shard1-v2-changed"
-    );
     assert_eq!(world.live(PACKAGE), translated("id"));
     assert_eq!(world.installed(), world.normal.sha256);
 }
@@ -1964,8 +2007,17 @@ fn forced_redownload_snapshot2_reuses_all_selected_shards_without_streaming_file
         .confirm_source_downloads(&run_id, &target())
         .unwrap();
 
+    let checked = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let flag = checked.clone();
+    world.during_build_snapshot(move |snapshot| {
+        let verified = crate::mobile_snapshot::verify_snapshot(snapshot).unwrap();
+        assert_eq!(verified["schema"], 2);
+        flag.store(true, Ordering::SeqCst);
+    });
+
     let end2 = world.start("en");
     assert_eq!(end2, FlowStep::End(FlowEnd::Result), "{}", world.trace());
+    assert!(checked.load(Ordering::SeqCst));
 
     let calls_after = world.worker.calls();
     let shard_calls_after = calls_after
@@ -1986,13 +2038,6 @@ fn forced_redownload_snapshot2_reuses_all_selected_shards_without_streaming_file
     );
     assert_eq!(world.live(PACKAGE), translated("en"));
     assert_eq!(world.installed(), world.normal.sha256);
-
-    let session_dir = world
-        .files
-        .join("sessions")
-        .join(world.result()["session"].as_str().unwrap());
-    let verified = crate::mobile_snapshot::verify_snapshot(&session_dir.join("snapshot")).unwrap();
-    assert_eq!(verified["schema"], 2);
 }
 
 #[test]
@@ -2069,8 +2114,21 @@ fn interrupted_snapshot2_keeps_retired_snapshot_and_retry_reuses_unchanged_shard
     );
 
     // Retry should reset the failed attempt, keep retired snapshot intact, and reuse 1_0.db.
+    let checked = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let flag = checked.clone();
+    world.during_build_snapshot(move |snapshot| {
+        let verified = crate::mobile_snapshot::verify_snapshot(snapshot).unwrap();
+        assert_eq!(verified["schema"], 2);
+        assert_eq!(
+            fs::read(snapshot.join("packages/1/1_0.db")).unwrap(),
+            b"pkg1-shard0-unchanged"
+        );
+        flag.store(true, Ordering::SeqCst);
+    });
+
     let end_ok = world.start("en");
     assert_eq!(end_ok, FlowStep::End(FlowEnd::Result), "{}", world.trace());
+    assert!(checked.load(Ordering::SeqCst));
     assert_eq!(world.live(PACKAGE), translated("en"));
     assert_eq!(world.installed(), world.normal.sha256);
 
@@ -2079,12 +2137,6 @@ fn interrupted_snapshot2_keeps_retired_snapshot_and_retry_reuses_unchanged_shard
     assert_eq!(
         selections.last().unwrap(),
         &vec!["packages/1/1_1.db".to_owned()]
-    );
-    let verified = crate::mobile_snapshot::verify_snapshot(&session_dir.join("snapshot")).unwrap();
-    assert_eq!(verified["schema"], 2);
-    assert_eq!(
-        fs::read(session_dir.join("snapshot/packages/1/1_0.db")).unwrap(),
-        b"pkg1-shard0-unchanged"
     );
 }
 
@@ -2177,4 +2229,169 @@ fn another_s2_download_is_never_installed() {
     );
     assert_eq!(world.installed(), world.normal.sha256);
     assert!(!world.files.join("s2-update.json").exists());
+}
+
+#[test]
+fn post_completion_auto_cleanup_reclaims_bulk_and_keeps_switch_material() {
+    let world = World::new("auto-cleanup-shell");
+    let root = world.worker.state.lock().unwrap().game_data_root.clone();
+    fs::write(root.join("packages/1/1_0.db"), b"pkg1-shard-bytes").unwrap();
+    let stale_engine = world.files.join("engine").join("0".repeat(64));
+    fs::create_dir_all(&stale_engine).unwrap();
+    fs::write(stale_engine.join("old.bin"), b"stale-engine").unwrap();
+
+    world.translate("en");
+    let session_id = world.result()["session"].as_str().unwrap().to_owned();
+    let session = world.files.join("sessions").join(&session_id);
+    assert!(session.join("journal.json").is_file());
+    assert!(session.join("snapshot/manifest.json").is_file());
+    assert!(!session.join("snapshot/packages/1/1_0.db").exists());
+    assert!(!session.join("build-attempts").exists());
+    assert!(!stale_engine.exists(), "stale engine folder should be removed");
+    assert!(world.files.join("pristine").is_dir());
+    assert!(world.files.join("recovery").join(&world.normal.sha256).join("normal.apk").is_file());
+
+    let preps: Vec<_> = fs::read_dir(world.files.join("preparations"))
+        .unwrap()
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| path.is_dir())
+        .collect();
+    assert_eq!(preps.len(), 1);
+    assert!(preps[0].join("apks/access.apk").is_file());
+    assert!(
+        !preps[0].join("original.apk").exists(),
+        "original.apk should be removed after completion"
+    );
+
+    // Language switch (EN -> ID) and removal still work using pristine/ and access.apk.
+    world.translate("id");
+    assert_eq!(world.live(PACKAGE), translated("id"));
+    assert!(world.reported("Reusing verified saved APKs — no new APK copies needed"));
+
+    let mut flow = world.flow("id");
+    let step = flow.remove(world.now()).unwrap();
+    let end = world.drive(&mut flow, step);
+    assert_eq!(end, FlowStep::End(FlowEnd::Result), "{}", world.trace());
+    let removed = world.result();
+    assert_eq!(removed["status"], "complete", "{removed}");
+    assert_eq!(world.live(PACKAGE), PRISTINE);
+}
+
+#[test]
+fn free_space_noop_skips_copy_game_apk_and_root_skips_release_replaced() {
+    let mut world = World::new("free-space-fast-noop");
+    world.translate("en");
+    let copy_before = world
+        .worker
+        .calls()
+        .iter()
+        .filter(|c| c.as_str() == "copy_game_apk")
+        .count();
+    let freed = world.work(&WorkerAction::FreeSpace {
+        remove_saved_apks: false,
+    });
+    assert_eq!(freed["status"], "space_freed", "{freed}");
+    let copy_after = world
+        .worker
+        .calls()
+        .iter()
+        .filter(|c| c.as_str() == "copy_game_apk")
+        .count();
+    assert_eq!(
+        copy_after, copy_before,
+        "idle free_space(false) with no original.apk or stale versions must not stream copy_game_apk"
+    );
+
+    // Root free_space must never call release_replaced_game_apks.
+    world.provider = ShellProvider::Root;
+    let release_before = world
+        .worker
+        .calls()
+        .iter()
+        .filter(|c| c.as_str() == "release_replaced_game_apks")
+        .count();
+    let root_freed = world.work(&WorkerAction::FreeSpace {
+        remove_saved_apks: false,
+    });
+    assert_eq!(root_freed["status"], "space_freed", "{root_freed}");
+    let release_after = world
+        .worker
+        .calls()
+        .iter()
+        .filter(|c| c.as_str() == "release_replaced_game_apks")
+        .count();
+    assert_eq!(
+        release_after, release_before,
+        "Root free_space must not call release_replaced_game_apks"
+    );
+}
+
+#[test]
+fn free_idle_removes_stale_engines_and_abandoned_preparations() {
+    let world = World::new("free-idle-stale-engine");
+    world.translate("en");
+    let stale_engine = world.files.join("engine").join("0".repeat(64));
+    fs::create_dir_all(&stale_engine).unwrap();
+    fs::write(stale_engine.join("old.bin"), b"stale-engine").unwrap();
+    let abandoned = world
+        .files
+        .join("preparations")
+        .join("11111111-1111-4111-8111-111111111111");
+    fs::create_dir_all(&abandoned).unwrap();
+    fs::write(abandoned.join("partial.apk"), b"partial").unwrap();
+
+    let freed = world.work(&WorkerAction::FreeSpace {
+        remove_saved_apks: false,
+    });
+    assert_eq!(freed["status"], "space_freed", "{freed}");
+    assert!(!stale_engine.exists(), "stale engine folder must be removed");
+    assert!(!abandoned.exists(), "abandoned preparation must be removed");
+    assert!(
+        world.platform.engine.is_dir(),
+        "current engine folder must stay"
+    );
+}
+
+#[test]
+fn root_run_completes_without_calling_release_replaced_game_apks() {
+    let world = World::with_root("auto-cleanup-root");
+    let release_before = world
+        .worker
+        .calls()
+        .iter()
+        .filter(|c| c.as_str() == "release_replaced_game_apks")
+        .count();
+    world.translate("en");
+    let release_after = world
+        .worker
+        .calls()
+        .iter()
+        .filter(|c| c.as_str() == "release_replaced_game_apks")
+        .count();
+    assert_eq!(
+        release_after, release_before,
+        "Root run must not call release_replaced_game_apks"
+    );
+    let session_id = world.result()["session"].as_str().unwrap().to_owned();
+    let session = world.files.join("sessions").join(&session_id);
+    assert!(session.join("journal.json").is_file());
+    assert!(!session.join("build-attempts").exists());
+    // Root never deletes recovery/ or its current-version saved copy during post-completion cleanup.
+    assert!(
+        world
+            .files
+            .join("recovery")
+            .join(&world.normal.sha256)
+            .join("normal.apk")
+            .is_file()
+    );
+    assert!(
+        world
+            .files
+            .join("preparations")
+            .join(PREPARATION)
+            .join("original.apk")
+            .is_file()
+    );
 }

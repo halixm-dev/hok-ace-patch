@@ -8,12 +8,13 @@ use super::{
     super::{
         engine::{Outcome, require},
         route::{FreeSpaceScope, free_space_scope},
+        saved_apks::SavedApks,
     },
     PatchCoordinator, is_plain,
 };
 use crate::android_stores::{
-    ApkIdentity, EmergencyRestoreStore, FirstSetupJournal, PristineDeltaStore, Run, SessionJournal,
-    policy::is_valid_sha256,
+    ApkIdentity, EmergencyRestoreStore, FirstSetupJournal, GAME_SIGNER_CERTIFICATE_SHA256,
+    PristineDeltaStore, Run, SessionJournal, policy::is_valid_sha256,
 };
 
 const ACTION_OPEN: &str = "Stop or finish the authorized action before freeing space";
@@ -23,6 +24,12 @@ impl PatchCoordinator<'_> {
     /// file mid-change. A saved action that waits for storage gets only the measured-shortage reclaim;
     /// any other unresolved saved action refuses.
     pub fn free_space(&self, remove_saved_apks: bool) -> Outcome<Value> {
+        self.free_space_for(remove_saved_apks, false)
+    }
+
+    /// Same as [`Self::free_space`], skipping `release_replaced_game_apks()` on Root (which never
+    /// replaces APKs).
+    pub fn free_space_for(&self, remove_saved_apks: bool, is_root: bool) -> Outcome<Value> {
         self.exclusive(|| {
             let pending = self.runs.pending()?;
             let scope = free_space_scope(&pending);
@@ -34,9 +41,9 @@ impl PatchCoordinator<'_> {
             )?;
             let before = self.platform.usable_bytes();
             let mut result = if scope == FreeSpaceScope::ShortageReclaim {
-                self.free_while_waiting(&pending, remove_saved_apks)?
+                self.free_while_waiting(&pending, remove_saved_apks, is_root)?
             } else {
-                self.free_idle(remove_saved_apks)?
+                self.free_idle(remove_saved_apks, is_root)?
             };
             let free = self.platform.usable_bytes();
             result["status"] = "space_freed".into();
@@ -48,7 +55,12 @@ impl PatchCoordinator<'_> {
     }
 
     /// Each pending run's session, its preparation and every recovery APK stay pinned.
-    fn free_while_waiting(&self, pending: &[Run], remove_saved_apks: bool) -> Outcome<Value> {
+    fn free_while_waiting(
+        &self,
+        pending: &[Run],
+        remove_saved_apks: bool,
+        is_root: bool,
+    ) -> Outcome<Value> {
         require(
             SessionJournal::pending(&self.sessions)?.is_empty(),
             ACTION_OPEN,
@@ -66,7 +78,9 @@ impl PatchCoordinator<'_> {
                 journals.push(journal);
             }
         }
-        self.release_replaced_game_apks();
+        if !is_root {
+            self.release_replaced_game_apks();
+        }
         if journals.is_empty() {
             self.reclaim(None);
         }
@@ -79,7 +93,7 @@ impl PatchCoordinator<'_> {
         Ok(json!({"closed_runs": 0, "removed_saved_apks": false, "storage_wait": true}))
     }
 
-    fn free_idle(&self, remove_saved_apks: bool) -> Outcome<Value> {
+    fn free_idle(&self, remove_saved_apks: bool, is_root: bool) -> Outcome<Value> {
         let mut unfinished = SessionJournal::pending(&self.sessions)?;
         require(
             !unfinished.iter().any(SessionJournal::dirty_packages),
@@ -105,20 +119,48 @@ impl PatchCoordinator<'_> {
             )?;
             self.report("Closed an interrupted run that left no game file half-changed");
         }
-        if self.saved_sessions().iter().any(|journal| {
-            journal
-                .directory()
-                .join(PristineDeltaStore::SESSION_DELTA)
-                .is_file()
-        }) {
+        let has_legacy_delta = fs::read_dir(&self.sessions)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .any(|entry| entry.path().join(PristineDeltaStore::SESSION_DELTA).is_file());
+        if has_legacy_delta {
             self.promote_legacy_session_delta();
         }
         self.cleanup()
             .release_resolved_sessions(false, &mut |line| self.report(line));
-        self.release_replaced_game_apks();
-        let known = match known {
-            Some(known) => Some(known),
-            None => self.installed_recovery_apk()?,
+        if let Ok(saved) = SavedApks::new(&self.files_dir) {
+            saved.release_abandoned(&mut |line| self.report(line));
+        }
+        if let Ok(engine) = self.platform.engine()
+            && let Some(engine_id) = engine.file_name().and_then(|name| name.to_str())
+        {
+            self.cleanup()
+                .release_stale_engines(engine_id, &mut |line| self.report(line));
+        }
+        if !is_root {
+            self.release_replaced_game_apks();
+        }
+        let needs_check = if remove_saved_apks {
+            true
+        } else {
+            self.metadata.installed_game_meta().ok().is_some_and(|meta| {
+                !meta.debuggable
+                    && meta.certificate_sha256 == GAME_SIGNER_CERTIFICATE_SHA256
+                    && u64::try_from(meta.version_code).ok().is_some_and(|vc| {
+                        SavedApks::new(&self.files_dir).ok().is_some_and(|saved| {
+                            saved.has_unneeded_candidates(vc, &meta.version_name)
+                        })
+                    })
+            })
+        };
+        let known = if !needs_check {
+            None
+        } else {
+            match known {
+                Some(known) => Some(known),
+                None => self.installed_recovery_apk()?,
+            }
         };
         let removed = match (&known, remove_saved_apks) {
             (Some(known), true) => self
@@ -138,7 +180,20 @@ impl PatchCoordinator<'_> {
     }
 
     /// The newest saved recovery APK that is the installed game app.
+    ///
+    /// Pre-checks `installed_game_meta()` and each folder's `identity.json` before calling
+    /// `recovery_apk()` (which hashes ~2.4 GB) or `installed()`.
     fn installed_recovery_apk(&self) -> Outcome<Option<ApkIdentity>> {
+        let meta = match self.metadata.installed_game_meta() {
+            Ok(meta) => meta,
+            Err(_) => return Ok(None),
+        };
+        if meta.debuggable || meta.certificate_sha256 != GAME_SIGNER_CERTIFICATE_SHA256 {
+            return Ok(None);
+        }
+        let Ok(installed_vc) = u64::try_from(meta.version_code) else {
+            return Ok(None);
+        };
         let mut saved: Vec<_> = fs::read_dir(self.files_dir.join("recovery"))
             .into_iter()
             .flatten()
@@ -152,6 +207,12 @@ impl PatchCoordinator<'_> {
             .collect();
         saved.sort_by(|left, right| right.cmp(left));
         for (_, id) in saved {
+            let Ok(expected) = self.recovery.expected(&id) else {
+                continue;
+            };
+            if expected.version_code != installed_vc || expected.version_name != meta.version_name {
+                continue;
+            }
             if let Ok(identity) = self.recovery_apk(&id)
                 && self.installed(&identity)?
             {

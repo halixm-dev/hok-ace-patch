@@ -32,6 +32,49 @@ fn path_matches_any_target(folder_canonical: &Path, targets: &[PathBuf]) -> bool
 
 /// Canonical targets of every symbolic link under `roots`, walking links without following them,
 /// and skipping canonical paths in `skip`. Returns `None` if any directory cannot be listed so
+/// Collect `(link_path, canonical_target)` pairs under `roots`, ignoring broken symlinks.
+/// Returns `None` if any directory cannot be inspected so cleanup refuses instead of guessing.
+fn collect_link_entries(roots: &[PathBuf]) -> Option<Vec<(PathBuf, PathBuf)>> {
+    let mut found = Vec::new();
+    fn inspect(path: &Path, found: &mut Vec<(PathBuf, PathBuf)>) -> Option<()> {
+        let meta = fs::symlink_metadata(path).ok()?;
+        if meta.file_type().is_symlink() {
+            if let Ok(canon) = fs::canonicalize(path) {
+                found.push((path.to_path_buf(), canon));
+            }
+            return Some(());
+        }
+        if meta.is_dir() {
+            for entry in fs::read_dir(path).ok()? {
+                let entry = entry.ok()?;
+                inspect(&entry.path(), found)?;
+            }
+        }
+        Some(())
+    }
+
+    for root in roots {
+        if !root.exists() && !is_symlink(root) {
+            continue;
+        }
+        inspect(root, &mut found)?;
+    }
+    Some(found)
+}
+
+fn filter_link_targets(entries: &[(PathBuf, PathBuf)], skip: &HashSet<PathBuf>) -> Vec<PathBuf> {
+    if skip.is_empty() {
+        return entries.iter().map(|(_, target)| target.clone()).collect();
+    }
+    entries
+        .iter()
+        .filter(|(source, _)| !skip.iter().any(|skipped| source.starts_with(skipped)))
+        .map(|(_, target)| target.clone())
+        .collect()
+}
+
+/// Canonical targets of symlinks found anywhere under `roots`, ignoring broken symlinks and
+/// directories in `skip`. Returns `None` if any directory cannot be inspected so
 /// cleanup refuses instead of guessing ownership.
 pub fn link_targets(roots: &[PathBuf], skip: &HashSet<PathBuf>) -> Option<Vec<PathBuf>> {
     let mut found = Vec::new();
@@ -164,13 +207,19 @@ impl SessionCleanup {
         current_engine_id: Option<&str>,
         report: &mut dyn FnMut(&str),
     ) {
-        self.release_resolved_sessions(false, report);
+        let canon_roots: Vec<PathBuf> = self
+            .reference_roots()
+            .into_iter()
+            .map(|root| fs::canonicalize(&root).unwrap_or(root))
+            .collect();
+        let cached = collect_link_entries(&canon_roots);
+        self.release_resolved_sessions_with_links(false, cached.as_deref(), report);
         if let Some(j) = journal {
-            self.release_retired_snapshots(j, report);
-            self.release_published_scratch(j, report);
+            self.release_retired_snapshots_with_links(j, cached.as_deref(), report);
+            self.release_published_scratch_with_links(j, cached.as_deref(), report);
         }
         if let Some(engine_id) = current_engine_id {
-            self.release_stale_engines(engine_id, report);
+            self.release_stale_engines_with_links(engine_id, cached.as_deref(), report);
         }
     }
 
@@ -178,6 +227,15 @@ impl SessionCleanup {
     pub fn release_retired_snapshots(
         &self,
         journal: &mut SessionJournal,
+        report: &mut dyn FnMut(&str),
+    ) {
+        self.release_retired_snapshots_with_links(journal, None, report);
+    }
+
+    fn release_retired_snapshots_with_links(
+        &self,
+        journal: &mut SessionJournal,
+        cached_links: Option<&[(PathBuf, PathBuf)]>,
         report: &mut dyn FnMut(&str),
     ) {
         if journal.run_id().is_none() {
@@ -222,8 +280,12 @@ impl SessionCleanup {
             .iter()
             .filter_map(|(_, f)| fs::canonicalize(f).ok())
             .collect();
-        let Some(targets) = link_targets(&self.reference_roots(), &skip) else {
-            return;
+        let targets = match cached_links {
+            Some(entries) => filter_link_targets(entries, &skip),
+            None => match link_targets(&self.reference_roots(), &skip) {
+                Some(targets) => targets,
+                None => return,
+            },
         };
         let mut freed = 0u64;
         for (id, folder) in folders {
@@ -274,6 +336,15 @@ impl SessionCleanup {
         journal: &SessionJournal,
         report: &mut dyn FnMut(&str),
     ) {
+        self.release_published_scratch_with_links(journal, None, report);
+    }
+
+    fn release_published_scratch_with_links(
+        &self,
+        journal: &SessionJournal,
+        cached_links: Option<&[(PathBuf, PathBuf)]>,
+        report: &mut dyn FnMut(&str),
+    ) {
         let Ok(base) = fs::canonicalize(&self.files_dir) else {
             return;
         };
@@ -302,8 +373,12 @@ impl SessionCleanup {
             .iter()
             .filter_map(|f| fs::canonicalize(f).ok())
             .collect();
-        let Some(targets) = link_targets(&self.reference_roots(), &skip) else {
-            return;
+        let targets = match cached_links {
+            Some(entries) => filter_link_targets(entries, &skip),
+            None => match link_targets(&self.reference_roots(), &skip) {
+                Some(targets) => targets,
+                None => return,
+            },
         };
         let mut freed = 0u64;
         for folder in folders {
@@ -328,6 +403,15 @@ impl SessionCleanup {
     /// Release earlier app builds' `engine/<digest>` folders not referenced by any pending run,
     /// unresolved/pinned session, pending first setup, or live symlink.
     pub fn release_stale_engines(&self, current_engine_id: &str, report: &mut dyn FnMut(&str)) {
+        self.release_stale_engines_with_links(current_engine_id, None, report);
+    }
+
+    fn release_stale_engines_with_links(
+        &self,
+        current_engine_id: &str,
+        cached_links: Option<&[(PathBuf, PathBuf)]>,
+        report: &mut dyn FnMut(&str),
+    ) {
         let keep = (|| -> Result<HashSet<String>, StoreError> {
             fn collect_digests(val: &Value, out: &mut HashSet<String>) {
                 match val {
@@ -380,8 +464,12 @@ impl SessionCleanup {
         let Ok(keep) = keep else {
             return;
         };
-        let Some(targets) = link_targets(&self.reference_roots(), &HashSet::new()) else {
-            return;
+        let targets = match cached_links {
+            Some(entries) => entries.iter().map(|(_, target)| target.clone()).collect(),
+            None => match link_targets(&self.reference_roots(), &HashSet::new()) {
+                Some(targets) => targets,
+                None => return,
+            },
         };
         let Ok(base) = fs::canonicalize(&self.files_dir) else {
             return;
@@ -428,9 +516,9 @@ impl SessionCleanup {
             }
         }
         let mut freed = 0u64;
+        let mut first_err: Option<StoreError> = None;
         for name in [
             "snapshot.tar",
-            "access.apk",
             "normal.apk",
             "game",
             "work",
@@ -438,8 +526,16 @@ impl SessionCleanup {
             "build-attempts",
             "snapshot-attempts",
             "redownload-plans",
+            "access.apk",
         ] {
-            freed += durable_files::delete_tree(&directory.join(name))?;
+            match durable_files::delete_tree(&directory.join(name)) {
+                Ok(n) => freed += n,
+                Err(err) => {
+                    if first_err.is_none() {
+                        first_err = Some(err);
+                    }
+                }
+            }
         }
         for (folder, keep) in [
             ("snapshot", "manifest.json"),
@@ -449,16 +545,35 @@ impl SessionCleanup {
             if let Ok(entries) = fs::read_dir(&sub) {
                 for entry in entries.flatten() {
                     if entry.file_name().to_str() != Some(keep) {
-                        freed += durable_files::delete_tree(&entry.path())?;
+                        match durable_files::delete_tree(&entry.path()) {
+                            Ok(n) => freed += n,
+                            Err(err) => {
+                                if first_err.is_none() {
+                                    first_err = Some(err);
+                                }
+                            }
+                        }
                     }
                 }
             }
+        }
+        if let Some(err) = first_err {
+            return Err(err);
         }
         Ok(freed)
     }
 
     /// Release resolved sessions, keeping the newest schema-2 session when `keep_newest` is true.
     pub fn release_resolved_sessions(&self, keep_newest: bool, report: &mut dyn FnMut(&str)) {
+        self.release_resolved_sessions_with_links(keep_newest, None, report);
+    }
+
+    fn release_resolved_sessions_with_links(
+        &self,
+        keep_newest: bool,
+        cached_links: Option<&[(PathBuf, PathBuf)]>,
+        report: &mut dyn FnMut(&str),
+    ) {
         let Ok(run_store) = self.run_store() else {
             return;
         };
@@ -502,8 +617,22 @@ impl SessionCleanup {
         references.push(self.files_dir.join("preparations"));
         references.push(self.files_dir.join("recovery"));
         references.push(self.files_dir.join("pristine"));
-        let Some(targets) = link_targets(&references, &HashSet::new()) else {
-            return;
+        let targets = match cached_links {
+            Some(entries) => {
+                let allowed: Vec<PathBuf> = references
+                    .iter()
+                    .map(|root| fs::canonicalize(root).unwrap_or_else(|_| root.clone()))
+                    .collect();
+                entries
+                    .iter()
+                    .filter(|(source, _)| allowed.iter().any(|root| source.starts_with(root)))
+                    .map(|(_, target)| target.clone())
+                    .collect()
+            }
+            None => match link_targets(&references, &HashSet::new()) {
+                Some(targets) => targets,
+                None => return,
+            },
         };
         let newest = resolved
             .iter()

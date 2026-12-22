@@ -292,7 +292,14 @@ pub fn delete_tree(path: &Path) -> Result<u64, StoreError> {
     };
 
     if is_symlink_or_reparse(&meta) {
-        if meta.is_dir() {
+        #[cfg(windows)]
+        let is_dir_link = {
+            use std::os::windows::fs::MetadataExt;
+            meta.file_attributes() & 0x10 != 0
+        };
+        #[cfg(not(windows))]
+        let is_dir_link = meta.is_dir();
+        if is_dir_link {
             fs::remove_dir(path)?;
         } else {
             fs::remove_file(path)?;
@@ -310,13 +317,35 @@ pub fn delete_tree(path: &Path) -> Result<u64, StoreError> {
         return Ok(freed);
     }
 
-    let freed = if meta.is_file() && link_count(path)? == 1 {
+    #[cfg(unix)]
+    let links = {
+        use std::os::unix::fs::MetadataExt;
+        meta.nlink()
+    };
+    #[cfg(not(unix))]
+    let links = link_count(path)?;
+    let freed = if meta.is_file() && links == 1 {
         meta.len()
     } else {
         0
     };
-    fs::remove_file(path)?;
-    Ok(freed)
+    match fs::remove_file(path) {
+        Ok(()) => Ok(freed),
+        #[cfg(windows)]
+        Err(err)
+            if err.kind() == ErrorKind::PermissionDenied
+                && links == 1
+                && meta.permissions().readonly() =>
+        {
+            let mut perms = meta.permissions();
+            #[allow(clippy::permissions_set_readonly_false)]
+            perms.set_readonly(false);
+            fs::set_permissions(path, perms)?;
+            fs::remove_file(path)?;
+            Ok(freed)
+        }
+        Err(err) => Err(err.into()),
+    }
 }
 
 /// Generates a lowercase canonical RFC 4122 version 4 UUID.

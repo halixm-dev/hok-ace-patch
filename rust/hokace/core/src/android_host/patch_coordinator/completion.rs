@@ -385,4 +385,31 @@ impl PatchCoordinator<'_> {
             ));
         }
     }
+
+    /// Non-fatal post-completion cleanup (`keep_newest = false`).
+    ///
+    /// Reuses the already-verified normal `ApkIdentity` and engine path in memory so no ~2.4 GB
+    /// APK hashing or `engine()` probing occurs. Never deletes `<files_dir>/pristine/`,
+    /// `recovery/`, or the current version's `apks/access.apk`, and never calls
+    /// `release_replaced_game_apks()` (Shell's `installGame` already ran it after commit and Root
+    /// never replaces APKs).
+    pub(super) fn auto_cleanup_after_completion(
+        &self,
+        apks: &CoordinatorApks,
+        engine: &Path,
+    ) {
+        let mut report = |line: &str| self.report(line);
+        self.cleanup().release_resolved_sessions(false, &mut report);
+
+        let installed = match &apks.installed {
+            Some(installed) => installed.require_recovery().ok().map(|_| installed.clone()),
+            None => self.recovery.expected(&apks.plan.recovery_id).ok(),
+        };
+        if let Some(installed) = installed {
+            self.release_unneeded(&installed, None);
+        }
+        if let Some(engine_id) = engine.file_name().and_then(|name| name.to_str()) {
+            self.cleanup().release_stale_engines(engine_id, &mut report);
+        }
+    }
 }

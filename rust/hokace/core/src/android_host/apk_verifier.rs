@@ -87,6 +87,20 @@ pub fn verify_installed(
         ));
     }
 
+    let meta = pm.installed_game_meta()?;
+    let expected_version_code = i64::try_from(expected.version_code)
+        .map_err(|_| WorkerError::Refusal(format!("{DIFFERENT_APP}: version code overflow")))?;
+    if meta.package_name != GAME_PACKAGE
+        || meta.version_code != expected_version_code
+        || meta.version_name != expected.version_name
+        || meta.certificate_sha256 != expected.certificate_sha256
+        || meta.debuggable != expected.debuggable
+    {
+        return Err(WorkerError::Refusal(format!(
+            "{DIFFERENT_APP}: its version, signature or debug flag differs"
+        )));
+    }
+
     let mut sink = BoundedSha256Writer::new(expected.bytes);
     worker.copy_game_apk(&mut sink)?;
     let (length, digest) = sink.finish();
@@ -99,20 +113,6 @@ pub fn verify_installed(
     if digest != expected.sha256 {
         return Err(WorkerError::Refusal(format!(
             "{DIFFERENT_APP}: its contents differ"
-        )));
-    }
-
-    let meta = pm.installed_game_meta()?;
-    let expected_version_code = i64::try_from(expected.version_code)
-        .map_err(|_| WorkerError::Refusal(format!("{DIFFERENT_APP}: version code overflow")))?;
-    if meta.package_name != GAME_PACKAGE
-        || meta.version_code != expected_version_code
-        || meta.version_name != expected.version_name
-        || meta.certificate_sha256 != expected.certificate_sha256
-        || meta.debuggable != expected.debuggable
-    {
-        return Err(WorkerError::Refusal(format!(
-            "{DIFFERENT_APP}: its version, signature or debug flag differs"
         )));
     }
     Ok(())
@@ -244,8 +244,36 @@ mod tests {
 
         let mut wrong_debug = expected.clone();
         wrong_debug.debuggable = true;
+        let before_calls = worker
+            .calls()
+            .iter()
+            .filter(|c| c.as_str() == "copy_game_apk")
+            .count();
         let err = verify_installed(&worker, &worker, &wrong_debug).unwrap_err();
         assert!(err.message().starts_with(DIFFERENT_APP));
+        let after_calls = worker
+            .calls()
+            .iter()
+            .filter(|c| c.as_str() == "copy_game_apk")
+            .count();
+        assert_eq!(
+            after_calls, before_calls,
+            "metadata mismatch must fail before streaming copy_game_apk"
+        );
+
+        let mut wrong_version = expected.clone();
+        wrong_version.version_code = 999;
+        let err = verify_installed(&worker, &worker, &wrong_version).unwrap_err();
+        assert!(err.message().starts_with(DIFFERENT_APP));
+        let after_version_calls = worker
+            .calls()
+            .iter()
+            .filter(|c| c.as_str() == "copy_game_apk")
+            .count();
+        assert_eq!(
+            after_version_calls, before_calls,
+            "version mismatch must fail before streaming copy_game_apk"
+        );
 
         let mut wrong_sha = expected;
         wrong_sha.sha256 = "0".repeat(64);
