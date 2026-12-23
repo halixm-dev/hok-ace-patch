@@ -1,6 +1,6 @@
 # Delete legacy code trees, legacy CI workflows, harnesses & trim `requirements.txt`
 
-Status: ready-for-agent
+Status: done
 Phase: 3 (after Ticket 10)
 Depends on: 06, 07, 08, 10
 Estimated budget: ~240k tokens
@@ -29,12 +29,12 @@ Remove all retired Layer 1 + Layer 2 legacy code, workflows, PyO3/JNI glue crate
 
 ## Acceptance criteria
 
-- [ ] `legacy-final` tag verified present before deletion.
-- [ ] All listed legacy trees (`app/`, `android/`, `crates/`, `rust/*-rs`, `tools/*.py`, `resources/runtime/`, `rust/harness/`, legacy workflows, root `.bat`) are removed from git.
-- [ ] `cargo test --locked --manifest-path rust/hokace/Cargo.toml` passes (including all legacy Kotlin/Windows saved-state upgrade compatibility tests).
-- [ ] All Rust check binaries invoked by `.github/workflows/checks.yml` (except `check_references` if doc link cleanup belongs to Ticket 12 — note any remaining doc-link failures explicitly for Ticket 12) pass cleanly.
-- [ ] `python rust/generators/flutter_ui.py --check`, `flutter analyze --no-fatal-infos`, and `flutter test` pass.
-- [ ] `tools/ci/build_flutter_windows.ps1` and `tools/ci/build_flutter_android.ps1` (at least dry/verify steps or full local build) succeed with zero missing-path errors.
+- [x] `legacy-final` tag verified present before deletion (`d153a7d`).
+- [x] All listed legacy trees (`app/`, `android/`, `crates/`, `rust/*-rs`, `tools/*.py`, `resources/runtime/`, `rust/harness/`, legacy workflows, root `.bat`) are removed from git.
+- [x] `cargo test --locked --manifest-path rust/hokace/Cargo.toml` passes (including all legacy Kotlin/Windows saved-state upgrade compatibility tests).
+- [x] All Rust check binaries invoked by `.github/workflows/checks.yml` (except `check_references` if doc link cleanup belongs to Ticket 12 — note any remaining doc-link failures explicitly for Ticket 12) pass cleanly.
+- [x] `python rust/generators/flutter_ui.py --check`, `flutter analyze --no-fatal-infos`, and `flutter test` pass.
+- [x] `tools/ci/build_flutter_windows.ps1` and `tools/ci/build_flutter_android.ps1` (at least dry/verify steps or full local build) succeed with zero missing-path errors.
 
 ## Out of scope
 

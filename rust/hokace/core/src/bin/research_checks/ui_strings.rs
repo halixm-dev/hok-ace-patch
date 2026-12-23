@@ -1,4 +1,4 @@
-//! Check the shared vocabulary and its Kotlin, Python, and Flutter/Dart call sites.
+//! Check the shared vocabulary and its Flutter/Dart call sites.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -12,29 +12,10 @@ use serde_json::{Map, Value};
 
 use super::{CheckResult, lines, read};
 
-const ANDROID: &str = "android/app/src/main/java";
 const FLUTTER: &str = "flutter/lib";
 const DART_SKIP_DIRS: &[&str] = &["generated", "rust"];
-const STOP_CARD: &str = "dev/halixm/hokacepatcher/StopCard.kt";
-const BRIDGE: &str = "android/app/src/main/python/android_bridge.py";
-const WINDOWS: &[&str] = &[
-    "app/hok_patcher.py",
-    "app/hok_gui.py",
-    "app/patcher_cli.py",
-    "app/patcher_controllers.py",
-    "app/patcher_core.py",
-    "app/adb_device.py",
-    "app/adb_driver.py",
-    "app/pristine_layer.py",
-    "app/apk_preparation.py",
-    "app/game_data_pull.py",
-    "app/translation_payload.py",
-    "app/recover_s2_update.py",
-    "app/pc_edition.py",
-];
 const LANGUAGES: [&str; 2] = ["en", "id"];
 const PLATFORMS: [&str; 2] = ["android", "windows"];
-const LITERAL: &str = r#""((?:[^"\\]|\\.)*)""#;
 
 macro_rules! pattern {
     ($engine:ty, $text:expr) => {{
@@ -194,227 +175,10 @@ fn relative(root: &Path, path: &Path) -> CheckResult<String> {
         .replace('\\', "/"))
 }
 
-fn check_lookup(
-    strings: &Map<String, Value>,
-    platform: &str,
-    location: &str,
-    key: &str,
-    filled: BTreeSet<&str>,
-    failures: &mut Vec<String>,
-) -> CheckResult<()> {
-    let Some(entry) = strings.get(key) else {
-        failures.push(format!(
-            "{location}: key {} is not in the strings file",
-            py_repr(key)
-        ));
-        return Ok(());
-    };
-    if !platforms(entry).any(|p| p == platform) {
-        failures.push(format!(
-            "{location}: key {} is not marked for {platform}",
-            py_repr(key)
-        ));
-    }
-    let wanted = placeholders(english(entry, key)?);
-    if filled != wanted {
-        failures.push(format!(
-            "{location}: key {} fills {}, the string has {}",
-            py_repr(key),
-            list_repr(filled),
-            list_repr(wanted)
-        ));
-    }
-    Ok(())
-}
-
 fn english<'a>(entry: &'a Value, key: &str) -> CheckResult<&'a str> {
     entry["en"]
         .as_str()
         .ok_or_else(|| format!("KeyError: {}", py_repr(key)).into())
-}
-
-fn kotlin_files(folder: &Path, paths: &mut Vec<PathBuf>) -> std::io::Result<()> {
-    if !folder.is_dir() {
-        return Ok(());
-    }
-    for child in std::fs::read_dir(folder)? {
-        let child = child?;
-        let path = child.path();
-        if child.file_type()?.is_dir() {
-            kotlin_files(&path, paths)?;
-        } else if path.extension().is_some_and(|ext| ext == "kt") {
-            paths.push(path);
-        }
-    }
-    Ok(())
-}
-
-fn check_android(root: &Path, strings: &Map<String, Value>) -> CheckResult<Vec<String>> {
-    let mut known = BTreeSet::new();
-    for (key, entry) in strings {
-        if platforms(entry).any(|p| p == "android") {
-            known.insert(english(entry, key)?);
-            if let Some(source) = entry.get("source").and_then(Value::as_str) {
-                known.insert(source);
-            }
-        }
-    }
-    let sinks = pattern!(
-        Lookaround,
-        r"(?<![\p{L}\p{N}_.])(?:ui|text|button|eyebrow|message|show|technicalButton)\(|\bUiText\.(?:text|progress)\("
-    );
-    let join = pattern!(Lookaround, r#"(?<!\\)"\s*\+\s*""#);
-    let literal = pattern!(Regex, r#""((?:[^"\\$]|\\.)*)""#);
-    let lookups = pattern!(
-        Regex,
-        r#"\b(?:UiText\.string|string|template)\(\s*[^,()]+,\s*"(\w+)""#
-    );
-    let filled = pattern!(Regex, r#""(\w+)"\s+to\b"#);
-    let mut failures = Vec::new();
-    let mut paths = Vec::new();
-    kotlin_files(&root.join(ANDROID), &mut paths)?;
-    for path in paths {
-        let source = read(&path)?;
-        let name = relative(root, &path)?;
-        for sink in sinks.find_iter(&source) {
-            let sink = sink?;
-            let call = join.replace_all(arguments(&source, sink.end()), "");
-            for capture in literal.captures_iter(&call) {
-                let text = unescape(&capture[1]);
-                let shown = text
-                    .bytes()
-                    .any(|c| c == b' ' || c.is_ascii_uppercase() || c.is_ascii_digit());
-                if shown && !known.contains(text.as_str()) {
-                    let location = location(&name, &source, sink.start());
-                    failures.push(format!(
-                        "{location}: {} is not in the strings file",
-                        py_repr(&text)
-                    ));
-                }
-            }
-        }
-        for capture in lookups.captures_iter(&source) {
-            let Some(matched) = capture.get(0) else {
-                continue;
-            };
-            let start = matched.start()
-                + matched
-                    .as_str()
-                    .find('(')
-                    .ok_or("lookup had no opening parenthesis")?
-                + 1;
-            let location = location(&name, &source, matched.start());
-            check_lookup(
-                strings,
-                "android",
-                &location,
-                &capture[1],
-                names(filled, arguments(&source, start)),
-                &mut failures,
-            )?;
-        }
-    }
-    failures.sort_unstable();
-    failures.dedup();
-    Ok(failures)
-}
-
-fn check_error(
-    strings: &Map<String, Value>,
-    location: &str,
-    call: &str,
-    assignments: &Regex,
-    failures: &mut Vec<String>,
-) -> CheckResult<()> {
-    let positional = assignments.find(call).map_or(call, |m| &call[..m.start()]);
-    let key_pattern = pattern!(Regex, r#"["'](\w+)["']"#);
-    let keys: Vec<_> = key_pattern
-        .captures_iter(positional)
-        .filter_map(|capture| capture.get(1).map(|m| m.as_str()))
-        .collect();
-    if keys.is_empty()
-        || !key_pattern
-            .replace_all(positional, "")
-            .chars()
-            .all(|c| is_space(c) || c == ',')
-    {
-        failures.push(format!(
-            "{location}: PatchError is raised with text, not keys from the strings file"
-        ));
-        return Ok(());
-    }
-    let mut wanted = BTreeSet::new();
-    let before = failures.len();
-    for key in &keys {
-        let Some(entry) = strings.get(*key) else {
-            failures.push(format!(
-                "{location}: key {} is not in the strings file",
-                py_repr(key)
-            ));
-            continue;
-        };
-        if !platforms(entry).any(|p| p == "windows") {
-            failures.push(format!(
-                "{location}: key {} is not marked for windows",
-                py_repr(key)
-            ));
-        }
-        wanted.extend(placeholders(english(entry, key)?));
-    }
-    let filled = names(assignments, call);
-    if failures.len() == before && filled != wanted {
-        let keys = match keys.as_slice() {
-            [key] => format!("{},", py_repr(key)),
-            keys => keys
-                .iter()
-                .map(|key| py_repr(key))
-                .collect::<Vec<_>>()
-                .join(", "),
-        };
-        failures.push(format!(
-            "{location}: PatchError({keys}) fills {}, the strings have {}",
-            list_repr(filled),
-            list_repr(wanted)
-        ));
-    }
-    Ok(())
-}
-
-fn check_windows(root: &Path, strings: &Map<String, Value>) -> CheckResult<Vec<String>> {
-    let lookups = pattern!(Regex, r#"\bui_text\(\s*["'](\w+)["']"#);
-    let errors = pattern!(Lookaround, r"(?<!class )\bPatchError\(");
-    let assignments = pattern!(Regex, r"\b(\w+)\s*=");
-    let mut failures = Vec::new();
-    for name in WINDOWS {
-        let source = read(&root.join(name))?;
-        for capture in lookups.captures_iter(&source) {
-            let Some(matched) = capture.get(0) else {
-                continue;
-            };
-            let location = location(name, &source, matched.start());
-            let call = arguments(&source, matched.start() + "ui_text(".len());
-            check_lookup(
-                strings,
-                "windows",
-                &location,
-                &capture[1],
-                names(assignments, call),
-                &mut failures,
-            )?;
-        }
-        for matched in errors.find_iter(&source) {
-            let matched = matched?;
-            let location = location(name, &source, matched.start());
-            check_error(
-                strings,
-                &location,
-                arguments(&source, matched.end()),
-                assignments,
-                &mut failures,
-            )?;
-        }
-    }
-    Ok(failures)
 }
 
 fn dart_files(folder: &Path, paths: &mut Vec<PathBuf>) -> std::io::Result<()> {
@@ -518,46 +282,6 @@ fn check_flutter(root: &Path, strings: &Map<String, Value>) -> CheckResult<Vec<S
     }
     failures.sort_unstable();
     failures.dedup();
-    Ok(failures)
-}
-
-fn check_refusals(root: &Path) -> CheckResult<Vec<String>> {
-    let kotlin = read(&root.join(ANDROID).join(STOP_CARD))?;
-    let bridge = read(&root.join(BRIDGE))?;
-    let constants = pattern!(
-        Regex,
-        concat!(r"const val (\w+) = ", r#""((?:[^"\\]|\\.)*)""#)
-    );
-    let literals = pattern!(Regex, LITERAL);
-    let mut starts = indexmap::IndexMap::new();
-    for capture in constants.captures_iter(&kotlin) {
-        starts.insert(capture[1].to_owned(), capture[2].to_owned());
-    }
-    let mut failures = Vec::new();
-    for (name, text) in &starts {
-        let constant = Regex::new(&format!(
-            r"(?ms)^{} = (\(.*?\)$|{LITERAL}$)",
-            regex::escape(name)
-        ))?;
-        let Some(capture) = constant.captures(&bridge) else {
-            failures.push(format!("StopCard.{name}: android_bridge.py has no {name}"));
-            continue;
-        };
-        let value = literals
-            .captures_iter(&capture[1])
-            .map(|c| c[1].to_owned())
-            .collect::<String>();
-        if !value.starts_with(&unescape(text)) {
-            failures.push(format!(
-                "StopCard.{name}: {} does not start android_bridge.{name} {}",
-                py_repr(text),
-                py_repr(&value)
-            ));
-        }
-    }
-    if starts.is_empty() {
-        failures.push("StopCard.kt: no refusal constants found".into());
-    }
     Ok(failures)
 }
 
@@ -772,16 +496,13 @@ pub fn run(root: &Path) -> CheckResult<u8> {
         .as_object()
         .ok_or("strings.json: missing strings object")?;
     let mut failures = check_file(strings);
-    failures.extend(check_android(root, strings)?);
-    failures.extend(check_windows(root, strings)?);
     failures.extend(check_flutter(root, strings)?);
-    failures.extend(check_refusals(root)?);
     for failure in &failures {
         println!("{failure}");
     }
     if failures.is_empty() {
         println!(
-            "OK: {} strings, each in en and id; both patchers resolve to them; the stop card's refusal starts match the bridge.",
+            "OK: {} strings, each in en and id; Flutter UI resolves to them.",
             strings.len()
         );
         Ok(0)

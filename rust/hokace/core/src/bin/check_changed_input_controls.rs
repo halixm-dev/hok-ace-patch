@@ -1,16 +1,14 @@
-//! Rust counterpart to `tools/research/check_changed_input_controls.py`.
-//!
 //! Changed engine/game real controls: saved work is refused, and redone work matches a fresh run.
 //!
 //!     check_changed_input_controls --game-a <pristine dump, older> \
-//!         --game-b <pristine dump, newer> --work <empty dir outside the repo>
+//!         --game-b <pristine dump, newer> --work <empty dir outside the repo> \
+//!         [--engine-assets <dir>] [--apk <path>]
 //!
 //! Cases 1-5 run real `hokace_core::mobile_snapshot::build_checkpoint` operations over unpacked
-//! Android engine assets (`android/app/build/generated/engine-assets/engine`).
+//! Android engine assets (`--engine-assets` or the Flutter Android build output).
 //! Case 6 verifies that engine/catalog/same-size-comment changes alter the Windows tree-manifest
 //! producer identity and cause `run_artifacts::verify_receipt` to refuse a staged receipt published
-//! under the old producer. Python-process `windows_producer_identity` (hashing interpreter + DLLs)
-//! remains in `tools/research/check_changed_input_controls.py`.
+//! under the old producer.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::error::Error;
@@ -101,11 +99,10 @@ fn copy_tree(src: &Path, dst: &Path, skip: &[&str]) -> Check<()> {
     Ok(())
 }
 
-fn unpack_engine(root: &Path, destination: &Path) -> Check<PathBuf> {
-    let assets = root.join("android/app/build/generated/engine-assets/engine");
+fn unpack_engine(assets: &Path, destination: &Path) -> Check<PathBuf> {
     if !assets.is_dir() {
         return Err(format!(
-            "Engine assets missing at {}; run :app:assembleDebug first",
+            "Engine assets missing at {}; pass --engine-assets <dir> or build Flutter Android first",
             assets.display()
         )
         .into());
@@ -131,24 +128,7 @@ fn unpack_engine(root: &Path, destination: &Path) -> Check<PathBuf> {
         }
         Ok(())
     }
-    walk(&assets, &assets, destination)?;
-    for entry in fs::read_dir(root.join("tools"))? {
-        let tool = entry?.path();
-        if tool.extension().and_then(|e| e.to_str()) != Some("py") {
-            continue;
-        }
-        let Some(name) = tool.file_name() else {
-            continue;
-        };
-        let packed = destination.join("tools").join(name);
-        if packed.is_file() && fs::read(&packed)? != fs::read(&tool)? {
-            return Err(format!(
-                "Engine assets are stale ({}); run :app:assembleDebug first",
-                name.to_string_lossy()
-            )
-            .into());
-        }
-    }
+    walk(assets, assets, destination)?;
     Ok(destination.to_path_buf())
 }
 
@@ -175,27 +155,46 @@ fn change_catalog(engine: &Path) -> Check<String> {
     Ok(CHANGED_SOURCE.to_owned())
 }
 
-fn change_comment_same_size(tools: &Path) -> Check<String> {
-    let path = tools.join("languages.py");
-    let mut data = fs::read(&path)?;
+fn change_comment_same_size(path: &Path) -> Check<String> {
+    let mut data = fs::read(path)?;
     let original_len = data.len();
     let hash_at = data
         .iter()
         .position(|&b| b == b'#')
-        .ok_or("languages.py has no comment")?;
+        .ok_or_else(|| format!("{} has no comment", path.display()))?;
     let mut idx = hash_at + 1;
     while idx < data.len() && matches!(data[idx], b' ' | b'\r' | b'\n') {
         idx += 1;
     }
     if idx >= data.len() {
-        return Err("no comment byte to flip in languages.py".into());
+        return Err(format!("no comment byte to flip in {}", path.display()).into());
     }
     data[idx] = if data[idx] != b'X' { b'X' } else { b'Y' };
-    fs::write(&path, &data)?;
-    if fs::metadata(&path)?.len() as usize != original_len {
+    fs::write(path, &data)?;
+    if fs::metadata(path)?.len() as usize != original_len {
         return Err("comment flip changed file size".into());
     }
-    Ok("languages.py".to_owned())
+    Ok(path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("file")
+        .to_owned())
+}
+
+fn change_manifest_same_size(engine: &Path) -> Check<String> {
+    let path = engine.join("manifest.json");
+    let mut data = fs::read(&path)?;
+    let original_len = data.len();
+    let idx = data
+        .iter()
+        .position(|&b| b.is_ascii_hexdigit())
+        .ok_or("manifest.json has no hex digit to flip")?;
+    data[idx] = if data[idx] != b'0' { b'0' } else { b'1' };
+    fs::write(&path, &data)?;
+    if fs::metadata(&path)?.len() as usize != original_len {
+        return Err("manifest flip changed file size".into());
+    }
+    Ok("manifest.json".to_owned())
 }
 
 struct Controls {
@@ -573,31 +572,23 @@ impl Controls {
 
 fn windows_tree_producer(root: &Path) -> Check<Value> {
     let mut components = Map::new();
-    for name in ["app", "tools", "resources"] {
-        let manifest = run_artifacts::tree_manifest(&root.join(name), &[])?;
-        let files = manifest.as_object().map_or(0, Map::len);
-        components.insert(
-            name.into(),
-            json!({
-                "manifest_key": run_artifacts::identity_key(&manifest)?,
-                "files": files,
-            }),
-        );
-    }
+    let manifest = run_artifacts::tree_manifest(root, &[])?;
+    let files = manifest.as_object().map_or(0, Map::len);
+    components.insert(
+        "bundle".into(),
+        json!({
+            "manifest_key": run_artifacts::identity_key(&manifest)?,
+            "files": files,
+        }),
+    );
     let exe_path = std::env::current_exe()?;
     let exe = run_artifacts::file_identity(&exe_path)?;
-    let exe_sha = exe["sha256"].as_str().ok_or("missing exe sha256")?;
-    components.insert(
-        "python".into(),
-        json!({"manifest_key": exe_sha, "files": 1}),
-    );
-    components.insert("dependencies".into(), json!({}));
     components.insert("native".into(), json!({"binary": exe.clone()}));
     components.insert("executable".into(), exe);
     Ok(json!({
         "schema": 1,
         "complete": true,
-        "kind": "windows-source",
+        "kind": "windows-frozen",
         "components": components,
     }))
 }
@@ -606,13 +597,17 @@ fn windows_case(controls: &mut Controls, repo: &Path, work: &Path) -> Check<()> 
     let mut producers: BTreeMap<&str, Value> = BTreeMap::new();
     for label in ["base", "catalog", "same-size"] {
         let root = work.join(format!("windows-{label}"));
-        for name in ["app", "tools", "resources"] {
-            copy_tree(&repo.join(name), &root.join(name), &["__pycache__"])?;
+        for name in ["flutter", "rust", "resources"] {
+            copy_tree(
+                &repo.join(name),
+                &root.join(name),
+                &["__pycache__", "target", "build", ".dart_tool"],
+            )?;
         }
         if label == "catalog" {
             change_catalog(&root.join("resources"))?;
         } else if label == "same-size" {
-            change_comment_same_size(&root.join("tools"))?;
+            change_comment_same_size(&root.join("rust/hokace/Cargo.toml"))?;
         }
         producers.insert(label, windows_tree_producer(&root)?);
     }
@@ -708,10 +703,20 @@ fn windows_case(controls: &mut Controls, repo: &Path, work: &Path) -> Check<()> 
     Ok(())
 }
 
-fn parse_args() -> Check<(PathBuf, PathBuf, PathBuf)> {
+struct Args {
+    game_a: PathBuf,
+    game_b: PathBuf,
+    work: PathBuf,
+    engine_assets: Option<PathBuf>,
+    apk: Option<PathBuf>,
+}
+
+fn parse_args() -> Check<Args> {
     let mut game_a = None;
     let mut game_b = None;
     let mut work = None;
+    let mut engine_assets = None;
+    let mut apk = None;
     let mut args = std::env::args().skip(1);
     while let Some(flag) = args.next() {
         match flag.as_str() {
@@ -722,23 +727,32 @@ fn parse_args() -> Check<(PathBuf, PathBuf, PathBuf)> {
                 game_b = Some(PathBuf::from(args.next().ok_or("--game-b requires path")?))
             }
             "--work" => work = Some(PathBuf::from(args.next().ok_or("--work requires path")?)),
+            "--engine-assets" => {
+                engine_assets = Some(PathBuf::from(
+                    args.next().ok_or("--engine-assets requires path")?,
+                ))
+            }
+            "--apk" => apk = Some(PathBuf::from(args.next().ok_or("--apk requires path")?)),
             other => {
                 return Err(format!(
-                    "Unknown argument {other}. Usage: check_changed_input_controls --game-a <dir> --game-b <dir> --work <empty-dir-outside-repo>"
+                    "Unknown argument {other}. Usage: check_changed_input_controls --game-a <dir> --game-b <dir> --work <empty-dir-outside-repo> [--engine-assets <dir>] [--apk <path>]"
                 )
                 .into());
             }
         }
     }
-    Ok((
-        game_a.ok_or("--game-a is required")?,
-        game_b.ok_or("--game-b is required")?,
-        work.ok_or("--work is required")?,
-    ))
+    Ok(Args {
+        game_a: game_a.ok_or("--game-a is required")?,
+        game_b: game_b.ok_or("--game-b is required")?,
+        work: work.ok_or("--work is required")?,
+        engine_assets,
+        apk,
+    })
 }
 
 fn run() -> Check<ExitCode> {
-    let (game_a, game_b, work_arg) = parse_args()?;
+    let args = parse_args()?;
+    let (game_a, game_b, work_arg) = (args.game_a, args.game_b, args.work);
     let repo = pyos::resolve(&repo_root());
     let work = pyos::resolve(&work_arg);
     if work.starts_with(&repo) || (work.exists() && fs::read_dir(&work)?.next().is_some()) {
@@ -746,15 +760,20 @@ fn run() -> Check<ExitCode> {
     }
     fs::create_dir_all(&work)?;
 
-    let e1 = unpack_engine(&repo, &work.join("engine-e1"))?;
+    let engine_assets = args.engine_assets.unwrap_or_else(|| {
+        repo.join("flutter/build/app/generated/engine-assets/engine")
+    });
+    let e1 = unpack_engine(&engine_assets, &work.join("engine-e1"))?;
     let e2 = work.join("engine-e2");
     copy_tree(&e1, &e2, &[])?;
     let changed_source = change_catalog(&e2)?;
     let e3 = work.join("engine-e3");
     copy_tree(&e1, &e3, &[])?;
-    let changed_tool = change_comment_same_size(&e3.join("tools"))?;
+    let changed_tool = change_manifest_same_size(&e3)?;
 
-    let patcher_apk = repo.join("android/app/build/outputs/apk/debug/app-debug.apk");
+    let patcher_apk = args
+        .apk
+        .unwrap_or_else(|| repo.join("artifacts/hok-ace-patch.apk"));
     let mut controls = Controls::new(work.clone(), patcher_apk);
 
     let mut apks: BTreeMap<&str, PathBuf> = BTreeMap::new();
@@ -1004,13 +1023,13 @@ mod tests {
         let temp =
             std::env::temp_dir().join(format!("hokace-controls-test-{}", new_uuid_v4().unwrap()));
         let fake_repo = temp.join("repo");
-        fs::create_dir_all(fake_repo.join("app")).unwrap();
-        fs::create_dir_all(fake_repo.join("tools")).unwrap();
+        fs::create_dir_all(fake_repo.join("flutter")).unwrap();
+        fs::create_dir_all(fake_repo.join("rust/hokace")).unwrap();
         fs::create_dir_all(fake_repo.join("resources/catalog")).unwrap();
-        fs::write(fake_repo.join("app/main.py"), b"# app\n").unwrap();
+        fs::write(fake_repo.join("flutter/pubspec.yaml"), b"name: hokace_patcher\n").unwrap();
         fs::write(
-            fake_repo.join("tools/languages.py"),
-            b"# comment\nLANG = 'en'\n",
+            fake_repo.join("rust/hokace/Cargo.toml"),
+            b"# comment\n[workspace]\n",
         )
         .unwrap();
         let mut enc = GzEncoder::new(Vec::new(), Compression::default());

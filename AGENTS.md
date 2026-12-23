@@ -26,7 +26,7 @@ Installs English or Indonesian for 王者万象棋 on Windows or Android. The pr
 ## Repo-wide rules
 
 - Use Python **3.12 only** for this repo. See [setup and commands](README.md).
-- Before editing the pipeline, read the `build_patch` docstring in [`tools/build_device_patch.py`](tools/build_device_patch.py). Update the docstring with the code when the staging contract changes.
+- Before editing the pipeline, read the `build_patch` doc comment in [`rust/hokace/core/src/build_device_patch.rs`](rust/hokace/core/src/build_device_patch.rs). Update the doc comment with the code when the staging contract changes.
 - Use a module docstring, `from __future__ import annotations`, type hints, and `pathlib.Path` in Python modules. Name constants `UPPER_CASE` and private helpers `_name`. Raise `PatchError` for user-facing failures.
 - Use [GLOSSARY.md](GLOSSARY.md) when naming a concept. Read [PRODUCT.md](PRODUCT.md) for UI or copy changes and [DESIGN.md](DESIGN.md) for UI changes.
 - Read the relevant ADR and feature record before changing a pass. Update the record with the change. For doc moves or renames, run the checks in [project docs](docs/CONTEXT.md).

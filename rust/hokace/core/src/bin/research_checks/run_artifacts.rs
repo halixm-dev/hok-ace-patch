@@ -431,7 +431,6 @@ fn tracked_paths(root: &Path) -> CheckResult<()> {
         .arg("-C")
         .arg(root)
         .args(["ls-files", "-z", "--", "flutter", "rust", "resources"])
-        .args(["app", "tools"].into_iter().filter(|dir| root.join(dir).is_dir()))
         .output()?;
     require(
         output.status.success() && !output.stdout.is_empty(),

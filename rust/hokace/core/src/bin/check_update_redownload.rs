@@ -348,8 +348,6 @@ fn run() -> Check<ExitCode> {
     let engine = args.work.join("engine");
     fs::create_dir_all(&engine)?;
     for (name, target) in [
-        ("runtime", root_repo.join("resources/runtime")),
-        ("tools", root_repo.join("tools")),
         ("catalog", root_repo.join("resources/catalog")),
         ("catalog_id", root_repo.join("resources/catalog_id")),
     ] {
@@ -357,16 +355,6 @@ fn run() -> Check<ExitCode> {
     }
 
     let identified = args.work.join("engine-copy");
-    copy_tree(
-        &root_repo.join("tools"),
-        &identified.join("tools"),
-        &["__pycache__", "research"],
-    )?;
-    copy_tree(
-        &root_repo.join("resources/runtime"),
-        &identified.join("runtime"),
-        &["__pycache__"],
-    )?;
     for name in ["catalog", "catalog_id"] {
         copy_tree(
             &root_repo.join("resources").join(name),

@@ -11,7 +11,7 @@ use regex::Regex;
 
 use super::{CheckResult, lines, universal_newlines};
 
-const REFERENCE_SCRIPT: &str = "tools/research/check_references.py";
+const REFERENCE_SCRIPT: &str = "rust/hokace/core/src/bin/research_checks/references.rs";
 const RETIRED: &[&str] = &[
     "MEMORY.md",
     "docs/artifact-retention.md",
@@ -22,6 +22,14 @@ const RETIRED: &[&str] = &[
     "docs/agents/memory/README.md",
     "docs/agents/memory/verification.md",
     "docs/agents/memory/events/",
+    "app/",
+    "android/",
+    "crates/",
+    "resources/runtime/",
+    "rust/harness/",
+    "setup.bat",
+    "run.bat",
+    "build.bat",
 ];
 const KNOWN_ABSENT: &[&str] = &[
     "docs/agent-guide-untranslated-strings.md",
@@ -30,14 +38,7 @@ const KNOWN_ABSENT: &[&str] = &[
     "tools/research/career_atlas/preview_sheet.png",
     "tools/research/career_atlas/preview_in_context.png",
 ];
-const EXTRA_FILES: &[&str] = &[
-    "tools/build_device_patch.py",
-    "app/build_exe.py",
-    "build.bat",
-    "setup.bat",
-    "run.bat",
-    "android/app/build.gradle.kts",
-];
+const EXTRA_FILES: &[&str] = &[];
 
 struct Reference<'a> {
     line: usize,
