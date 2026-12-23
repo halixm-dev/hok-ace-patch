@@ -1,6 +1,6 @@
 # Switch `release.yml` & `release_notes.sh` to Flutter-only & tag `legacy-final`
 
-Status: ready-for-agent
+Status: done
 Phase: 3 (at Release +2)
 Depends on: 03, 09
 Estimated budget: ~110k tokens
@@ -25,10 +25,10 @@ Cut GitHub Releases over to Flutter-only downloads for Release +2 and preserve a
 
 ## Acceptance criteria
 
-- [ ] Annotated tag `legacy-final` exists at the pre-deletion commit.
-- [ ] `.github/workflows/release.yml` calls only `checks.yml`, `flutter-android.yml`, and `flutter-windows.yml`, and hashes only `hok-ace-patch.apk` and `hok-ace-patch-windows-x64.exe` into `SHA256SUMS`.
-- [ ] `bash tools/ci/release_notes.sh android-v<version>` outputs clean Flutter-only release notes with zero references to legacy downloads or `android/native/THIRD_PARTY.md`.
-- [ ] `android-v*` tag format and `discord-release.yml` remain intact.
+- [x] Annotated tag `legacy-final` exists at the pre-deletion commit (`d153a7d`, pushed to `origin`).
+- [x] `.github/workflows/release.yml` calls only `checks.yml`, `flutter-android.yml`, and `flutter-windows.yml`, and hashes only `hok-ace-patch.apk` and `hok-ace-patch-windows-x64.exe` into `SHA256SUMS`.
+- [x] `bash tools/ci/release_notes.sh android-v<version>` outputs clean Flutter-only release notes with zero references to legacy downloads or `android/native/THIRD_PARTY.md`.
+- [x] `android-v*` tag format and `discord-release.yml` remain intact.
 
 ## Out of scope
 

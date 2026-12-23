@@ -1,8 +1,7 @@
 name: Release
 
 # Primary release workflow: builds the Flutter Android APK and Flutter Windows single-file portable
-# exe alongside the legacy Kotlin/Chaquopy Android APK and PyInstaller Windows exe fallback
-# downloads, gated on all repository checks in checks.yml.
+# exe, gated on all repository checks in checks.yml.
 on:
   push:
     tags: ['android-v*']
@@ -25,15 +24,8 @@ jobs:
   flutter-windows:
     uses: ./.github/workflows/flutter-windows.yml
 
-  legacy-android:
-    uses: ./.github/workflows/android.yml
-    secrets: inherit
-
-  legacy-windows:
-    uses: ./.github/workflows/windows.yml
-
   release:
-    needs: [checks, flutter-android, flutter-windows, legacy-android, legacy-windows]
+    needs: [checks, flutter-android, flutter-windows]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -52,14 +44,6 @@ jobs:
         with:
           name: flutter-windows-exe
           path: download/flutter-windows
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: android-apk
-          path: download/legacy-android
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: windows-exe
-          path: download/legacy-windows
       - name: Create draft release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -78,14 +62,8 @@ jobs:
           mkdir release
           pick_artifact download/flutter-android/artifacts/hok-ace-patch.apk download/flutter-android/hok-ace-patch.apk release/hok-ace-patch.apk
           pick_artifact download/flutter-windows/artifacts/hok-ace-patch-windows-x64.exe download/flutter-windows/hok-ace-patch-windows-x64.exe release/hok-ace-patch-windows-x64.exe
-          pick_artifact download/legacy-android/artifacts/hok-ace-patch.apk download/legacy-android/hok-ace-patch.apk release/hok-ace-patch-legacy-android.apk
-          pick_artifact download/legacy-windows/artifacts/hok-ace-patch-windows-x64.exe download/legacy-windows/hok-ace-patch-windows-x64.exe release/hok-ace-patch-legacy-windows-x64.exe
-          pick_artifact download/legacy-android/artifacts/hok-ace-patch-codec-sources.zip download/legacy-android/hok-ace-patch-codec-sources.zip release/hok-ace-patch-codec-sources.zip
           (cd release && sha256sum \
             hok-ace-patch.apk \
-            hok-ace-patch-windows-x64.exe \
-            hok-ace-patch-legacy-android.apk \
-            hok-ace-patch-legacy-windows-x64.exe \
-            hok-ace-patch-codec-sources.zip > SHA256SUMS)
+            hok-ace-patch-windows-x64.exe > SHA256SUMS)
           bash tools/ci/release_notes.sh "$RELEASE_TAG" > notes.md
           gh release create "$RELEASE_TAG" --verify-tag --draft --title "HOK ACE Patch ${RELEASE_TAG#android-v}" --notes-file notes.md release/*

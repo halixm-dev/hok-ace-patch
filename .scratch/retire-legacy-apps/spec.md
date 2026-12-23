@@ -58,7 +58,7 @@ Every ticket is sliced for a single subsystem and balanced comfortably under a 3
 
 | # | Ticket | Status | Depends on | Est. budget |
 |---|---|---|---|---|
-| 10 | [Switch `release.yml` & `release_notes.sh` to Flutter-only & tag `legacy-final`](issues/10-flutter-only-release-cutover-and-archive-tag.md) | `ready-for-agent` | 03, 09 | ~110k |
+| 10 | [Switch `release.yml` & `release_notes.sh` to Flutter-only & tag `legacy-final`](issues/10-flutter-only-release-cutover-and-archive-tag.md) | `done` | 03, 09 | ~110k |
 | 11 | [Delete legacy code trees, legacy CI workflows, harnesses & trim `requirements.txt`](issues/11-delete-legacy-code-and-workflows.md) | `ready-for-agent` | 06, 07, 08, 10 | ~240k |
 | 12 | [Update docs, ADRs, context maps & close `.scratch/rust-research-checks/`](issues/12-update-docs-adrs-and-close-scratch.md) | `ready-for-agent` | 11 | ~190k |
 
