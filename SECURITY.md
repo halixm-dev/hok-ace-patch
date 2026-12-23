@@ -55,5 +55,4 @@ The wrapper JAR matches Gradle's published checksum. The Android manifest and
 exported worker/recovery providers were inspected for access restrictions. This is a targeted
 review, not a complete audit of the app, compiled runtime, dependencies or bundled native binaries.
 Release redistribution and broader device acceptance remain open in
-[`resources/notices/THIRD_PARTY.md`](resources/notices/THIRD_PARTY.md) (and legacy
-[`android/native/THIRD_PARTY.md`](android/native/THIRD_PARTY.md)); automated releases stay drafts.
+[`resources/notices/THIRD_PARTY.md`](resources/notices/THIRD_PARTY.md); automated releases stay drafts.

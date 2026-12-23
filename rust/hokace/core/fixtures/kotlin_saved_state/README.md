@@ -2,7 +2,7 @@
 
 Recorded for **Ticket 06** ([Flutter cutover](../../../../../docs/features/flutter-cutover.md)) so Tickets 07 and 08 can port every Android store/journal and reopen decision byte-for-byte into Rust.
 
-Captured on an ARM64 phone (`Redmi Note 9 Pro`, `arm64-v8a`) by [`SavedStateFixturesCaptureTest`](../../../../../android/app/src/androidTest/java/dev/halixm/hokacepatcher/SavedStateFixturesCaptureTest.kt) using the real Kotlin stores against an isolated `cacheDir` root, with private identifiers (`ANDROID_ID`, `work_root`, `Build.FINGERPRINT`) replaced by deterministic synthetic values and checksums recomputed via `ArtifactReceipts.identityKey`.
+Captured on an ARM64 phone (`Redmi Note 9 Pro`, `arm64-v8a`) by `SavedStateFixturesCaptureTest` from the retired Kotlin app (archived at git tag `legacy-final`) using the real Kotlin stores against an isolated `cacheDir` root, with private identifiers (`ANDROID_ID`, `work_root`, `Build.FINGERPRINT`) replaced by deterministic synthetic values and checksums recomputed via `ArtifactReceipts.identityKey`.
 
 ## 1. Atomic Write Mechanism (`DurableFiles`)
 

@@ -12,7 +12,7 @@ use regex::Regex;
 use super::{CheckResult, lines, universal_newlines};
 
 const REFERENCE_SCRIPT: &str = "rust/hokace/core/src/bin/research_checks/references.rs";
-const RETIRED: &[&str] = &[
+const RETIRED_EVERYWHERE: &[&str] = &[
     "MEMORY.md",
     "docs/artifact-retention.md",
     "docs/compose",
@@ -22,11 +22,14 @@ const RETIRED: &[&str] = &[
     "docs/agents/memory/README.md",
     "docs/agents/memory/verification.md",
     "docs/agents/memory/events/",
+];
+const RETIRED_LEGACY_TREES: &[&str] = &[
     "app/",
     "android/",
     "crates/",
     "resources/runtime/",
     "rust/harness/",
+    "rust/PORT_MAP.md",
     "setup.bat",
     "run.bat",
     "build.bat",
@@ -115,10 +118,65 @@ fn ignored(root: &Path, targets: &HashSet<&str>) -> CheckResult<HashSet<String>>
 
 fn scanned(path: &str) -> bool {
     !path.starts_with(".scratch/")
+        && !path.starts_with(".gemlatch/")
+        && !path.starts_with(".mcp-trash/")
+        && !path.starts_with(".agents/")
         && (path.ends_with(".md")
             || EXTRA_FILES.contains(&path)
             || (path.starts_with("tools/research/")
                 && (path.ends_with(".py") || path.ends_with(".sh"))))
+}
+
+fn is_historical(path: &str) -> bool {
+    matches!(
+        path,
+        "rust/DECISIONS.md" | "rust/HANDOFF.md" | "rust/GLOSSARY.md" | "rust/MAP.md"
+    ) || [
+        "docs/evidence/",
+        "docs/coverage/",
+        "docs/adr/",
+        "docs/features/",
+        "docs/agents/memory/01-capture/events/",
+        "rust/research/",
+    ]
+    .iter()
+    .any(|prefix| path.starts_with(prefix))
+}
+
+fn is_retired_legacy_target(target: &str) -> bool {
+    matches!(
+        target,
+        "rust/PORT_MAP.md"
+            | ".github/workflows/android.yml"
+            | ".github/workflows/windows.yml"
+            | "setup.bat"
+            | "run.bat"
+            | "build.bat"
+            | "tools/ci/build_android.ps1"
+            | "tools/ci/install_debug.ps1"
+    ) || [
+        "app/",
+        "android/",
+        "crates/",
+        "resources/runtime/",
+        "rust/harness/",
+        "rust/app-cases/",
+        "rust/stale-blocks-rs/",
+        "rust/outside-ranges-rs/",
+        "rust/mean-abs-diff-rs/",
+        "tools/block_scan/",
+        "tools/tests/",
+    ]
+    .iter()
+    .any(|prefix| target == prefix.trim_end_matches('/') || target.starts_with(prefix))
+        || (target.starts_with("tools/")
+            && target.ends_with(".py")
+            && !matches!(
+                target,
+                "tools/ci/check_line_endings.py"
+                    | "tools/research/check_s2_lua.py"
+                    | "tools/research/career_atlas/validate_assets.py"
+            ))
 }
 
 fn suffix(path: &str) -> Option<String> {
@@ -298,7 +356,11 @@ fn retired_pattern(name: &str) -> Result<Lookaround, fancy_regex::Error> {
 }
 
 pub fn run(root: &Path) -> CheckResult<u8> {
-    let retired: Vec<_> = RETIRED
+    let retired_everywhere: Vec<_> = RETIRED_EVERYWHERE
+        .iter()
+        .map(|name| Ok((*name, retired_pattern(name)?)))
+        .collect::<Result<_, fancy_regex::Error>>()?;
+    let retired_legacy: Vec<_> = RETIRED_LEGACY_TREES
         .iter()
         .map(|name| Ok((*name, retired_pattern(name)?)))
         .collect::<Result<_, fancy_regex::Error>>()?;
@@ -348,10 +410,13 @@ pub fn run(root: &Path) -> CheckResult<u8> {
     let mut failures = Vec::new();
     let mut pending = Vec::new();
     for path in files.into_iter().filter(|path| scanned(path)) {
+        let historical = is_historical(path);
         let bytes = std::fs::read(root.join(path))?;
         let text = universal_newlines(&String::from_utf8_lossy(&bytes));
         for reference in patterns.references(path, &text, &roots) {
-            if !resolves(&reference.target, &known, &suffixes) {
+            if !resolves(&reference.target, &known, &suffixes)
+                && !(historical && is_retired_legacy_target(&reference.target))
+            {
                 pending.push((
                     path,
                     reference.line,
@@ -362,13 +427,24 @@ pub fn run(root: &Path) -> CheckResult<u8> {
         }
         if path != REFERENCE_SCRIPT {
             for (index, line) in lines(&text).enumerate() {
-                for (name, rx) in &retired {
+                for (name, rx) in &retired_everywhere {
                     if rx.is_match(line)? {
                         failures.push((
                             path,
                             index + 1,
                             format!("names retired {}", py_repr(name)),
                         ));
+                    }
+                }
+                if !historical {
+                    for (name, rx) in &retired_legacy {
+                        if rx.is_match(line)? {
+                            failures.push((
+                                path,
+                                index + 1,
+                                format!("names retired {}", py_repr(name)),
+                            ));
+                        }
                     }
                 }
             }

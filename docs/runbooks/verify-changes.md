@@ -5,47 +5,45 @@ repository root after [setting up from source](build-from-source.md).
 
 | Change | Check | Needs |
 |---|---|---|
+| Rust workspace unit and integration tests | `cargo test --locked --manifest-path rust/hokace/Cargo.toml` | Repository only |
 | Flutter/Rust bridge bindings | `.\tools\ci\check_bridge_codegen.ps1` | Repository only (pinned `flutter_rust_bridge_codegen`) |
-| Generated Flutter theme, strings, and branding | `.venv\Scripts\python.exe rust\generators\flutter_ui.py --check` | Repository only |
+| Generated Flutter theme, strings, and branding | `python rust/generators/flutter_ui.py --check` | Repository only |
 | Flutter UI and view models | `flutter analyze --no-fatal-infos` and `flutter test` (in `flutter/`) | Repository only |
-| Flutter Windows CLI unit tests and smoke | `cargo test --manifest-path rust\hokace\Cargo.toml -p hokace-cli` and `hokace-cli.exe --smoketest <out-dir>` | Repository only |
+| Flutter Windows CLI unit tests and smoke | `cargo test --manifest-path rust/hokace/Cargo.toml -p hokace-cli` and `hokace-cli.exe --smoketest <out-dir>` | Repository only |
 | Flutter Windows offline selftests | `hokace-cli.exe --selftest <game-dir> <out-dir>` or `--pc-selftest <game-copy> <out-dir>` | Game dump or PC game copy |
-| Legacy Windows GUI or device workflow | `run.bat` | A phone for device operations |
-| Documentation or paths | `.venv\Scripts\python.exe tools\research\check_references.py` | Repository only |
-| User-facing strings (either patcher) | `.venv\Scripts\python.exe tools\research\check_ui_strings.py` | Repository only |
-| Staging contract | `.venv\Scripts\python.exe tools\research\check_staging_contract.py` | Repository only |
-| Texture processing | `.venv\Scripts\python.exe tools\research\check_graphics.py` | Shipped assets; add `--game <game-dir>` to check a dump |
-| Indonesian texture edits | `.venv\Scripts\python.exe tools\research\make_language_payloads.py --check` | Shipped assets |
-| Pristine delta | `.venv\Scripts\python.exe tools\research\check_pristine_delta.py` | Repository only; add `--game <pristine game-dir> --apk <apk> --work <dir>` for the round trip and language switches |
-| Append pass | `.venv\Scripts\python.exe tools\research\check_append.py` | Repository only; add `--game <game-dir> --apk <apk> [--package <id>]` to append to a real package twice |
-| Shard B-tree splits | `.venv\Scripts\python.exe tools\research\check_btree_split.py` | Repository only; add `--game <game-dir>` to check every shard of a layer |
-| Repatch without a clear (Windows) | `.venv\Scripts\python.exe tools\research\check_windows_repatch.py` | Repository only |
-| Run artifact identities | `.venv\Scripts\python.exe tools\research\check_run_artifacts.py` | Repository only; also fails if a tracked file under `app/`, `tools/` or `resources/` has a non-ASCII name |
-| Remove on real data (Windows) | `.venv\Scripts\python.exe tools\research\check_windows_remove.py --pristine <builtin-dir> --staged <build-output> --work <dir>` | A pristine layer and a build of it; about 5x the touched packages free |
-| Windows interruption fixtures | `.venv\Scripts\python.exe tools\research\check_windows_recovery.py` | Synthetic private files only; expected failures track known recovery gaps |
-| Baseline/change output controls | `.venv\Scripts\python.exe tools\research\compare_continuation_controls.py --help` | Capture external staging hashes, normalized summary and pristine delta; compare reports made with matching inputs |
-| Changed engine or game against saved work | `.venv\Scripts\python.exe tools\research\check_changed_input_controls.py --help` | Two pristine dumps with their APKs; about 40 GB free under `--work` |
-| Re-download over a real update | `.venv\Scripts\python.exe tools\research\check_update_redownload.py --cycle <cycle> --work <dir>` | An `update_cycle.py` capture set (`after-push`, `after-patch`, `after-update`, `after-finish`) on the same drive as `<dir>` |
-| Control-capture normalization | `.venv\Scripts\python.exe tools\research\check_continuation_controls.py` | Repository only |
-| PC edition workflow | `.venv\Scripts\python.exe tools\research\check_pc_install.py --game <game-copy> --work <dir>` | A copy of the PC edition's folder, never the installed game; about 8 GB free under `--work` |
+| Documentation or paths | `cargo run --locked --manifest-path rust/hokace/Cargo.toml -p hokace-core --bin research_checks -- check_references` | Repository only |
+| User-facing strings | `cargo run --locked --manifest-path rust/hokace/Cargo.toml -p hokace-core --bin research_checks -- check_ui_strings` | Repository only |
+| Staging contract | `cargo run --locked --manifest-path rust/hokace/Cargo.toml -p hokace-core --bin research_checks -- check_staging_contract` | Repository only |
+| Run artifact identities and tracked paths | `cargo run --locked --manifest-path rust/hokace/Cargo.toml -p hokace-core --bin research_checks -- check_run_artifacts` | Repository only; also fails if a tracked file under `flutter/`, `rust/` or `resources/` has a non-ASCII name |
+| Protobuf text, Lua edits, package mutation, PC catalog | `research_checks` subcommands: `check_pb_text`, `check_lua_edits`, `check_package_mutation`, `check_pc_catalog` | Repository only |
+| Texture processing | `cargo run --release --locked --manifest-path rust/hokace/Cargo.toml -p hokace-core --bin check_graphics` | Shipped assets; add `-- --game <game-dir>` to check a dump |
+| Indonesian texture edits | `cargo run --locked --manifest-path rust/hokace/Cargo.toml -p hokace-core --bin make_language_payloads -- --check` | Shipped assets |
+| Sprite label art | `cargo run --locked --manifest-path rust/hokace/Cargo.toml -p hokace-core --bin atlas_sprites -- labels --check` | Shipped assets |
+| Pristine delta | `cargo run --locked --manifest-path rust/hokace/Cargo.toml -p hokace-core --bin check_pristine_delta` | Repository only; add `-- --game <pristine-dump> --apk <apk> --work <dir>` for the round trip and language switches |
+| Append pass | `cargo run --release --manifest-path rust/hokace/Cargo.toml -p hokace-core --bin check_append -- --game <game-dir> --apk <apk> [--package <id>]` | Game dump and APK |
+| Shard B-tree splits | `cargo run --locked --manifest-path rust/hokace/Cargo.toml -p hokace-core --bin check_btree_split` | Repository only; add `-- --game <game-dir>` to check every shard of a layer |
+| Windows checkpoints, controls, transactions, recovery, signing | `check_windows_checkpoints`, `check_windows_controls`, `check_windows_file_transaction`, `check_windows_recovery`, `check_windows_signing` (pass `--self-check`) | Repository only |
+| Remove on real data (Windows) | `cargo run --release --manifest-path rust/hokace/Cargo.toml -p hokace-core --bin check_windows_remove -- --pristine <builtin-dir> --staged <build-output> --work <dir>` | A pristine layer and a build of it; about 5x the touched packages free |
+| Baseline/change output controls | `cargo run --locked --manifest-path rust/hokace/Cargo.toml -p hokace-core --bin compare_continuation_controls -- self-check` | Repository only (`capture` / `compare` for staged fixtures) |
+| Changed engine or game against saved work | `cargo run --release --manifest-path rust/hokace/Cargo.toml -p hokace-core --bin check_changed_input_controls -- --game-a <older> --game-b <newer> --work <dir> [--engine-assets <dir>] [--apk <path>]` | Two pristine dumps with their APKs; about 40 GB free under `--work` |
+| Re-download over a real update | `cargo run --release --manifest-path rust/hokace/Cargo.toml -p hokace-core --bin check_update_redownload -- --cycle <cycle> --work <dir>` | Capture set on the same drive as `<dir>` |
+| S2 Lua hooks (Rust + optional Lupa VM) | `cargo run --release --manifest-path rust/hokace/Cargo.toml -p hokace-core --bin check_s2_lua` and `python tools/research/check_s2_lua.py <pkg10-dir>` | Package 10 dump (Lupa optional for VM mocks) |
+| PC edition workflow | `cargo run --release --manifest-path rust/hokace/Cargo.toml -p hokace-qtsvfs --example check_pc_install -- --game <game-copy> --work <dir>` | A copy of the PC edition's folder, never the installed game; about 8 GB free under `--work` |
+| Line endings | `python tools/ci/check_line_endings.py` | Repository only |
 | Flutter UI screenshots | `.\tools\capture_ui_screenshots.ps1` | Repository only; writes `flutter/build/ui_screenshots/index.html` |
 | Anything you must see on the phone's screen | [Device cycle](device-cycle.md) | Phone and matching game data |
 | Anything you must see in the PC edition | [PC cycle](pc-cycle.md) | The PC edition and its launcher |
 
-Run both documentation checks after moving or renaming a doc. Offline checks verify file
-processing; only a device cycle verifies what the game displays. The `checks` job in
-[Android CI](../../.github/workflows/android.yml) runs every repository-only check above on each push
-and pull request. For Rust tools and parity harnesses, see
-[Build from source](build-from-source.md#rust-work).
+Run both documentation checks (`check_references` and `check_staging_contract`) after moving or renaming a doc. Offline checks verify file processing; only a device or PC cycle verifies what the game displays. [`.github/workflows/checks.yml`](../../.github/workflows/checks.yml) runs every repository-only check above on each push and pull request. For Rust workspace tools, see [Build from source](build-from-source.md#rust-tools-and-checks).
 
 ## Stage a translation offline
 
 Use a dumped game directory and its matching APK. Keep the work and output folders outside the repo:
 
 ```bat
-.venv\Scripts\python.exe tools\build_device_patch.py --runtime resources\runtime --game <game-dir> ^
-    --catalog resources\catalog --work <work-dir> --output <out-dir> ^
-    --apk <path>\installed.apk
+cargo run --release --manifest-path rust/hokace/Cargo.toml -p hokace-cli -- ^
+    --build-patch --game <game-dir> --catalog resources\catalog ^
+    --work <work-dir> --output <out-dir> --apk <path>\installed.apk
 ```
 
 For Indonesian, use `--catalog resources\catalog_id`. Read `device_patch_summary.json` for applied
@@ -54,16 +52,10 @@ package; the normal append path does not use it.
 
 ## Check the packaged runtime
 
-Primary Flutter Windows release (the bundled `hokace-cli.exe` extracted by `hok-ace-patch-windows-x64.exe`, or from the portable zip):
+Run the bundled `hokace-cli.exe` extracted by `hok-ace-patch-windows-x64.exe` (or from the portable zip):
 
 ```bat
 "%LOCALAPPDATA%\HOK ACE Language Patcher\app\hokace-cli.exe" --selftest <game-dir> <out-dir>
-```
-
-Legacy PyInstaller Windows fallback:
-
-```bat
-"dist\HOK ACE Language Patcher.exe" --selftest <game-dir> <out-dir>
 ```
 
 Add `id` after `<out-dir>` for Indonesian. Check `<out-dir>\selftest.json` for `"ok": true` and the
@@ -82,13 +74,7 @@ without writing to the copy. It writes `<out-dir>\pc_selftest.json` and `<out-di
 "%LOCALAPPDATA%\HOK ACE Language Patcher\app\hokace-cli.exe" --pc-selftest <game-copy> <out-dir>
 ```
 
-Legacy PyInstaller Windows fallback:
-
-```bat
-"dist\HOK ACE Language Patcher.exe" --pc-selftest <game-copy> <out-dir>
-```
-
-`check_pc_install.py` runs the whole sequence on the copy in both language orders: install, Check,
+`check_pc_install` runs the whole sequence on the copy in both language orders: install, Check,
 install again, switch, Check, restore. It writes into the copy and `<work-dir>` and needs about 8 GB
 free there. It fails when:
 
@@ -99,12 +85,7 @@ free there. It fails when:
 - `LocalFileList.json` or a listed file's size changes.
 
 ```bat
-.venv\Scripts\python.exe tools\research\check_pc_install.py --game <game-copy> --work <work-dir>
+cargo run --release --manifest-path rust/hokace/Cargo.toml -p hokace-qtsvfs --example check_pc_install -- --game <game-copy> --work <work-dir>
 ```
 
-The window runs each PC job as a child process:
-`--pc-job <action> <game> <work> <answer.json> <language>`, where `<action>` is `install`, `status`
-(Check) or `restore`. The job answers through `<answer.json>` and logs to `<answer.json>.log`. For a
-PC cycle of a config bin, run from source and add `--cycle-asset <hash>` after those five arguments;
-`--pc-selftest` takes the same two words after `<out-dir>`. The hash must name one of
-`extra_text.CANDIDATE_ASSETS` (see the [PC cycle](pc-cycle.md)).
+The window runs each PC job through the Rust core (`hokace-cli.exe --pc-job <action> <game> <work> <answer.json> <language>`), where `<action>` is `install`, `status` (Check) or `restore`. The job answers through `<answer.json>` and logs to `<answer.json>.log`. For a PC cycle of a config bin, add `--cycle-asset <hash>` after those five arguments; `--pc-selftest` takes `--cycle-asset <hash>` after `<out-dir>` too. The hash must name one of `CANDIDATE_ASSETS` in `rust/hokace/core/data/extra_text.json` (see the [PC cycle](pc-cycle.md)).

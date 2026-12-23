@@ -9,12 +9,13 @@
 
 | Change | Open and update as applicable |
 |---|---|
-| A translation pass or shipped behavior | [Feature records](features/) in the same change |
+| A translation pass or shipped behavior | [Feature records](features/) (including [Flutter cutover](features/flutter-cutover.md) and [Retire legacy apps](features/retire-legacy-apps.md)) in the same change |
 | A documented decision | [ADRs](adr/) |
 | An operating procedure | [Runbooks](runbooks/) |
 | A measurement or verdict | [Lab notebook](lab-notebook.md) for dated evidence |
 | A translation count | [Coverage ledger](translation-progress.md) for versioned results |
 | A reusable lesson or handoff | [Agent memory](agents/memory/CONTEXT.md) for where to save it |
+| Issue tracker and domain conventions | [Issue tracker](agents/issue-tracker.md), [triage labels](agents/triage-labels.md), [domain docs](agents/domain.md) |
 | A player-facing step or top-level command | [README.md](../README.md) in the same change |
 | A developer command, check, or release step | [Build from source](runbooks/build-from-source.md), [Verify changes](runbooks/verify-changes.md), or [Release](runbooks/release.md) |
 
@@ -24,4 +25,4 @@
 
 ## Check
 
-- After moving or renaming a doc, run `tools/research/check_references.py` and `tools/research/check_staging_contract.py` from the root.
+- After moving or renaming a doc, run `cargo run --locked --manifest-path rust/hokace/Cargo.toml -p hokace-core --bin research_checks -- check_references` and `check_staging_contract` from the root.

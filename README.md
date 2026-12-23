@@ -52,34 +52,18 @@ if the files are mixed. See the [PC edition record](docs/features/pc-edition.md)
 - **After a game update:** run the patcher again. It restores or re-downloads files the update
   changed; see [asset restore](docs/features/asset-restore.md).
 
-## Fallback to previous apps
+## Upgrading from older legacy releases
 
-The legacy Kotlin Android app (`android/`) and PyInstaller Windows app (`app/`) are frozen:
+The older Kotlin/Chaquopy Android app and PyInstaller Windows app have been retired (archived at git tag `legacy-final`; see [Retire legacy apps](docs/features/retire-legacy-apps.md)). Releases ship only the Flutter + Rust builds (`hok-ace-patch.apk`, `hok-ace-patch-windows-x64.exe`, `SHA256SUMS`):
 
-- **Release +1 (next data release):** Final fallback release attaching `hok-ace-patch-legacy-android.apk`, `hok-ace-patch-legacy-windows-x64.exe`, and `hok-ace-patch-codec-sources.zip`, only if the data update requires zero legacy code changes (otherwise legacy fallback attachments are skipped early).
-- **Release +2 (following release):** Switches to Flutter-only downloads (`hok-ace-patch.apk`, `hok-ace-patch-windows-x64.exe`, `SHA256SUMS`), tags the final legacy commit as `legacy-final`, and removes legacy code from `master`.
-
-**Migrating from a legacy app:**
-
-- **Windows (PyInstaller):** Legacy Windows builds do not have an in-app updater. Download `hok-ace-patch-windows-x64.exe`, point **WORKING FOLDER** under **Setup** at your existing work folder if you want to keep existing PC receipts or Android USB saved data, and remove the old executable once verified.
-- **Android (Kotlin):** Existing Kotlin installs update in place to the primary Flutter APK (`hok-ace-patch.apk`) through their in-app updater while preserving saved data and Shizuku permissions.
-
-Finish or remove active patching work before switching back to a legacy app. On Android, install the legacy APK over the Flutter app with `adb install -r -d hok-ace-patch-legacy-android.apk`, or uninstall the Flutter app first (uninstalling clears patcher-saved data). See the [Flutter cutover record](docs/features/flutter-cutover.md) and the [legacy Android guide](android/README.md).
+- **Windows (from older PyInstaller exe):** Legacy Windows builds do not have an in-app updater. Download `hok-ace-patch-windows-x64.exe`, point **WORKING FOLDER** under **Setup** at your existing work folder if you want to keep existing PC receipts or Android USB saved data, and remove the old executable once verified.
+- **Android (from older Kotlin APK):** Existing Kotlin installs update in place to `hok-ace-patch.apk` through their in-app updater (or `adb install -r hok-ace-patch.apk`) while preserving saved data and Shizuku permissions.
 
 ## Troubleshooting
 
-### Android says "There was a problem parsing the package" after the S2 download
+### Android says "There was a problem parsing the package" after a major APK update
 
-Connect the phone over USB and close any running translation patcher. From a
-[source setup](#develop), find the phone's serial with `adb devices`, then run:
-
-```bat
-.venv\Scripts\python.exe app\recover_s2_update.py --serial PHONE_SERIAL
-```
-
-This installs the verified S2 download already on the phone over the re-signed game and keeps game
-data. Then open the game, finish any downloads and run the patcher again. See the
-[S2 device evidence](docs/evidence/2026-12-10-s2-apk.md).
+The in-game updater downloads an officially signed APK that cannot install directly over a re-signed game APK. Open the Android patcher and use its update-recovery prompt, or clear/reinstall the official game APK from the store, let its in-game downloads finish, and run the patcher again. See the [S2 device evidence](docs/evidence/2026-12-10-s2-apk.md).
 
 ### The game's update stops with "资源修复失败，请清理资源后重新下载资源"
 
@@ -102,26 +86,23 @@ stages the translation, then reinstalls the normal APK. See the
 
 ## Develop
 
-The primary Windows and Android apps are built with **Flutter** and the **Rust** core (`rust/hokace/`). **Python 3.12** stays in the repository as the reference implementation, verification harness, and legacy fallback toolchain. From the repository root:
+Both the Windows and Android apps are built with **Flutter** (`flutter/`) and the **Rust** core (`rust/hokace/`). Python 3.12 is used only for narrow offline generators and checks (`rust/generators/`, `tools/ci/check_line_endings.py`, `tools/research/check_s2_lua.py`, and `tools/research/career_atlas/validate_assets.py`). From the repository root:
 
 | Command | Does |
 |---|---|
-| `tools\ci\build_flutter_windows.ps1` | Builds, smoke-tests, and packages the primary Flutter Windows single-file portable exe (`artifacts/hok-ace-patch-windows-x64.exe`, plus its portable zip bundle) |
-| `tools\ci\build_flutter_android.ps1` | Builds, aligns, and verifies the primary Flutter Android APK (`artifacts/hok-ace-patch.apk`) |
+| `tools\ci\build_flutter_windows.ps1` | Builds, smoke-tests, and packages the Flutter Windows single-file portable exe (`artifacts/hok-ace-patch-windows-x64.exe`, plus its portable zip bundle) |
+| `tools\ci\build_flutter_android.ps1` | Builds, aligns, and verifies the Flutter Android APK (`artifacts/hok-ace-patch.apk`) |
 | `flutter run` / `flutter test` | Runs or tests the Flutter UI shell from `flutter/` |
-| `.venv\Scripts\python.exe rust\generators\flutter_ui.py --check` | Verifies generated Flutter theme, strings, and branding assets |
+| `cargo test --locked --manifest-path rust/hokace/Cargo.toml` | Runs the Rust workspace test suite |
+| `python rust/generators/flutter_ui.py --check` | Verifies generated Flutter theme, strings, and branding assets |
 | `tools\ci\check_bridge_codegen.ps1` | Verifies `flutter_rust_bridge` generated bindings are current |
-| `setup.bat` | Creates Python 3.12 `.venv` for reference checks, generators, and legacy fallback (set `PYTHON` if `py -3.12` is missing) |
-| `run.bat` | Runs the legacy Python/tkinter Windows app from source (reference/fallback) |
-| `build.bat` | Builds the legacy PyInstaller Windows exe `dist\HOK ACE Language Patcher.exe` (fallback; needs [Rust](https://rustup.rs) for the native modules) |
 
 | To | Read |
 |---|---|
-| Build, use native modules and runtime switches, or work on the Rust port | [Build from source](docs/runbooks/build-from-source.md) |
+| Build from source and run Rust/Flutter tools | [Build from source](docs/runbooks/build-from-source.md) |
 | Check a change offline or on a device | [Verify changes](docs/runbooks/verify-changes.md) |
 | Cut a release or set the patch version | [Release](docs/runbooks/release.md) |
-| Build the Flutter app (Windows or Android) | [Flutter guide](flutter/README.md) |
-| Build the legacy Kotlin Android fallback app | [Android guide](android/README.md#build-on-windows) |
+| Build and test the Flutter UI shell | [Flutter guide](flutter/README.md) |
 | Find the right code, rules or docs for a task | [Agent instructions](AGENTS.md), [workspace map](CONTEXT.md), [project docs](docs/CONTEXT.md) |
 | Learn project terms and decisions | [Glossary](GLOSSARY.md), [decisions](docs/adr/) |
 | Find a resource folder | [Shared resources](resources/CONTEXT.md#layout) |

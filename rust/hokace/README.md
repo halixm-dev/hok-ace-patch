@@ -10,4 +10,4 @@ cargo test --manifest-path rust\hokace\Cargo.toml
 cargo build --manifest-path rust\hokace\Cargo.toml --target aarch64-linux-android
 ```
 
-The Android build needs the NDK's linker; see `../../android/native/build_rust_wheels.py`.
+The Android build needs the NDK's linker; see `../../tools/ci/build_flutter_android.ps1`.

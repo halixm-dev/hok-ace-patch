@@ -38,8 +38,7 @@ One Flutter app (`flutter/`) on the shared Rust core (`rust/hokace/`) is now the
 
 ### Still owed
 
-- Push the first `android-v<VERSION>` release tag and publish the CI-drafted GitHub release after reviewing the draft notes and legacy `android/native/THIRD_PARTY.md`.
-- Retire the legacy Kotlin/Chaquopy and PyInstaller fallback downloads and workflows in a later release once the first Flutter release has settled.
+- None. The first Flutter releases shipped, the final legacy fallback release (`2.1.4.8`) closed out the sunset window, and legacy fallback downloads, workflows, and trees were retired in [Retire legacy apps](retire-legacy-apps.md) (archived at git tag `legacy-final`).
 
 ## [S1] Problem
 

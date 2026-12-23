@@ -20,12 +20,14 @@ well as the override layer. The design behind the passes it names is in
    print(cat["unique"].get("瑶妹"))   # -> "Yaria"
    ```
 
-3. **Find the asset that holds it, in both layers**: the phone's dump for the override layer, and
-   `package_rebuild.extract_prime` for the prime layer. Read each candidate through
-   `QtsPackage(...).build_slot_map()` and `qts_relocate.read_raw`, and search those bytes for the UTF-8
-   string. Note the **package id** and the **asset hash** (16 hex digits). `check_graphics.py --game`'s
-   `absent` count is a census of the override layer alone; `tools/research/prime_probe.py` is the census
-   that includes the prime layer (`assets/bin/Data/Package/builtin/`).
+3. **Find the asset that holds it, in both layers** using the `hokace-core` inspection binaries (`cargo run --release --manifest-path rust/hokace/Cargo.toml -p hokace-core --bin <name> -- ...`):
+   - **Full census across override + prime layers**: `census_catalog --game <game-dir> --apk <apk> --work <scratch-dir> --output <json> [--overlay <staged-dir>]`
+   - **Lineup bins**: `lineup_bins --game <dump> --prime <prime-layer> --out <dir>`
+   - **Config-bin / extra-text candidates**: `extra_text_candidates --game <dump> [--candidate <hex>]`
+   - **Browse assets and inspect or render textures**: `browse_assets --game <dir> [--sizes | --packages | --diagnose | --candidates <size> | --geometry <WxH@BxB> | --guess | --render --out <dir>]` and `render_texture --game <dir> (--hash <hex> | --size <bytes>) [--geometry <WxH@BxB>] [--catalog <dir>] --out <dir>`
+   - **Apply sanctioned catalog fixes or inspect atlases**: `apply_catalog_fixes --resources resources` and `atlas_sprites {table|restore|layout|labels}`
+
+   Note the **package id** and the **asset hash** (16 hex digits) in whichever layer holds the string (`check_graphics --game <dump>` checks the override layer alone; `census_catalog` includes the prime layer `assets/bin/Data/Package/builtin/`).
 4. **Classify what you found:**
 
    | finding | the pass that owns it |

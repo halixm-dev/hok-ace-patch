@@ -4,16 +4,15 @@ Start with the task in [AGENTS.md](AGENTS.md), then open the matching folder gui
 
 | Area | Inputs and outputs | Guide |
 |---|---|---|
-| Primary Flutter app | User requests and game data on Windows (PC/USB) or Android → Rust core (`rust/hokace/`) | [Flutter](flutter/README.md), [Flutter cutover](docs/features/flutter-cutover.md) |
-| Windows patcher (legacy/reference) | User requests and game data → USB install or local PC install (Python fallback) | [Windows](app/CONTEXT.md) |
-| Android patcher (legacy/reference) | User requests and on-device game data → local mobile install (Kotlin/Chaquopy fallback) | [Android](android/CONTEXT.md) |
-| Shared translation | Pristine data, catalogs, art, and optional APK → staged mobile payload or per-install PC catalog | [Translation](tools/CONTEXT.md), [resources](resources/CONTEXT.md) |
-| Native code | Python reference behavior and fixtures → native bindings or migration baselines | [Bindings](crates/CONTEXT.md), [migration](rust/CONTEXT.md) |
+| Flutter app | User requests and game data on Windows (PC/USB) or Android → Rust core (`rust/hokace/`) | [Flutter](flutter/README.md), [Flutter cutover](docs/features/flutter-cutover.md) |
+| Rust core and CLI | Pristine data, catalogs, art, and optional APK → staged mobile payload, per-install PC catalog, checks, and inspection CLIs | [Rust](rust/CONTEXT.md), [hokace](rust/hokace/README.md) |
+| Shared resources | Catalogs, supplements, sprite art, UI tokens/strings/branding, fonts, notices, key, and optional QTS builder | [Resources](resources/CONTEXT.md) |
+| Tooling and CI | Build/signing scripts, screenshot capture, line-ending check, Career atlas validation, and Lua 5.4 VM hook check | [Tools](tools/CONTEXT.md), [Research](tools/research/CONTEXT.md) |
 | Project records | Changes and checks → feature records, decisions, runbooks, evidence, and coverage | [Documentation](docs/CONTEXT.md) |
 | Work in flight | Specs, tickets, and design source files | [Scratch workspace](.scratch/CONTEXT.md) |
 | Agent memory | Evidence and corrections → reusable lessons | [Memory index](docs/agents/memory/CONTEXT.md) |
 
-The primary release is the Flutter app (`flutter/`) on the shared Rust core (`rust/hokace/`), with no Python at runtime. `app/`, `android/`, and `tools/` stay in the repository as the legacy fallback front ends, reference implementation, and verification harness paths. For ordering inside mobile staging, use the `build_patch` docstring. The folders keep their established names because several independent workflows use them and the build and release entry points depend on their paths.
+The Flutter app (`flutter/`) on the shared Rust core (`rust/hokace/`) is the sole supported implementation, with no Python at runtime (ADR-030; see [Retire legacy apps](docs/features/retire-legacy-apps.md)). For ordering inside mobile staging, read the `build_patch` doc comment in `rust/hokace/core/src/build_device_patch.rs`.
 
 | Where | What belongs there |
 |---|---|

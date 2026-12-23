@@ -11,10 +11,9 @@ A config-bin cycle (`--cycle-asset`) adds its own prerequisites and verdict rule
 
 ## Steps
 
-If the in-game S2 APK download finished but the package installer shows a parsing error,
-use the [S2 USB recovery command](../../README.md#android-says-there-was-a-problem-parsing-the-package-after-the-s2-download) before
-this cycle. It installs the verified download over the existing re-signed game and keeps
-the local data. Let the updated game finish its downloads before staging a translation.
+If the in-game APK download finished but the package installer shows a parsing error,
+follow the [APK update troubleshooting steps](../../README.md#android-says-there-was-a-problem-parsing-the-package-after-a-major-apk-update) before
+this cycle. Let the updated game finish its downloads before staging a translation.
 
 1. **Let the game finish its update.** Open the game and let it reach the login screen on its own.
    For a clean-data control, clear the data (`pm clear com.tencent.tmgp.osgame`) and download it
@@ -26,18 +25,17 @@ the local data. Let the updated game finish its downloads before staging a trans
    `<dump>/WXQ_Data/Package/builtin/1/1.info` with the phone's `files/QtsVFSCache/packages/1/1.info`; they
    must name the same version. A staged package is a revision of one layer, so a dump from an older version
    reverts every asset the game changed since, the load stops at 0% and the game repairs the translation
-   away. Then build with Python 3.12:
+   away. Stage offline with the Rust CLI (`--selftest` for a quick check without APK, or `--build-patch` when the change needs prime-only append or `--cycle-asset`):
 
    ```bat
-   .venv\Scripts\python.exe tools\build_device_patch.py --runtime resources\runtime --game <dump> ^
-       --catalog resources\catalog --work <work> --output <out> --apk <apk>
+   "%LOCALAPPDATA%\HOK ACE Language Patcher\app\hokace-cli.exe" --selftest <dump> <out>
+   cargo run --release --manifest-path rust/hokace/Cargo.toml -p hokace-cli -- ^
+       --build-patch --game <dump> --catalog resources\catalog ^
+       --work <work> --output <out> --apk <apk> [--cycle-asset <hash>]
    ```
 
-   Read the staged asset back before pushing it.
-3. **Check the normal APK's launcher name.** The rename lives only in the cached `installed.apk`. If
-   `set_label(apk_manifest(cache), APP_NAME) != apk_manifest(cache)` is `True`, run the patcher once
-   (`run.bat`) or apply the same rewrite by hand; otherwise step 7 puts the Chinese name back on the
-   launcher.
+   Read the staged asset back before pushing it (`hokace-cli.exe --selftest` runs without an APK, so use `--build-patch` whenever the change needs prime-only append or `--cycle-asset`).
+3. **Check the normal APK's launcher name.** The rename lives only in the cached `installed.apk`. Run the Flutter patcher once if needed so `installed.apk` carries the `Honor of Kings: ACE` launcher label; otherwise step 7 puts the Chinese name back on the launcher.
 4. **Back up `packages` and `Watchdog`** so the cycle can be rolled back. This needs the access APK, because
    `run-as` works only while it is installed:
 
@@ -50,7 +48,7 @@ the local data. Let the updated game finish its downloads before staging a trans
    /data/local/tmp/hokace/<id>/`, `chmod -R 755`, then
    `run-as com.tencent.tmgp.osgame sh -c 'cp /data/local/tmp/hokace/<id>/* files/QtsVFSCache/packages/<id>/'`.
    Then `run-as ... rm -rf files/QtsVFSCache/Watchdog/*` and `rm -rf /data/local/tmp/hokace`. This is
-   `patcher_core.push_translation`'s sequence (`app/patcher_core.py`).
+   the `hokace-core` device-transaction push sequence (`rust/hokace/core/src/patcher_core.rs`).
 6. **Pull anything else you need now.** The game cannot run under the access APK, so anything read with
    `run-as` (`QtsVFS.log`, `BrokenList.db`, a package) is read before the next step or after reinstalling
    the access APK.
@@ -72,13 +70,8 @@ the local data. Let the updated game finish its downloads before staging a trans
 
 ## The Android patcher's cycle
 
-- **Install a debug build**: `tools\ci\install_debug.ps1 -VersionCode <N> [-Serial <serial>]` runs the unit
-  tests, builds with the patcher key and lineage, checks the version code and certificate, and installs. It
-  refuses while the patcher's worker runs. `<N>` is above the phone's current code.
-- **Capture each step of an update cycle** with `tools\research\update_cycle.py` (`push`, `capture`,
-  `compare`). A capture names the package folders the game is still downloading (no `<package>.db`).
-- **Read the game's data** with `update_cycle.py shell "<command>"`, which installs the access APK for one
-  command and puts the normal APK back.
+- **Build and install the primary Flutter APK**: `pwsh -NoProfile -ExecutionPolicy Bypass -File tools\ci\build_flutter_android.ps1 -VersionName <X.Y.Z.W> [-VersionCode <N>]` cross-compiles the Rust libraries, builds the arm64 release APK (`artifacts/hok-ace-patch.apk`) with `versionCode` above the phone's current code, checks 16 KiB alignment and zero Python entries, and signs with the lineage key when `ANDROID_RELEASE_KEYSTORE` is set; install with `adb install -r artifacts\hok-ace-patch.apk`. Refuse to install while the patcher's worker runs.
+- **Verify update / continuation captures offline**: use `cargo run --release --manifest-path rust/hokace/Cargo.toml -p hokace-core --bin check_update_redownload -- --work <scratch> [--cycle <dir>] [--expect-update 1,10,21] [--expect-finish 10,21]` and `compare_continuation_controls {capture|compare|self-check}`.
 - **Run these from PowerShell.** Git Bash rewrites `D:\...` arguments; with `MSYS_NO_PATHCONV=1` a path
   written `/d/...` lands in a new `D:\d\...` folder instead.
 

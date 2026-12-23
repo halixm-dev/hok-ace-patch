@@ -1,11 +1,10 @@
 # Map of the Rust migration
 
 **Goal:** the whole repo as a Rust core with one Flutter UI for Windows and Android (ADR-001, ADR-009,
-ADR-012). Python stays the reference and the fallback until the lift (ADR-019).
+ADR-012, ADR-030).
 
-**Core port milestone: done (2026-11-30). Release cutover: lifted (2026-12-18).** The primary release builds are now the Flutter Windows single-file portable exe and Flutter Android APK on the Rust core ([Flutter cutover](../docs/features/flutter-cutover.md)); the legacy Python/Kotlin apps ship beside the first Flutter release as fallback downloads.
-Wave entries record the progress and parity evidence at each
-checkpoint. Use the release inventory below for current packaging and default behavior.
+**Core port milestone: done (2026-11-30). Release cutover: lifted (2026-12-18). Legacy retirement: done (2026-12-23, ADR-030).** The Flutter Windows single-file portable exe and Flutter Android APK on the Rust core are now the sole supported builds ([Flutter cutover](../docs/features/flutter-cutover.md), [Retire legacy apps](../docs/features/retire-legacy-apps.md)). The legacy Python/Kotlin/PyO3 trees were archived at git tag `legacy-final` (`d153a7d`) and deleted in Ticket 11 (`14549b2`).
+The wave entries below remain as the historical progress and parity record at each checkpoint.
 
 Start a session here, then read `HANDOFF.md` when there is one. Claim a unit before starting it
 (`claimed by <session> <date>`), mark it `done` with its gate and replay results, and never take a
@@ -58,7 +57,7 @@ reference code, research checks and build-time generators can stay in the repo.
 
 ## Decisions
 
-`DECISIONS.md`, ADR-001 to ADR-029:
+`DECISIONS.md`, ADR-001 to ADR-030:
 
 | ADR | Settles |
 |---|---|
@@ -85,6 +84,7 @@ reference code, research checks and build-time generators can stay in the repo.
 | 026, 027 | ASTC and BC7 judged after decoding, against Python |
 | 028 | Title sizes as data |
 | 029 | Flutter stays the UI; finish remaining Rust consolidation (wireless ADB shell in Rust, dead Kotlin cleanup) |
+| 030 | Retire legacy Python, Kotlin, and PyO3 trees (`legacy-final` at `d153a7d`); Rust + Flutter is the sole implementation |
 
 Terms: `GLOSSARY.md`. Port rules: `RULES.md`. Research: `research/`.
 
@@ -223,19 +223,19 @@ with launcher `26111.0.4.30004` and game data `1.12.0.3`. The Wave 2 checkpoint 
 | Lift: make Python-free builds primary; same `applicationId` and key | Done (2026-12-18): release builds, offline parity, live acceptance, and release lift (`release.yml`) complete; both legacy apps ship as fallback downloads for the first Flutter release. |
 | Remaining Rust consolidation after Flutter cutover (ADR-029) | Done (2026-12-19): Flutter stays the UI. Wireless `adbd` shell connections, key checks, and mDNS TLS probing now run through `hokace-adb`/`hokace-adb-jni`, replacing Kotlin `AdbClient`/`AdbKey`/`AdbProtocol` and Conscrypt; dead `WorkerStatus.kt` deleted. Kotlin keeps platform glue and mDNS NSD discovery. |
 
-### What remains non-Rust (ADR-029)
+### What remains non-Rust (ADR-029, ADR-030)
 
 | Area | Status |
 |---|---|
 | Flutter/Dart UI (`flutter/lib/`) | Core app UI for Windows and Android; intentional, not being ported. |
 | Android Kotlin plugin (`flutter/packages/hokace_android/`) | Thin platform glue: Shizuku/Root user service (`PrivilegedDeviceService.kt` and policies/starters), worker binding, foreground service, package installer, notifications, mDNS NSD discovery. Wireless ADB pairing, key, TLS probe, and shell stream are Rust (`hokace-adb-jni`, `libhokace_adb_rs.so`). |
 | Windows runner C++ (`flutter/windows/`) | Flutter platform runner; stays C++. |
-| Build-time checks | Only `rust/generators/flutter_ui.py --check` (UI generator check) remains Python in the Flutter release scripts. The Android recipe's APK alignment check calls the Rust `check_android_native` binary (byte-identical report to Python) and its ZIP audit is PowerShell/.NET. |
-| Reference/harness/legacy | `tools/`, `tools/research/`, `rust/harness/`, `app/`, `android/`, `resources/runtime/` unchanged as reference, verification harness, and fallback downloads. Legacy `rust/*-rs` unit crates are stale-flagged and unused by Flutter builds; their logic is already in `hokace-core`. |
+| Narrow Python scripts | `rust/generators/` (`flutter_ui.py` with `--check` in CI, `pinyin_table.py`, `casefold_table.py`, `json_errors.py`), `tools/ci/check_line_endings.py`, `tools/research/check_s2_lua.py` (decoupled Lupa Lua 5.4 hook compilation/VM execution), and standalone `tools/research/career_atlas/validate_assets.py`. |
+| Retired legacy trees | Deleted in Ticket 11 (`14549b2`) and archived at git tag `legacy-final` (`d153a7d`). See [Retire legacy apps](../docs/features/retire-legacy-apps.md). |
 
 ### Wave 9: research checks (ADR-011)
 
-The remaining ports are tracked in [rust-research-checks](../.scratch/rust-research-checks/spec.md).
+**Closed (2026-12-23, ADR-030).** All portable research checks are ported into `hokace-core` and the offline suite runs in `.github/workflows/checks.yml`.
 
 | Unit | State |
 |---|---|
@@ -269,7 +269,7 @@ The remaining ports are tracked in [rust-research-checks](../.scratch/rust-resea
 | `check_watchdog_history` | Rust matches the Python history decoder and checker on malformed slots, invalid dates, strict cutoff filtering and seven synthetic scenarios, including plain and gzip TAR snapshots. The default run passed one check and skipped four because the historic fixtures were absent. |
 | `atlas_sprites` | Rust `table` matched three JSON files and three renders. `restore` matched ten crops by pixel and `--check` matched stale and extra reports. Test layouts had the same Career overwrite counts. `labels --check` matches Python for all 40 shipped PNGs and a damaged-art fixture. `labels --out` matches both Career drafts pixel for pixel and generates 32 unhinted title drafts at the original sizes, per ADR-028. `layout` produced byte-identical JSON for 32 titles and 33 card boxes on the November 25 pristine dump. Both checkers agreed the generated fixture was current and the shipped layout differed from that dump. |
 
-**Remaining Wave 9 checks (unported `check_*.py`):** All portable research checks are now ported into `hokace-core` (`research_checks` subcommands `check_pb_text`, `check_lua_edits`, `check_package_mutation`, `check_pc_catalog`, plus standalone binaries `check_s2_lua`, `check_update_redownload`, and `check_changed_input_controls`). Live dump/update-cycle parity runs remain pending for `check_s2_lua`, `check_update_redownload`, and `check_changed_input_controls`; Python-only guards stay in Python (`check_staging_passes`, Lupa Lua 5.4 hook compilation/VM execution in `check_s2_lua.py`, Python-process `windows_producer_identity` in `check_changed_input_controls.py`, and Python AST/mock-injection tests).
+**Wave 9 closure (2026-12-23):** All 7 remaining portable checks are ported and active: `research_checks` subcommands `check_pb_text`, `check_lua_edits`, `check_package_mutation`, and `check_pc_catalog` (running offline in `.github/workflows/checks.yml` alongside `check_ui_strings`, `check_staging_contract`, `check_references`, and `check_run_artifacts`), plus standalone `hokace-core` binaries `check_s2_lua`, `check_update_redownload`, and `check_changed_input_controls`. Four core parity fixes landed alongside the ports (`pb_text::walk_strings`, `resource_tokens`, `device_extensions::write_assets` LZ4 guard, and `mobile_graphics::dimensions`). Python-only checks were retired in Ticket 11 (`14549b2`), leaving only the decoupled `tools/research/check_s2_lua.py` for Lupa Lua 5.4 hook compilation and VM execution.
 
 ### Already ported, research only
 
