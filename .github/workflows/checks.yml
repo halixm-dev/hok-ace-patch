@@ -21,11 +21,6 @@ jobs:
   checks:
     runs-on: windows-2022
     timeout-minutes: 45
-    env:
-      # GitHub windows-2022 sets %TEMP% to an 8.3 short path (C:\Users\RUNNER~1\...)
-      # which disagrees with canonicalized paths checked by patch_session and run tests.
-      TEMP: ${{ runner.temp }}
-      TMP: ${{ runner.temp }}
     defaults:
       run:
         shell: pwsh
@@ -78,6 +73,12 @@ jobs:
           # Release +1 until ported to standalone Rust tests in Phase 2.
           $binDir = 'rust/hokace/target/debug'
           $releaseBinDir = 'rust/hokace/target/release'
+          # GitHub windows-2022 sets %TEMP% to an 8.3 short path (C:\Users\RUNNER~1\...)
+          # which disagrees with canonicalized paths checked by patch_session and run tests.
+          if ($env:RUNNER_TEMP) {
+            $env:TEMP = $env:RUNNER_TEMP
+            $env:TMP = $env:RUNNER_TEMP
+          }
           $checks = @(
             @('cargo', 'test', '--locked', '--manifest-path', 'rust/hokace/Cargo.toml'),
             @("$binDir/research_checks.exe", 'check_ui_strings'),
