@@ -2,7 +2,7 @@ name: Release
 
 # Primary release workflow: builds the Flutter Android APK and Flutter Windows single-file portable
 # exe alongside the legacy Kotlin/Chaquopy Android APK and PyInstaller Windows exe fallback
-# downloads, gated on all repository checks in android.yml.
+# downloads, gated on all repository checks in checks.yml.
 on:
   push:
     tags: ['android-v*']
@@ -15,6 +15,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
   flutter-android:
     uses: ./.github/workflows/flutter-android.yml
     secrets: inherit
@@ -30,7 +33,7 @@ jobs:
     uses: ./.github/workflows/windows.yml
 
   release:
-    needs: [flutter-android, flutter-windows, legacy-android, legacy-windows]
+    needs: [checks, flutter-android, flutter-windows, legacy-android, legacy-windows]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

@@ -1241,7 +1241,66 @@ pub(crate) fn synthetic_metadata_with_slots(
 }
 
 /// `build_patch(game, catalog, work, output, ...)`: scan <game>, stage translated packages into
-/// `<output>/<id>/` and return the summary (the contract is `build_patch`'s docstring).
+/// `<output>/<id>/` and return the summary.
+///
+/// This doc comment is the canonical staging summary contract: change it in the same edit as the
+/// code it describes. Both the CLI and the app call this entry.
+///
+/// The text pass stages **the catalog's tables** (`catalog.known`) and nothing else: uncatalogued
+/// tables belong to a device cycle rather than to a normal run, and uncatalogued tables that
+/// generate no replacement are excluded from the census so they cannot trigger the pristine-layer
+/// check.
+///
+/// - `catalog` decides the language. `languages.for_catalog` reads it from the directory name
+///   (`catalog` -> English, `catalog_id` -> Indonesian, anything else -> English), and the run logs
+///   `language: <name>`. A catalog that ships only some catalog edits borrows the rest from the
+///   English one beside it. Nothing else names the language, so a caller picks one with
+///   `languages.catalog_dir(resources, code)` and passes that path.
+/// - Legacy Python callers import `wxq_patch` from whatever runtime directory the caller already
+///   put on `sys.path` (never adding paths itself, which lets a frozen exe run it).
+/// - `cycle_assets` is a device cycle's one variable: the candidate queue's assets
+///   (`extra_text.CANDIDATE_ASSETS`) this run enables on top of the allowlist,
+///   `extra_text.SAFE_ASSETS`. Empty on a normal run. It must reach **both** paths that can
+///   translate such an asset — `extra_text.plan_package` and `package_rebuild.make_transform` —
+///   because the extra-text pass skips packages a rebuild replaced whole. Both paths rewrite an
+///   enabled asset through `extra_text.rewrite_config`. The lineup bins go through
+///   `lineup_codes.rewrite_bin` and reseal fields 1 and 4 via `config_bin.reseal`, expanding
+///   resource tokens per string before the seal; a run that does not enable a lineup bin leaves it
+///   byte-identical. `--cycle-asset` accepts only hashes on `extra_text.CANDIDATE_ASSETS`.
+/// - Before scanning, the pipeline installs the B-tree slot map (`engine_hooks.install_btree_slot_map()`),
+///   so a re-run reads live chunks rather than superseded copies of relocated ones; unreadable
+///   shards fall back to the stock slot map and are logged (`qts_relocate.BTREE_FALLBACKS`).
+/// - It returns the exact payload written to `output/device_patch_summary.json`: `language`,
+///   `counts`, `skipped_count`, `fit_only`, `packages`, `text_skipped`, `graphics_skipped`,
+///   `append_skipped`, and `cycle_assets` — each `packages` entry carrying `package_id`, `mode`,
+///   `source_package`, `fit_summary`, and `stage_report` (callers read
+///   `stage_report["replacement_count"]`).
+/// - `apk` and `builder_dir` make the game's prime data layer (baked into the APK) reachable.
+///   Given both, `package_rebuild.rebuild_prime_packages` re-lays out packages in
+///   `REBUILD_PACKAGES` whole before the in-place loop runs, and `package_rebuild.add_prime_only`
+///   appends prime-only catalog assets into the override layer's copy of every other package
+///   afterwards. `REBUILD_PACKAGES` is empty, so on a normal run only the append runs and every
+///   package takes the in-place path first; rebuild is the only caller of `QtsVFS.dll`. Append is
+///   gated on the APK rather than the builder. Given no APK, prime-only content stays Chinese,
+///   keeping `--selftest` and the offline CLI usable without it.
+/// - Only packages that actually staged appear in `packages`; packages with nothing left that fits
+///   are logged and removed from `output/`.
+/// - A texture package whose every texture was skipped writes no directory and is reported in
+///   `graphics_skipped` (`package_id`, `mode`, `skipped_count`, `considered_count`, `skipped`),
+///   read by `count_untranslated_graphics`.
+/// - Tables dropped during staging and not subsequently written by `relocate_text` are reported in
+///   `text_skipped` (`package_id`, `mode`, `considered_count`, `dropped_count`, `dropped`), read
+///   by `count_untranslated_text`.
+/// - `mode` is `full`, `fit-only`, `rebuilt`, `added-from-apk`, `relocated-text`, `graphics`, or
+///   `extra-text`. A `graphics` entry's `replacement_count` counts textures; `rebuilt` and
+///   `added-from-apk` entries carry `textures` and `assets` (plus `translated_downloaded` and
+///   `added_from_apk` on `rebuilt`) so `count_translated` classifies both kinds accurately.
+/// - A package or share the append pass could not add is reported in `append_skipped`
+///   (`package_id`, `mode: added-from-apk`, `reason`, `assets`, `textures`).
+/// - Pass order after in-place text staging and `relocate_text`:
+///   `device_extensions.extend_graphics`, then `extra_text.extend_text`, then
+///   `repair_card_dictionaries`, and finally (when an APK is given)
+///   `package_rebuild.add_prime_only`.
 #[allow(clippy::too_many_arguments)]
 pub fn build_patch(
     game: &Path,

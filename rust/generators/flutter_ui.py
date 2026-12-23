@@ -1,6 +1,6 @@
 """Generate Flutter theme tokens, localized strings, font assets, and UI branding assets.
 
-Sources: ``resources/ui``, ``resources/fonts``, and ``android/app/src/main/res/drawable-nodpi``
+Sources: ``resources/ui``, ``resources/fonts``, and ``resources/ui/branding``
 (two UI branding PNGs tracked under ``flutter/assets/branding/``).
 
 Run from the project root:
@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 THEME_PATH = ROOT / "resources" / "ui" / "theme.json"
 STRINGS_PATH = ROOT / "resources" / "ui" / "strings.json"
 FONTS_SRC = ROOT / "resources" / "fonts"
-BRANDING_SRC = ROOT / "android" / "app" / "src" / "main" / "res" / "drawable-nodpi"
+BRANDING_SRC = ROOT / "resources" / "ui" / "branding"
 
 GENERATED_DIR = ROOT / "flutter" / "lib" / "src" / "generated"
 TOKENS_OUT = GENERATED_DIR / "tokens.g.dart"
@@ -323,7 +323,7 @@ def _write_or_check(check_only: bool) -> int:
             return 1
         print(
             f"OK: {len(targets)} generated Flutter UI files match "
-            "resources/ui, resources/fonts, and android/app/src/main/res/drawable-nodpi."
+            "resources/ui, resources/fonts, and resources/ui/branding."
         )
         return 0
 

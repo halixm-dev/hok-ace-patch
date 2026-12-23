@@ -14,7 +14,7 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Finds this phone's own wireless debugging ports by mDNS, as Shizuku's `AdbMdns.kt` (Copyright RikkaW,
- * Apache-2.0; see `android/native/THIRD_PARTY.md`). Both ports change whenever wireless debugging is
+ * Apache-2.0; see `resources/notices/THIRD_PARTY.md`). Both ports change whenever wireless debugging is
  * switched on, so each pairing and each run looks again. Other phones on the Wi-Fi advertise the same
  * services: only one that resolves to an address of this phone, on a port something here listens on, counts.
  */

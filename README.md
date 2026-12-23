@@ -54,9 +54,17 @@ if the files are mixed. See the [PC edition record](docs/features/pc-edition.md)
 
 ## Fallback to previous apps
 
-The first Flutter release also attaches the previous Kotlin Android app (`hok-ace-patch-legacy-android.apk`), the previous PyInstaller Windows app (`hok-ace-patch-legacy-windows-x64.exe`), and `hok-ace-patch-codec-sources.zip` as fallback downloads. Existing Kotlin Android installs update in place to the Flutter `hok-ace-patch.apk` through their in-app updater; the legacy APK below is only for switching back manually. Finish or remove active patching work before switching back.
+The legacy Kotlin Android app (`android/`) and PyInstaller Windows app (`app/`) are frozen:
 
-On Android, install the legacy APK over the Flutter app with `adb install -r -d hok-ace-patch-legacy-android.apk`, or uninstall the Flutter app first (uninstalling clears patcher-saved data). See the [Flutter cutover record](docs/features/flutter-cutover.md) and the [legacy Android guide](android/README.md).
+- **Release +1 (next data release):** Final fallback release attaching `hok-ace-patch-legacy-android.apk`, `hok-ace-patch-legacy-windows-x64.exe`, and `hok-ace-patch-codec-sources.zip`, only if the data update requires zero legacy code changes (otherwise legacy fallback attachments are skipped early).
+- **Release +2 (following release):** Switches to Flutter-only downloads (`hok-ace-patch.apk`, `hok-ace-patch-windows-x64.exe`, `SHA256SUMS`), tags the final legacy commit as `legacy-final`, and removes legacy code from `master`.
+
+**Migrating from a legacy app:**
+
+- **Windows (PyInstaller):** Legacy Windows builds do not have an in-app updater. Download `hok-ace-patch-windows-x64.exe`, point **WORKING FOLDER** under **Setup** at your existing work folder if you want to keep existing PC receipts or Android USB saved data, and remove the old executable once verified.
+- **Android (Kotlin):** Existing Kotlin installs update in place to the primary Flutter APK (`hok-ace-patch.apk`) through their in-app updater while preserving saved data and Shizuku permissions.
+
+Finish or remove active patching work before switching back to a legacy app. On Android, install the legacy APK over the Flutter app with `adb install -r -d hok-ace-patch-legacy-android.apk`, or uninstall the Flutter app first (uninstalling clears patcher-saved data). See the [Flutter cutover record](docs/features/flutter-cutover.md) and the [legacy Android guide](android/README.md).
 
 ## Troubleshooting
 

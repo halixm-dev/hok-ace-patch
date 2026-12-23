@@ -126,7 +126,7 @@ try {
 Invoke-Checked "$sdk/build-tools/35.0.0/zipalign.exe" @('-c', '-P', '16', '-v', '4', $apk)
 
 # 6. Verify libhokace_bridge.so + libhokace_adb_rs.so, engine assets (manifest + EN/ID catalogs + sprites + supplement + stable key),
-#    and zero Chaquopy/Python files are packaged.
+#    third-party/GPL notices, and zero Chaquopy/Python files are packaged.
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive = [System.IO.Compression.ZipFile]::OpenRead($apkPath)
 try {
@@ -139,7 +139,18 @@ try {
         'assets/engine/catalog/catalog.json.gz.payload',
         'assets/engine/catalog_id/catalog.json.gz.payload',
         'assets/engine/key/cert.der.payload',
-        'assets/engine/key/key.pk8.payload'
+        'assets/engine/key/key.pk8.payload',
+        'assets/notices/GPL-3.0.txt',
+        'assets/notices/THIRD_PARTY.md',
+        'assets/notices/Shizuku-API-MIT.txt',
+        'assets/notices/Apache-2.0.txt',
+        'assets/notices/Wireless-debugging-NOTICES.txt',
+        'assets/notices/oodle/NOTICE.md',
+        'assets/notices/astcenc/NOTICE',
+        'assets/notices/astc/LICENSE-MIT',
+        'assets/notices/rustbcx/LICENSE',
+        'assets/notices/rustbcx/NOTICE',
+        'assets/notices/rustbcx/LICENSE-bc7enc_rdo.txt'
     )
     $missing = @($required | Where-Object { -not $names.Contains($_) })
     if ($missing.Count -gt 0) { throw "APK is missing required files: $($missing -join ', ')" }
@@ -182,7 +193,7 @@ try {
         $bad = @($bad | Sort-Object)
         throw "APK contains unexpected Python/Chaquopy entries: $(@($bad | Select-Object -First 10) -join ', ')"
     }
-    Write-Host "Verified $($names.Count) APK entries: libhokace_bridge.so + libhokace_adb_rs.so + $fileCount engine manifest files present, 0 Python/Chaquopy entries."
+    Write-Host "Verified $($names.Count) APK entries: libhokace_bridge.so + libhokace_adb_rs.so + $fileCount engine manifest files + notices present, 0 Python/Chaquopy entries."
 } finally {
     $archive.Dispose()
 }

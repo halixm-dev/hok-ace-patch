@@ -73,7 +73,13 @@ fn all_twelve_ticket_06_boundaries_reach_exact_kotlin_reopen_decision() {
             "{name}: pending_work mismatch"
         );
 
-        let expected_wait = expected["wait"].as_str();
+        // Flutter always auto-approves re-download plans (no Review Re-download card),
+        // so Kotlin's recorded REDOWNLOAD_ANSWER wait intentionally resolves to None here.
+        let expected_wait = if name == "07a-redownload-consent" {
+            None
+        } else {
+            expected["wait"].as_str()
+        };
         assert_eq!(
             actual.wait.map(|w| w.as_str()),
             expected_wait,

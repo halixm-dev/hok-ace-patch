@@ -9,7 +9,7 @@ Do not attach game APKs, recovery material, account credentials or unredacted de
 |---|---|
 | `resources/key/` | Intentionally shipped stable game re-signing key. It is public and cannot establish publisher identity. Never replace it during routine builds. |
 | Current patcher key | Private. Held only by the maintainer and in the CI release secrets; never committed. Signs every release APK after 1.6.1.4, through APK Signature Scheme v3. |
-| `android/signing/patcher.lineage` | Proof of rotation from the previous patcher key to the current one. Holds certificates only, no private key, so it is committed. |
+| `flutter/android/signing/patcher.lineage` | Proof of rotation from the previous patcher key to the current one. Holds certificates only, no private key, so it is committed. |
 | Previous patcher key | Public: it was committed to this repository's history, and anyone can sign with it. Kept in the lineage only so installs signed with it update in place. |
 
 Release APKs are signed v3-only (minSdk is 30) with the current key and the lineage. An install
@@ -55,4 +55,5 @@ The wrapper JAR matches Gradle's published checksum. The Android manifest and
 exported worker/recovery providers were inspected for access restrictions. This is a targeted
 review, not a complete audit of the app, compiled runtime, dependencies or bundled native binaries.
 Release redistribution and broader device acceptance remain open in
-[`android/native/THIRD_PARTY.md`](android/native/THIRD_PARTY.md); automated releases stay drafts.
+[`resources/notices/THIRD_PARTY.md`](resources/notices/THIRD_PARTY.md) (and legacy
+[`android/native/THIRD_PARTY.md`](android/native/THIRD_PARTY.md)); automated releases stay drafts.

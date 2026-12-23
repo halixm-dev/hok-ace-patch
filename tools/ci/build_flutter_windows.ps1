@@ -134,8 +134,12 @@ foreach ($keyFile in @('cert.der', 'key.pk8')) {
 }
 
 $noticesMap = @(
-    @{ Src = 'android/native/licenses/GPL-3.0.txt'; Dst = 'GPL-3.0.txt' },
-    @{ Src = 'rust/hokace/oodle/NOTICE.md'; Dst = 'hok_codecs/NOTICE.md' },
+    @{ Src = 'resources/notices/GPL-3.0.txt'; Dst = 'GPL-3.0.txt' },
+    @{ Src = 'resources/notices/THIRD_PARTY.md'; Dst = 'THIRD_PARTY.md' },
+    @{ Src = 'resources/notices/Apache-2.0.txt'; Dst = 'Apache-2.0.txt' },
+    @{ Src = 'rust/hokace/oodle/NOTICE.md'; Dst = 'oodle/NOTICE.md' },
+    @{ Src = 'rust/hokace/astcenc/NOTICE'; Dst = 'astcenc/NOTICE' },
+    @{ Src = 'rust/hokace/codecs/src/astc/LICENSE-MIT'; Dst = 'astc/LICENSE-MIT' },
     @{ Src = 'rust/hokace/codecs/src/bc7/rustbcx/LICENSE'; Dst = 'rustbcx/LICENSE' },
     @{ Src = 'rust/hokace/codecs/src/bc7/rustbcx/NOTICE'; Dst = 'rustbcx/NOTICE' },
     @{ Src = 'rust/hokace/codecs/src/bc7/rustbcx/LICENSE-bc7enc_rdo.txt'; Dst = 'rustbcx/LICENSE-bc7enc_rdo.txt' }
@@ -214,7 +218,11 @@ try {
             'resources/key/cert.der',
             'resources/key/key.pk8',
             'notices/GPL-3.0.txt',
-            'notices/hok_codecs/NOTICE.md',
+            'notices/THIRD_PARTY.md',
+            'notices/Apache-2.0.txt',
+            'notices/oodle/NOTICE.md',
+            'notices/astcenc/NOTICE',
+            'notices/astc/LICENSE-MIT',
             'notices/rustbcx/LICENSE',
             'notices/rustbcx/NOTICE',
             'notices/rustbcx/LICENSE-bc7enc_rdo.txt'

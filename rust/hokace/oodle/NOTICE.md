@@ -5,16 +5,15 @@ and `src/error.rs` were adapted on 2026-11-27 from [oozextract 0.5.7](https://cr
 (commit `8acaeb2bc375dd56c413a83aae4e87156136fdac`). The published package marks its
 contributions as MIT. Oozextract ports [ooz](https://github.com/powzix/ooz),
 copyright © 2016 Powzix, licensed GPL-3.0-or-later. The combined decoder is
-distributed under GPL-3.0-or-later. [GPL text](../../../android/native/licenses/GPL-3.0.txt)
+distributed under GPL-3.0-or-later. [GPL text](../../../resources/notices/GPL-3.0.txt)
 
 This adaptation keeps only the Leviathan paths, uses this crate's QTS framing
 and exact-size checks, and replaces the SIMD helpers with safe Rust.
 
 The patcher's source repository is https://github.com/halixm-dev/hok-ace-patch.
-The corresponding decoder is under `rust/hokace/oodle`, with Python bindings
-and their Cargo lockfile under `crates/hok_codecs`. Run `build.bat` for the
-Windows extension or `android/native/build_rust_wheels.py --help` for the
-Chaquopy wheel recipe.
+The corresponding decoder is under `rust/hokace/oodle`, built as part of the
+`rust/hokace` workspace (`tools/ci/build_flutter_windows.ps1` for Windows and
+`tools/ci/build_flutter_android.ps1` for Android).
 
 ## MIT terms for the oozextract contributions
 

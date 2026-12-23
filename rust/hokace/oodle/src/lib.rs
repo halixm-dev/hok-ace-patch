@@ -3,7 +3,7 @@
 //! The reader follows `Kraken_ParseHeader`, `Kraken_ParseQuantumHeader`, and the
 //! block dispatch in [ooz](https://github.com/powzix/ooz/blob/master/kraken.cpp).
 //! Ooz copyright (C) 2016, Powzix. GPL-3.0-or-later, see
-//! `android/native/licenses/GPL-3.0.txt` in this repository.
+//! `resources/notices/GPL-3.0.txt` in this repository.
 
 mod decoder;
 mod error;

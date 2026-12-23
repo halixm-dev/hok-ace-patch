@@ -17,7 +17,7 @@ flutter analyze --no-fatal-infos
 Font files in `flutter/assets/fonts/*.ttf` are generated and gitignored. The two UI branding PNGs
 in `flutter/assets/branding/*.png` are synced and `--check`ed by the generator and tracked in git so
 clean checkouts pass `flutter pub get` and CI without a prior generation step. The sources of truth
-are `resources/fonts/` and `android/app/src/main/res/drawable-nodpi/`. The Android adaptive launcher
+are `resources/fonts/` and `resources/ui/branding/`. The Android adaptive launcher
 icon artwork lives under `flutter/android/app/src/main/res/drawable-nodpi/`. Regenerate generated
 outputs from the repository root with:
 

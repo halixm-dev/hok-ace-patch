@@ -18,7 +18,7 @@ const NORMALIZATIONS: [&str; 2] = [
     "packages[*].source_package: builtin-relative",
     "packages[*].source_package: added-from-apk prime-relative",
 ];
-const USAGE: &str = "Usage: compare_continuation_controls capture --staged <out> --pristine <builtin> --apk <apk> --report <file>\n       compare_continuation_controls compare <baseline> <changed>";
+const USAGE: &str = "Usage: compare_continuation_controls capture --staged <out> --pristine <builtin> --apk <apk> --report <file>\n       compare_continuation_controls compare <baseline> <changed>\n       compare_continuation_controls self-check";
 const ARGUMENT_ERRORS: [&str; 4] = [
     USAGE,
     "Unsupported control schema",
@@ -253,6 +253,89 @@ fn compare(baseline: &Path, changed: &Path) -> Result<ExitCode> {
     }
 }
 
+fn self_check() -> Result<ExitCode> {
+    const WORK: &str = r"D:\scratch\run\work";
+    const GAME: &str = r"D:\scratch\game\WXQ_Data\Package\builtin";
+
+    let normalized = normalize_summary(json!({
+        "packages": [
+            {"package_id": "15", "mode": "rebuilt", "source_package": format!(r"{GAME}\15")},
+            {"package_id": "21", "mode": "added-from-apk", "source_package": format!(r"{WORK}\prime\21")},
+            {"package_id": "10", "mode": "added-from-apk", "source_package": "/tmp/work/prime/10"},
+        ]
+    }))?;
+    let got: Vec<&str> = normalized["packages"]
+        .as_array()
+        .ok_or("expected packages array")?
+        .iter()
+        .map(|p| p["source_package"].as_str().unwrap_or_default())
+        .collect();
+    if got != ["<builtin>/15", "<work>/prime/21", "<work>/prime/10"] {
+        return Err(format!("unexpected normalized sources: {got:?}").into());
+    }
+
+    let untouched = json!({"packages": [{"package_id": "1"}]});
+    if normalize_summary(untouched.clone())? != untouched {
+        return Err("package without source_package was modified".into());
+    }
+
+    for bad in [
+        json!({"package_id": "21", "mode": "added-from-apk", "source_package": format!(r"{WORK}\prime\10")}),
+        json!({"package_id": "21", "mode": "added-from-apk", "source_package": format!(r"{WORK}\other\21")}),
+        json!({"package_id": "21", "mode": "rebuilt", "source_package": format!(r"{WORK}\prime\21")}),
+        json!({"package_id": "15", "mode": "rebuilt", "source_package": format!(r"{GAME}\15\nested")}),
+        json!({"package_id": "15", "mode": "rebuilt", "source_package": format!(r"{GAME}\")}),
+    ] {
+        if normalize_summary(json!({"packages": [bad]})).is_ok() {
+            return Err(format!("accepted invalid package: {bad}").into());
+        }
+    }
+
+    struct TempDir(PathBuf);
+    impl Drop for TempDir {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+    let dir = TempDir(
+        std::env::temp_dir().join(format!(
+            "hokace-continuation-controls-{}",
+            pyos::random_hex()
+        )),
+    );
+    fs::create_dir_all(&dir.0)?;
+    let report = json!({"schema": 1, "normalizations": NORMALIZATIONS, "output": {"a": 1}});
+    let older = json!({"schema": 1, "normalizations": [NORMALIZATIONS[0]], "output": {"a": 1}});
+    let differing = json!({"schema": 1, "normalizations": NORMALIZATIONS, "output": {"a": 2}});
+
+    let a_path = dir.0.join("a.json");
+    let b_path = dir.0.join("b.json");
+    let c_path = dir.0.join("c.json");
+    fs::write(&a_path, serde_json::to_vec(&older)?)?;
+    fs::write(&b_path, serde_json::to_vec(&report)?)?;
+    fs::write(&c_path, serde_json::to_vec(&differing)?)?;
+
+    if compare(&a_path, &b_path)? != ExitCode::SUCCESS {
+        return Err("an older capture's normalization list failed the compare".into());
+    }
+    if compare(&b_path, &c_path)? != ExitCode::FAILURE {
+        return Err("differing output passed".into());
+    }
+
+    println!("PASS continuation-control normalization and compare gates");
+    Ok(ExitCode::SUCCESS)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn continuation_control_self_check_passes() {
+        assert_eq!(self_check().expect("self_check"), ExitCode::SUCCESS);
+    }
+}
+
 fn run() -> Result<ExitCode> {
     let mut args = std::env::args_os().skip(1);
     match args.next().as_deref().and_then(|arg| arg.to_str()) {
@@ -288,6 +371,7 @@ fn run() -> Result<ExitCode> {
                 Path::new(&report.ok_or(USAGE)?),
             )
         }
+        Some("self-check" | "--self-check") => self_check(),
         _ => Err(USAGE.into()),
     }
 }

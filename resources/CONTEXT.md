@@ -28,7 +28,8 @@
 | `resources/catalog_id/` | Indonesian catalog and its own catalog edits; other edits fall back to English |
 | `resources/catalog_supplement/` | Strings that game data updates added after the catalog was built, in English and Indonesian, merged as the catalog loads |
 | `resources/sprites/` | Hand-finished atlas labels, per-language label textures and pristine restore crops |
-| `resources/ui/` | Shared theme tokens (`theme.json`) and English/Indonesian strings (`strings.json`) for both patchers |
+| `resources/ui/` | Shared theme tokens (`theme.json`), English/Indonesian strings (`strings.json`), and branding PNGs (`branding/`) |
+| `resources/notices/` | Shared GPL-3.0, Apache-2.0, MIT, wireless-debugging notices, and Flutter/Rust `THIRD_PARTY.md` |
 | `resources/fonts/` | Bundled interface fonts and their OFL licenses |
 | `resources/adb/` | Bundled Android Debug Bridge |
 | `resources/key/` | Stable re-signing key shipped with the patcher |

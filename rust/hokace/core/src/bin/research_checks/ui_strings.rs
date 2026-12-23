@@ -1,4 +1,4 @@
-//! Check the shared vocabulary and its Kotlin and Python call sites.
+//! Check the shared vocabulary and its Kotlin, Python, and Flutter/Dart call sites.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -13,16 +13,23 @@ use serde_json::{Map, Value};
 use super::{CheckResult, lines, read};
 
 const ANDROID: &str = "android/app/src/main/java";
+const FLUTTER: &str = "flutter/lib";
+const DART_SKIP_DIRS: &[&str] = &["generated", "rust"];
 const STOP_CARD: &str = "dev/halixm/hokacepatcher/StopCard.kt";
 const BRIDGE: &str = "android/app/src/main/python/android_bridge.py";
 const WINDOWS: &[&str] = &[
     "app/hok_patcher.py",
+    "app/hok_gui.py",
+    "app/patcher_cli.py",
+    "app/patcher_controllers.py",
     "app/patcher_core.py",
     "app/adb_device.py",
+    "app/adb_driver.py",
     "app/pristine_layer.py",
     "app/apk_preparation.py",
     "app/game_data_pull.py",
     "app/translation_payload.py",
+    "app/recover_s2_update.py",
     "app/pc_edition.py",
 ];
 const LANGUAGES: [&str; 2] = ["en", "id"];
@@ -80,13 +87,29 @@ fn check_file(strings: &Map<String, Value>) -> Vec<String> {
     let mut seen = std::collections::HashMap::new();
     for (key, entry) in strings {
         if platforms(entry).any(|platform| platform == "android") {
-            let other = seen
+            let other = *seen
                 .entry(entry["en"].as_str().unwrap_or_default())
                 .or_insert(key);
-            if *other != key && strings[*other].get("id") != entry.get("id") {
+            if other != key
+                && LANGUAGES
+                    .iter()
+                    .any(|&code| strings[other].get(code) != entry.get(code))
+            {
                 failures.push(format!(
-                    "{key}: same English as {other} but different Indonesian"
+                    "{key}: same Android lookup as {other} but different display text"
                 ));
+            }
+            if let Some(source) = entry.get("source").and_then(Value::as_str) {
+                let other_src = *seen.entry(source).or_insert(key);
+                if other_src != key
+                    && LANGUAGES
+                        .iter()
+                        .any(|&code| strings[other_src].get(code) != entry.get(code))
+                {
+                    failures.push(format!(
+                        "{key}: same Android lookup as {other_src} but different display text"
+                    ));
+                }
             }
         }
         for lang in LANGUAGES {
@@ -231,6 +254,9 @@ fn check_android(root: &Path, strings: &Map<String, Value>) -> CheckResult<Vec<S
     for (key, entry) in strings {
         if platforms(entry).any(|p| p == "android") {
             known.insert(english(entry, key)?);
+            if let Some(source) = entry.get("source").and_then(Value::as_str) {
+                known.insert(source);
+            }
         }
     }
     let sinks = pattern!(
@@ -391,6 +417,110 @@ fn check_windows(root: &Path, strings: &Map<String, Value>) -> CheckResult<Vec<S
     Ok(failures)
 }
 
+fn dart_files(folder: &Path, paths: &mut Vec<PathBuf>) -> std::io::Result<()> {
+    if !folder.is_dir() {
+        return Ok(());
+    }
+    for child in std::fs::read_dir(folder)? {
+        let child = child?;
+        let path = child.path();
+        if child.file_type()?.is_dir() {
+            if child
+                .file_name()
+                .to_str()
+                .is_some_and(|name| DART_SKIP_DIRS.contains(&name))
+            {
+                continue;
+            }
+            dart_files(&path, paths)?;
+        } else if path.extension().is_some_and(|ext| ext == "dart") {
+            paths.push(path);
+        }
+    }
+    Ok(())
+}
+
+fn check_flutter(root: &Path, strings: &Map<String, Value>) -> CheckResult<Vec<String>> {
+    let flutter = root.join(FLUTTER);
+    if !flutter.is_dir() {
+        return Ok(Vec::new());
+    }
+    let lookups = pattern!(Regex, r#"\.lookup\(\s*['"](\w+)['"]"#);
+    let filled = pattern!(Regex, r#"['"](\w+)['"]\s*:"#);
+    let sinks = pattern!(
+        Lookaround,
+        r"(?<![\p{L}\p{N}_.])(?:Text|Tooltip|Semantics)\("
+    );
+    let quotes = pattern!(Regex, r#"'((?:\\.|[^'\\])*)'|"((?:\\.|[^"\\])*)""#);
+    let mut paths = Vec::new();
+    dart_files(&flutter, &mut paths)?;
+    paths.sort();
+    let mut failures = Vec::new();
+    for path in paths {
+        let source = read(&path)?;
+        let name = relative(root, &path)?;
+        for capture in lookups.captures_iter(&source) {
+            let Some(matched) = capture.get(0) else {
+                continue;
+            };
+            let start = matched.start()
+                + matched
+                    .as_str()
+                    .find('(')
+                    .ok_or("lookup had no opening parenthesis")?
+                + 1;
+            let call = arguments(&source, start);
+            let provided = names(filled, call);
+            let where_at = location(&name, &source, matched.start());
+            let key = &capture[1];
+            let Some(entry) = strings.get(key) else {
+                failures.push(format!(
+                    "{where_at}: key {} is not in the strings file",
+                    py_repr(key)
+                ));
+                continue;
+            };
+            let wanted = placeholders(english(entry, key)?);
+            if provided != wanted {
+                failures.push(format!(
+                    "{where_at}: key {} fills {}, the string has {}",
+                    py_repr(key),
+                    list_repr(provided),
+                    list_repr(wanted)
+                ));
+            }
+        }
+        for sink in sinks.find_iter(&source) {
+            let sink = sink?;
+            let call = arguments(&source, sink.end());
+            for quote in quotes.captures_iter(call) {
+                let raw = quote
+                    .get(1)
+                    .or_else(|| quote.get(2))
+                    .map(|m| m.as_str())
+                    .unwrap_or_default();
+                if raw.contains('$') {
+                    continue;
+                }
+                let text = unescape(raw);
+                let shown = text
+                    .bytes()
+                    .any(|c| c == b' ' || c.is_ascii_uppercase() || c.is_ascii_digit());
+                if shown {
+                    let where_at = location(&name, &source, sink.start());
+                    failures.push(format!(
+                        "{where_at}: literal {} is hardcoded instead of using AceStrings",
+                        py_repr(&text)
+                    ));
+                }
+            }
+        }
+    }
+    failures.sort_unstable();
+    failures.dedup();
+    Ok(failures)
+}
+
 fn check_refusals(root: &Path) -> CheckResult<Vec<String>> {
     let kotlin = read(&root.join(ANDROID).join(STOP_CARD))?;
     let bridge = read(&root.join(BRIDGE))?;
@@ -491,6 +621,110 @@ impl<'de> Visitor<'de> for Document<'_> {
     }
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    struct TempRoot(PathBuf);
+
+    impl TempRoot {
+        fn new(label: &str) -> Self {
+            let root = std::env::temp_dir().join(format!(
+                "hokace-ui-strings-{label}-{}",
+                hokace_core::pyos::random_hex()
+            ));
+            std::fs::create_dir_all(&root).expect("create temp root");
+            Self(root)
+        }
+
+        fn write(&self, rel: &str, content: &str) {
+            let path = self.0.join(rel);
+            std::fs::create_dir_all(path.parent().expect("parent")).expect("create dirs");
+            std::fs::write(path, content).expect("write file");
+        }
+    }
+
+    impl Drop for TempRoot {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn sample_strings() -> Map<String, Value> {
+        json!({
+            "greeting": {
+                "en": "Hello {name}",
+                "id": "Halo {name}",
+                "platforms": ["android", "windows"]
+            },
+            "plain_label": {
+                "en": "Continue",
+                "id": "Lanjutkan",
+                "platforms": ["windows"]
+            }
+        })
+        .as_object()
+        .expect("strings map")
+        .clone()
+    }
+
+    #[test]
+    fn check_flutter_valid_unknown_placeholders_and_hardcoded_literals() {
+        let strings = sample_strings();
+        let root = TempRoot::new("flutter");
+        root.write(
+            "flutter/lib/ui/valid.dart",
+            r#"
+            final a = strings.lookup('greeting', {'name': user});
+            final b = strings.lookup("plain_label");
+            final c = Text('$a');
+            final d = Semantics(label: 'tag_only', child: Tooltip(message: b));
+            "#,
+        );
+        root.write(
+            "flutter/lib/generated/ignored.dart",
+            "final bad = strings.lookup('missing_in_generated'); final t = Text('Hardcoded');",
+        );
+        root.write(
+            "flutter/lib/rust/ignored.dart",
+            "final bad = strings.lookup('missing_in_rust');",
+        );
+        assert!(
+            check_flutter(&root.0, &strings).expect("check valid").is_empty(),
+            "valid Dart file and skipped directories should pass"
+        );
+
+        root.write(
+            "flutter/lib/ui/broken.dart",
+            r#"
+            final u = strings.lookup('no_such_key');
+            final m = strings.lookup('greeting');
+            final e = strings.lookup('greeting', {'name': user, 'extra': 1});
+            final h = Text('Hardcoded Label');
+            "#,
+        );
+        let failures = check_flutter(&root.0, &strings).expect("check broken");
+        assert_eq!(failures.len(), 4, "unexpected failures: {failures:?}");
+        assert!(failures.iter().any(|f| {
+            f.contains("flutter/lib/ui/broken.dart:2:")
+                && f.contains("key 'no_such_key' is not in the strings file")
+        }));
+        assert!(failures.iter().any(|f| {
+            f.contains("flutter/lib/ui/broken.dart:3:")
+                && f.contains("key 'greeting' fills [], the string has ['name']")
+        }));
+        assert!(failures.iter().any(|f| {
+            f.contains("flutter/lib/ui/broken.dart:4:")
+                && f.contains("key 'greeting' fills ['extra', 'name'], the string has ['name']")
+        }));
+        assert!(failures.iter().any(|f| {
+            f.contains("flutter/lib/ui/broken.dart:5:")
+                && f.contains("literal 'Hardcoded Label' is hardcoded instead of using AceStrings")
+        }));
+    }
+}
+
 pub fn run(root: &Path) -> CheckResult<u8> {
     let text = read(&root.join("resources/ui/strings.json"))?;
     let mut parser = serde_json::Deserializer::from_str(&text);
@@ -540,6 +774,7 @@ pub fn run(root: &Path) -> CheckResult<u8> {
     let mut failures = check_file(strings);
     failures.extend(check_android(root, strings)?);
     failures.extend(check_windows(root, strings)?);
+    failures.extend(check_flutter(root, strings)?);
     failures.extend(check_refusals(root)?);
     for failure in &failures {
         println!("{failure}");

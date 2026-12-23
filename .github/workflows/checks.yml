@@ -1,0 +1,108 @@
+name: Checks
+
+# Repository-wide Rust and stdlib-Python verification checks: none needs a phone or a game dump.
+# Every check runs even when an earlier one fails, so one run reports them all.
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install the pinned Rust toolchain
+        working-directory: rust/hokace
+        run: |
+          rustup toolchain install
+          if ($LASTEXITCODE -ne 0) { throw 'the pinned Rust toolchain failed to install' }
+          $toolchain = (rustup show active-toolchain).Split(' ')[0]
+          if ($LASTEXITCODE -ne 0 -or -not $toolchain) { throw 'Could not determine active Rust toolchain' }
+          "RUSTUP_TOOLCHAIN=$toolchain" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          rustc --version
+          cargo --version
+      - name: Build Rust check binaries
+        run: |
+          cargo build --locked --manifest-path rust/hokace/Cargo.toml -p hokace-core `
+            --bin research_checks `
+            --bin make_language_payloads `
+            --bin atlas_sprites `
+            --bin check_pristine_delta `
+            --bin check_btree_split `
+            --bin compare_continuation_controls
+          if ($LASTEXITCODE -ne 0) { throw 'Failed to build hokace-core check binaries' }
+          # check_graphics exercises BC7/ASTC encoding across all 398 catalog textures (~48s release vs ~58m debug).
+          cargo build --release --locked --manifest-path rust/hokace/Cargo.toml -p hokace-core --bin check_graphics `
+            --config 'profile.release.lto="off"' `
+            --config 'profile.release.codegen-units=16'
+          if ($LASTEXITCODE -ne 0) { throw 'Failed to build release check_graphics binary' }
+      - name: Check generated Flutter UI
+        run: |
+          python rust/generators/flutter_ui.py
+          if ($LASTEXITCODE -ne 0) { throw 'flutter_ui.py failed' }
+          python rust/generators/flutter_ui.py --check
+          if ($LASTEXITCODE -ne 0) { throw 'flutter_ui.py --check failed' }
+          git diff --exit-code -- flutter/lib/src/generated flutter/assets
+          if ($LASTEXITCODE -ne 0) { throw 'Tracked Flutter generated UI files are out of date' }
+      - name: Run repository checks
+        run: |
+          # Standalone offline checks only. The 6 remaining Python-harness suites
+          # (check_append, check_windows_checkpoints, check_windows_controls,
+          # check_windows_file_transaction, check_windows_recovery, check_windows_signing)
+          # remain covered by .github/workflows/android.yml's `legacy-checks` job during
+          # Release +1 until ported to standalone Rust tests in Phase 2.
+          $binDir = 'rust/hokace/target/debug'
+          $releaseBinDir = 'rust/hokace/target/release'
+          $checks = @(
+            @('cargo', 'test', '--locked', '--manifest-path', 'rust/hokace/Cargo.toml'),
+            @("$binDir/research_checks.exe", 'check_ui_strings'),
+            @("$binDir/research_checks.exe", 'check_staging_contract'),
+            @("$binDir/research_checks.exe", 'check_references'),
+            @("$binDir/research_checks.exe", 'check_run_artifacts'),
+            @("$binDir/research_checks.exe", 'check_pb_text'),
+            @("$binDir/research_checks.exe", 'check_lua_edits'),
+            @("$binDir/research_checks.exe", 'check_package_mutation'),
+            @("$binDir/research_checks.exe", 'check_pc_catalog'),
+            @("$binDir/make_language_payloads.exe", '--check'),
+            @("$binDir/atlas_sprites.exe", 'labels', '--check'),
+            @("$binDir/check_pristine_delta.exe"),
+            @("$binDir/check_btree_split.exe"),
+            @("$releaseBinDir/check_graphics.exe"),
+            @("$binDir/compare_continuation_controls.exe", 'self-check'),
+            @('python', 'tools/ci/check_line_endings.py')
+          )
+          $failed = @()
+          foreach ($check in $checks) {
+            $label = $check -join ' '
+            Write-Host "::group::$label"
+            $exe = $check[0]
+            $checkArgs = @($check | Select-Object -Skip 1)
+            & $exe @checkArgs
+            $code = $LASTEXITCODE
+            Write-Host '::endgroup::'
+            if ($code -ne 0) {
+              Write-Host "::error::$label exited $code"
+              $failed += $label
+            }
+          }
+          if ($failed) { throw "Failed: $($failed -join ', ')" }

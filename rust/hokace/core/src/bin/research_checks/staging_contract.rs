@@ -7,7 +7,132 @@ use regex::Regex;
 
 use super::{CheckResult, lines, read};
 
+const RUST_STAGING: &str = "rust/hokace/core/src/build_device_patch.rs";
 const STAGING: &str = "tools/build_device_patch.py";
+const RUST_POINTER: &[&str] = &["`rust/hokace/core/src/build_device_patch.rs`", "`build_patch`"];
+
+fn rust_doc_comment(source: &str) -> Option<String> {
+    let all_lines: Vec<&str> = lines(source).collect();
+    let fn_index = all_lines
+        .iter()
+        .position(|line| line.trim_start().starts_with("pub fn build_patch("))?;
+    let mut index = fn_index;
+    while index > 0 {
+        let trimmed = all_lines[index - 1].trim();
+        if trimmed.starts_with("#[") {
+            index -= 1;
+        } else if !trimmed.starts_with("//") && trimmed.ends_with(']') {
+            let mut probe = index;
+            let mut depth = 0isize;
+            let mut matched = false;
+            while probe > 0 {
+                probe -= 1;
+                let line = all_lines[probe].trim();
+                for ch in line.chars() {
+                    match ch {
+                        ']' => depth += 1,
+                        '[' => depth -= 1,
+                        _ => {}
+                    }
+                }
+                if depth <= 0 {
+                    if depth == 0 && line.starts_with("#[") {
+                        index = probe;
+                        matched = true;
+                    }
+                    break;
+                }
+            }
+            if !matched {
+                break;
+            }
+        } else {
+            break;
+        }
+    }
+    let mut doc_lines = Vec::new();
+    while index > 0 {
+        let trimmed = all_lines[index - 1].trim_start();
+        if let Some(rest) = trimmed.strip_prefix("///") {
+            doc_lines.push(rest.strip_prefix(' ').unwrap_or(rest));
+            index -= 1;
+        } else {
+            break;
+        }
+    }
+    doc_lines.reverse();
+    Some(doc_lines.join("\n"))
+}
+
+fn check_contract(doc: &str, label: &str, failures: &mut Vec<String>) {
+    let normalized = doc
+        .split(is_space)
+        .filter(|word| !word.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ");
+    for (topic, names) in CONTRACT {
+        for name in *names {
+            if !normalized.contains(name) {
+                failures.push(format!(
+                    "{label}: {topic}: does not name {}",
+                    py_repr(name)
+                ));
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rust_doc_comment_extracts_doc_above_attributes() {
+        let src = r#"
+// regular comment
+/// First line `builder_dir`
+/// Second line `cycle_assets`
+#[allow(clippy::too_many_arguments)]
+pub fn build_patch() {}
+"#;
+        let doc = rust_doc_comment(src).expect("should find build_patch");
+        assert_eq!(doc, "First line `builder_dir`\nSecond line `cycle_assets`");
+    }
+
+    #[test]
+    fn rust_doc_comment_skips_multiline_attributes() {
+        let src = r#"
+/// First line `builder_dir`
+/// Second line `cycle_assets`
+#[allow(
+    clippy::too_many_arguments,
+    clippy::type_complexity,
+)]
+#[inline]
+pub fn build_patch() {}
+"#;
+        let doc = rust_doc_comment(src).expect("should find build_patch");
+        assert_eq!(doc, "First line `builder_dir`\nSecond line `cycle_assets`");
+    }
+
+    #[test]
+    fn rust_doc_comment_missing_fn_returns_none() {
+        assert!(rust_doc_comment("fn other() {}").is_none());
+    }
+
+    #[test]
+    fn check_contract_reports_missing_terms() {
+        let mut found = Vec::new();
+        check_contract(
+            "only builder_dir",
+            "rust build_patch doc comment",
+            &mut found,
+        );
+        assert!(found.iter().any(|f| {
+            f.contains("rust build_patch doc comment: parameters: does not name 'cycle_assets'")
+        }));
+    }
+}
 const CONTRACT: &[(&str, &[&str])] = &[
     ("parameters", &["builder_dir", "cycle_assets"]),
     (
@@ -252,25 +377,21 @@ fn string_value(token: &str) -> CheckResult<Option<String>> {
 }
 
 pub fn run(root: &Path) -> CheckResult<u8> {
-    let doc = docstring(&read(&root.join(STAGING))?)?.ok_or_else(|| {
-        let path: std::path::PathBuf = STAGING.split('/').collect();
-        format!("{}: no build_patch function", path.display())
-    })?;
-    let doc = doc
-        .split(is_space)
-        .filter(|word| !word.is_empty())
-        .collect::<Vec<_>>()
-        .join(" ");
+    let rust_doc = rust_doc_comment(&read(&root.join(RUST_STAGING))?)
+        .ok_or_else(|| format!("{RUST_STAGING}: no pub fn build_patch"))?;
+    let python_path = root.join(STAGING);
+    let doc = if python_path.is_file() {
+        Some(docstring(&read(&python_path)?)?.ok_or_else(|| {
+            let path: std::path::PathBuf = STAGING.split('/').collect();
+            format!("{}: no build_patch function", path.display())
+        })?)
+    } else {
+        None
+    };
     let mut failures = Vec::new();
-    for (topic, names) in CONTRACT {
-        for name in *names {
-            if !doc.contains(name) {
-                failures.push(format!(
-                    "build_patch docstring: {topic}: does not name {}",
-                    py_repr(name)
-                ));
-            }
-        }
+    check_contract(&rust_doc, "rust build_patch doc comment", &mut failures);
+    if let Some(doc) = doc {
+        check_contract(&doc, "build_patch docstring", &mut failures);
     }
     let instructions = read(&root.join("AGENTS.md"))?;
     for phrase in CONTRACT_ONLY {
@@ -281,7 +402,10 @@ pub fn run(root: &Path) -> CheckResult<u8> {
             ));
         }
     }
-    if !lines(&instructions).any(|line| POINTER.iter().all(|part| line.contains(part))) {
+    if !lines(&instructions).any(|line| {
+        POINTER.iter().all(|part| line.contains(part))
+            || RUST_POINTER.iter().all(|part| line.contains(part))
+    }) {
         failures.push("AGENTS.md: no pointer naming `tools/build_device_patch.py`, `build_patch` and its docstring".into());
     }
     for failure in &failures {

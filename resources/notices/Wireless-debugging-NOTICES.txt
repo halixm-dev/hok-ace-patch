@@ -1,0 +1,8 @@
+HOK ACE Language Patcher: wireless debugging provider notices
+
+1. Shizuku (RikkaApps/Shizuku), Apache License 2.0 (text: Apache-2.0.txt).
+   The patcher's wireless debugging mDNS discovery is ported from Shizuku's manager module:
+   manager/src/main/java/moe/shizuku/manager/adb/AdbMdns.kt.
+   Modified: renamed into dev.halixm.hokacepatcher (AdbMdns.kt).
+   Wireless debugging pairing and shell transport run in pure Rust (hokace-adb /
+   hokace-adb-jni, libhokace_adb_rs.so, no Conscrypt).

@@ -25,16 +25,15 @@ How CI builds the patchers, how to cut a release, and how patch versions are num
   (`gh release edit <tag> --draft=false --prerelease`). The in-app updater reads GitHub's latest
   stable release, so pre-releases are for manual testing and are ignored by the update prompt.
 
-Review every release draft before publishing. Live Flutter PC and Android acceptance is recorded in [2026-12-18 live acceptance](../evidence/2026-12-18-flutter-live-acceptance.md); review legacy
-[Android dependency notices](../../android/native/THIRD_PARTY.md) while fallback downloads remain attached, and read
-[signing and security](../../SECURITY.md) before changing signing keys.
+Review every release draft before publishing. Live Flutter PC and Android acceptance is recorded in [2026-12-18 live acceptance](../evidence/2026-12-18-flutter-live-acceptance.md); review [Flutter dependency notices](../../resources/notices/THIRD_PARTY.md) for primary builds and legacy [Android dependency notices](../../android/native/THIRD_PARTY.md) while fallback downloads remain attached, and read [signing and security](../../SECURITY.md) (signing lineage: `flutter/android/signing/patcher.lineage`) before changing signing keys.
 
-### First-release fallback and tag format
+### Legacy sunset, fallback, and tag format
 
 - Keep the `android-v<VERSION>` tag format so the Android in-app updater continues to recognize releases.
-- Both Android apps' in-app updaters fetch the primary `hok-ace-patch.apk`, which is the Flutter build; an existing Kotlin install therefore updates in place to Flutter when it downloads and installs that asset. The Flutter Windows app's in-app updater fetches `hok-ace-patch-windows-x64.exe` from the same `android-v<VERSION>` release and self-replaces the running bootstrap executable via `--hokace-apply-update`.
-- Legacy workflows (`android.yml`, `windows.yml`) remain active through the first Flutter release so `release.yml` attaches `hok-ace-patch-legacy-android.apk`, `hok-ace-patch-legacy-windows-x64.exe`, and `hok-ace-patch-codec-sources.zip` beside the primary Flutter downloads.
-- To fall back from Flutter to the legacy apps, finish or remove active patching work first. On Android, install the legacy APK over Flutter with `adb install -r -d hok-ace-patch-legacy-android.apk` or uninstall Flutter first (uninstalling clears patcher-saved data).
+- Both Android apps' in-app updaters fetch the primary `hok-ace-patch.apk`, which is the Flutter build; an existing Kotlin install therefore updates in place to Flutter when it downloads and installs that asset. The Flutter Windows app's in-app updater fetches `hok-ace-patch-windows-x64.exe` from the same `android-v<VERSION>` release and self-replaces the running bootstrap executable via `--hokace-apply-update`. Legacy PyInstaller Windows installs have no in-app updater; users migrate manually by downloading `hok-ace-patch-windows-x64.exe`, pointing it at their existing working folder if keeping prior PC receipts or USB data, and removing the old executable once verified.
+- **Release +1 (freeze and final fallback rule):** Legacy code (`app/`, `android/`) is frozen for features and bugfixes. Attach legacy fallback downloads (`hok-ace-patch-legacy-android.apk`, `hok-ace-patch-legacy-windows-x64.exe`, and `hok-ace-patch-codec-sources.zip`) in Release +1 **only** if the data release is catalog/supplement-only and requires zero legacy code changes; otherwise skip legacy fallback attachment early.
+- **Release +2 (Flutter-only cutover and archive tag):** Switch `release.yml` and `release_notes.sh` to Flutter-only downloads (`hok-ace-patch.apk`, `hok-ace-patch-windows-x64.exe`, `SHA256SUMS`), create the annotated archive tag `legacy-final` on the last commit containing legacy code, and remove legacy code from `master`.
+- To fall back from Flutter to the legacy apps while fallback binaries remain attached, finish or remove active patching work first. On Android, install the legacy APK over Flutter with `adb install -r -d hok-ace-patch-legacy-android.apk` or uninstall Flutter first (uninstalling clears patcher-saved data).
 
 ## Patch versions
 

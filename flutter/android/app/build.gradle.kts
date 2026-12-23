@@ -82,6 +82,28 @@ val stageEngineAssets by tasks.registering(Sync::class) {
     }
 }
 
+val noticeAssets = layout.buildDirectory.dir("generated/notice-assets")
+val stageNoticeAssets by tasks.registering(Sync::class) {
+    into(noticeAssets)
+    from("../../../resources/notices") {
+        into("notices")
+        include(
+            "GPL-3.0.txt",
+            "THIRD_PARTY.md",
+            "Shizuku-API-MIT.txt",
+            "Apache-2.0.txt",
+            "Wireless-debugging-NOTICES.txt",
+        )
+    }
+    from("../../../rust/hokace/oodle/NOTICE.md") { into("notices/oodle") }
+    from("../../../rust/hokace/astcenc/NOTICE") { into("notices/astcenc") }
+    from("../../../rust/hokace/codecs/src/astc/LICENSE-MIT") { into("notices/astc") }
+    from("../../../rust/hokace/codecs/src/bc7/rustbcx") {
+        into("notices/rustbcx")
+        include("LICENSE", "NOTICE", "LICENSE-bc7enc_rdo.txt")
+    }
+}
+
 android {
     namespace = "dev.halixm.hokacepatcher"
     compileSdk = 35
@@ -153,8 +175,9 @@ flutter {
 
 // AGP 8 rejects Provider<Directory> in legacy sourceSets.assets.srcDir; task deps below guarantee staging.
 android.sourceSets.getByName("main").assets.srcDir(engineAssets.get().asFile)
+android.sourceSets.getByName("main").assets.srcDir(noticeAssets.get().asFile)
 tasks.configureEach {
     if (name == "preBuild" || (name.startsWith("merge") && name.endsWith("Assets"))) {
-        dependsOn(stageEngineAssets)
+        dependsOn(stageEngineAssets, stageNoticeAssets)
     }
 }

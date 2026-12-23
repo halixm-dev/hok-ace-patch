@@ -3,7 +3,7 @@
 # install signed with the previous key updates in place. Reads the four ANDROID_RELEASE_* variables.
 param(
     [Parameter(Mandatory)][string]$Apk,
-    [string]$Lineage = 'android/signing/patcher.lineage'
+    [string]$Lineage = 'flutter/android/signing/patcher.lineage'
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest

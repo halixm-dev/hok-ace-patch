@@ -19,6 +19,9 @@ const RETIRED: &[&str] = &[
     "docs/indonesian-translation-review.md",
     "tasks/",
     "terminology-glossary.md",
+    "docs/agents/memory/README.md",
+    "docs/agents/memory/verification.md",
+    "docs/agents/memory/events/",
 ];
 const KNOWN_ABSENT: &[&str] = &[
     "docs/agent-guide-untranslated-strings.md",

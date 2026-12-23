@@ -1,6 +1,8 @@
 name: Android APK
 
-# Builds the legacy Kotlin/Chaquopy fallback APK and runs all repository checks.
+# Builds the legacy Kotlin/Chaquopy fallback APK.
+# Repository-wide checks now run in .github/workflows/checks.yml; the 6 remaining
+# Python-harness checks stay in `legacy-checks` below until replaced before Release +2.
 # The primary Android release is built by flutter-android.yml and drafted by release.yml.
 
 on:
@@ -19,9 +21,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # The repository-only checks docs/runbooks/verify-changes.md lists: none needs a phone or a game dump.
-  # Every check runs even when an earlier one fails, so one run reports them all.
-  checks:
+  # Temporary Release +1 coverage for the 6 Python-harness checks that do not yet have
+  # standalone zero-arg Rust suites in .github/workflows/checks.yml. These 6 checks stay
+  # here until their standalone offline Rust suites replace them before Release +2.
+  legacy-checks:
     runs-on: windows-2022
     timeout-minutes: 20
     defaults:
@@ -41,26 +44,15 @@ jobs:
           python -m venv .venv
           .venv/Scripts/python.exe -m pip install -r requirements.txt
           if ($LASTEXITCODE -ne 0) { throw 'requirements.txt failed to install' }
-      - name: Run repository checks
+      - name: Run legacy Python-harness checks
         run: |
           $checks = @(
-            @('tools/research/check_ui_strings.py'),
-            @('tools/research/check_staging_contract.py'),
-            @('tools/research/check_references.py'),
-            @('tools/research/make_language_payloads.py', '--check'),
-            @('tools/research/atlas_sprites.py', 'labels', '--check'),
-            @('tools/research/check_pristine_delta.py'),
-            @('tools/research/check_btree_split.py'),
             @('tools/research/check_append.py'),
-            @('tools/research/check_windows_repatch.py'),
             @('tools/research/check_windows_checkpoints.py'),
             @('tools/research/check_windows_controls.py'),
             @('tools/research/check_windows_file_transaction.py'),
             @('tools/research/check_windows_recovery.py'),
-            @('tools/research/check_windows_signing.py'),
-            @('tools/research/check_run_artifacts.py'),
-            @('tools/research/check_continuation_controls.py'),
-            @('tools/research/check_graphics.py')
+            @('tools/research/check_windows_signing.py')
           )
           $failed = @()
           foreach ($check in $checks) {

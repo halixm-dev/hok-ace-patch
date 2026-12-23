@@ -502,6 +502,202 @@ mod tests {
     };
 
     #[test]
+    fn changed_pull_reuses_staged_files_and_drops_deleted_phone_files() {
+        use std::{ffi::OsString, time::Duration};
+
+        struct Phone {
+            hashes: Vec<u8>,
+            tar_calls: usize,
+        }
+        impl Runner for Phone {
+            fn run(&mut self, _: &Path, args: &[OsString], _: Duration) -> Result<Output, PyError> {
+                let command = args[3].to_str().unwrap();
+                let stdout = if command == "am get-current-user" {
+                    b"0".to_vec()
+                } else if command.contains("find . -type f -exec sha256sum") {
+                    self.hashes.clone()
+                } else if command.contains("tar ") {
+                    self.tar_calls += 1;
+                    panic!("unexpected tar call when all files are reusable: {command}");
+                } else {
+                    panic!("Unexpected ADB command: {command}");
+                };
+                Ok(Output {
+                    success: true,
+                    stdout,
+                    stderr: Vec::new(),
+                })
+            }
+        }
+        struct Host;
+        impl PullHost for Host {
+            fn status(&mut self, _: &str) {}
+            fn progress(&mut self, _: u64, _: f64) {}
+            fn log(&mut self, _: &str) {}
+            fn available_space(&mut self, _: &Path) -> Result<u64, PyError> {
+                Ok(u64::MAX)
+            }
+            fn done(&mut self, _: &str) {}
+        }
+
+        let digest = |bytes: &[u8]| {
+            Sha256::digest(bytes)
+                .iter()
+                .map(|byte| format!("{byte:02x}"))
+                .collect::<String>()
+        };
+        let root = std::env::temp_dir().join(format!("hokace-pull-reuse-{}", SystemEnv.uuid4()));
+        let previous = root.join("prior");
+        let session = root.join("current");
+        let info = br#"{"version":"1.6.0.1","revision":"0"}"#;
+        let staged_table = b"translated table bytes";
+        let deleted_file = b"no longer on phone";
+        let info_rel = format!("{LAYER}/1/1.info");
+        let deleted_rel = format!("{LAYER}/20/20_0.db");
+        for (rel, data) in [
+            (info_rel.as_str(), info.as_slice()),
+            (deleted_rel.as_str(), deleted_file.as_slice()),
+            ("staged/1/1_0.db", staged_table.as_slice()),
+        ] {
+            let path = previous.join(rel);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, data).unwrap();
+        }
+        let hashes = format!(
+            "{}  ./1/1.info\n{}  ./1/1_0.db\n",
+            digest(info),
+            digest(staged_table)
+        );
+        let runner = Phone {
+            hashes: hashes.into_bytes(),
+            tar_calls: 0,
+        };
+        let mut adb = AdbDevice::new("fake-adb".into(), runner);
+        adb.bind("fixture-phone", Some(0)).unwrap();
+        let record = pull_changed(&mut adb, &session, &previous, &mut Host)
+            .unwrap()
+            .unwrap();
+        assert_eq!(record["mode"], "changed");
+        assert_eq!(record["pulled_files"], 0);
+        assert_eq!(adb.runner.tar_calls, 0);
+        assert!(!session.join("device-backup.tar").exists());
+        let layer = session.join(LAYER);
+        assert_eq!(fs::read(layer.join("1/1.info")).unwrap(), info);
+        assert_eq!(fs::read(layer.join("1/1_0.db")).unwrap(), staged_table);
+        assert!(
+            !layer.join("20/20_0.db").exists(),
+            "file removed from phone must not be carried over from prior session"
+        );
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn changed_pull_falls_back_on_mismatched_or_truncated_archive() {
+        use std::{ffi::OsString, time::Duration};
+
+        struct Phone {
+            hashes: Vec<u8>,
+            archive: Vec<u8>,
+        }
+        impl Runner for Phone {
+            fn run(&mut self, _: &Path, args: &[OsString], _: Duration) -> Result<Output, PyError> {
+                let command = args[3].to_str().unwrap();
+                let stdout = if command == "am get-current-user" {
+                    b"0".to_vec()
+                } else if command.contains("find . -type f -exec sha256sum") {
+                    self.hashes.clone()
+                } else if command.contains("tar -cf - -C files/QtsVFSCache/packages ") {
+                    self.archive.clone()
+                } else {
+                    panic!("Unexpected ADB command: {command}");
+                };
+                Ok(Output {
+                    success: true,
+                    stdout,
+                    stderr: Vec::new(),
+                })
+            }
+        }
+        struct Host(Vec<String>);
+        impl PullHost for Host {
+            fn status(&mut self, _: &str) {}
+            fn progress(&mut self, _: u64, _: f64) {}
+            fn log(&mut self, line: &str) {
+                self.0.push(line.into());
+            }
+            fn available_space(&mut self, _: &Path) -> Result<u64, PyError> {
+                Ok(u64::MAX)
+            }
+            fn done(&mut self, _: &str) {}
+        }
+
+        let digest = |bytes: &[u8]| {
+            Sha256::digest(bytes)
+                .iter()
+                .map(|byte| format!("{byte:02x}"))
+                .collect::<String>()
+        };
+        let root =
+            std::env::temp_dir().join(format!("hokace-pull-fallback-{}", SystemEnv.uuid4()));
+        let previous = root.join("prior");
+        let info = br#"{"version":"1.6.0.1","revision":"0"}"#;
+        fs::create_dir_all(previous.join(LAYER).join("1")).unwrap();
+        fs::write(previous.join(LAYER).join("1/1.info"), info).unwrap();
+
+        // Case 1: path traversal in sha256sum output triggers full-pull fallback.
+        let escape_hashes = format!("{}  ./../escape\n", "0".repeat(64));
+        let mut adb = AdbDevice::new(
+            "fake-adb".into(),
+            Phone {
+                hashes: escape_hashes.into_bytes(),
+                archive: Vec::new(),
+            },
+        );
+        adb.bind("fixture-phone", Some(0)).unwrap();
+        let mut host = Host(Vec::new());
+        assert!(
+            pull_changed(&mut adb, &root.join("s1"), &previous, &mut host)
+                .unwrap()
+                .is_none()
+        );
+        assert!(host.0.iter().any(|l| l.contains("hashes did not read")));
+
+        // Case 2: archive returns different bytes than reported sha256sum -> fallback.
+        let mut tar = tar::Builder::new(Vec::new());
+        let wrong_bytes = b"corrupted";
+        let mut header = tar::Header::new_gnu();
+        header.set_size(wrong_bytes.len() as u64);
+        header.set_mode(0o644);
+        tar.append_data(&mut header, "1/1.db", &wrong_bytes[..])
+            .unwrap();
+        let mismatched_hashes = format!(
+            "{}  ./1/1.info\n{}  ./1/1.db\n",
+            digest(info),
+            digest(b"expected phone bytes")
+        );
+        let mut adb = AdbDevice::new(
+            "fake-adb".into(),
+            Phone {
+                hashes: mismatched_hashes.into_bytes(),
+                archive: tar.into_inner().unwrap(),
+            },
+        );
+        adb.bind("fixture-phone", Some(0)).unwrap();
+        let mut host = Host(Vec::new());
+        assert!(
+            pull_changed(&mut adb, &root.join("s2"), &previous, &mut host)
+                .unwrap()
+                .is_none()
+        );
+        assert!(
+            host.0
+                .iter()
+                .any(|l| l.contains("did not arrive as the phone holds it"))
+        );
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn owned_pull_falls_back_and_pins_originals() {
         check_owned_pull(false);
     }
