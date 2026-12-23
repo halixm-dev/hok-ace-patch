@@ -7,15 +7,18 @@
 //! Lupa Lua 5.4 hook compilation (`--emit-hooks`, `hooks == s2_lua._HOOKS`) and Lua VM mock execution
 //! (`_ATLAS_MOCK`, `_MOCKS`) remain in `tools/research/check_s2_lua.py`.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::error::Error;
-use std::path::PathBuf;
+use std::ffi::OsString;
+use std::fs;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use hokace_core::catalog::CatalogData;
 use hokace_core::extra_text;
 use hokace_core::qts_relocate::read_raw;
 use hokace_core::scan::{self, Package};
+use serde_json::{Map, Value, json};
 
 type Check<T> = Result<T, Box<dyn Error>>;
 
@@ -282,10 +285,113 @@ fn catalog_with(general: Option<&str>) -> CatalogData {
     catalog
 }
 
+fn default_script_hashes() -> Vec<u64> {
+    let mut hashes: BTreeSet<u64> = extra_text::TABLES.script_assets.iter().copied().collect();
+    hashes.extend(METHODS.iter().map(|spec| spec.asset));
+    hashes.into_iter().collect()
+}
+
+fn parse_hashes(spec: &str) -> Check<Vec<u64>> {
+    let mut hashes = BTreeSet::new();
+    for raw in spec.split(',') {
+        let token = raw.trim();
+        if token.is_empty() {
+            continue;
+        }
+        let hex = token
+            .strip_prefix("0x")
+            .or_else(|| token.strip_prefix("0X"))
+            .unwrap_or(token);
+        let value = u64::from_str_radix(hex, 16)
+            .map_err(|_| format!("invalid hex asset hash: {token}"))?;
+        hashes.insert(value);
+    }
+    if hashes.is_empty() {
+        return Err("--hashes requires at least one hex asset hash".into());
+    }
+    Ok(hashes.into_iter().collect())
+}
+
+fn dump_scripts(package_dir: &Path, out_dir: &Path, hashes: &[u64]) -> Check<usize> {
+    let package = Package::open(package_dir)?;
+    let slots = scan::build_slot_map(&package, &mut Vec::new())?;
+    fs::create_dir_all(out_dir)?;
+
+    let mut manifest = Map::new();
+    let mut extracted = 0usize;
+    for &asset in hashes {
+        if !package.entries.contains_key(&asset) || !slots.contains_key(&asset) {
+            continue;
+        }
+        let Some(raw) = read_raw(&package, &slots, asset)? else {
+            continue;
+        };
+        let hash_hex = format!("{asset:016X}");
+        let filename = format!("{hash_hex}.luac");
+        fs::write(out_dir.join(&filename), &raw)?;
+        manifest.insert(
+            hash_hex,
+            json!({
+                "file": filename,
+                "size": raw.len(),
+            }),
+        );
+        extracted += 1;
+    }
+
+    let manifest_json = serde_json::to_string_pretty(&Value::Object(manifest))? + "\n";
+    fs::write(out_dir.join("manifest.json"), manifest_json)?;
+    Ok(extracted)
+}
+
+fn run_dump(args: &[OsString]) -> Check<()> {
+    let usage = "Usage: check_s2_lua --dump-scripts <pkg10-dir> --out <dir> [--hashes <hex1,hex2,...>]";
+    let Some(package_dir) = args.first() else {
+        return Err(usage.into());
+    };
+    let package_dir = PathBuf::from(package_dir);
+    let mut out_dir: Option<PathBuf> = None;
+    let mut hashes_spec: Option<String> = None;
+
+    let mut i = 1;
+    while i < args.len() {
+        let flag = args[i].to_str().ok_or(usage)?;
+        match flag {
+            "--out" => {
+                i += 1;
+                let value = args.get(i).ok_or(usage)?;
+                out_dir = Some(PathBuf::from(value));
+            }
+            "--hashes" => {
+                i += 1;
+                let value = args.get(i).and_then(|v| v.to_str()).ok_or(usage)?;
+                hashes_spec = Some(value.to_owned());
+            }
+            _ => return Err(format!("unknown argument for --dump-scripts: {flag}\n{usage}").into()),
+        }
+        i += 1;
+    }
+
+    let out_dir = out_dir.ok_or(usage)?;
+    let hashes = match hashes_spec {
+        Some(spec) => parse_hashes(&spec)?,
+        None => default_script_hashes(),
+    };
+    let count = dump_scripts(&package_dir, &out_dir, &hashes)?;
+    println!("dumped {count} scripts to {}", out_dir.display());
+    Ok(())
+}
+
 fn run() -> Check<()> {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
+    if args.first().and_then(|arg| arg.to_str()) == Some("--dump-scripts") {
+        return run_dump(&args[1..]);
+    }
     let [package_dir] = args.as_slice() else {
-        return Err("Usage: check_s2_lua <pristine-package-10-dir>".into());
+        return Err(
+            "Usage: check_s2_lua <pristine-package-10-dir>\n       check_s2_lua --dump-scripts <pkg10-dir> --out <dir> [--hashes <hex1,hex2,...>]"
+                .into(),
+        );
     };
     let package_dir = PathBuf::from(package_dir);
     let package = Package::open(&package_dir)?;
@@ -401,5 +507,181 @@ mod tests {
                 spec.asset
             );
         }
+    }
+
+    struct Scratch(PathBuf);
+
+    impl Scratch {
+        fn new() -> std::io::Result<Self> {
+            let path = std::env::temp_dir().join(format!(
+                "hokace-check-s2-lua-{}",
+                hokace_core::pyos::random_hex()
+            ));
+            fs::create_dir_all(&path)?;
+            Ok(Self(path))
+        }
+    }
+
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn write_words(data: &mut [u8], offset: usize, values: &[u32]) {
+        for (bytes, value) in data[offset..].as_chunks_mut::<4>().0.iter_mut().zip(values) {
+            bytes.copy_from_slice(&value.to_le_bytes());
+        }
+    }
+
+    fn write_u16(data: &mut [u8], offset: usize, value: u16) {
+        data[offset..offset + 2].copy_from_slice(&value.to_le_bytes());
+    }
+
+    fn write_u32(data: &mut [u8], offset: usize, value: u32) {
+        data[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
+    }
+
+    fn write_i32(data: &mut [u8], offset: usize, value: i32) {
+        data[offset..offset + 4].copy_from_slice(&value.to_le_bytes());
+    }
+
+    fn write_u64(data: &mut [u8], offset: usize, value: u64) {
+        data[offset..offset + 8].copy_from_slice(&value.to_le_bytes());
+    }
+
+    fn read_u32(data: &[u8], offset: usize) -> u32 {
+        u32::from_le_bytes(data[offset..offset + 4].try_into().expect("4 bytes"))
+    }
+
+    fn one_leaf_shard(path: &Path) -> std::io::Result<()> {
+        use hokace_core::qts_relocate::{LEAF_TYPE, PAGE};
+        const NIL: u32 = u32::MAX;
+        const TABLE: usize = 0x1a000;
+        const TABLE_SIZE: u32 = 0x318;
+        const DATA: u32 = 0x1b000;
+        let page_bytes = PAGE as usize;
+
+        let mut data = vec![0u8; DATA as usize];
+        write_words(&mut data, 0x08, &[DATA, DATA, 0x1000, 0x1000, 0x3000, NIL]);
+        write_words(
+            &mut data,
+            0x30,
+            &[TABLE as u32, TABLE_SIZE, TABLE as u32, TABLE_SIZE],
+        );
+        for offset in [0x1000usize, 0x2000usize] {
+            write_words(
+                &mut data,
+                offset + page_bytes - 16,
+                &[0x1000, NIL, NIL, LEAF_TYPE << 16],
+            );
+        }
+        write_words(&mut data, TABLE, &[0x20, 1, 1, 0, 5, 0x20]);
+        write_words(
+            &mut data,
+            TABLE + 24,
+            &[0x1000, 0x1000, 0x2000, NIL, NIL, NIL],
+        );
+        fs::write(path, data)
+    }
+
+    fn build_synthetic_package(
+        package_dir: &Path,
+        package_id: &str,
+        assets: &[(u64, u64, u16, &[u8])],
+    ) -> Check<()> {
+        use hokace_core::qts_insert::{self, CHUNK_SIZE_AT, RAW_LENGTH_AT};
+        use hokace_core::qts_relocate::Shard;
+
+        fs::create_dir_all(package_dir)?;
+        let index_path = package_dir.join(format!("{package_id}.db"));
+        let shard_path = package_dir.join(format!("{package_id}_0.db"));
+        one_leaf_shard(&index_path)?;
+        one_leaf_shard(&shard_path)?;
+        let mut index = Shard::open(&index_path)?;
+        let mut shard = Shard::open(&shard_path)?;
+
+        let head_size: usize = 60;
+        let entry_size: usize = 28 + head_size + 8;
+        for &(file_hash, hash1, compression, raw) in assets {
+            let payload = qts_insert::encode(raw, compression)?
+                .ok_or("unsupported compression in synthetic fixture")?;
+            let trailer = (32 + payload.len() + 3) & !3;
+            let mut slot_buf = vec![0u8; trailer + 16];
+            write_u32(&mut slot_buf, 0, 0);
+            write_i32(&mut slot_buf, 4, -1);
+            write_u32(&mut slot_buf, 8, (trailer + 16) as u32);
+            write_u64(&mut slot_buf, 12, hash1);
+            write_u32(&mut slot_buf, 20, 16);
+            write_u32(&mut slot_buf, 24, (payload.len() + 4) as u32);
+            write_u32(&mut slot_buf, 28, raw.len() as u32);
+            slot_buf[32..32 + payload.len()].copy_from_slice(&payload);
+            write_u64(&mut slot_buf, trailer, file_hash);
+            write_u32(&mut slot_buf, trailer + 8, 0);
+            write_u32(&mut slot_buf, trailer + 12, 0);
+            shard.append_record(&slot_buf, (hash1 & 0xFFFF_FFFF) as u32)?;
+
+            let mut rec = vec![0u8; entry_size];
+            write_u32(&mut rec, 0, 0);
+            write_i32(&mut rec, 4, -1);
+            write_u32(&mut rec, 8, entry_size as u32);
+            write_u64(&mut rec, 12, hash1);
+            write_u32(&mut rec, 24, head_size as u32);
+            write_u16(&mut rec, 28 + head_size - 8, compression);
+            write_u64(&mut rec, 28 + head_size, file_hash);
+            write_u32(&mut rec, RAW_LENGTH_AT, raw.len() as u32);
+            write_u32(&mut rec, head_size + CHUNK_SIZE_AT, raw.len() as u32);
+            let key = read_u32(&rec, 12);
+            index.append_record(&rec, key)?;
+        }
+        shard.save()?;
+        index.save()?;
+        Ok(())
+    }
+
+    #[test]
+    fn dump_scripts_extracts_matching_lua_chunks_from_synthetic_package() {
+        let scratch = Scratch::new().expect("create scratch dir");
+        let pkg_dir = scratch.0.join("10");
+        let out_dir = scratch.0.join("out");
+
+        let chunk_filter = minimal_lua54_chunk(71);
+        let chunk_rank = minimal_lua54_chunk(72);
+        let missing_hash = 0xDEAD_BEEF_0000_0001u64;
+
+        build_synthetic_package(
+            &pkg_dir,
+            "10",
+            &[
+                (FILTER, 0x0001_0001_0001_0001, 1, &chunk_filter),
+                (RANK, 0x0002_0002_0002_0002, 1, &chunk_rank),
+            ],
+        )
+        .expect("build synthetic QtsVFS package");
+
+        let count = dump_scripts(&pkg_dir, &out_dir, &[FILTER, RANK, missing_hash])
+            .expect("dump_scripts succeeds");
+        assert_eq!(count, 2);
+
+        let filter_hex = format!("{FILTER:016X}");
+        let rank_hex = format!("{RANK:016X}");
+        assert_eq!(
+            fs::read(out_dir.join(format!("{filter_hex}.luac"))).expect("read FILTER.luac"),
+            chunk_filter
+        );
+        assert_eq!(
+            fs::read(out_dir.join(format!("{rank_hex}.luac"))).expect("read RANK.luac"),
+            chunk_rank
+        );
+        assert!(!out_dir.join(format!("{missing_hash:016X}.luac")).exists());
+
+        let manifest_text =
+            fs::read_to_string(out_dir.join("manifest.json")).expect("read manifest.json");
+        let manifest: Value = serde_json::from_str(&manifest_text).expect("parse manifest.json");
+        assert_eq!(manifest[&filter_hex]["file"], format!("{filter_hex}.luac"));
+        assert_eq!(manifest[&filter_hex]["size"], chunk_filter.len());
+        assert_eq!(manifest[&rank_hex]["file"], format!("{rank_hex}.luac"));
+        assert_eq!(manifest[&rank_hex]["size"], chunk_rank.len());
+        assert!(manifest.get(format!("{missing_hash:016X}")).is_none());
     }
 }

@@ -1,6 +1,6 @@
 # Decouple `check_s2_lua.py` onto `extra_text.json` & Rust package-10 extract
 
-Status: ready-for-agent
+Status: done
 Phase: 2 (between Release +1 and Release +2)
 Depends on: 05
 Estimated budget: ~140k tokens
@@ -23,10 +23,10 @@ Decouple `tools/research/check_s2_lua.py` (`--emit-hooks` Lua 5.4 bytecode compi
 
 ## Acceptance criteria
 
-- [ ] `tools/research/check_s2_lua.py` has zero imports from `tools/`, `app/`, or `resources/runtime/`.
-- [ ] `.venv\Scripts\python.exe tools\research\check_s2_lua.py --emit-hooks` (with `lupa` installed) matches the hook bytecode currently stored in `rust/hokace/core/data/extra_text.json`.
-- [ ] `cargo test --locked --manifest-path rust/hokace/Cargo.toml -p hokace-core --bin check_s2_lua` passes, including the new script-extraction helper test on a synthetic package.
-- [ ] `tools/research/career_atlas/validate_assets.py` passes standalone smoke check.
+- [x] `tools/research/check_s2_lua.py` has zero imports from `tools/`, `app/`, or `resources/runtime/`.
+- [x] `.venv\Scripts\python.exe tools\research\check_s2_lua.py --emit-hooks` (with `lupa` installed) matches the hook bytecode currently stored in `rust/hokace/core/data/extra_text.json`.
+- [x] `cargo test --locked --manifest-path rust/hokace/Cargo.toml -p hokace-core --bin check_s2_lua` passes, including the new script-extraction helper test on a synthetic package.
+- [x] `tools/research/career_atlas/validate_assets.py` passes standalone smoke check.
 
 ## Out of scope
 

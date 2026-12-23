@@ -1,50 +1,170 @@
 """Verify the S2 hooks against package 10 of data 2.0.1.2 (requires Lupa's Lua 5.4).
 
-Run with Python 3.12 and pass the path to the pristine package directory.
-Use --emit-hooks to print the generated literal for tools/s2_lua.py.
-Use --pc-native to compare the built Windows Lua rewriter against Python.
+Run with Python 3.12 and pass either a pristine package-10 directory (extracted via
+`check_s2_lua --dump-scripts`) or a directory of pre-extracted `<HEX>.luac` files
+(`--scripts-dir`).
+Use --emit-hooks to compile the hooks via Lupa, verify them against
+`rust/hokace/core/data/extra_text.json`, and print JSON entries matching its format.
+Use --write-extra-text to update `rust/hokace/core/data/extra_text.json` in place.
 """
 from __future__ import annotations
 
 import argparse
-import sys
+from hashlib import sha256
+import json
 from pathlib import Path
-from types import SimpleNamespace
+import subprocess
+import tempfile
 
 from lupa.lua54 import LuaRuntime
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "resources" / "runtime")]
+EXTRA_TEXT_PATH = ROOT / "rust" / "hokace" / "core" / "data" / "extra_text.json"
 
-import lua_edits
-import s2_lua
-from engine_hooks import install_btree_slot_map
-from qts_relocate import read_raw
-from wxq_patch.qtsvfs import QtsPackage
+_SIGNATURE = b"\x1bLua"
+
+FILTER = 0x9BD30F0DF58B1FBF
+RANK = 0x6CB505C6553141B4
+CAMP_ITEM = 0xA7D00B2D657BB71F
+CAMP_BAR = 0x678810D31DBD5621
+TOP_CAMP_ITEM = 0x32C37B66D3307774
+PREFAB = 0x3482BF89614B5ABB
+ATLAS_EFFECT = 0xCC7AD272A50A9960
+ATLAS_HERO = 0x6B99C795FDFFE9A7
+ATLAS_EQUIPMENT = 0xA700A9BD1290CE8F
+ATLAS_TALENT = 0xF92D42C30E9FAC31
+ATLAS_ITEMS = (ATLAS_EFFECT, ATLAS_HERO, ATLAS_EQUIPMENT, ATLAS_TALENT)
+LOBBY_BTN = 0xEFB633FD63FC35CF
+LORD_LIST = 0x428AF2481FE35A3A
+MAIN_MENU = 0xD752489AB26CEFC8
+CAREER = 0x314286AA90A60098
+CAREER_STAT = 0xC08C09E32934B2D1
+CAREER_RANK = 0xAD58510AB6BA18D8
+PRIVILEGE = 0x89729889DF8FCE3B
+LORD_DETAIL = 0x3EF1BE086B77011A
+HERO_DETAIL = 0x6D6744A220C53F50
+HERO_DETAIL_PAGE = 0xFEC4D3A07AE34A12
+ATLAS_TABS = 0xFE5A2BCACD864638
 
 _METHODS = {
-    s2_lua.CAMP_ITEM: ((5,),),
-    s2_lua.CAMP_BAR: ((1, 0),),
-    s2_lua.TOP_CAMP_ITEM: ((5,),),
-    s2_lua.PREFAB: ((8,),),
-    s2_lua.FILTER: ((2,),),
-    s2_lua.RANK: ((32,), (34,)),
-    s2_lua.ATLAS_EFFECT: ((6,),),
-    s2_lua.ATLAS_HERO: ((5,),),
-    s2_lua.ATLAS_EQUIPMENT: ((6,),),
-    s2_lua.ATLAS_TALENT: ((5,),),
-    s2_lua.LOBBY_BTN: ((6,),),
-    s2_lua.LORD_LIST: ((1,),),
-    s2_lua.MAIN_MENU: ((6,),),
-    s2_lua.CAREER: ((63,),),
-    s2_lua.CAREER_STAT: ((5,),),
-    s2_lua.CAREER_RANK: ((8,), (26,)),
-    s2_lua.PRIVILEGE: ((6,),),
-    s2_lua.LORD_DETAIL: ((8,),),
-    s2_lua.HERO_DETAIL: ((5,),),
-    s2_lua.HERO_DETAIL_PAGE: ((9,),),
-    s2_lua.ATLAS_TABS: ((15,),),
+    CAMP_ITEM: ((5,),),
+    CAMP_BAR: ((1, 0),),
+    TOP_CAMP_ITEM: ((5,),),
+    PREFAB: ((8,),),
+    FILTER: ((2,),),
+    RANK: ((32,), (34,)),
+    ATLAS_EFFECT: ((6,),),
+    ATLAS_HERO: ((5,),),
+    ATLAS_EQUIPMENT: ((6,),),
+    ATLAS_TALENT: ((5,),),
+    LOBBY_BTN: ((6,),),
+    LORD_LIST: ((1,),),
+    MAIN_MENU: ((6,),),
+    CAREER: ((63,),),
+    CAREER_STAT: ((5,),),
+    CAREER_RANK: ((8,), (26,)),
+    PRIVILEGE: ((6,),),
+    LORD_DETAIL: ((8,),),
+    HERO_DETAIL: ((5,),),
+    HERO_DETAIL_PAGE: ((9,),),
+    ATLAS_TABS: ((15,),),
 }
+
+_HERO_ROLE_FIT = """    local state = rawget(_G, "HOKACE_HeroRoleFit")
+    if state == nil then
+        state = {sizes = {}, pending = setmetatable({}, {__mode = "k"})}
+        rawset(_G, "HOKACE_HeroRoleFit", state)
+    end
+    local function fitHeroRole()
+        if not self:Available() then return end
+        local item = self.uiHeroTypeAndPosTipItemChild
+        if item == nil then return end
+        local label = item.tagTxt1
+        if label == nil then return end
+        local labelTf = label.rectTransform
+        if labelTf == nil then return end
+        local split = nil
+        local clickProps = self.clickProps
+        if clickProps ~= nil then
+            local propsTf = clickProps.transform
+            if propsTf ~= nil then
+                split = propsTf:Find("PropSplit")
+            end
+        end
+        if split == nil then
+            local root = self._rootTf
+            if root ~= nil then
+                local propsTf = root:Find("InfoRoot/Content/OtherContent/ClickProps")
+                if propsTf ~= nil then
+                    split = propsTf:Find("PropSplit")
+                end
+            end
+        end
+        if split == nil then return end
+        local itemTf = item._rootTf
+        if itemTf == nil and labelTf.parent ~= nil then
+            itemTf = labelTf.parent.parent
+        end
+        if itemTf == nil then return end
+        local labelId = label:GetInstanceID()
+        local itemId = itemTf:GetInstanceID()
+        local base = state.sizes[labelId]
+        if base ~= nil and base.item ~= itemId then base = nil end
+        if base == nil then
+            local text = label.text
+            if type(text) ~= "string" or text == "" then return end
+            local size = label.resizeTextForBestFit and label.resizeTextMaxSize or label.fontSize
+            if type(size) ~= "number" or size <= 0 then return end
+            local pivot = itemTf.pivot
+            local pos = itemTf.anchoredPosition
+            base = {size = size, item = itemId, center = pos.x, pivotX = pivot.x, pivotY = pivot.y}
+            state.sizes[labelId] = base
+        end
+        label.resizeTextForBestFit = false
+        label.horizontalOverflow = CS.UnityEngine.HorizontalWrapMode.Overflow
+        label.fontSize = base.size
+        local pos = itemTf.anchoredPosition
+        itemTf.pivot = CSVector2(base.pivotX, base.pivotY)
+        itemTf.anchoredPosition = CSVector2(base.center, pos.y)
+        pcall(function() ForceRebuildLayoutImmediate(itemTf) end)
+        local width = label.preferredWidth
+        if type(width) ~= "number" or width <= 0 then return end
+        local baseWidth = itemTf.rect.width
+        if type(baseWidth) ~= "number" or baseWidth <= 0 then return end
+        local left = base.center - base.pivotX * baseWidth
+        itemTf.pivot = CSVector2(0, base.pivotY)
+        itemTf.anchoredPosition = CSVector2(left, pos.y)
+        pcall(function() ForceRebuildLayoutImmediate(itemTf) end)
+        local splitLeft = split:TransformPoint(CS.UnityEngine.Vector3(split.rect.xMin, 0, 0))
+        local room = labelTf:InverseTransformPoint(splitLeft).x - labelTf.rect.xMin - 8
+        if room <= 0 then return end
+        if width > room then
+            label.fontSize = math.max(1, math.floor(base.size * room / width))
+        end
+    end
+    local function run()
+        local ok, err = pcall(fitHeroRole)
+        if not ok then
+            pcall(function()
+                CS.UnityEngine.Debug.LogWarning("HOKACE hero role fit: " .. tostring(err))
+            end)
+        end
+    end
+    run()
+    pcall(function()
+        if state.pending[self] ~= nil then return end
+        local token = {}
+        state.pending[self] = token
+        ScheduleService:SetTimeout(function()
+            if state.pending[self] == token then run() end
+        end, 0)
+        ScheduleService:SetTimeout(function()
+            if state.pending[self] ~= token then return end
+            state.pending[self] = nil
+            run()
+        end, 0.5)
+    end)
+"""
 
 _LINE_RESET = """
 local reset = rawget(_G, "HOKACE_LineBreakReset")
@@ -276,113 +396,347 @@ class _Reader:
         return bytes(self.raw[:31] + bytes([upvalues]) + self.raw[start:end])
 
 
-def _hooks(lua: LuaRuntime) -> dict[int, bytes]:
-    derived = lua_edits.s2_hook_sources()
+def _load_extra_text(path: Path = EXTRA_TEXT_PATH) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _size(value: int) -> bytes:
+    """Encode a non-negative integer as Lua 5.4's big-endian 7-bit unsigned count."""
+    digits = [value & 0x7F]
+    while value >= 0x80:
+        value >>= 7
+        digits.append(value & 0x7F)
+    digits.reverse()
+    digits[-1] |= 0x80
+    return bytes(digits)
+
+
+def _string(value: bytes) -> bytes:
+    """Encode a short string constant, including its tag and size."""
+    return b"\x04" + _size(len(value) + 1) + value
+
+
+def _read_size(raw: bytes, at: int) -> tuple[int, int]:
+    """Decode the Lua 5.4 count at <at>: its value and the offset after it."""
+    value = 0
+    while True:
+        byte = raw[at]
+        at += 1
+        value = (value << 7) | (byte & 0x7F)
+        if byte & 0x80:
+            return value, at
+
+
+def _upvalue_names(raw: bytes, start: int, end: int) -> bytes:
+    """The upvalue-name list that ends a function's debug section [start, end)."""
+    count, at = _read_size(raw, start)
+    at += count  # line deltas
+    count, at = _read_size(raw, at)
+    for _ in range(2 * count):  # absolute line pairs
+        _, at = _read_size(raw, at)
+    count, at = _read_size(raw, at)
+    for _ in range(count):  # locals: name, first pc, last pc
+        length, at = _read_size(raw, at)
+        at += max(length - 1, 0)
+        _, at = _read_size(raw, at)
+        _, at = _read_size(raw, at)
+    names = at
+    count, at = _read_size(raw, at)
+    for _ in range(count):
+        length, at = _read_size(raw, at)
+        at += max(length - 1, 0)
+    if at != end:
+        raise ValueError("debug section does not end where it was measured")
+    return raw[names:end]
+
+
+def _between(text: str, prefix: str, suffix: str) -> str:
+    """The body a 1.x edit added between its stock prefix and suffix."""
+    if not (text.startswith(prefix) and text.endswith(suffix)):
+        raise ValueError("unexpected layout edit framing")
+    return text[len(prefix):len(text) - len(suffix)]
+
+
+def _derived_s2_hook_sources(extra_text: dict) -> dict[int, str]:
+    """Derive S2 Lua hook sources from the 1.x `script_edits` in `extra_text.json`."""
+    edits_by_hash: dict[int, list[list[str]]] = {
+        int(asset_hex, 16): pairs for asset_hex, pairs in extra_text["script_edits"]
+    }
+
+    def first_edit(asset: int) -> tuple[str, str]:
+        old, new = edits_by_hash[asset][0]
+        return old.replace("\r\n", "\n"), new.replace("\r\n", "\n")
+
+    camp_old, camp_new = first_edit(CAMP_ITEM)
+    camp_helper = camp_new.removesuffix(camp_old)
+    camp_old_cache = "local _campTabNameSize = {}"
+    if not camp_helper.startswith(camp_old_cache):
+        raise ValueError("unexpected camp tab helper")
+    camp_cache = (
+        'local _campTabNameSize = rawget(_G, "HOKACE_CampTabNameSize")\n'
+        "if _campTabNameSize == nil then\n"
+        "    _campTabNameSize = {}\n"
+        '    rawset(_G, "HOKACE_CampTabNameSize", _campTabNameSize)\n'
+        "end"
+    )
+    camp_source = (
+        "function(item)\n"
+        + camp_cache
+        + camp_helper[len(camp_old_cache):]
+        + "_fitCampTabName(item)\nend"
+    )
+
+    lord_old, lord_new = first_edit(LORD_LIST)
+    lord_helper = lord_new.removesuffix(lord_old)
+    lord_old_cache = (
+        "local _lordTabSize = {}\nlocal _lordTabBase = {}\nlocal _lordCheckBase = {}\n"
+    )
+    if not lord_helper.startswith(lord_old_cache):
+        raise ValueError("unexpected lord list helper")
+    lord_cache = (
+        'local state = rawget(_G, "HOKACE_LordHeader")\n'
+        "if state == nil then\n"
+        "    state = {size = {}, base = {}, check = {}}\n"
+        '    rawset(_G, "HOKACE_LordHeader", state)\n'
+        "end\n"
+        "local _lordTabSize, _lordTabBase, _lordCheckBase = state.size, state.base, state.check\n"
+    )
+    lord_lazy = (
+        "    local list = page.uiLordCombatpowerListChild\n"
+        "    local back = page.uiFullScreenViewTemplate_BackChild\n"
+    )
+    if lord_helper.count(lord_lazy) != 1:
+        raise ValueError("unexpected lord list child lookup")
+    lord_helper = lord_helper.replace(
+        lord_lazy,
+        '    local list = rawget(page, "uiLordCombatpowerListChild")\n'
+        '    local back = rawget(page, "uiFullScreenViewTemplate_BackChild")\n',
+    )
+    lord_source = (
+        "function(page)\n"
+        + lord_cache
+        + lord_helper[len(lord_old_cache):]
+        + "_fitLordHeaderNowAndNext(page)\nend"
+    )
+
+    menu_old, menu_new = first_edit(MAIN_MENU)
+    menu_helper = menu_new.removesuffix(menu_old)
+    menu_old_cache = (
+        "local _mainMenuNameSize = {}\n"
+        'local _mainMenuNames = setmetatable({}, { __mode = "k" })\n'
+    )
+    if not menu_helper.startswith(menu_old_cache):
+        raise ValueError("unexpected main menu helper")
+    menu_cache = (
+        'local state = rawget(_G, "HOKACE_MainMenuFit")\n'
+        "if state == nil then\n"
+        '    state = {sizes = {}, names = setmetatable({}, {__mode = "k"})}\n'
+        '    rawset(_G, "HOKACE_MainMenuFit", state)\n'
+        "end\n"
+        "local _mainMenuNameSize, _mainMenuNames = state.sizes, state.names\n"
+    )
+    menu_source = (
+        "function(item)\n"
+        + menu_cache
+        + menu_helper[len(menu_old_cache):]
+        + "if item.cfg and not string.isNullOrEmpty(item.cfg.Name) then\n"
+        "    _mainMenuNames[item] = item.cfg.Name\n"
+        "    pcall(_fitMainMenuNames)\n"
+        "end\nend"
+    )
+
+    _, career_new = first_edit(CAREER)
+    _, career_stat_new = first_edit(CAREER_STAT)
+    _, privilege_new = first_edit(PRIVILEGE)
+    _, lord_detail_new = first_edit(LORD_DETAIL)
+    _, atlas_tabs_new = first_edit(ATLAS_TABS)
+    hero_role = "function(self)\n" + _HERO_ROLE_FIT + "end"
+
+    return {
+        CAMP_ITEM: camp_source,
+        LORD_LIST: lord_source,
+        MAIN_MENU: menu_source,
+        CAREER: "function(self)\n"
+        + _between(
+            career_new,
+            "    self.tabList01:SetOptions(optionList)\n",
+            "    self:UnRegisterCareerBusinessCardRedDot()\n",
+        )
+        + "end",
+        CAREER_STAT: "function(self)\n    local data = self.data\n"
+        + _between(
+            career_stat_new,
+            "    self:SetLine(true)\n    self:SetType(index - 1)\n",
+            "end\n",
+        )
+        + "end",
+        PRIVILEGE: "function(self)\n"
+        + _between(
+            privilege_new,
+            "        self:SetPlatformType(false)\n    end\n",
+            "end\n\nfunction UIPrivilegeInvitationItemClass:OnUIPrivilegeInvitationItemClickAction()\n",
+        )
+        + "end",
+        LORD_DETAIL: "function(self)\n"
+        + _between(
+            lord_detail_new,
+            "    self:_RefreshLayout()\n",
+            "end\n\nfunction UILordOverviewInfoItemClass:_RefreshLayout()",
+        )
+        + "end",
+        HERO_DETAIL: hero_role,
+        HERO_DETAIL_PAGE: hero_role,
+        ATLAS_TABS: "function(self)\n"
+        + _between(
+            atlas_tabs_new,
+            "    self.mainMenu:SetOptions(optionList)\n",
+            "    self.submenuListTimiList:SetSingleSelectMode()\n",
+        )
+        + "end",
+    }
+
+
+def _hooks(lua: LuaRuntime, extra_text: dict) -> dict[int, bytes]:
+    derived = _derived_s2_hook_sources(extra_text)
     sources = {
-        s2_lua.CAMP_ITEM: derived[s2_lua.CAMP_ITEM],
-        s2_lua.CAMP_BAR: """function(item)
+        CAMP_ITEM: derived[CAMP_ITEM],
+        CAMP_BAR: """function(item)
             pcall(function() rawset(_G, "HOKACE_CampTabSpace", item.layout.space.x) end)
         end""",
-        s2_lua.TOP_CAMP_ITEM: _TOP_CAMP_ITEM,
-        s2_lua.PREFAB: "function()\n" + _LINE_RESET + "end",
-        s2_lua.ATLAS_EFFECT: _ATLAS_WORD_WRAP,
-        s2_lua.LOBBY_BTN: _LOBBY_BTN,
-        s2_lua.LORD_LIST: derived[s2_lua.LORD_LIST],
-        s2_lua.MAIN_MENU: derived[s2_lua.MAIN_MENU],
-        s2_lua.CAREER: derived[s2_lua.CAREER],
-        s2_lua.CAREER_STAT: derived[s2_lua.CAREER_STAT],
-        s2_lua.PRIVILEGE: derived[s2_lua.PRIVILEGE],
-        s2_lua.LORD_DETAIL: derived[s2_lua.LORD_DETAIL],
-        s2_lua.HERO_DETAIL: derived[s2_lua.HERO_DETAIL],
-        s2_lua.HERO_DETAIL_PAGE: derived[s2_lua.HERO_DETAIL_PAGE],
-        s2_lua.ATLAS_TABS: derived[s2_lua.ATLAS_TABS],
+        TOP_CAMP_ITEM: _TOP_CAMP_ITEM,
+        PREFAB: "function()\n" + _LINE_RESET + "end",
+        ATLAS_EFFECT: _ATLAS_WORD_WRAP,
+        LOBBY_BTN: _LOBBY_BTN,
+        LORD_LIST: derived[LORD_LIST],
+        MAIN_MENU: derived[MAIN_MENU],
+        CAREER: derived[CAREER],
+        CAREER_STAT: derived[CAREER_STAT],
+        PRIVILEGE: derived[PRIVILEGE],
+        LORD_DETAIL: derived[LORD_DETAIL],
+        HERO_DETAIL: derived[HERO_DETAIL],
+        HERO_DETAIL_PAGE: derived[HERO_DETAIL_PAGE],
+        ATLAS_TABS: derived[ATLAS_TABS],
     }
     dump = lua.eval(b"function(source) return string.dump(assert(load(source)), true) end")
-    hooks = {}
+    hooks: dict[int, bytes] = {}
     for asset, source in sources.items():
         chunk = dump(("return " + source).encode())
         reader = _Reader(chunk, opcode_delta=1).read()
         start, end, count, descriptors = reader.ranges[(0,)]
         assert count == 1 and reader.raw[descriptors:descriptors + 3] == b"\x00\x00\x00"
         # The bar's async method and the Career stat cell keep _ENV in their second upvalue; the rest use the first.
-        reader.raw[descriptors + 1] = int(asset in (s2_lua.CAMP_BAR, s2_lua.CAREER_STAT))
+        reader.raw[descriptors + 1] = int(asset in (CAMP_BAR, CAREER_STAT))
         hooks[asset] = bytes(reader.raw[start:end])
     return hooks
 
 
-def _emit_hooks(hooks: dict[int, bytes]) -> None:
-    names = {
-        s2_lua.CAMP_ITEM: "CAMP_ITEM",
-        s2_lua.CAMP_BAR: "CAMP_BAR",
-        s2_lua.TOP_CAMP_ITEM: "TOP_CAMP_ITEM",
-        s2_lua.PREFAB: "PREFAB",
-        s2_lua.ATLAS_EFFECT: "ATLAS_EFFECT",
-        s2_lua.LOBBY_BTN: "LOBBY_BTN",
-        s2_lua.LORD_LIST: "LORD_LIST",
-        s2_lua.MAIN_MENU: "MAIN_MENU",
-        s2_lua.CAREER: "CAREER",
-        s2_lua.CAREER_STAT: "CAREER_STAT",
-        s2_lua.PRIVILEGE: "PRIVILEGE",
-        s2_lua.LORD_DETAIL: "LORD_DETAIL",
-        s2_lua.HERO_DETAIL: "HERO_DETAIL",
-        s2_lua.HERO_DETAIL_PAGE: "HERO_DETAIL_PAGE",
-        s2_lua.ATLAS_TABS: "ATLAS_TABS",
-    }
-    print("_HOOKS = {")
-    for asset, hook in hooks.items():
-        print(f"    {names[asset]}: bytes.fromhex(")
-        hex_bytes = hook.hex()
-        for start in range(0, len(hex_bytes), 96):
-            print(f'        "{hex_bytes[start:start + 96]}"')
-        print("    ),")
-    print("}")
+def _hook_hex_for_asset(hooks: dict[int, bytes], asset: int) -> str:
+    return hooks[ATLAS_EFFECT if asset in ATLAS_ITEMS else asset].hex()
 
 
-def main() -> None:
-    """Load and exercise the edited game methods with Lua 5.4."""
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("package", type=Path, nargs="?")
-    parser.add_argument("--emit-hooks", action="store_true")
-    parser.add_argument("--pc-native", action="store_true")
-    args = parser.parse_args()
-    lua = LuaRuntime(encoding=None)
-    hooks = _hooks(lua)
-    if args.emit_hooks:
-        _emit_hooks(hooks)
-        return
-    if args.package is None:
-        parser.error("pass the S2 package directory")
-    assert hooks == s2_lua._HOOKS, "compiled hooks changed"
-    install_btree_slot_map()
-    package = QtsPackage(args.package)
-    slots = package.build_slot_map()
+def _verify_hooks_against_extra_text(hooks: dict[int, bytes], extra_text: dict) -> dict[str, dict]:
+    """Verify compiled hooks match `extra_text.json` and return hook entries in its format."""
+    s2_scripts: dict[str, dict] = extra_text["s2_scripts"]
+    matched: dict[str, dict] = {}
+    for asset_hex, entry in s2_scripts.items():
+        if entry.get("kind") != "hook":
+            continue
+        asset = int(asset_hex, 16)
+        compiled_hex = _hook_hex_for_asset(hooks, asset)
+        stored_hex = entry["hook"]
+        assert compiled_hex == stored_hex, f"{asset_hex}: compiled hook differs from extra_text.json"
+        matched[asset_hex] = entry
+    return matched
+
+
+def _write_extra_text_hooks(hooks: dict[int, bytes], extra_text: dict, path: Path) -> None:
+    """Update hook bytecode hex blobs in `extra_text.json` in place."""
+    for asset_hex, entry in extra_text["s2_scripts"].items():
+        if entry.get("kind") != "hook":
+            continue
+        entry["hook"] = _hook_hex_for_asset(hooks, int(asset_hex, 16))
+    path.write_text(json.dumps(extra_text, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def _rewrite_s2_script(
+    asset: int,
+    raw: bytes,
+    extra_text: dict,
+    general: str | None,
+) -> bytes | None:
+    """Apply the S2 rewrite described in `extra_text.json`, or None for other builds/patched chunks."""
+    spec = extra_text["s2_scripts"].get(f"{asset:016X}")
+    if spec is None or not raw.startswith(_SIGNATURE) or sha256(raw).hexdigest() != spec["sha256"]:
+        return None
+    kind = spec["kind"]
+    if kind == "filter":
+        if not general or general == "通用":
+            return None
+        label = general.encode()
+        if len(label) > 40:
+            return None
+        return raw.replace(_string("通用".encode()), _string(label))
+    if kind == "rank":
+        return raw.replace(_string(b"%s%s"), _string(b"%s %s"))
+    if kind == "splices":
+        out = raw
+        for start, end, hex_rep in reversed(spec["splices"]):
+            out = out[:start] + bytes.fromhex(hex_rep) + out[end:]
+        return out
+    if kind == "hook":
+        names = _upvalue_names(raw, spec["children_at"] + 1, spec["debug_end"])
+        return (
+            raw[:spec["count_at"]]
+            + bytes.fromhex(spec["count"])
+            + raw[spec["code_at"]:spec["insert_at"]]
+            + bytes.fromhex(spec["instructions"])
+            + raw[spec["insert_at"]:spec["children_at"]]
+            + b"\x81" + bytes.fromhex(spec["hook"]) + b"\x80" * 3 + names
+            + raw[spec["debug_end"]:]
+        )
+    raise ValueError(f"unknown S2 script kind: {kind}")
+
+
+def _dump_scripts_via_rust(pkg10_dir: Path, out_dir: Path) -> None:
+    """Extract package-10 Lua scripts using the Rust `check_s2_lua --dump-scripts` binary."""
+    subprocess.run(
+        [
+            "cargo",
+            "run",
+            "--locked",
+            "--manifest-path",
+            str(ROOT / "rust" / "hokace" / "Cargo.toml"),
+            "-p",
+            "hokace-core",
+            "--bin",
+            "check_s2_lua",
+            "--",
+            "--dump-scripts",
+            str(pkg10_dir),
+            "--out",
+            str(out_dir),
+        ],
+        check=True,
+    )
+
+
+def _verify_scripts_dir(lua: LuaRuntime, scripts_dir: Path, extra_text: dict) -> None:
     run = lua.eval(b"function(chunk) return assert(load(chunk, nil, 'b')) end")
-    translations = {"通用": "General"}
-    native = None
-    if args.pc_native:
-        from codec_backend import native_module
-
-        backend = getattr(native_module(), "PcCatalogText", None)
-        if backend is None:
-            parser.error("--pc-native needs a built hok_codecs extension")
-        native = backend(translations)
     for asset, paths in _METHODS.items():
-        raw = read_raw(package, slots, asset)
-        assert raw is not None
-        new = lua_edits.rewrite_script(asset, raw, SimpleNamespace(unique=translations))
+        script_path = scripts_dir / f"{asset:016X}.luac"
+        assert script_path.is_file(), f"missing extracted script {script_path}"
+        raw = script_path.read_bytes()
+        new = _rewrite_s2_script(asset, raw, extra_text, "General")
         assert new is not None and new != raw
-        assert s2_lua.rewrite(asset, new, "General") is None
-        assert s2_lua.rewrite(asset, raw + b"\0", "General") is None
-        if native is not None:
-            assert native.script(asset, raw) == new, f"{asset:016X}: Windows Lua differs"
-            assert native.script(asset, new) is None
-            assert native.script(asset, raw + b"\0") is None
-            if asset == s2_lua.FILTER:
-                assert backend({"通用": "Umum"}).script(asset, raw) == s2_lua.rewrite(asset, raw, "Umum")
-                assert backend({}).script(asset, raw) is None
+        assert _rewrite_s2_script(asset, new, extra_text, "General") is None
+        assert _rewrite_s2_script(asset, raw + b"\0", extra_text, "General") is None
+        if asset == FILTER:
+            umum = _rewrite_s2_script(asset, raw, extra_text, "Umum")
+            assert umum is not None and umum != raw and umum != new
+            assert _rewrite_s2_script(asset, raw, extra_text, None) is None
         converted = _Reader(new, opcode_delta=-1).read()
         run(bytes(converted.raw))  # Lua loads the whole chunk without executing game initialization.
-        if asset in s2_lua.ATLAS_ITEMS:
+        if asset in ATLAS_ITEMS:
             wrap = run(converted.method(paths[0] + (0,)))
             lua.execute(_ATLAS_MOCK, wrap)
             print(f"{asset:016X} passed")
@@ -390,6 +744,43 @@ def main() -> None:
         functions = [run(converted.method(path)) for path in paths]
         _exercise(lua, asset, functions)
         print(f"{asset:016X} passed")
+
+
+def main() -> None:
+    """Load and exercise the edited game methods with Lua 5.4."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("package", type=Path, nargs="?")
+    parser.add_argument("--pkg10", type=Path, default=None)
+    parser.add_argument("--scripts-dir", type=Path, default=None)
+    parser.add_argument("--emit-hooks", action="store_true")
+    parser.add_argument("--write-extra-text", action="store_true")
+    parser.add_argument("--extra-text", type=Path, default=EXTRA_TEXT_PATH)
+    args = parser.parse_args()
+
+    extra_text = _load_extra_text(args.extra_text)
+    lua = LuaRuntime(encoding=None)
+    hooks = _hooks(lua, extra_text)
+
+    if args.write_extra_text:
+        _write_extra_text_hooks(hooks, extra_text, args.extra_text)
+        if not args.emit_hooks and args.scripts_dir is None and args.pkg10 is None and args.package is None:
+            return
+
+    matched_entries = _verify_hooks_against_extra_text(hooks, extra_text)
+    if args.emit_hooks:
+        print(json.dumps(matched_entries, indent=1, ensure_ascii=False))
+        return
+
+    pkg10_dir = args.pkg10 or args.package
+    if args.scripts_dir is not None:
+        _verify_scripts_dir(lua, args.scripts_dir, extra_text)
+        return
+    if pkg10_dir is None:
+        parser.error("pass a package-10 directory (or --pkg10 / --scripts-dir)")
+    with tempfile.TemporaryDirectory(prefix="hokace-s2-lua-") as tmp:
+        out_dir = Path(tmp)
+        _dump_scripts_via_rust(pkg10_dir, out_dir)
+        _verify_scripts_dir(lua, out_dir, extra_text)
 
 
 def _exercise(lua: LuaRuntime, asset: int, functions: list) -> None:
@@ -552,9 +943,9 @@ _HERO_ROLE_MOCK = b"""
     """
 
 _MOCKS = {
-    s2_lua.HERO_DETAIL: _HERO_ROLE_MOCK,
-    s2_lua.HERO_DETAIL_PAGE: _HERO_ROLE_MOCK,
-    s2_lua.CAREER_RANK: b"""
+    HERO_DETAIL: _HERO_ROLE_MOCK,
+    HERO_DETAIL_PAGE: _HERO_ROLE_MOCK,
+    CAREER_RANK: b"""
         local peak, profit = ...
         ResData = {COM_GAME_TYPE = {OSGT = 1, OSH_RANK = 2}}
         GameSeasonData = {GetCurSeasonID = function() return 2 end}
@@ -585,7 +976,7 @@ _MOCKS = {
         icon, label = profit(item)
         assert(label == 'Total profit -2586', label)
     """,
-    s2_lua.CAMP_ITEM: b"""
+    CAMP_ITEM: b"""
         local setData = ...
         local configs = {
             {RelationName = 'Three Kingdoms', CardCollection_Icon_Small = '1'},
@@ -623,7 +1014,7 @@ _MOCKS = {
             end
         end
     """,
-    s2_lua.CAMP_BAR: b"""
+    CAMP_BAR: b"""
         local populate = ...
         local viewData = {{}, {}}
         local populated
@@ -646,7 +1037,7 @@ _MOCKS = {
         populate()
         assert(populated and bar.layout.space.x == 22)
     """,
-    s2_lua.PREFAB: b"""
+    PREFAB: b"""
         local create = ...
         local flag = true
         local runner = {}
@@ -672,7 +1063,7 @@ _MOCKS = {
         create(prefab)
         assert(#callbacks == 2)
     """,
-    s2_lua.TOP_CAMP_ITEM: b"""
+    TOP_CAMP_ITEM: b"""
         local bind = ...
         HeroCollect_MiscEnum = {RelationFilter_All = -1}
         PBDataManager = {ResRelationConfDataBin = {Get = function()
@@ -694,13 +1085,13 @@ _MOCKS = {
         bind(item, {relationID = 1, selected = true})
         assert(item.lineupName.fontSize == 20)
     """,
-    s2_lua.FILTER: b"""
+    FILTER: b"""
         local descriptor = ...
         PBDataManager = {ResRelationConfDataBin = {Get = function() return {RelationName = 'Sunset'} end}}
         assert(descriptor({}, -1).className == 'General')
         assert(descriptor({}, 5).className == 'Sunset')
     """,
-    s2_lua.RANK: b"""
+    RANK: b"""
         local title, simple = ...
         local rank = {_ResolveSeasonID = function() return 2 end}
         PBDataManager = {ResRankDataBin = {GetFirst_BySeasonID_Rank_Level = function() return {Rank = 1} end}}
@@ -714,7 +1105,7 @@ _MOCKS = {
         PVPSHOW_CONFIG.ShowRoman = false
         assert(simple(rank, 1, 3, false) == 'Supreme Star 3')
     """,
-    s2_lua.LOBBY_BTN: b"""
+    LOBBY_BTN: b"""
         local setData = ...
         CS = {UnityEngine = {HorizontalWrapMode = {Overflow = 1}, Debug = {LogWarning = function(m) error(m) end}}}
         string.isNullOrEmpty = function(v) return v == nil or v == '' end
@@ -748,7 +1139,7 @@ _MOCKS = {
         setData(items[2], {entryJumpCfg = {Name = 'Chessplayer', Sort = 2, RedName = ''}})
         assert(items[2].name.fontSize == 28 and items[2].name.text == 'Chessplayer')
     """,
-    s2_lua.LORD_LIST: b"""
+    LORD_LIST: b"""
         local setType = ...
         local warnings, timeouts, shown = 0, {}, nil
         CS = {UnityEngine = {Debug = {LogWarning = function() warnings = warnings + 1 end}}}
@@ -763,7 +1154,7 @@ _MOCKS = {
         setType(page, 2)
         assert(page.kind == 2 and shown == false and rawget(_G, 'HOKACE_LordHeader') ~= nil)
     """,
-    s2_lua.MAIN_MENU: b"""
+    MAIN_MENU: b"""
         local setData = ...
         assert(debug.getupvalue(setData, 2) == 'perRowShowCnt')
         debug.setupvalue(setData, 2, 4)
@@ -804,7 +1195,7 @@ _MOCKS = {
             assert(it.content.resizeTextForBestFit == false and it.content.horizontalOverflow == 1)
         end
     """,
-    s2_lua.CAREER: b"""
+    CAREER: b"""
         local setTabs = ...
         local timeouts = {}
         local function vector(x, y) return {x = x, y = y} end
@@ -872,7 +1263,7 @@ _MOCKS = {
         end
         assert(items[1].anchoredPosition.x == -252 and items[3].anchoredPosition.x == 252)
     """,
-    s2_lua.CAREER_STAT: b"""
+    CAREER_STAT: b"""
         local setData = ...
         assert(debug.getupvalue(setData, 1) == 'ShowNameToItemType')
         assert(debug.getupvalue(setData, 2) == '_ENV')
@@ -916,7 +1307,7 @@ _MOCKS = {
         assert(value.fontSize == math.floor(27 * 212 / (#value.text * 27 * 0.3)), value.fontSize)
         assert(#timeouts == 2 and timeouts[1] == 0 and timeouts[2] == 0.5)
     """,
-    s2_lua.PRIVILEGE: b"""
+    PRIVILEGE: b"""
         local refresh = ...
         local timeouts = {}
         local function vector(x, y, z) return {x = x, y = y, z = z} end
@@ -949,7 +1340,7 @@ _MOCKS = {
         assert(item.kind == 1 and icon.anchoredPosition.x == -82, icon.anchoredPosition.x)
         assert(graphic.raycastTarget == true and #timeouts == 1 and timeouts[1] == 0)
     """,
-    s2_lua.LORD_DETAIL: b"""
+    LORD_DETAIL: b"""
         local switch = ...
         local timeouts, calls = {}, {}
         local function vector(x, y, z) return {x = x, y = y, z = z} end
@@ -1014,7 +1405,7 @@ _MOCKS = {
         assert(x > -150 and x < operation.children.Line_Operation02.anchoredPosition.x)
         assert(layout.spacing == 10 and skin.resizeTextForBestFit == false)
     """,
-    s2_lua.ATLAS_TABS: b"""
+    ATLAS_TABS: b"""
         local initMain = ...
         local timeouts, setOptions, single = {}, nil, false
         local function vector(x, y) return {x = x, y = y} end
