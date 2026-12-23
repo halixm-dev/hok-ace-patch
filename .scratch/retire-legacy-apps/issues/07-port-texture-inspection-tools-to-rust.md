@@ -1,6 +1,6 @@
 # Port texture game-update inspection tools to `hokace-core`
 
-Status: ready-for-agent
+Status: done
 Phase: 2 (between Release +1 and Release +2)
 Depends on: 05
 Estimated budget: ~200k tokens
@@ -22,9 +22,9 @@ Reuse existing `hokace-core` (`qtsvfs`, `qts_relocate::read_raw`, `catalog`, `mo
 
 ## Acceptance criteria
 
-- [ ] Both Rust binaries compile cleanly under `cargo build --locked --manifest-path rust/hokace/Cargo.toml -p hokace-core`.
-- [ ] Unit tests cover geometry parsing (`WxH@BxB`), candidate factorization/aspect filtering, synthetic QtsVFS size indexing, catalog payload decoding, ASTC decoding, and PNG output without requiring a local game dump.
-- [ ] `cargo test --locked --manifest-path rust/hokace/Cargo.toml -p hokace-core` and `cargo clippy` pass cleanly.
+- [x] Both Rust binaries compile cleanly under `cargo build --locked --manifest-path rust/hokace/Cargo.toml -p hokace-core`.
+- [x] Unit tests cover geometry parsing (`WxH@BxB`), candidate factorization/aspect filtering, synthetic QtsVFS size indexing, catalog payload decoding, ASTC decoding, and PNG output without requiring a local game dump.
+- [x] `cargo test --locked --manifest-path rust/hokace/Cargo.toml -p hokace-core` and `cargo clippy` pass cleanly.
 
 ## Out of scope
 
