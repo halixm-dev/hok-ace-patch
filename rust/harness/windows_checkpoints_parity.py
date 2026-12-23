@@ -63,7 +63,7 @@ def prepare(root: Path) -> None:
         _write(root / name, files)
     (root / "pristine/1/1.info").write_bytes(b'{"version":"synthetic"}')
     (root / "summary.json").write_text(json.dumps(PRISTINE_SUMMARY), encoding="utf-8")
-    vectors = read_record(ROOT / "tools/research/fixtures/run_artifacts/vectors.json")
+    vectors = read_record(ROOT / "rust/hokace/core/fixtures/run_artifacts/vectors.json")
     (root / "producer.json").write_text(json.dumps(vectors["receipt"]["identity"]["producer"]),
                                         encoding="utf-8")
 

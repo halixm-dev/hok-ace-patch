@@ -1,6 +1,6 @@
 # Promote Rust data files to source of truth & relocate Rust fixtures
 
-Status: ready-for-agent
+Status: done
 Phase: 2 (between Release +1 and Release +2)
 Depends on: 02
 Estimated budget: ~160k tokens
@@ -28,11 +28,11 @@ Sever every compile-time, test-time, and generator dependency that `rust/hokace/
 
 ## Acceptance criteria
 
-- [ ] `grep` across `rust/hokace/core/src/` and `rust/generators/` shows zero references to `tools/*.py`, `tools/research/fixtures/`, `tools/research/catalog_*.json`, or `resources/runtime/` (outside the check binaries explicitly scheduled for Ticket 11's path cleanup: `check_android_platform.rs`, `check_changed_input_controls.rs`, `check_update_redownload.rs`, and `research_checks/{ui_strings,references}.rs`).
-- [ ] `rust/generators/extra_text_tables.py` and `rust/generators/title_sizes.py` are deleted; `flutter_ui.py`, `pinyin_table.py`, `casefold_table.py`, and `json_errors.py` remain intact.
-- [ ] `cargo test --locked --manifest-path rust/hokace/Cargo.toml` passes (including all 12 `kotlin_saved_state` fixtures and `run_artifacts` vectors).
-- [ ] Rust binaries `apply_catalog_fixes`, `check_graphics`, `atlas_sprites labels --check`, and `research_checks check_run_artifacts` all pass.
-- [ ] Standalone offline Rust tests or zero-arg checks in `.github/workflows/checks.yml` cover the 6 remaining suites (`check_append` synthetic tests and `check_windows_{checkpoints,controls,file_transaction,recovery,signing}`) before Ticket 11 deletes `android.yml`.
+- [x] `grep` across `rust/hokace/core/src/` and `rust/generators/` shows zero references to `tools/*.py`, `tools/research/fixtures/`, `tools/research/catalog_*.json`, or `resources/runtime/` (outside the check binaries explicitly scheduled for Ticket 11's path cleanup: `check_android_platform.rs`, `check_changed_input_controls.rs`, `check_update_redownload.rs`, and `research_checks/{ui_strings,references}.rs`).
+- [x] `rust/generators/extra_text_tables.py` and `rust/generators/title_sizes.py` are deleted; `flutter_ui.py`, `pinyin_table.py`, `casefold_table.py`, and `json_errors.py` remain intact.
+- [x] `cargo test --locked --manifest-path rust/hokace/Cargo.toml` passes (including all 12 `kotlin_saved_state` fixtures and `run_artifacts` vectors).
+- [x] Rust binaries `apply_catalog_fixes`, `check_graphics`, `atlas_sprites labels --check`, and `research_checks check_run_artifacts` all pass.
+- [x] Standalone offline Rust tests or zero-arg checks in `.github/workflows/checks.yml` cover the 6 remaining suites (`check_append` synthetic tests and `check_windows_{checkpoints,controls,file_transaction,recovery,signing}`) before Ticket 11 deletes `android.yml`.
 
 ## Out of scope
 

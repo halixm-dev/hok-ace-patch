@@ -4,7 +4,7 @@ Cases, each a line of ``<dir>/calls.jsonl`` (``{"fn", "args", "result"}``):
 
 - ``canonical`` (``canonical_bytes`` and ``identity_key``), ``relative_path``, ``validate_manifest``
   and ``check_input`` (``make_input_identity``) over the shared vectors
-  (``tools/research/fixtures/run_artifacts/vectors.json``) and generated mutations of them;
+  (``rust/hokace/core/fixtures/run_artifacts/vectors.json``) and generated mutations of them;
 - ``read_record`` of written records (the vectors' invalid JSON, duplicates, constants, BOM, a hard
   link, the byte limit);
 - ``installed_state_key`` mutations;
@@ -36,7 +36,7 @@ import patch_summary  # noqa: E402
 import run_artifacts as ra  # noqa: E402
 from relocate_tap import Recorder, _run  # noqa: E402
 
-VECTORS = ROOT / "tools" / "research" / "fixtures" / "run_artifacts" / "vectors.json"
+VECTORS = ROOT / "rust" / "hokace" / "core" / "fixtures" / "run_artifacts" / "vectors.json"
 
 
 def _canonical(rec: Recorder, vectors: dict) -> None:

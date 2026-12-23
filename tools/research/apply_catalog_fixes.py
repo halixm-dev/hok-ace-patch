@@ -4,7 +4,7 @@ Three kinds of change, all keyed by the Chinese source string in a catalog's `un
 
 - the Indonesian fixes below (`CHANGE`, `ADD`): labels the user wants in English, and the 1.5.0.1 card
   texts the catalog only knew in their earlier wording;
-- `catalog_rewrites.json` beside this script: entries both catalogs have but carry as garbled machine
+- `resources/catalog_fixes/catalog_rewrites.json`: entries both catalogs have but carry as garbled machine
   translation ("♪ Time for your Hero ♪", "At least.2One."), each rewritten in Indonesian (`id`) and,
   where the English is garbled too, in English (`en`). It covers every Diamond Frenzy talent text (the
   121 entries headed `…系列`), whose headings read `<name> Series` and `Seri <name>`, and a review of
@@ -12,11 +12,11 @@ Three kinds of change, all keyed by the Chinese source string in a catalog's `un
   `╈Exit`, `╧Perfect Revive`, `╉Afterlife Totem`), 阵营 reads Faction, and the Indonesian follows the
   wording rules in docs/features/indonesian-language.md. Every rewrite passes the runtime's
   `validate_translation`;
-- `catalog_additions.json` beside this script: strings a game update added or rewrote that neither
+- `resources/catalog_fixes/catalog_additions.json`: strings a game update added or rewrote that neither
   catalog has, each with an English (`en`) and an Indonesian (`id`) translation. It is generated from a
   scan of a pulled device dump and lists only strings the runtime's `validate_translation` accepts.
   An addition upstream has since translated is left to upstream and reported.
-- `catalog_english_fixes.json` beside this script: whole English strings mapped to their corrected form,
+- `resources/catalog_fixes/catalog_english_fixes.json`: whole English strings mapped to their corrected form,
   for a slip upstream repeats across hundreds of entries. It holds the verb uses of "Usage" (使用): a Hero
   Card or a count of cards is played ("play a Hero Card", "Play 8 different Cards"), every other card and
   everything else is used ("use a Tactics Card", "Use on a friendly Hero", "use Ancient Coins"), as the
@@ -40,10 +40,10 @@ merging an upstream `resources/catalog*/catalog.json.gz`:
 import gzip, io, json, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-ADDITIONS = json.loads((pathlib.Path(__file__).with_name("catalog_additions.json")).read_text(encoding="utf-8"))
-REWRITES = json.loads((pathlib.Path(__file__).with_name("catalog_rewrites.json")).read_text(encoding="utf-8"))
+ADDITIONS = json.loads((ROOT / "resources/catalog_fixes/catalog_additions.json").read_text(encoding="utf-8"))
+REWRITES = json.loads((ROOT / "resources/catalog_fixes/catalog_rewrites.json").read_text(encoding="utf-8"))
 ENGLISH_FIXES = json.loads(
-    (pathlib.Path(__file__).with_name("catalog_english_fixes.json")).read_text(encoding="utf-8"))
+    (ROOT / "resources/catalog_fixes/catalog_english_fixes.json").read_text(encoding="utf-8"))
 # 香香 (double 香) is "Xiang Xiang"; a single 香 is "Xiang". Upstream and earlier rewrites wrote the
 # romanization "Xiangxiang", and an intermediate fix wrote bare "Xiang"; normalize those in both
 # catalogs' translations and `english_updates` new texts, keyed on the Chinese source.

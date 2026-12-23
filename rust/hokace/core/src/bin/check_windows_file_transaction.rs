@@ -1,5 +1,8 @@
 //! Exercise the Windows file transaction against the offline reference fake device.
 
+#[path = "windows_test_support/mod.rs"]
+mod windows_test_support;
+
 use std::{
     cell::RefCell,
     collections::BTreeMap,
@@ -18,10 +21,34 @@ use hokace_core::{
     scan::PyError,
 };
 use serde_json::{Value, json};
+use windows_test_support::fake_adb::{FakeAdb, Faults};
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 const SERIAL: &str = "fixture-phone";
+const ALL_CASES: [&str; 21] = [
+    "before_upload",
+    "after_upload",
+    "before_temp_copy",
+    "after_temp_copy",
+    "before_temp_hash",
+    "after_temp_hash",
+    "before_rename",
+    "partial-copy",
+    "explicit-removal",
+    "unrelated-delta",
+    "lost-reply",
+    "interrupted-rollback",
+    "watchdog-rollback",
+    "external-change",
+    "corrupt-live",
+    "normal-failure",
+    "finalize-replay",
+    "remove-retired",
+    "retry-budget",
+    "stop-rollback",
+    "staged-corruption",
+];
 const CUTS: [&str; 7] = [
     "before_upload",
     "after_upload",
@@ -40,13 +67,87 @@ fn fixture_io(error_value: io::Error) -> PyError {
     error(error_value.to_string())
 }
 
-struct Fixture {
+enum Fixture {
+    Process(ProcessFixture),
+    InProcess(FakeAdb),
+}
+
+impl Fixture {
+    fn start(python: &Path, harness: &Path, root: &Path) -> Result<Self> {
+        Ok(Self::Process(ProcessFixture::start(python, harness, root)?))
+    }
+
+    fn in_process(root: &Path) -> Result<Self> {
+        Ok(Self::InProcess(FakeAdb::new(&root.join("phone"))?))
+    }
+
+    fn request(&mut self, body: Value) -> std::result::Result<Value, PyError> {
+        match self {
+            Self::Process(inner) => inner.request(body),
+            Self::InProcess(adb) => match body["op"].as_str().unwrap_or_default() {
+                "shell" => {
+                    let cmd = body["command"]
+                        .as_str()
+                        .ok_or_else(|| error("Missing shell command"))?;
+                    Ok(json!(adb.shell(cmd)?))
+                }
+                "push" => {
+                    let src = body["source"]
+                        .as_str()
+                        .ok_or_else(|| error("Missing push source"))?;
+                    let dst = body["destination"]
+                        .as_str()
+                        .ok_or_else(|| error("Missing push destination"))?;
+                    adb.push(Path::new(src), dst)?;
+                    Ok(Value::Null)
+                }
+                "faults" => {
+                    let cuts_obj = body["cuts"]
+                        .as_object()
+                        .ok_or_else(|| error("Missing faults cuts object"))?;
+                    let mut cuts = Vec::with_capacity(cuts_obj.len());
+                    for (k, v) in cuts_obj {
+                        let count = v
+                            .as_u64()
+                            .ok_or_else(|| error("Invalid fault cut count"))?
+                            as usize;
+                        cuts.push((k.clone(), count));
+                    }
+                    adb.faults = Faults::with_cuts(cuts)?;
+                    Ok(Value::Null)
+                }
+                "partial" => {
+                    adb.partial_temp_copy = body["bytes"].as_u64().map(|n| n as usize);
+                    Ok(Value::Null)
+                }
+                "corrupt-rename" => {
+                    adb.corrupt_rename = true;
+                    Ok(Value::Null)
+                }
+                "counts" => Ok(adb.counts_json()),
+                "last-write" => adb
+                    .last_write_name()
+                    .map(|name| json!(name))
+                    .ok_or_else(|| error("No recorded file-transaction write")),
+                op => Err(error(format!("Unexpected fixture request op: {op}"))),
+            },
+        }
+    }
+
+    fn faults(&mut self, cuts: Value) -> std::result::Result<(), PyError> {
+        self.request(json!({"op": "faults", "cuts": cuts}))?;
+        Ok(())
+    }
+}
+
+struct ProcessFixture {
     child: Child,
     input: Option<ChildStdin>,
     output: BufReader<ChildStdout>,
 }
 
-impl Fixture {
+#[allow(dead_code)]
+impl ProcessFixture {
     fn start(python: &Path, harness: &Path, root: &Path) -> Result<Self> {
         let mut child = Command::new(python)
             .arg(harness)
@@ -88,7 +189,7 @@ impl Fixture {
     }
 }
 
-impl Drop for Fixture {
+impl Drop for ProcessFixture {
     fn drop(&mut self) {
         self.input.take();
         let _ = self.child.wait();
@@ -339,7 +440,11 @@ fn exercise(case: &str, root: &Path, mut owner: OwnedRun, fake: &RefCell<Fixture
     Ok(())
 }
 
-fn run(case: &str, root: &Path, python: &Path, harness: &Path) -> Result<()> {
+fn run_with_fixture(
+    case: &str,
+    root: &Path,
+    make_fixture: impl FnOnce(&Path) -> Result<Fixture>,
+) -> Result<()> {
     fs::create_dir(root)?;
     let work = root.join("work");
     fs::create_dir(&work)?;
@@ -372,7 +477,7 @@ fn run(case: &str, root: &Path, python: &Path, harness: &Path) -> Result<()> {
         write(&root.join("phone-watchdog").join(name), data)?;
         write(&recovery.join("Watchdog").join(name), data)?;
     }
-    let fake = RefCell::new(Fixture::start(python, harness, root)?);
+    let fake = RefCell::new(make_fixture(root)?);
     let mut shell = transport(&fake);
     let mut inventory = shell.inventory(&id)?;
     inventory["target"] = target;
@@ -441,12 +546,31 @@ fn run(case: &str, root: &Path, python: &Path, harness: &Path) -> Result<()> {
     exercise(case, root, owner, &fake)
 }
 
+fn self_check() -> Result<()> {
+    let temp = windows_test_support::resolved_temp_dir("windows-file-tx-self-check");
+    for case in ALL_CASES {
+        let case_root = temp.path().join(case);
+        run_with_fixture(case, &case_root, Fixture::in_process)
+            .map_err(|err| format!("{case}: {err}"))?;
+    }
+    println!(
+        "PASS check_windows_file_transaction --self-check ({} cases)",
+        ALL_CASES.len()
+    );
+    Ok(())
+}
+
 fn main() -> ExitCode {
     let args: Vec<_> = env::args_os().skip(1).collect();
     let result = match args.as_slice() {
+        [mode] if mode == "--self-check" => self_check(),
         [case, root, python, harness] => std::path::absolute(PathBuf::from(root))
             .map_err(Into::into)
-            .and_then(|root| run(&case.to_string_lossy(), &root, Path::new(python), Path::new(harness))),
+            .and_then(|root| {
+                run_with_fixture(&case.to_string_lossy(), &root, |r| {
+                    Fixture::start(Path::new(python), Path::new(harness), r)
+                })
+            }),
         _ => Err("Usage: check_windows_file_transaction <case> <new-work-dir> <python> <fixture-harness>".into()),
     };
     match result {

@@ -309,7 +309,7 @@ lift). It runs before `flutter build` and in CI's checks job, and writes:
 - **T6 Saved state**: a phone can upgrade mid-recovery. The Rust core must read every record the Kotlin
   app wrote under `filesDir` (RunStore, SessionJournal, FirstSetupJournal, RecoveryStore, the pristine
   delta, receipts) and its SharedPreferences keys (`shell-provider/provider`, `worker-starter`). Record
-  fixtures from the Kotlin app before the lift. `tools/research/fixtures/run_artifacts` is already shared
+  fixtures from the Kotlin app before the lift. `rust/hokace/core/fixtures/run_artifacts` is already shared
   test data (build.gradle.kts:189).
 - **T7 Worker process**: the `app_process` worker runs this APK's dex as uid 2000 or 0, with no Context
   (ShellServiceStarter.kt:12-22). It must not touch Flutter or FRB classes. If it ever loads the Rust

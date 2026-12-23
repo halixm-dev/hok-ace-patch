@@ -42,7 +42,7 @@ struct Rules {
 
 impl Rules {
     fn load() -> Result<Self> {
-        let dir = Path::new("tools/research");
+        let dir = Path::new("resources/catalog_fixes");
         Ok(Self {
             additions: serde_json::from_slice(&fs::read(dir.join("catalog_additions.json"))?)?,
             rewrites: serde_json::from_slice(&fs::read(dir.join("catalog_rewrites.json"))?)?,

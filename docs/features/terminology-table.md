@@ -143,7 +143,7 @@ next. On the English catalog the `夺取` link label is "Steal" 7 times, "Plunde
   the card has no title in the Secret Technique atlas. That adds English 8 strings and 1 update row, and
   Indonesian 5 strings, with the same checks. One of the decrees, `特权决策`, reads **Privileged Decree**
   (its label read Privileged Decision in both catalogs). Garbled strings a term cannot mend went to
-  `tools/research/catalog_rewrites.json`, in both languages: the five Resource Redistribution texts
+  `resources/catalog_fixes/catalog_rewrites.json`, in both languages: the five Resource Redistribution texts
   (`有棋手被淘汰时…`, such as "get5{Energy}and1Basic Equipment plate.Additional Privileges for
   decision-makers:For Special Equipment plate", seen on the phone), the untagged Privileged Decree line,
   and the `决策颁布` label (Decree Issued).

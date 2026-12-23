@@ -1,8 +1,8 @@
 //! `tools/extra_text.py`: the third patch pass, Chinese strings in assets the PC catalog has no
 //! localization table for (allowlisted config bins, named Lua scripts, Unity prefab labels).
 //!
-//! The pass's tables (`SCRIPT_EDITS` and the rest) are read from `data/extra_text.json`, which
-//! `rust/generators/extra_text_tables.py` writes from the Python module, so Python stays their source.
+//! The pass's tables (`SCRIPT_EDITS` and the rest) are read from `data/extra_text.json`, which is
+//! edited directly as the primary source of truth.
 
 use std::collections::{HashMap, HashSet};
 use std::fs;
@@ -23,7 +23,7 @@ use crate::resource_tokens::{Terms, expand_resource_tokens, expand_tokens};
 use crate::scan::{self, Package, PyError};
 use crate::{config_bin, lineup_codes, pb_text, pystr, s2_lua, unity_text};
 
-/// The tables `extra_text_tables.py` writes, in the Python module's own order.
+/// The extra-text tables loaded directly from `data/extra_text.json`.
 pub struct Tables {
     pub bot_name_assets: HashSet<u64>,
     pub safe_assets: Vec<u64>,

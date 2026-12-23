@@ -49,10 +49,10 @@ from wxq_patch import adaptive  # noqa: E402
 CATALOG = ROOT / "resources" / "catalog"
 # A device sprite table recorded from the phone's game data of 2026-10-10 (atlas_sprites.py table), so
 # the sprite-aware port is exercised on a real moved layout without a dump.
-LAYOUT_FIXTURE = ROOT / "tools" / "research" / "fixtures" / "13C19E4E4486B31C_rects.json"
+LAYOUT_FIXTURE = ROOT / "rust" / "hokace" / "core" / "fixtures" / "graphics" / "13C19E4E4486B31C_rects.json"
 # Pristine copies (phone, game data 1.9.2.4) of the three kinds of asset a title relayout rewrites: the
 # LordSkillCardAtlas Sprite table, its TimiAtlas, and Qiao Xi's card prefab (Symphony of Tides).
-FIXTURES = ROOT / "tools" / "research" / "fixtures"
+FIXTURES = ROOT / "rust" / "hokace" / "core" / "fixtures" / "graphics"
 TITLE_FIXTURES = {0xF86A7241DD039F73: "F86A7241DD039F73.bin", 0xEFF7C954C6C31786: "EFF7C954C6C31786.bin",
                   0x0DC65BAEC80F297C: "0DC65BAEC80F297C.bin"}
 PREVIEWS = CATALOG / "previews"

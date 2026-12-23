@@ -283,7 +283,7 @@ def main(binary: Path, release_dir: Path | None = None) -> None:
     from run_artifacts import read_record
     from windows_workflow_smoke import build_fake_adb
 
-    vectors = read_record(ROOT / "tools/research/fixtures/run_artifacts/vectors.json")
+    vectors = read_record(ROOT / "rust/hokace/core/fixtures/run_artifacts/vectors.json")
     producer = vectors["receipt"]["identity"]["producer"]
     producer_json = json.dumps(producer)
 

@@ -47,7 +47,7 @@ impl TitleMetrics {
                     .is_none_or(|entry| entry.0 != title)
             })
         {
-            return Err("Title sizes are out of date. Run rust/generators/title_sizes.py.".into());
+            return Err("Title sizes are out of date. Update rust/hokace/core/data/title_sizes.json directly.".into());
         }
         Ok(metrics)
     }

@@ -47,7 +47,7 @@ class SigningReuse(unittest.TestCase):
             self.patcher = patcher_core.Patcher(RecoveryUi(), self.work, transport=FakeFileTransport(adb))
         self.patcher.run_owner, self.patcher.run_store = self.owner, self.store
         self.patcher.adb = self.adb = adb
-        self.producer = copy.deepcopy(read_record(ROOT / "tools/research/fixtures/run_artifacts/vectors.json")
+        self.producer = copy.deepcopy(read_record(ROOT / "rust/hokace/core/fixtures/run_artifacts/vectors.json")
                                       ["receipt"]["identity"]["producer"])
         self.patcher._producer, self.patcher._producer_checked = self.producer, True
         self.calls: list[dict] = []

@@ -379,7 +379,7 @@ Measured (all with `.venv`, Python 3.12):
 | case | result |
 |---|---|
 | `check_graphics.py` `[11]`, synthetic texture at the shipped `layout.json` | every title on the block grid, none overlapping another or within 1 px of the art; all 32 labels at their boxes (worst mean 2.80 after ASTC at 36 pt; 2.18 at 22 pt in the Chinese boxes); only their 23 264 candidate blocks may change; the Indonesian catalog draws the same bytes; deterministic; a re-run changes nothing; a resized or missing sprite, a texture of another size, or the pristine (unmoved) sprite table is refused |
-| `check_graphics.py` `[12]`, `relayout` on pristine fixtures (`tools/research/fixtures/`: the Sprite table, the TimiAtlas and Qiao Xi's prefab, from the phone at 1.9.2.4) | all three move, none changes length; the table reads back at the layout's boxes and only the titles' four fields change; the TimiAtlas carries every new rect and pivot; Qiao Xi's `Title` takes its sprite's new size; a re-run returns nothing to write; an art sprite moved, a title at neither rect, a box at neither size, a missing asset or bytes that do not parse each refuse |
+| `check_graphics.py` `[12]`, `relayout` on pristine fixtures (`rust/hokace/core/fixtures/graphics/`: the Sprite table, the TimiAtlas and Qiao Xi's prefab, from the phone at 1.9.2.4) | all three move, none changes length; the table reads back at the layout's boxes and only the titles' four fields change; the TimiAtlas carries every new rect and pivot; Qiao Xi's `Title` takes its sprite's new size; a re-run returns nothing to write; an art sprite moved, a title at neither rect, a box at neither size, a missing asset or bytes that do not parse each refuse |
 | offline texture pass over the phone's pristine package `19` (1.9.2.4) | 14 textures translated, nothing skipped, 35 layout assets moved (Sprite table, TimiAtlas, 33 prefabs); 49 assets changed in all, none outside the layout and the catalog textures; `relayout` over the output returns nothing; a re-run writes nothing |
 | the 1.9.x dump's own atlas | 14 943 blocks change, none outside the title boxes; the six other sprites (strip, art, portraits) are untouched; a re-run changes nothing; English and Indonesian draw the same bytes; 3.4 s |
 | the three catalog atlases on the same dump, before and after the refactor that shares the label drawing and re-encode | byte-identical |
@@ -491,7 +491,7 @@ LordAtlas texture **`8DDCE9D259B27700`** (`UIResources/Lord/Atlas/LordAtlas`, 10
   first repo labels drawn per language. English is START GAME, Indonesian MULAI GAME. Each is the
   catalog's own render for that language (`863114A42F12EF76.blocks`), re-shaded row by row to the event
   label's measured colour, alpha kept. The user chose these drafts over hand-finished art (2026-11-21;
-  `.scratch/event-start-button/`). Like every `labels/` file they are the shipped source of truth.
+  [event start button evidence](../evidence/2026-11-20-to-22.md#2026-11-21--event-start-button-the-super-weekend-label-found-and-drawn-from-repo-art--measurement)). Like every `labels/` file they are the shipped source of truth.
   `atlas_sprites.py labels --check` checks each language's file for size, RGBA and a transparent outer
   ring.
 - **The pass.** `mobile_graphics.LABEL_TEXTURES` names the texture with its size and art name.
@@ -559,7 +559,7 @@ S2 redrew the lobby and room buttons and re-packed three atlases of package 19. 
   RANK TAK COCOK, MENCARI. SUPER WEEKEND keeps the English art. Each is Barlow Condensed Bold at the
   English fill height, coloured from a smoothed copy of the English fill, with the English dark lower-right
   edge redrawn (`.scratch/s2-artwork/id_labels.py`). The Career labels stay English in both languages.
-- **Checks.** The title fixtures in `tools/research/fixtures/` now come from S2's package 19. Check [10]
+- **Checks.** The title fixtures in `rust/hokace/core/fixtures/graphics/` now come from S2's package 19. Check [10]
   counts only the Career sprites its 1.x layout fixture holds.
 
 ### The PC edition: the same ports in BC7 (2026-11-20)

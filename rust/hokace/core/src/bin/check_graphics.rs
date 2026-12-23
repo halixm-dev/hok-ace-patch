@@ -29,7 +29,7 @@ const READY: i128 = 0xE86D_F431_67CA_2143;
 const TITLE: &str = "0B4DA7A85D27E87A";
 const CATALOG: &str = "resources/catalog";
 const ID_CATALOG: &str = "resources/catalog_id";
-const FIXTURES: &str = "tools/research/fixtures";
+const FIXTURES: &str = "rust/hokace/core/fixtures/graphics";
 
 #[derive(Default)]
 struct Report {

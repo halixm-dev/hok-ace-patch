@@ -118,7 +118,7 @@ mod tests {
     use crate::android_stores::durable_files::delete_tree;
 
     const VECTORS_JSON: &str =
-        include_str!("../../../../../tools/research/fixtures/run_artifacts/vectors.json");
+        include_str!("../../fixtures/run_artifacts/vectors.json");
 
     fn vectors() -> Value {
         serde_json::from_str(VECTORS_JSON).expect("parse vectors.json")

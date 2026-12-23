@@ -18,7 +18,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).absolute().parents[1]))
 import run_artifacts as artifacts
 
-VECTORS = Path(__file__).parent / "fixtures/run_artifacts/vectors.json"
+VECTORS = Path(__file__).resolve().parents[2] / "rust/hokace/core/fixtures/run_artifacts/vectors.json"
 
 
 def _refused(call) -> None:

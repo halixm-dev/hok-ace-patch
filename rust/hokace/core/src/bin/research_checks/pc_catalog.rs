@@ -10,6 +10,7 @@ use std::collections::{BTreeMap, HashSet};
 use std::fs::{self, File};
 use std::io::{self, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime};
 
 use flate2::Compression;
 use flate2::read::MultiGzDecoder;
@@ -334,6 +335,13 @@ fn test_pc_catalog_caching(scratch: &Path, repo_root: &Path) -> CheckResult<()> 
         .join("builtin")
         .join("19");
     build_synthetic_package(&pkg19, "19", &[(REGION_ATLAS, &updated_bytes)])?;
+    // Bump mtime past Windows NTFS's ~15.6 ms clock-tick granularity so package_stamps
+    // always detects the rewritten shard even when its byte length is unchanged.
+    let bumped = SystemTime::now() + Duration::from_secs(2);
+    File::options()
+        .write(true)
+        .open(pkg19.join("19_0.db"))?
+        .set_modified(bumped)?;
     let third = pc_catalog::build(&build_req(&[]), &mut noop)?;
     require(!third.cached, "mutated package should invalidate cache")?;
 

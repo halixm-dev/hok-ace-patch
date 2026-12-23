@@ -55,9 +55,9 @@ pub(super) fn copy_tree(source: &Path, target: &Path) -> Result<()> {
 }
 
 pub(super) struct Phone {
-    child: Child,
+    child: Option<Child>,
     input: Option<ChildStdin>,
-    output: BufReader<ChildStdout>,
+    output: Option<BufReader<ChildStdout>>, in_process: Option<super::windows_test_support::fake_adb::FakeAdb>,
 }
 
 impl Phone {
@@ -74,9 +74,9 @@ impl Phone {
         let input = child.stdin.take();
         let output = BufReader::new(child.stdout.take().expect("fixture stdout"));
         Ok(Self {
-            child,
+            child: Some(child),
             input,
-            output,
+            output: Some(output), in_process: None,
         })
     }
 
@@ -86,7 +86,7 @@ impl Phone {
         writeln!(input, "{request}").map_err(error)?;
         input.flush().map_err(error)?;
         let mut line = String::new();
-        self.output.read_line(&mut line).map_err(error)?;
+        self.output.as_mut().expect("fixture stdout").read_line(&mut line).map_err(error)?;
         let response: Value = serde_json::from_str(&line).map_err(|cause| {
             PyError::new("FixtureError", format!("{request}: {cause} ({line:?})"))
         })?;
@@ -105,26 +105,26 @@ impl Phone {
     }
 
     pub fn set_installed(&mut self, path: Option<&Path>) -> Result<()> {
-        self.rpc(json!({"op":"installed","path":path}))?;
+        if let Some(adb) = self.in_process.as_mut() { adb.set_installed_from_path(path)?; } else { self.rpc(json!({"op":"installed","path":path}))?; }
         Ok(())
     }
 
     pub fn partial(&mut self, bytes: Option<u64>) -> Result<()> {
-        self.rpc(json!({"op":"partial","bytes":bytes}))?;
+        if let Some(adb) = self.in_process.as_mut() { adb.partial_temp_copy = bytes.map(|n| n as usize); } else { self.rpc(json!({"op":"partial","bytes":bytes}))?; }
         Ok(())
     }
 
     fn require_access(&mut self, enabled: bool) -> Result<()> {
-        self.rpc(json!({"op":"require-access","enabled":enabled}))?;
+        if let Some(adb) = self.in_process.as_mut() { adb.require_debuggable_run_as = enabled; } else { self.rpc(json!({"op":"require-access","enabled":enabled}))?; }
         Ok(())
     }
 
     pub fn stats(&mut self) -> Result<Value> {
-        Ok(self.rpc(json!({"op":"stats"}))?)
+        if let Some(adb) = self.in_process.as_mut() { Ok(adb.stats_json()?) } else { Ok(self.rpc(json!({"op":"stats"}))?) }
     }
 
     pub fn audit(&mut self) -> Result<Value> {
-        Ok(self.rpc(json!({"op":"audit"}))?)
+        if let Some(adb) = self.in_process.as_mut() { Ok(json!(adb.events)) } else { Ok(self.rpc(json!({"op":"audit"}))?) }
     }
 }
 
@@ -135,7 +135,7 @@ impl Runner for Phone {
         args: &[OsString],
         _: Duration,
     ) -> std::result::Result<Output, PyError> {
-        let args: Vec<_> = args.iter().map(|arg| arg.to_string_lossy()).collect();
+        if let Some(adb) = self.in_process.as_mut() { return super::in_process::run_adb(adb, args); } let args: Vec<_> = args.iter().map(|arg| arg.to_string_lossy()).collect();
         let value = self.rpc(json!({"op":"adb","args":args}))?;
         Ok(Output {
             success: true,
@@ -148,7 +148,7 @@ impl Runner for Phone {
 impl Drop for Phone {
     fn drop(&mut self) {
         self.input.take();
-        let _ = self.child.wait();
+        if let Some(mut child) = self.child.take() { let _ = child.wait(); }
     }
 }
 
@@ -263,7 +263,7 @@ impl Fixture {
         owner.authorize(if remove { "remove" } else { "translate" }, "en")?;
         owner.update(map(&json!({"lifecycle":"preparing"})))?;
         copy_tree(&inputs.join("pristine"), &root.join("phone"))?;
-        let phone = Phone::start(python, harness, &root)?;
+        let phone = if python.as_os_str().is_empty() { Phone { child: None, input: None, output: None, in_process: Some(super::in_process::new_fake_adb(&root)?) } } else { Phone::start(python, harness, &root)? };
         let mut adb = AdbDevice::new(root.join("unused-fixture-adb.exe"), phone);
         adb.bind(SERIAL, Some(0))?;
         let mut fixture = Self {

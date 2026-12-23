@@ -118,7 +118,7 @@ def main() -> None:
         with patch.dict(os.environ, {"HOK_APK": "python"}):
             fixtures(inputs)
         expected = python_observations(work, inputs)
-        producer = ROOT / "tools/research/fixtures/run_artifacts/vectors.json"
+        producer = ROOT / "rust/hokace/core/fixtures/run_artifacts/vectors.json"
         output = subprocess.run([str(args.binary.resolve()), str(work), str(inputs),
                                  str(reference.patcher_core.BUNDLE), str(producer)],
                                 capture_output=True, text=True, timeout=360)

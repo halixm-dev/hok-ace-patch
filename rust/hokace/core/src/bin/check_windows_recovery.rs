@@ -4,6 +4,8 @@
 mod apks;
 #[path = "check_windows_recovery/runs.rs"]
 mod runs;
+#[path = "windows_test_support/mod.rs"]
+mod windows_test_support;
 
 use std::{env, fs, path::Path, sync::Arc};
 
@@ -45,6 +47,18 @@ fn main() {
                 Ok(_) => panic!("child acquired a held lock"),
             }
         }
+        [mode] if mode == "--self-check" => {
+            let temp = windows_test_support::resolved_temp_dir("windows-recovery-self-check");
+            let inputs = temp.path().join("fixtures");
+            let root = temp.path().join("native");
+            let bundle = Path::new("resources");
+            windows_test_support::build_recovery_fixtures(&inputs, bundle)
+                .expect("build synthetic recovery APK fixtures");
+            fs::create_dir(&root).expect("fresh Rust fixture root");
+            runs::check(&root);
+            apks::check(&root, &inputs, bundle);
+            println!("PASS check_windows_recovery --self-check");
+        }
         [root, inputs, bundle] => {
             let root = Path::new(root);
             // The harness gives each run fresh paths. Refuse to reuse an existing root.
@@ -52,6 +66,8 @@ fn main() {
             runs::check(root);
             apks::check(root, Path::new(inputs), Path::new(bundle));
         }
-        _ => panic!("usage: check_windows_recovery <new-root> <fixture-apks> <bundle>"),
+        _ => panic!(
+            "usage: check_windows_recovery --self-check | <new-root> <fixture-apks> <bundle>"
+        ),
     }
 }

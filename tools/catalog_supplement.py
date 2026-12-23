@@ -31,7 +31,7 @@ at import. Both patchers ship the folder beside the catalogs. The generators bel
 
 A string a game data update adds goes here, as a new section at the end of `texts.json` (`AGENTS.md`,
 "Update strings"): it never touches the shipped catalog file, the catalog's own entry wins as soon as
-upstream has one, and `check` guards its markup. `tools/research/catalog_additions.json` writes into both
+upstream has one, and `check` guards its markup. `resources/catalog_fixes/catalog_additions.json` writes into both
 catalog files instead; it holds the October 2026 update's 1 092 strings, added before this supplement
 existed, and is only corrected, never extended, so the catalog files stay upstream's plus the fixes.
 The official lineups' strategy text is here too: it lives in config bins the catalog does not cover, inside

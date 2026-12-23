@@ -21,7 +21,21 @@ use hokace_core::{
     scan::PyError,
     translation_payload::BuildHost,
 };
-use serde_json::{Value, json};
+use std::cell::Cell;
+use std::fs;
+use std::path::PathBuf;
+use hokace_core::{
+    apk_preparation::apk_manifest,
+    apk_tools, axml,
+    device_transaction::FileTransport,
+    game_data_pull::LAYER,
+    patch_session::{ApkJournal, Env, PACKAGE, RunStore, SystemEnv},
+    run_artifacts::{canonical_bytes, read_record},
+    translation_payload::Payload,
+    windows_checkpoints::{Checkpoints, owned_attempt, publish_snapshot},
+};
+use serde_json::{Map, Value, json};
+use super::windows_test_support::{self, SigningMode, TempDir, fake_adb::FakeAdb};
 
 pub const SERIAL: &str = "fixture-phone";
 const STOP: u8 = 1;
@@ -59,7 +73,322 @@ impl Control {
     }
 }
 
-pub struct Fixture {
+fn write_bytes(path: &Path, bytes: &[u8]) -> super::Result<()> {
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    fs::write(path, bytes)?;
+    Ok(())
+}
+
+fn copy_tree(source: &Path, target: &Path) -> super::Result<()> {
+    fs::create_dir_all(target)?;
+    for entry in fs::read_dir(source)? {
+        let entry = entry?;
+        let dest = target.join(entry.file_name());
+        if entry.file_type()?.is_dir() {
+            copy_tree(&entry.path(), &dest)?;
+        } else {
+            fs::copy(entry.path(), dest)?;
+        }
+    }
+    Ok(())
+}
+
+fn publish_json(path: &Path, value: &Value) -> super::Result<()> {
+    fs::write(path, canonical_bytes(value)?)?;
+    Ok(())
+}
+
+pub enum Fixture {
+    Process(ProcessFixture),
+    InProcess {
+        _temp: TempDir,
+        adb: FakeAdb,
+        scenario: String,
+        normal_apk_bytes: Vec<u8>,
+        pending_signal: Rc<Cell<Option<&'static str>>>,
+        cut_seen: bool,
+    },
+}
+
+impl Fixture {
+    pub fn start(python: &Path, harness: &Path, scenario: &str) -> super::Result<(Shared, Value)> {
+        let (inner, setup) = ProcessFixture::start(python, harness, scenario)?;
+        Ok((Rc::new(RefCell::new(Self::Process(inner))), setup))
+    }
+
+    pub fn in_process(scenario: &str, resources: &Path) -> super::Result<(Shared, Value)> {
+        const VERSION: &str = r#"{"version":"synthetic"}"#;
+        let temp = windows_test_support::resolved_temp_dir(&format!("win-ctrl-{scenario}"));
+        let base = temp.path();
+        let work = base.join("work");
+        let phone = base.join("phone");
+        let state = base.join("state");
+        fs::create_dir(&work)?;
+
+        let mut pristine_1_0 = Vec::with_capacity(256 * 512);
+        for _ in 0..512 {
+            pristine_1_0.extend(0u8..=255u8);
+        }
+        let pristine_1 = b"index".repeat(400);
+        let pristine_15_0 = b"texture".repeat(900);
+        write_bytes(&phone.join("1/1_0.db"), &pristine_1_0)?;
+        write_bytes(&phone.join("1/1.db"), &pristine_1)?;
+        write_bytes(&phone.join("15/15_0.db"), &pristine_15_0)?;
+        write_bytes(&phone.join("1/1.info"), VERSION.as_bytes())?;
+
+        let mut fake = FakeAdb::new(&phone)?;
+        fake.require_debuggable_run_as = true;
+
+        let target = json!({"serial": SERIAL, "android_user": 0, "package": PACKAGE});
+        let store = Arc::new(RunStore::new(&state, Arc::new(SystemEnv))?);
+        let mut owner = OwnedRun::new(&store, &work, &target, None)?;
+        owner.authorize("translate", "en")?;
+        owner.update(json!({"lifecycle": "preparing"}).as_object().unwrap())?;
+
+        let vectors_path =
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("fixtures/run_artifacts/vectors.json");
+        let producer = read_record(&vectors_path)?["receipt"]["identity"]["producer"].clone();
+
+        let mut journal = ApkJournal::new(&mut owner, true)?;
+        let normal_path = journal.apk("normal")?;
+        windows_test_support::build_synthetic_apk(
+            &normal_path,
+            PACKAGE,
+            1,
+            false,
+            SigningMode::Patcher,
+            resources,
+            &[],
+        )?;
+        fs::copy(&normal_path, journal.apk("source")?)?;
+        let access_manifest = axml::patch(&apk_manifest(&normal_path)?, true)
+            .map_err(|e| format!("Patch fixture manifest: {e:?}"))?;
+        let access_path = journal.apk("access")?;
+        windows_test_support::build_synthetic_apk(
+            &access_path,
+            PACKAGE,
+            1,
+            true,
+            SigningMode::Patcher,
+            resources,
+            &[("AndroidManifest.xml", &access_manifest)],
+        )?;
+        let mut apks = Map::new();
+        for role in ["source", "normal", "access"] {
+            apks.insert(role.into(), apk_tools::apk_identity(&journal.apk(role)?)?);
+        }
+        journal.update(&owner, json!({"apks": apks}).as_object().unwrap())?;
+        let apks_val = journal.record["apks"].clone();
+        publish_json(
+            &journal.directory.join("preparation-source.json"),
+            &json!({
+                "schema": 1,
+                "run_id": owner.run_id,
+                "target": target,
+                "source": apks_val["source"],
+            }),
+        )?;
+
+        // Match the Python fixture: install access APK for snapshot capture without
+        // pre-publishing the preparation receipt (recovery_with_fixture publishes it).
+        let normal_apk_bytes = fs::read(&normal_path)?;
+        fake.installed = Some(fs::read(&access_path)?);
+        let mut setup_adb = AdbDevice::new(work.join("no-adb.exe"), fake);
+        setup_adb.bind(SERIAL, Some(0))?;
+
+        let child = SystemEnv.uuid4();
+        let mut children = owner.record.as_ref().unwrap()["children"]
+            .as_object()
+            .unwrap()
+            .clone();
+        children.insert("data_session".into(), json!(child));
+        owner.update(json!({"children": children}).as_object().unwrap())?;
+        let session = work.join("sessions").join(&child);
+        copy_tree(&phone, &session.join("recovery/packages"))?;
+        copy_tree(&phone, &session.join(LAYER))?;
+
+        let mut live = ShellTransport {
+            adb: &mut setup_adb,
+            reserve_bytes: 1,
+        }
+        .inventory(&child)?;
+        live["target"] = target.clone();
+        publish_json(&session.join("recovery-manifest.json"), &live)?;
+        let hashes = live["files"]
+            .as_object()
+            .unwrap()
+            .iter()
+            .filter_map(|(name, id)| {
+                name.strip_prefix("packages/")
+                    .map(|p| (p.to_owned(), id["sha256"].clone()))
+            })
+            .collect::<Map<_, _>>();
+        publish_json(
+            &session.join("pull.json"),
+            &json!({
+                "data_version": VERSION,
+                "target": target,
+                "mode": "full",
+                "sha256": hashes,
+            }),
+        )?;
+        publish_snapshot(&mut owner, &session, &apks_val, Some(&producer))?;
+        owner.update(json!({"lifecycle": "snapshot"}).as_object().unwrap())?;
+
+        if matches!(
+            scenario,
+            "close_after_rename" | "stop_on_normal" | "stop_after_finalize"
+        ) {
+            let attempt = owned_attempt(&mut owner, &session, "build")?;
+            let staged = attempt.join("payload");
+            let mut english_1_0 = b"EN".repeat(100);
+            english_1_0.extend_from_slice(&pristine_1_0[200..]);
+            english_1_0.extend_from_slice(b"added");
+            let mut english_15_0 = pristine_15_0.clone();
+            english_15_0.extend_from_slice(b"x");
+            write_bytes(&staged.join("1/1_0.db"), &english_1_0)?;
+            write_bytes(&staged.join("15/15_0.db"), &english_15_0)?;
+            let summary = json!({
+                "counts": {"tables": 2},
+                "text_skipped": [],
+                "language": "en",
+                "packages": [{
+                    "package_id": "1",
+                    "mode": "full",
+                    "stage_report": {"replacement_count": 2},
+                }],
+            });
+            let identity = Checkpoints::new(&owner, &session)?.identity(
+                &apks_val,
+                &producer,
+                false,
+            )?;
+            Payload {
+                owner: &owner,
+                session: &session,
+                attempt: &attempt,
+                keep: &work.join("pristine"),
+                info: json!({"data_version": VERSION}),
+                remove: false,
+            }
+            .publish(
+                &summary,
+                Some(staged.as_path()),
+                &[],
+                Some(&identity),
+                &mut |_| (),
+            )?;
+            owner.update(json!({"lifecycle": "building"}).as_object().unwrap())?;
+            owner.update(json!({"lifecycle": "staged"}).as_object().unwrap())?;
+        }
+
+        let run_id = owner.run_id.clone();
+        owner.close();
+        drop(owner);
+
+        let mut adb = setup_adb.runner;
+        let pending_signal: Rc<Cell<Option<&'static str>>> = Rc::new(Cell::new(None));
+        if scenario == "close_after_rename" {
+            let sig = Rc::clone(&pending_signal);
+            adb.faults.set_on_hit(move |name| {
+                if name == "after_rename" {
+                    sig.set(Some("close"));
+                }
+            });
+        }
+
+        let facts = json!({
+            "work": work.to_string_lossy(),
+            "state": state.to_string_lossy(),
+            "phone": phone.to_string_lossy(),
+            "session": session.to_string_lossy(),
+            "target": target,
+            "run_id": run_id,
+            "producer": producer,
+        });
+        let fixture = Self::InProcess {
+            _temp: temp,
+            adb,
+            scenario: scenario.to_owned(),
+            normal_apk_bytes,
+            pending_signal,
+            cut_seen: false,
+        };
+        Ok((Rc::new(RefCell::new(fixture)), facts))
+    }
+
+    pub fn request(&mut self, request: Value) -> Result<Value, PyError> {
+        match self {
+            Self::Process(inner) => inner.request(request),
+            Self::InProcess {
+                adb,
+                scenario,
+                normal_apk_bytes,
+                pending_signal,
+                cut_seen,
+                ..
+            } => {
+                if request.get("op").and_then(Value::as_str) == Some("audit") {
+                    let debuggable = adb
+                        .installed_identity()?
+                        .and_then(|id| id.get("debuggable").and_then(Value::as_bool))
+                        .unwrap_or(false);
+                    return Ok(json!({
+                        "debuggable": debuggable,
+                        "tars": adb.tars,
+                        "cut_seen": *cut_seen,
+                    }));
+                }
+                let args: Vec<String> = request["args"]
+                    .as_array()
+                    .ok_or_else(|| PyError::new("FixtureError", "Missing args array"))?
+                    .iter()
+                    .map(|v| v.as_str().unwrap_or_default().to_owned())
+                    .collect();
+                pending_signal.set(None);
+                let mut response = match adb.run_adb_bytes(&args) {
+                    Ok(stdout) => {
+                        let stripped = if args.len() >= 2 && args[0] == "-s" {
+                            &args[2..]
+                        } else {
+                            &args[..]
+                        };
+                        if scenario == "stop_on_normal"
+                            && stripped.first().map(String::as_str) == Some("install")
+                        {
+                            if let Some(apk_path) = stripped.last() {
+                                if fs::read(apk_path).ok().as_deref()
+                                    == Some(normal_apk_bytes.as_slice())
+                                {
+                                    pending_signal.set(Some("stop"));
+                                }
+                            }
+                        }
+                        json!({
+                            "success": true,
+                            "stdout": String::from_utf8_lossy(&stdout),
+                        })
+                    }
+                    Err(error) => json!({
+                        "success": false,
+                        "stderr": error.message,
+                    }),
+                };
+                if let Some(sig) = pending_signal.take() {
+                    if !*cut_seen {
+                        response["control"] = json!(sig);
+                        *cut_seen = true;
+                    }
+                }
+                Ok(response)
+            }
+        }
+    }
+}
+
+pub struct ProcessFixture {
     child: Child,
     input: Option<ChildStdin>,
     output: BufReader<ChildStdout>,
@@ -67,8 +396,8 @@ pub struct Fixture {
 
 type Shared = Rc<RefCell<Fixture>>;
 
-impl Fixture {
-    pub fn start(python: &Path, harness: &Path, scenario: &str) -> super::Result<(Shared, Value)> {
+impl ProcessFixture {
+    pub fn start(python: &Path, harness: &Path, scenario: &str) -> super::Result<(Self, Value)> {
         let mut child = Command::new(python)
             .arg(harness)
             .arg("--serve")
@@ -85,7 +414,7 @@ impl Fixture {
             output,
         };
         let setup = fixture.read()?;
-        Ok((Rc::new(RefCell::new(fixture)), setup))
+        Ok((fixture, setup))
     }
 
     fn read(&mut self) -> Result<Value, PyError> {
@@ -111,7 +440,7 @@ fn io_error(error: std::io::Error) -> PyError {
     PyError::new("FixtureError", error.to_string())
 }
 
-impl Drop for Fixture {
+impl Drop for ProcessFixture {
     fn drop(&mut self) {
         self.input.take();
         let _ = self.child.wait();

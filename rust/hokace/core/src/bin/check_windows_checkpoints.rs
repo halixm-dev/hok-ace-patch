@@ -4,6 +4,10 @@
 mod cases;
 #[path = "check_windows_checkpoints/fixture.rs"]
 mod fixture;
+#[path = "check_windows_checkpoints/in_process.rs"]
+mod in_process;
+#[path = "windows_test_support/mod.rs"]
+mod windows_test_support;
 
 use std::{env, path::Path, process::ExitCode};
 
@@ -12,6 +16,7 @@ type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 fn main() -> ExitCode {
     let args: Vec<_> = env::args_os().skip(1).collect();
     let result = match args.as_slice() {
+        [mode] if mode == "--self-check" => in_process::self_check(),
         [case, root, inputs, bundle, python, harness] => fixture::Fixture::new(
             Path::new(root),
             Path::new(inputs),

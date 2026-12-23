@@ -448,7 +448,7 @@ fn tracked_paths(root: &Path) -> CheckResult<()> {
 }
 
 pub fn run(root: &Path) -> CheckResult<u8> {
-    let data = fs::read(root.join("tools/research/fixtures/run_artifacts/vectors.json"))?;
+    let data = fs::read(root.join("rust/hokace/core/fixtures/run_artifacts/vectors.json"))?;
     let data: Value = serde_json::from_slice(&data)?;
     let identity = &data["receipt"]["identity"];
     vectors(&data, &Fixture::new()?)?;

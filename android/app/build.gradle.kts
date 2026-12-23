@@ -199,7 +199,7 @@ android {
     sourceSets.getByName("main").res.srcDir(uiResources)
     sourceSets.getByName("main").resources.srcDir(uiClassResources)
     // Shared tiny cross-language vectors are test-only, never engine/shipping inputs.
-    sourceSets.getByName("test").resources.srcDir("../../tools/research/fixtures/run_artifacts")
+    sourceSets.getByName("test").resources.srcDir("../../rust/hokace/core/fixtures/run_artifacts")
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

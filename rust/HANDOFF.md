@@ -411,7 +411,7 @@ this file holds what is not in it.
     `--work`, `%LOCALAPPDATA%\Temp\hokace-wave4-rb`, which holds 639 MB of prime copies).
 - `rust/harness/extra_text_tap.py` records `extra_text`; `--example extra_text_replay` replays
   `build/wave4-extratext` (11,568 calls). Its tables come from
-  `rust/generators/extra_text_tables.py` (`--check` after any change to `tools/extra_text.py`).
+  `rust/hokace/core/data/extra_text.json` (edited directly as the primary source of truth).
   - `extra_text::slot_order` rebuilds Python's first-seen slot order, which the plans follow.
   - Pinyin is pypinyin's strict mmseg cut (`no_non_phrases=True`) over its phrase prefixes, then
     the single-character table, NFKC, capitalised, `ü` to `u`.
@@ -723,7 +723,7 @@ Windows phone hosts can call `hokace_core::patcher_core::run_process` directly. 
 - The fake-ADB Windows smoke matched Python on five startup guards, Install, Remove, Stop, and Close followed by recovery. Install used package 1 from the November 25 dump. The fixture checks the APK role sequence, shard bytes, Watchdog state, completion receipt, and retained delta.
 - `windows_control_smoke.py` verified durable Stop and Close while the worker was stalled, with matching Remove, Stop and Close/resume outcomes. The completion-boundary probe verified that Stop before the final drain records `stopped_consistent` and Stop after it returns false and leaves `verified_complete`. All 23 Python control tests passed.
 - The Android debug and test APKs built with the fresh ARM64 wheel for removal and checkpoint orchestration. The debug APK contains the exact wheel binary, all 88 ELF libraries passed the 16 KiB alignment check, and APK ZIP alignment passed. The snapshot, delta restore and removal checkpoint fixture matched Python and Rust on desktop and passed on the Redmi Note 9 Pro on 2026-11-29. The Android run used disposable data and left the game untouched. The live game cycle remains pending.
-- Rust `atlas_sprites table` matched three JSON files and renders. The `restore` verifier matched ten crops by pixel and confirmed `--check` reports stale and extra files. Both tested layouts produced the same Career overwrite counts. `labels --check` matched all 40 shipped PNGs and a damaged-art fixture. `layout` uses the dimensions captured by `rust/generators/title_sizes.py` per ADR-028. JSON matched byte for byte for 32 titles and 33 card boxes on the November 25 pristine dump. Both tools agreed the generated fixture was current and the shipped layout differed from that dump.
+- Rust `atlas_sprites table` matched three JSON files and renders. The `restore` verifier matched ten crops by pixel and confirmed `--check` reports stale and extra files. Both tested layouts produced the same Career overwrite counts. `labels --check` matched all 40 shipped PNGs and a damaged-art fixture. `layout` uses the dimensions stored in `rust/hokace/core/data/title_sizes.json` per ADR-028. JSON matched byte for byte for 32 titles and 33 card boxes on the November 25 pristine dump. Both tools agreed the generated fixture was current and the shipped layout differed from that dump.
 - `atlas_sprites labels --out <dir>` writes 34 drafts outside the approved art tree. Both Career labels match Python pixel for pixel. The 32 title drafts use unhinted outlines. They match the reference dimensions and differ by at most one pixel in visible bounds. The parity harness's `--case drafts` checks the output, the silhouette overlap and refusal to write inside approved art.
 
 ### PC workflow

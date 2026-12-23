@@ -2,6 +2,8 @@
 
 #[path = "check_windows_controls/fixture.rs"]
 mod fixture;
+#[path = "windows_test_support/mod.rs"]
+mod windows_test_support;
 
 use std::{
     env, fs,
@@ -275,13 +277,13 @@ fn local_cases(work: &Path, resources: &Path) -> Result<()> {
                 let missing = case.join("missing-work");
                 fs::create_dir(&work_a)?;
                 fs::create_dir(&missing)?;
-                let mut owner = intent(&store, &work_a, &target)?;
-                owner.authorize("translate", "en")?;
+                let owner = intent(&store, &work_a, &target)?;
+                // intent() already authorized this run.
                 drop(owner);
                 let other_target =
                     json!({"serial": "PHONE-2", "android_user": 0, "package": PACKAGE});
-                let mut other = intent(&store, &missing, &other_target)?;
-                other.authorize("translate", "en")?;
+                let other = intent(&store, &missing, &other_target)?;
+                // intent() already authorized this run.
                 drop(other);
                 let work_a_root = hokace_core::patch_session::exact_root(&work_a)?
                     .to_string_lossy()
@@ -306,8 +308,21 @@ fn local_cases(work: &Path, resources: &Path) -> Result<()> {
     Ok(())
 }
 
-fn recovery(case: &str, python: &Path, harness: &Path, resources: &Path) -> Result<()> {
-    let (fixture, facts) = Fixture::start(python, harness, case)?;
+const RECOVERY_CASES: [&str; 5] = [
+    "stop_in_build",
+    "close_in_build",
+    "close_after_rename",
+    "stop_after_finalize",
+    "stop_on_normal",
+];
+
+fn recovery_with_fixture(
+    case: &str,
+    fixture: std::rc::Rc<std::cell::RefCell<Fixture>>,
+    facts: Value,
+    resources: &Path,
+) -> Result<()> {
+    let _ = &facts;
     let path = |name: &str| PathBuf::from(facts[name].as_str().unwrap());
     let (work, session, phone) = (path("work"), path("session"), path("phone"));
     let store = Arc::new(RunStore::new(&path("state"), Arc::new(SystemEnv))?);
@@ -435,8 +450,26 @@ fn recovery(case: &str, python: &Path, harness: &Path, resources: &Path) -> Resu
     Ok(())
 }
 
+fn self_check() -> Result<()> {
+    let temp = windows_test_support::resolved_temp_dir("windows-controls-self-check");
+    let resources = Path::new("resources");
+    local_cases(temp.path(), resources)?;
+    for case in RECOVERY_CASES {
+        let (fixture, facts) = Fixture::in_process(case, resources)?;
+        recovery_with_fixture(case, fixture, facts, resources)
+            .map_err(|error| format!("{case}: {error}"))?;
+    }
+    println!("PASS check_windows_controls --self-check");
+    Ok(())
+}
+
 fn main() -> Result<()> {
     let args: Vec<PathBuf> = env::args_os().skip(1).map(PathBuf::from).collect();
+    if let [mode] = args.as_slice() {
+        if mode == Path::new("--self-check") {
+            return self_check();
+        }
+    }
     let [python, harness, work, resources] = args.as_slice() else {
         return Err(
             "Usage: check_windows_controls <python> <parity-harness> <fresh-work> <resources>"
@@ -451,7 +484,9 @@ fn main() -> Result<()> {
         "stop_after_finalize",
         "stop_on_normal",
     ] {
-        recovery(case, python, harness, resources).map_err(|error| format!("{case}: {error}"))?;
+        let (fixture, facts) = Fixture::start(python, harness, case)?;
+        recovery_with_fixture(case, fixture, facts, resources)
+            .map_err(|error| format!("{case}: {error}"))?;
     }
     Ok(())
 }

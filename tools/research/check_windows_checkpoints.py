@@ -52,7 +52,7 @@ class CheckpointContinuation(unittest.TestCase):
         publish_json(self.journal.directory / "preparation-source.json", {"schema": 1,
                  "run_id": self.owner.run_id, "target": self.target, "source": self.journal.record["apks"]["source"]})
         self.adb.installed = self.journal.apk("normal").read_bytes()
-        vectors = read_record(ROOT / "tools/research/fixtures/run_artifacts/vectors.json")
+        vectors = read_record(ROOT / "rust/hokace/core/fixtures/run_artifacts/vectors.json")
         self.producer = copy.deepcopy(vectors["receipt"]["identity"]["producer"])
         with patch.object(patcher_core, "run_store", return_value=self.store):
             self.patcher = patcher_core.Patcher(Ui(), self.work, transport=FakeFileTransport(self.adb))

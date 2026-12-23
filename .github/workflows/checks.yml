@@ -49,7 +49,12 @@ jobs:
             --bin atlas_sprites `
             --bin check_pristine_delta `
             --bin check_btree_split `
-            --bin compare_continuation_controls
+            --bin compare_continuation_controls `
+            --bin check_windows_checkpoints `
+            --bin check_windows_controls `
+            --bin check_windows_file_transaction `
+            --bin check_windows_recovery `
+            --bin check_windows_signing
           if ($LASTEXITCODE -ne 0) { throw 'Failed to build hokace-core check binaries' }
           # check_graphics exercises BC7/ASTC encoding across all 398 catalog textures (~48s release vs ~58m debug).
           cargo build --release --locked --manifest-path rust/hokace/Cargo.toml -p hokace-core --bin check_graphics `
@@ -66,11 +71,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Tracked Flutter generated UI files are out of date' }
       - name: Run repository checks
         run: |
-          # Standalone offline checks only. The 6 remaining Python-harness suites
-          # (check_append, check_windows_checkpoints, check_windows_controls,
-          # check_windows_file_transaction, check_windows_recovery, check_windows_signing)
-          # remain covered by .github/workflows/android.yml's `legacy-checks` job during
-          # Release +1 until ported to standalone Rust tests in Phase 2.
+          # Standalone offline checks. All 6 formerly Python-harness suites now run offline
+          # in Rust: check_append synthetic tests run inside `cargo test`, and the 5
+          # check_windows_* binaries run with `--self-check`.
           $binDir = 'rust/hokace/target/debug'
           $releaseBinDir = 'rust/hokace/target/release'
           # GitHub windows-2022 sets %TEMP% to an 8.3 short path (C:\Users\RUNNER~1\...)
@@ -95,6 +98,11 @@ jobs:
             @("$binDir/check_btree_split.exe"),
             @("$releaseBinDir/check_graphics.exe"),
             @("$binDir/compare_continuation_controls.exe", 'self-check'),
+            @("$binDir/check_windows_checkpoints.exe", '--self-check'),
+            @("$binDir/check_windows_controls.exe", '--self-check'),
+            @("$binDir/check_windows_file_transaction.exe", '--self-check'),
+            @("$binDir/check_windows_recovery.exe", '--self-check'),
+            @("$binDir/check_windows_signing.exe", '--self-check'),
             @('python', 'tools/ci/check_line_endings.py')
           )
           $failed = @()

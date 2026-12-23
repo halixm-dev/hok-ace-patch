@@ -1087,7 +1087,7 @@ mod tests {
     #[test]
     fn shared_vectors_match_canonical_paths_and_strict_json() {
         const VECTORS_JSON: &str =
-            include_str!("../../../../tools/research/fixtures/run_artifacts/vectors.json");
+            include_str!("../fixtures/run_artifacts/vectors.json");
         let vectors: Value = serde_json::from_str(VECTORS_JSON).expect("parse vectors.json");
 
         for entry in vectors["canonical"].as_array().expect("canonical array") {

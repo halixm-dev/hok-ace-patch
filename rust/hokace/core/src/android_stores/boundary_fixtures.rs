@@ -23,9 +23,7 @@ const FIXTURE_STARTER_KEY: &str =
     "own:fixture/device/build:15/AP3A/1:user/release-keys:13:1300";
 
 pub(crate) fn fixtures_root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../..")
-        .join("tools/research/fixtures/kotlin_saved_state")
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/kotlin_saved_state")
 }
 
 pub(crate) fn temp_dir(prefix: &str) -> PathBuf {

@@ -1,6 +1,9 @@
 //! Offline Windows APK signing, reuse, and recovery checks.
 //!
-//! Run with rust/harness/windows_signing_parity.py, which supplies disposable fixtures.
+//! Run standalone with `--self-check`, or via `rust/harness/windows_signing_parity.py`.
+
+#[path = "windows_test_support/mod.rs"]
+mod windows_test_support;
 
 use std::{
     collections::HashMap,
@@ -656,10 +659,26 @@ use std::os::windows::fs::symlink_file as symlink;
 
 fn main() {
     let args: Vec<_> = std::env::args_os().skip(1).map(PathBuf::from).collect();
-    let [work, fixtures, bundle, vectors] = args.as_slice() else {
-        panic!("usage: check_windows_signing <disposable-work> <fixtures> <bundle> <vectors>");
+    let self_check = matches!(args.as_slice(), [flag] if flag == Path::new("--self-check"));
+    let _temp = self_check
+        .then(|| windows_test_support::resolved_temp_dir("windows-signing-self-check"));
+    let (work, fixtures, bundle, vectors) = if let Some(temp) = _temp.as_ref() {
+        let fixtures = temp.path().join("fixtures");
+        let bundle = PathBuf::from("resources");
+        windows_test_support::build_signing_fixtures(&fixtures, &bundle)
+            .expect("build synthetic signing APK fixtures");
+        (
+            temp.path().to_path_buf(),
+            fixtures,
+            bundle,
+            PathBuf::from("rust/hokace/core/fixtures/run_artifacts/vectors.json"),
+        )
+    } else if let [work, fixtures, bundle, vectors] = args.as_slice() {
+        (work.clone(), fixtures.clone(), bundle.clone(), vectors.clone())
+    } else {
+        panic!("usage: check_windows_signing --self-check | <disposable-work> <fixtures> <bundle> <vectors>");
     };
-    let producer = &read_record(vectors).unwrap()["receipt"]["identity"]["producer"];
+    let producer = &read_record(&vectors).unwrap()["receipt"]["identity"]["producer"];
     let root = work.join("rust-signing");
     fs::create_dir(&root).unwrap();
     let mut reports = serde_json::Map::new();
@@ -687,7 +706,7 @@ fn main() {
     .enumerate()
     {
         eprintln!("Rust: {name}");
-        let mut case = Case::new(root.join(index.to_string()), fixtures, bundle, producer);
+        let mut case = Case::new(root.join(index.to_string()), &fixtures, &bundle, producer);
         let report = if run(name, &mut case) {
             case.report()
         } else {
@@ -695,5 +714,17 @@ fn main() {
         };
         reports.insert(name.into(), report);
     }
-    println!("{}", Value::Object(reports));
+    if self_check {
+        let total = reports.len();
+        let skipped = reports
+            .values()
+            .filter(|v| v.get("skip").and_then(Value::as_bool) == Some(true))
+            .count();
+        let passed = total - skipped;
+        println!(
+            "PASS check_windows_signing --self-check: {passed}/{total} passed ({skipped} skipped)"
+        );
+    } else {
+        println!("{}", Value::Object(reports));
+    }
 }

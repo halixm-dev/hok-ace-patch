@@ -1,5 +1,5 @@
-//! `tools/catalog_updates.py`: exact updates for earlier translations and untranslated format rows,
-//! and the measured copies of catalog tables a mode reads, merged into the catalog in memory.
+//! Exact updates for earlier translations and untranslated format rows, and the measured copies of
+//! catalog tables a mode reads, merged into the catalog in memory. Rust is the primary source of truth.
 
 use serde_json::{Map, Value, json};
 
@@ -335,29 +335,5 @@ mod tests {
             apply(&mut json!({"table_hashes": ["DD5B5EDFBB69FEED"]}), "id").unwrap(),
             1
         );
-    }
-
-    /// Python stays the reference until the lift, and a data update adds tables there first: a table
-    /// missing here leaves its screens Chinese without any error.
-    #[test]
-    fn measured_tables_match_the_python_lists() {
-        let path = concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../../tools/catalog_updates.py"
-        );
-        let source = std::fs::read_to_string(path).unwrap();
-        let (lists, _) = source.split_once("YAO_ROWS").unwrap();
-        let is_hash =
-            |part: &&str| part.len() == 16 && part.bytes().all(|byte| byte.is_ascii_hexdigit());
-        let mut python = Vec::new();
-        for line in lists.lines().filter(|line| !line.trim().starts_with('#')) {
-            let mut hashes = line.split('"').filter(is_hash);
-            if line.contains("\": ") {
-                python.extend(hashes.next()); // a dict entry: the rest names what it replaces
-            } else {
-                python.extend(hashes);
-            }
-        }
-        assert_eq!(python, measured().collect::<Vec<_>>());
     }
 }
