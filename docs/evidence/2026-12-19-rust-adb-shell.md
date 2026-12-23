@@ -188,3 +188,53 @@ English. The rest of the Diamond Frenzy Encyclopedia tabs (Gameplay Intro tab an
 
 Screenshot: `C:\Users\M1n3r4I5\AppData\Local\Temp\opencode\enc-diamond-starting-lineup.png` (raw
 2400x1080 landscape); no repo copy was added.
+
+## Full ADR-029 live wireless exit-gate cycle (2026-12-23)
+
+Phone: Redmi Note 9 Pro `ebad528e`, Android 15 (API 35), release-signed Flutter APK `versionName=2.1.4.8`
+(`versionCode=2010408`, SHA-256 `7042f34dbdc87105cc5060d472b158a44019683f38879095a4f33682e5100572`,
+APK native libs: `libapp.so`, `libflutter.so`, `libhokace_bridge.so`, `libhokace_adb_rs.so`; zero
+Conscrypt, zero Python/Chaquopy). Game APK `com.tencent.tmgp.osgame` `versionName=2.0.1`
+(`versionCode=856397`, SHA-256 `ca34e87561a4de19ea4028e9bd5c255458102004a3da89356f8dc0e71c3fac25`).
+Wireless debugging paired (`paired=true`, `no_backup/adb/adbkey.pk8` present) and connected on port
+`38465` for all three operations, with stale mDNS ports `40681`/`37811` ignored cleanly via Rust
+STLS probe.
+
+1. **Reconnect + Switch (English -> Bahasa Indonesia):**
+   - Session `5ed6062e-dbdc-4e18-a829-35a35354cca5` (`action: patch`, `status: complete`, `phase: COMPLETE`).
+   - Trace: prepare connected over wireless ADB (`158 ms`, binder `651 ms`); patch connected (`123 ms`,
+     binder `669 ms`, `worker attached as uid 2000`), rebuilt 7 files from the pristine delta, applied
+     `1/1.db` and `1/1_0.db`, restored normal game APK (`ca34e875...`), kept pristine delta, and closed
+     cleanly (`closed by the patcher` after `399,544 ms`).
+   - Counts: `text_tables: 606`, `applied_textures: 258`, `skipped_tables: 0`, `skipped_textures: 0`.
+   - Live UI completed card rendered all four counts (`Tabel teks diterapkan: 606`, `Gambar diterapkan: 258`,
+     `Tabel teks dilewati: 0`, `Gambar dilewati: 0`, `Selesai dalam 6:48`).
+
+2. **Reconnect + Remove (restore original Chinese):**
+   - Triggered from the overflow menu (`Hapus terjemahan`) and confirmed in the dialog.
+   - Session `571934c5-16a9-4e2a-a898-0bd644a50ec7` (`action: remove`, `status: complete`, `phase: COMPLETE`,
+     `removed: 7`).
+   - Trace: prepare connected (`202 ms`, binder `875 ms`); remove connected (`93 ms`, binder `783 ms`,
+     `worker attached as uid 2000`), rebuilt and restored all 7 original game files (`1/1.db`, `1/1_0.db`,
+     `10/10.db`, `10/10_0.db`, `1050016095/1050016095_0.db`, `15/15_0.db`, `19/19_0.db`), restored normal
+     game APK (`ca34e875...`), cleared `pristine/delta.bin`, and closed cleanly (`closed by the patcher`
+     after `276,202 ms`).
+   - Live UI completed card showed `Terjemahan dihapus` / `Selesai dalam 4:44`.
+
+3. **Reconnect + fresh Translate (original Chinese -> English):**
+   - Switched language back to English, tapped `Start another patch` -> `Start patching`.
+   - Session `d64d1033-c907-412b-868c-e1e2d3bbb49c` (`action: patch`, `status: complete`, `phase: COMPLETE`).
+   - Trace: prepare connected (`193 ms`, binder `520 ms`); patch connected (`80 ms`, binder `719 ms`,
+     `worker attached as uid 2000`), logged `No pristine delta for this phone: built from the game files as
+     they are`, applied all 7 package files (`1/1.db`, `1/1_0.db`, `10/10.db`, `10/10_0.db`,
+     `1050016095/1050016095_0.db`, `15/15_0.db`, `19/19_0.db`), restored normal game APK (`ca34e875...`),
+     saved fresh `pristine/delta.bin` (`74,523,441` bytes), and closed cleanly (`closed by the patcher`
+     after `375,770 ms`).
+   - Counts: `text_tables: 557`, `applied_textures: 232`, `skipped_tables: 0`, `skipped_textures: 0`.
+   - Live UI completed card rendered all four counts (`Text tables applied: 557`, `Images applied: 232`,
+     `Text tables skipped: 0`, `Images skipped: 0`, `Finished in 6:23`).
+
+- **Verdict:** **PASS** — ADR-029 live Wireless debugging exit gate (Ticket 09 item 1) satisfied end-to-end
+  (reconnect, Switch, Remove, fresh Translate, normal APK verification, and completed-card counts). Phone
+  left in its English-patched state (`language=en`, `provider=wireless`, `paired=true`, `pristine/delta.bin`
+  held, game APK `ca34e875...`, `/data/local/tmp/ui.xml` removed).

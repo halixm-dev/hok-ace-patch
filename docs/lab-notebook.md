@@ -6,6 +6,13 @@ Use the run summary for its counts. For current procedures, open the [runbooks](
 
 The early topic notes were distilled on 2026-10-03 from sessions through 2026-10-01. Unless stated there, they describe a Xiaomi M2007J3SG on Android 12 / MIUI 14 with game data 1.4.0.1.
 
+## 2026-12-20 — S2 card-pack covers bin re-enabled and device-verified
+
+Fresh release APK `2.1.4.7` (`versionCode 2010407`, SHA-256 `66fea5fb…4fc05b`) built from the working tree and installed on Redmi Note 9 Pro `ebad528e` (Android 15, game `2.0.1`, data `2.1.0.2`). Fresh Translate run `903dfdb8-51b0-49c8-bce6-013b7dd961bb` (`written_files: 4`, `written_bytes: 90603520`) logged `package 1: 2 extra assets translated` and no `sealed config bin not translated`, with live `1_0.db` matching staged output (`415fde7f…d5ab5`). Lobby > Lineup > Encyclopedia > Diamond Frenzy > Starting Lineup draws the full grid with English header **Defy Fate Card Pack** and English hero labels (Xuance, Shen Mengxi, Di Renjie, Kaizer, …) instead of the withdrawn 2026-10-16 empty grid. Residual: cover-art image text and `卡包`/`英雄` captions; full Diamond Frenzy match not re-watched.
+
+- **Verdict:** **PASS** (mobile edition, 2026-12-20).
+- **Records:** [Card-Pack Covers Device Cycle](features/card-pack-covers-cycle.md), [Extra-text cycles](features/extra-text-cycles.md), [2026-12-20 memory event](agents/memory/01-capture/events/2026-12-20-s2-encyclopedia-tabs-and-card-pack-covers.md).
+
 ## Find evidence
 
 | Read | Evidence |
@@ -30,3 +37,5 @@ The early topic notes were distilled on 2026-10-03 from sessions through 2026-10
 | [2026-12-18](evidence/2026-12-18-flutter-release-lift.md) | Ticket 14 Flutter release lift - **PASS**: `release.yml` primary Flutter Android/Windows pipeline with legacy fallbacks; single-file Windows exe (`hok-ace-patch-windows-x64.exe`) built and smoke-tested; `683`-entry zip verified; release notes dry run; reference/staging/UI/codegen checks |
 | [2026-12-18](evidence/2026-12-18-pc-in-app-updates.md) | Windows PC in-app updates and masthead links - **PASS**: shared Windows release parser, verified SHA-256/size download, single-file bootstrap `--hokace-apply-update` helper self-replacement/relaunch smoke, localized overflow menu/update card, rebuilt Windows artifacts and test gates |
 | [2026-12-18](evidence/2026-12-18-selective-android-snapshot.md) | Selective Android snapshot schema 2 device verification on Redmi Note 9 Pro (Android 15) - **PASS**: 2.08 GB stored subset vs 5.98 GB full layer, exact 1,120-file rollback, pre-write live-change rejection on an unstored package; forced-redownload path offline-tested only |
+| [2026-12-19](evidence/2026-12-19-rust-adb-shell.md) | Rust wireless ADB shell consolidation — **PASS**: `hokace-adb`/`hokace-adb-jni` shell streams and STLS probes, Conscrypt/Kotlin ADB client removed, `check_android_native` Rust check in `build_flutter_android.ps1`, live wireless run and `Stop safely` verified on Redmi `ebad528e` (2.1.4.6); full 2026-12-23 ADR-029 exit-gate cycle (reconnect, Switch EN→ID, Remove, fresh Translate CN→EN, completed-card counts) passed on release `2.1.4.8` |
+| [2026-12-20](#2026-12-20--s2-card-pack-covers-bin-re-enabled-and-device-verified) | S2 card-pack covers config bin `9E45602F1857539D` re-enabled on `SAFE_ASSETS` — **PASS**: fresh Flutter APK `2.1.4.7` (`2010407`) on Redmi `ebad528e` (data `2.1.0.2`), Diamond Frenzy > Starting Lineup grid rendered in English ([feature record](features/card-pack-covers-cycle.md)) |

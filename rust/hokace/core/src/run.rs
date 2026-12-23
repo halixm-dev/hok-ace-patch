@@ -980,7 +980,7 @@ fn validate_launcher_changes(game: &Path, changes: &[Change]) -> Result<(), PyEr
     if changes.is_empty() {
         return Ok(());
     }
-    let manifest = game.join(LOCAL_FILE_LIST);
+    let manifest = pyos::resolve(game).join(LOCAL_FILE_LIST);
     for change in changes {
         let live = transaction::safe_path(game, &Value::from(change.relative.clone()))?;
         if pyos::normcase(&live) == pyos::normcase(&manifest) {
