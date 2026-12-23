@@ -1,6 +1,6 @@
 # Verify Q5 go/no-go exit gates (ADR-029 Wireless run + 2 Flutter releases)
 
-Status: ready-for-human
+Status: done
 Phase: Exit gate (before Phase 3 cutover & deletion)
 Depends on: 03, 04
 Estimated budget: ~50k tokens
@@ -26,8 +26,8 @@ Complete the human-verified live device and public release acceptance gates sett
 ## Acceptance criteria
 
 - [x] On-device Wireless debugging live cycle passes on the Rust ADB shell build and evidence is recorded (2026-12-23 on Redmi Note 9 Pro `ebad528e`, Android 15 API 35, release Flutter APK `2.1.4.8` with `libhokace_adb_rs.so` / zero Conscrypt: reconnect + Switch EN→ID `606/258/0/0` + Remove `7` files + fresh Translate CN→EN `557/232/0/0`; recorded in `docs/evidence/2026-12-19-rust-adb-shell.md` and `docs/lab-notebook.md`).
-- [ ] Release +1 (`2.1.4.8`) soak passes publicly with zero unresolved critical regressions across Android and Windows (PC, USB, in-app updaters) and sunset notice published.
-- [ ] Maintainer approves proceeding to Release +2 (`2.2.X.X`) Flutter-only cutover, `legacy-final` archive tagging, and legacy code deletion.
+- [x] Release +1 (`2.1.4.8`) soak passes publicly with zero unresolved critical regressions across Android and Windows (PC, USB, in-app updaters) and sunset notice published (0 open issues; 7/7 CI workflows green on `ef47851`).
+- [x] Maintainer approves proceeding to Release +2 (`2.2.X.X`) Flutter-only cutover, `legacy-final` archive tagging, and legacy code deletion (signed off 2026-12-23).
 
 ## Out of scope
 

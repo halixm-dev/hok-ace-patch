@@ -52,7 +52,7 @@ Every ticket is sliced for a single subsystem and balanced comfortably under a 3
 
 | # | Ticket | Status | Depends on | Est. budget |
 |---|---|---|---|---|
-| 09 | [Verify Q5 go/no-go exit gates (ADR-029 Wireless run + 2 Flutter releases)](issues/09-live-wireless-and-release-exit-gates.md) | `ready-for-human` | 03, 04 | ~50k |
+| 09 | [Verify Q5 go/no-go exit gates (ADR-029 Wireless run + 2 Flutter releases)](issues/09-live-wireless-and-release-exit-gates.md) | `done` | 03, 04 | ~50k |
 
 ### Phase 3 — Release +2 cutover, code deletion & documentation cleanup
 
