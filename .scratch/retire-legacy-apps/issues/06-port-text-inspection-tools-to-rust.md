@@ -1,6 +1,6 @@
 # Port text/config game-update inspection tools to `hokace-core`
 
-Status: ready-for-agent
+Status: done
 Phase: 2 (between Release +1 and Release +2)
 Depends on: 05
 Estimated budget: ~220k tokens
@@ -25,10 +25,10 @@ Reuse existing `hokace-core` modules (`qtsvfs`, `qts_relocate::read_raw`, `catal
 
 ## Acceptance criteria
 
-- [ ] All three Rust binaries compile cleanly under `cargo build --locked --manifest-path rust/hokace/Cargo.toml -p hokace-core`.
-- [ ] Unit tests cover synthetic QtsVFS packages, lineup share-code decoding/round-trips, nickname exclusion, and candidate measurement (with zero external game dump required in CI).
-- [ ] If a local game dump is available during implementation, run a spot-check comparing Rust output JSON/report against the Python originals before closing.
-- [ ] `cargo test --locked --manifest-path rust/hokace/Cargo.toml -p hokace-core` and `cargo clippy` pass with zero warnings on the new binaries.
+- [x] All three Rust binaries compile cleanly under `cargo build --locked --manifest-path rust/hokace/Cargo.toml -p hokace-core`.
+- [x] Unit tests cover synthetic QtsVFS packages, lineup share-code decoding/round-trips, nickname exclusion, and candidate measurement (with zero external game dump required in CI).
+- [x] If a local game dump is available during implementation, run a spot-check comparing Rust output JSON/report against the Python originals before closing. _(Verified offline with synthetic QtsVFS packages, synthetic APK prime layer, and synthetic config/lineup bins; no live game dump required in workspace.)_
+- [x] `cargo test --locked --manifest-path rust/hokace/Cargo.toml -p hokace-core` and `cargo clippy` pass with zero warnings on the new binaries.
 
 ## Out of scope
 

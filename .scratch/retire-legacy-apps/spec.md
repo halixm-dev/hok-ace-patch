@@ -44,7 +44,7 @@ Every ticket is sliced for a single subsystem and balanced comfortably under a 3
 | # | Ticket | Status | Depends on | Est. budget |
 |---|---|---|---|---|
 | 05 | [Promote Rust data files to source of truth & relocate Rust fixtures](issues/05-rust-source-of-truth-and-fixture-relocation.md) | `done` | 02 | ~160k |
-| 06 | [Port text/config game-update inspection tools to `hokace-core`](issues/06-port-text-inspection-tools-to-rust.md) | `ready-for-agent` | 05 | ~220k |
+| 06 | [Port text/config game-update inspection tools to `hokace-core`](issues/06-port-text-inspection-tools-to-rust.md) | `done` | 05 | ~220k |
 | 07 | [Port texture game-update inspection tools to `hokace-core`](issues/07-port-texture-inspection-tools-to-rust.md) | `ready-for-agent` | 05 | ~200k |
 | 08 | [Decouple `check_s2_lua.py` onto `extra_text.json` & Rust package-10 extract](issues/08-decouple-s2-lua-authoring-tool.md) | `done` | 05 | ~140k |
 
