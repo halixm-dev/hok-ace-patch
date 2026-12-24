@@ -66,7 +66,12 @@ impl StringRecord {
 }
 
 fn strip_tokens(text: &str) -> Cow<'_, str> {
-    TOKENS.replace_all(text, "")
+    TOKENS.replace_all(text, |caps: &regex::Captures<'_>| {
+        let token = caps.get(0).map_or("", |m| m.as_str());
+        translation::brace_key_value(token)
+            .map_or("", |(_, rhs)| rhs)
+            .to_owned()
+    })
 }
 
 /// Provider (row field 19) and Author (OneLineup field 2) identify creators and stay as written.
@@ -964,5 +969,19 @@ mod tests {
         assert_eq!(en_overlay_lineups["remaining_chinese"]["热门阵容"], 1);
         assert_eq!(en_overlay_lineups["remaining_chinese"]["未翻译说明"], 1);
         assert!(en_overlay_lineups["remaining_chinese"].get("主播小明").is_none());
+    }
+
+    #[test]
+    fn strip_tokens_keeps_colon_display_values_visible() {
+        assert_eq!(strip_tokens("{能量}"), "");
+        assert_eq!(strip_tokens("{推演战术:-5}"), "-5");
+        assert_eq!(
+            strip_tokens("Obtain 1 ({bool_k:（未获得）|（已获得）})"),
+            "Obtain 1 (（未获得）|（已获得）)"
+        );
+        assert_eq!(
+            strip_tokens("Obtain 1 ({bool_k:(Not Obtained)|(Obtained)})"),
+            "Obtain 1 ((Not Obtained)|(Obtained))"
+        );
     }
 }

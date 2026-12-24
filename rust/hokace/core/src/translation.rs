@@ -395,11 +395,100 @@ fn remove_tags(text: &str) -> String {
     visible
 }
 
+/// Splits a `{key:value}` brace placeholder into `(key, value)`.
+pub fn brace_key_value(token: &str) -> Option<(&str, &str)> {
+    let inner = token.strip_prefix('{')?.strip_suffix('}')?;
+    inner.split_once(':')
+}
+
+fn rhs_branches_match(src_rhs: &str, dst_rhs: &str) -> bool {
+    let mut src_branches = src_rhs.split('|');
+    let mut dst_branches = dst_rhs.split('|');
+    loop {
+        match (src_branches.next(), dst_branches.next()) {
+            (Some(src), Some(dst)) => {
+                if !src.trim().is_empty() && dst.trim().is_empty() {
+                    return false;
+                }
+            }
+            (None, None) => return true,
+            _ => return false,
+        }
+    }
+}
+
+/// Checks that `target` keeps `source`'s placeholders.
+///
+/// Most placeholders must match verbatim. For `{key:rhs}` tokens whose source `rhs`
+/// contains CJK display text (such as `{bool_...:未获得|已获得}` or `{开奖回合:...}`),
+/// the key, `|` branch count, non-empty branches, and inner `<tag>` sequence must match
+/// while the display text itself may be translated.
+pub fn placeholders_match<'a>(
+    source: impl IntoIterator<Item = &'a str>,
+    target: impl IntoIterator<Item = &'a str>,
+) -> bool {
+    let source: Vec<&'a str> = source.into_iter().collect();
+    let target: Vec<&'a str> = target.into_iter().collect();
+    if source.len() != target.len() {
+        return false;
+    }
+    let mut translatable = Vec::new();
+    let mut exact = Vec::new();
+    for token in source {
+        if let Some((key, rhs)) = brace_key_value(token)
+            && contains_cjk(rhs)
+        {
+            translatable.push((key, rhs));
+        } else {
+            exact.push(token);
+        }
+    }
+    if translatable.is_empty() {
+        return counts(exact.into_iter()) == counts(target.into_iter());
+    }
+    let mut remaining = counts(target.into_iter());
+    for token in exact {
+        let Some(count) = remaining.get_mut(token) else {
+            return false;
+        };
+        *count -= 1;
+        if *count == 0 {
+            remaining.remove(token);
+        }
+    }
+    for (src_key, src_rhs) in translatable {
+        let matched = remaining.keys().copied().find(|candidate| {
+            let Some((dst_key, dst_rhs)) = brace_key_value(candidate) else {
+                return false;
+            };
+            dst_key == src_key
+                && rhs_branches_match(src_rhs, dst_rhs)
+                && tags(src_rhs)
+                    .map(|(_, tag)| tag)
+                    .eq(tags(dst_rhs).map(|(_, tag)| tag))
+        });
+        let Some(matched) = matched else {
+            return false;
+        };
+        let count = remaining.get_mut(matched).expect("matched key exists");
+        *count -= 1;
+        if *count == 0 {
+            remaining.remove(matched);
+        }
+    }
+    remaining.is_empty()
+}
+
 fn visible_cjk(text: &str) -> bool {
     let visible = remove_tags(text);
     let mut start = 0;
     for (index, token) in placeholders(&visible) {
         if contains_cjk(&visible[start..index]) {
+            return true;
+        }
+        if let Some((_, rhs)) = brace_key_value(token)
+            && contains_cjk(rhs)
+        {
             return true;
         }
         start = index + token.len();
@@ -441,9 +530,10 @@ pub fn validate_translation(source: &str, translated: Option<&str>) -> (bool, &'
     {
         return (false, "tags_changed");
     }
-    if counts(placeholders(source).map(|(_, token)| token))
-        != counts(placeholders(translated).map(|(_, token)| token))
-    {
+    if !placeholders_match(
+        placeholders(source).map(|(_, token)| token),
+        placeholders(translated).map(|(_, token)| token),
+    ) {
         return (false, "placeholders_changed");
     }
     if counts(controls(source)) != counts(controls(translated)) {
@@ -582,6 +672,56 @@ mod tests {
                 ("k3".to_owned(), "Belum Diterjemahkan".to_owned()),
                 ("k4".to_owned(), "Third party custom text".to_owned()),
             ]
+        );
+    }
+
+    #[test]
+    fn translatable_brace_rhs_validates_key_branches_tags_and_cjk() {
+        let sang_qi_src = "<a href=4><color=#ffffff>╤<b>凯旋</b></color></a>：根据棋手等级，获得1份奖励（{bool_ResCardInfoDataBin_5341_53411_0:1能量|<a href=3130012><color=#ffffff>╆<b>转瞬</b></color></a>英雄牌}）。";
+        let sang_qi_en = "<a href=4><color=#ffffff>╤<b>Triumph</b></color></a>: Based on Chessplayer Level, gain 1 reward ({bool_ResCardInfoDataBin_5341_53411_0:1 Energy|<a href=3130012><color=#ffffff>╆<b>Fleeting</b></color></a> Hero Card}).";
+        let sang_qi_id = "<a href=4><color=#ffffff>╤<b>Triumph</b></color></a>: Berdasarkan Level Chessplayer, dapatkan 1 hadiah ({bool_ResCardInfoDataBin_5341_53411_0:1 Energy|Kartu Hero <a href=3130012><color=#ffffff>╆<b>Fleeting</b></color></a>}).";
+        let sang_qi_untranslated_rhs = "<a href=4><color=#ffffff>╤<b>Triumph</b></color></a>: Based on Chessplayer Level, gain 1 reward ({bool_ResCardInfoDataBin_5341_53411_0:1能量|<a href=3130012><color=#ffffff>╆<b>转瞬</b></color></a>英雄牌}).";
+        assert_eq!(validate_translation(sang_qi_src, Some(sang_qi_en)), (true, "ok"));
+        assert_eq!(validate_translation(sang_qi_src, Some(sang_qi_id)), (true, "ok"));
+        assert_eq!(
+            validate_translation(sang_qi_src, Some(sang_qi_untranslated_rhs)),
+            (false, "still_chinese")
+        );
+
+        let fuzi_src = "每回合首次<a href=13><color=#ffffff>╦<b>合成</b></color></a>时，获得1张<color=#ffffff><b>招募战术</b></color>。{bool_ResCardInfoDataBin_1391_13911_0:（未获得）|（已获得）}";
+        let fuzi_en = "First time you <a href=13><color=#ffffff>╦<b>Combine</b></color></a> each Round, Obtain 1 <color=#ffffff><b>Recruitment Tactics</b></color>. {bool_ResCardInfoDataBin_1391_13911_0:(Not Obtained)|(Obtained)}";
+        let fuzi_wrong_key = "First time you <a href=13><color=#ffffff>╦<b>Combine</b></color></a> each Round, Obtain 1 <color=#ffffff><b>Recruitment Tactics</b></color>. {bool_other:(Not Obtained)|(Obtained)}";
+        let fuzi_missing_branch = "First time you <a href=13><color=#ffffff>╦<b>Combine</b></color></a> each Round, Obtain 1 <color=#ffffff><b>Recruitment Tactics</b></color>. {bool_ResCardInfoDataBin_1391_13911_0:(Not Obtained)}";
+        let fuzi_empty_branch = "First time you <a href=13><color=#ffffff>╦<b>Combine</b></color></a> each Round, Obtain 1 <color=#ffffff><b>Recruitment Tactics</b></color>. {bool_ResCardInfoDataBin_1391_13911_0:(Not Obtained)|}";
+        assert_eq!(validate_translation(fuzi_src, Some(fuzi_en)), (true, "ok"));
+        assert_eq!(
+            validate_translation(fuzi_src, Some(fuzi_wrong_key)),
+            (false, "placeholders_changed")
+        );
+        assert_eq!(
+            validate_translation(fuzi_src, Some(fuzi_missing_branch)),
+            (false, "placeholders_changed")
+        );
+        assert_eq!(
+            validate_translation(fuzi_src, Some(fuzi_empty_branch)),
+            (false, "placeholders_changed")
+        );
+
+        // Numeric RHS and CJK variable names remain exact.
+        assert_eq!(
+            validate_translation("消耗{推演战术:-5}能量", Some("Costs {推演战术:-5} Energy")),
+            (true, "ok")
+        );
+        assert_eq!(
+            validate_translation("获得{AddEnergy:2}能量", Some("Gain {AddEnergy:3} Energy")),
+            (false, "placeholders_changed")
+        );
+        assert_eq!(
+            validate_translation(
+                "第{开奖回合:4/7/10回合中的某一}回合",
+                Some("Round {开奖回合:4/7/10}")
+            ),
+            (true, "ok")
         );
     }
 

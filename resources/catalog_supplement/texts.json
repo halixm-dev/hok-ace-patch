@@ -21607,8 +21607,8 @@
         "Sedang bertarung, saat kamu <color=#FFE897>Picu Efek ╫Sacrifice Hero untuk ke-3 kalinya</color>, semua Hero ╫Sacrifice yang Dikalahkan akan ╧Perfect Revive."
       ],
       "打出后将2能量投入投资扭蛋中，并返还该卡牌。扭蛋会在第{开奖回合:4/7/10回合中的某一}回合打开，获得与投资相应的奖励。": [
-        "Play to invest 2 Energy into Investment Gacha and return this Card. Opens at Round {开奖回合:4/7/10回合中的某一} to Obtain matching Rewards.",
-        "Main untuk menaruh 2 Energy ke Gacha Investasi dan kembalikan Kartu ini. Terbuka di Ronde {开奖回合:4/7/10回合中的某一} untuk Obtain Hadiah sesuai investasi."
+        "Play to invest 2 Energy into Investment Gacha and return this Card. Opens at Round {开奖回合:4/7/10} to obtain matching Rewards.",
+        "Main untuk menaruh 2 Energy ke Gacha Investasi dan kembalikan Kartu ini. Terbuka di Ronde {开奖回合:4/7/10} untuk mendapatkan Hadiah sesuai investasi."
       ],
       "获得一张天赋牌<color=#FFE897>神装插槽</color>：指定一名【建木】英雄，本局游戏中额外获得1个装备槽位。": [
         "Obtain 1 <color=#FFE897>God-tier Gear Slot</color> Talent Card: Targeted 1 [The First Lands] Hero to Obtain 1 Unit Extra equipment slot in This Match game.",
@@ -22791,12 +22791,12 @@
         "<a href=10><color=#ffffff>╫<b>Sacrifice</b></color></a>: Obtain 1 <a href=3130012><color=#ffffff>╆<b>Fleeting</b></color></a> <color=#ffffff><b>Kekuatan Api Sejati</b></color>."
       ],
       "每回合首次<a href=13><color=#ffffff>╦<b>合成</b></color></a>时，获得1张<color=#ffffff><b>招募战术</b></color>。{bool_ResCardInfoDataBin_1391_13911_0:（未获得）|（已获得）}": [
-        "First time you <a href=13><color=#ffffff>╦<b>Combine</b></color></a> each Round, Obtain 1 <color=#ffffff><b>Recruitment Tactics</b></color>. {bool_ResCardInfoDataBin_1391_13911_0:（未获得）|（已获得）}",
-        "Pertama kali <a href=13><color=#ffffff>╦<b>Combine</b></color></a> tiap Ronde, Obtain 1 <color=#ffffff><b>Recruitment Tactics</b></color>. {bool_ResCardInfoDataBin_1391_13911_0:（未获得）|（已获得）}"
+        "First time you <a href=13><color=#ffffff>╦<b>Combine</b></color></a> each Round, Obtain 1 <color=#ffffff><b>Recruitment Tactics</b></color>. {bool_ResCardInfoDataBin_1391_13911_0:(Not Obtained)|(Obtained)}",
+        "Pertama kali <a href=13><color=#ffffff>╦<b>Combine</b></color></a> tiap Ronde, dapatkan 1 <color=#ffffff><b>Recruitment Tactics</b></color>. {bool_ResCardInfoDataBin_1391_13911_0:(Belum Didapat)|(Sudah Didapat)}"
       ],
       "每回合首次<a href=13><color=#ffffff>╦<b>合成</b></color></a>时，获得1张<color=#ffffff><b>高阶招募战术</b></color>。{bool_ResCardInfoDataBin_1391_13911_0:（未获得）|（已获得）}": [
-        "First time you <a href=13><color=#ffffff>╦<b>Combine</b></color></a> each Round, Obtain 1 <color=#ffffff><b>Advanced Recruitment Tactics</b></color>. {bool_ResCardInfoDataBin_1391_13911_0:（未获得）|（已获得）}",
-        "Pertama kali <a href=13><color=#ffffff>╦<b>Combine</b></color></a> tiap Ronde, Obtain 1 <color=#ffffff><b>Advanced Recruitment Tactics</b></color>. {bool_ResCardInfoDataBin_1391_13911_0:（未获得）|（已获得）}"
+        "First time you <a href=13><color=#ffffff>╦<b>Combine</b></color></a> each Round, Obtain 1 <color=#ffffff><b>Advanced Recruitment Tactics</b></color>. {bool_ResCardInfoDataBin_1391_13911_0:(Not Obtained)|(Obtained)}",
+        "Pertama kali <a href=13><color=#ffffff>╦<b>Combine</b></color></a> tiap Ronde, dapatkan 1 <color=#ffffff><b>Advanced Recruitment Tactics</b></color>. {bool_ResCardInfoDataBin_1391_13911_0:(Belum Didapat)|(Sudah Didapat)}"
       ],
       "预测下场战斗胜利，预测成功，获得1个<color=#ffffff><b>珍品宝箱</b></color>。预言成功2次，额外获得1个<color=#ffffff><b>珍品宝箱</b></color>。全部预言成功，额外再获得1张<color=#ffffff><b>新生力量</b></color>。": [
         "Predict Battle Victory in next battle: on Success, Obtain 1 Unit <color=#ffffff><b>Treasure Chest</b></color>; 2x Success grants 1 Unit Extra <color=#ffffff><b>Treasure Chest</b></color>; All Success grants 1 Extra <color=#ffffff><b>New Force</b></color>.",
@@ -36503,12 +36503,12 @@
         "<a href=3130012><color=#99DEB0>╆Fleeting</color></a>\nSaat pertempuran berikutnya dimulai, Ying Zheng dan Wu Zetian memperoleh Level Sementara setara <color=#99DEB0>60%</color> dari total level sekutu lain hingga pertempuran berakhir. Sekutu lain hanya kehilangan <color=#99DEB0>30%</color> level akibat efek ini. Batas level Ying Zheng dan Wu Zetian meningkat hingga <color=#99DEB0>2000</color>."
       ],
       "<a href=4><color=#ffffff>╤<b>凯旋</b></color></a>：根据棋手等级，获得1份奖励（{bool_ResCardInfoDataBin_5341_53411_0:1能量|<a href=3130012><color=#ffffff>╆<b>转瞬</b></color></a>英雄牌}）。": [
-        "<a href=4><color=#ffffff>╤<b>Triumph</b></color></a>: Based on Chessplayer Level, gain 1 reward ({bool_ResCardInfoDataBin_5341_53411_0:1能量|<a href=3130012><color=#ffffff>╆<b>转瞬</b></color></a>英雄牌}).",
-        "<a href=4><color=#ffffff>╤<b>Triumph</b></color></a>: Berdasarkan Level Chessplayer, dapatkan 1 hadiah ({bool_ResCardInfoDataBin_5341_53411_0:1能量|<a href=3130012><color=#ffffff>╆<b>转瞬</b></color></a>英雄牌})."
+        "<a href=4><color=#ffffff>╤<b>Triumph</b></color></a>: Based on Chessplayer Level, gain 1 reward ({bool_ResCardInfoDataBin_5341_53411_0:1 Energy|<a href=3130012><color=#ffffff>╆<b>Fleeting</b></color></a> Hero Card}).",
+        "<a href=4><color=#ffffff>╤<b>Triumph</b></color></a>: Berdasarkan Level Chessplayer, dapatkan 1 hadiah ({bool_ResCardInfoDataBin_5341_53411_0:1 Energy|Kartu Hero <a href=3130012><color=#ffffff>╆<b>Fleeting</b></color></a>})."
       ],
       "<a href=4><color=#ffffff>╤<b>凯旋</b></color></a>：根据棋手等级，获得2份奖励（{bool_ResCardInfoDataBin_5341_53411_0:1能量|<a href=3130012><color=#ffffff>╆<b>转瞬</b></color></a>英雄牌}）。": [
-        "<a href=4><color=#ffffff>╤<b>Triumph</b></color></a>: Based on Chessplayer Level, gain 2 rewards ({bool_ResCardInfoDataBin_5341_53411_0:1能量|<a href=3130012><color=#ffffff>╆<b>转瞬</b></color></a>英雄牌}).",
-        "<a href=4><color=#ffffff>╤<b>Triumph</b></color></a>: Berdasarkan Level Chessplayer, dapatkan 2 hadiah ({bool_ResCardInfoDataBin_5341_53411_0:1能量|<a href=3130012><color=#ffffff>╆<b>转瞬</b></color></a>英雄牌})."
+        "<a href=4><color=#ffffff>╤<b>Triumph</b></color></a>: Based on Chessplayer Level, gain 2 rewards ({bool_ResCardInfoDataBin_5341_53411_0:1 Energy|<a href=3130012><color=#ffffff>╆<b>Fleeting</b></color></a> Hero Card}).",
+        "<a href=4><color=#ffffff>╤<b>Triumph</b></color></a>: Berdasarkan Level Chessplayer, dapatkan 2 hadiah ({bool_ResCardInfoDataBin_5341_53411_0:1 Energy|Kartu Hero <a href=3130012><color=#ffffff>╆<b>Fleeting</b></color></a>})."
       ],
       "<color=#98cbff>一、活动规则</color>\n<color=#FFFFFF>1、使用不同阵营完成万象大赛即可领取奖励。</color>\n<color=#FFFFFF>2、使用阵营依据对局结算时人数最多的阵营判定。</color>\n<color=#FFFFFF>3、活动内无阵营英雄也将被计为一个阵营。</color>": [
         "<color=#98cbff>I. Event Rules</color>\n<color=#FFFFFF>1. Complete ACE Tournament matches using different factions to claim rewards.</color>\n<color=#FFFFFF>2. Your faction is determined by the faction with the most heroes on your board at match settlement.</color>\n<color=#FFFFFF>3. Factionless heroes also count as a faction in this event.</color>",

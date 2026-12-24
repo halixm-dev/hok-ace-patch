@@ -514,21 +514,26 @@ pub fn derived(unique: &Unique_) -> IndexMap<String, String> {
     out
 }
 
-fn markup_matches(source: &str, target: &str) -> bool {
+fn split_markup(text: &str) -> (Vec<&str>, Vec<&str>) {
     let p = patterns();
-    let mut left: Vec<&str> = p
-        .markup
-        .find_iter(source)
-        .map(|found| found.as_str())
-        .collect();
-    let mut right: Vec<&str> = p
-        .markup
-        .find_iter(target)
-        .map(|found| found.as_str())
-        .collect();
-    left.sort_unstable();
-    right.sort_unstable();
-    left == right
+    let mut other = Vec::new();
+    let mut braces = Vec::new();
+    for found in p.markup.find_iter(text) {
+        let token = found.as_str();
+        if token.starts_with('{') && token.ends_with('}') {
+            braces.push(token);
+        } else {
+            other.push(token);
+        }
+    }
+    other.sort_unstable();
+    (other, braces)
+}
+
+fn markup_matches(source: &str, target: &str) -> bool {
+    let (left_other, left_braces) = split_markup(source);
+    let (right_other, right_braces) = split_markup(target);
+    left_other == right_other && crate::translation::placeholders_match(left_braces, right_braces)
 }
 
 /// `entries`: every supplementary (Chinese -> target) pair for language <code>.
@@ -749,5 +754,18 @@ mod tests {
             id_pairs.get("冰寒(三分)").map(String::as_str),
             Some("Dingin Membeku (Three Kingdoms)")
         );
+        assert!(check(&en_pairs).is_empty());
+        assert!(check(&id_pairs).is_empty());
+    }
+
+    #[test]
+    fn markup_matches_allows_translated_cjk_brace_rhs_but_guards_structure() {
+        let src = "<a href=4><color=#ffffff>╤<b>凯旋</b></color></a>（{bool_k:1能量|<a href=3130012><color=#ffffff>╆<b>转瞬</b></color></a>英雄牌}）";
+        let ok = "<a href=4><color=#ffffff>╤<b>Triumph</b></color></a> ({bool_k:1 Energy|<a href=3130012><color=#ffffff>╆<b>Fleeting</b></color></a> Hero Card})";
+        let bad_tag = "<a href=4><color=#ffffff>╤<b>Triumph</b></color></a> ({bool_k:1 Energy|<b>Fleeting</b> Hero Card})";
+        let bad_branch = "<a href=4><color=#ffffff>╤<b>Triumph</b></color></a> ({bool_k:1 Energy})";
+        assert!(markup_matches(src, ok));
+        assert!(!markup_matches(src, bad_tag));
+        assert!(!markup_matches(src, bad_branch));
     }
 }
