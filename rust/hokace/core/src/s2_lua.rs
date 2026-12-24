@@ -8,6 +8,7 @@ pub(crate) const SIGNATURE: &[u8] = b"\x1bLua";
 pub(crate) struct Script {
     sha256: Vec<u8>,
     edit: Edit,
+    previous: Vec<Script>,
 }
 
 enum Edit {
@@ -70,9 +71,15 @@ impl Script {
             }),
             _ => panic!("unknown generated S2 Lua edit"),
         };
+        let previous = row
+            .get("previous")
+            .and_then(Value::as_array)
+            .map(|entries| entries.iter().map(Self::from_generated).collect())
+            .unwrap_or_default();
         Self {
             sha256: bytes("sha256"),
             edit,
+            previous,
         }
     }
 
@@ -81,9 +88,18 @@ impl Script {
         raw: &[u8],
         general: impl FnOnce() -> Option<String>,
     ) -> Option<Vec<u8>> {
-        if Sha256::digest(raw)[..] != self.sha256 {
-            return None;
-        }
+        let digest = Sha256::digest(raw);
+        let target = std::iter::once(self)
+            .chain(self.previous.iter())
+            .find(|script| digest[..] == script.sha256)?;
+        target.apply(raw, general)
+    }
+
+    fn apply(
+        &self,
+        raw: &[u8],
+        general: impl FnOnce() -> Option<String>,
+    ) -> Option<Vec<u8>> {
         match &self.edit {
             Edit::Filter => {
                 let label = general()?;
@@ -184,5 +200,46 @@ impl Hook {
             ]
             .concat(),
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn sha256_hex(raw: &[u8]) -> String {
+        Sha256::digest(raw)
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect()
+    }
+
+    #[test]
+    fn rewrite_matches_primary_previous_and_rejects_unknown_sha() {
+        let primary_raw = [SIGNATURE, b"_v2_", &short_string(b"%s%s")].concat();
+        let previous_raw = [SIGNATURE, b"_v1_", &short_string(b"%s%s")].concat();
+        let unknown_raw = [SIGNATURE, b"_v0_", &short_string(b"%s%s")].concat();
+
+        let script = Script::from_generated(&json!({
+            "sha256": sha256_hex(&primary_raw),
+            "kind": "rank",
+            "previous": [
+                {
+                    "sha256": sha256_hex(&previous_raw),
+                    "kind": "rank"
+                }
+            ]
+        }));
+
+        let expected_primary = [SIGNATURE, b"_v2_", &short_string(b"%s %s")].concat();
+        let expected_previous = [SIGNATURE, b"_v1_", &short_string(b"%s %s")].concat();
+
+        assert_eq!(script.rewrite(&primary_raw, || None), Some(expected_primary));
+        assert_eq!(
+            script.rewrite(&previous_raw, || None),
+            Some(expected_previous)
+        );
+        assert_eq!(script.rewrite(&unknown_raw, || None), None);
     }
 }

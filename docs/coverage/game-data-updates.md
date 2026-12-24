@@ -192,3 +192,31 @@ Offline builds of package `1` on the pristine layer with the cached APK complete
 Read-back of the staged bytes found no Chinese in the 645 catalogued tables or the allowed lineup bin.
 One ambiguous override asset (`4B15FC0D7596513F`) stayed refused, and the census covers catalogued
 tables only. Offline builds of the other packages and live screen checks on 2.1.0.2 are pending.
+
+## 2026-12-24. Game data 2.2.0.1
+
+The in-game label is `V 2.2.1` (patch version `2.2.1.1`). The census reads package `1` of 2.2.0.1
+revision 0 from the Redmi Note 9 Pro dump with its APK: 110 catalogued override tables and 535
+prime-only tables (645 total; 0 new uncatalogued localization tables in package `1`; ambiguous asset
+`4B15FC0D7596513F` remains refused). Before the supplement update, it found **194 missing catalog
+sources (1,006 rows)** and **11 missing allowed Official recommendation lineup strings** (the new
+`常小娥韩信` Han Xin lineup), for **205 distinct sources** total, identical in English and
+Indonesian.
+
+After adding Batches 72 and 73 to `resources/catalog_supplement/texts.json`, there are 0 missing
+catalog sources, 0 missing allowed Official recommendation lineup strings, and 0 Chinese rows
+remaining in the 645 catalogued tables in both English and Indonesian.
+
+| Package `1` check | English | Indonesian |
+|---|---:|---:|
+| Missing catalog sources before | 194 (1,006 rows) | 194 (1,006 rows) |
+| Allowed Official recommendation lineups missing before | 11 | 11 |
+| Missing sources after the supplement | 0 | 0 |
+| Chinese rows left in staged bytes (645 tables) | 0 | 0 |
+| Allowed Official recommendation lineups missing after | 0 | 0 |
+
+In S2 Lua package `10`, 18 of 21 hooks are unchanged and 3 hooks (`314286AA90A60098` `CAREER`,
+`3EF1BE086B77011A` `LORD_DETAIL`, `89729889DF8FCE3B` `PRIVILEGE`) were updated with 2.2.0.1 SHA-256
+digests and splice offsets while retaining their prior `2.0.1.2..2.1.0.2` revisions under
+`previous`. All 21/21 hooks pass Rust `check_s2_lua` and Lupa Lua 5.4 VM execution
+(`tools/research/check_s2_lua.py`). Live screen checks on 2.2.0.1 remain pending.

@@ -64,7 +64,7 @@ _METHODS = {
     CAREER_STAT: ((5,),),
     CAREER_RANK: ((8,), (26,)),
     PRIVILEGE: ((6,),),
-    LORD_DETAIL: ((8,),),
+    LORD_DETAIL: ((9,),),
     HERO_DETAIL: ((5,),),
     HERO_DETAIL_PAGE: ((9,),),
     ATLAS_TABS: ((15,),),
@@ -666,8 +666,17 @@ def _rewrite_s2_script(
 ) -> bytes | None:
     """Apply the S2 rewrite described in `extra_text.json`, or None for other builds/patched chunks."""
     spec = extra_text["s2_scripts"].get(f"{asset:016X}")
-    if spec is None or not raw.startswith(_SIGNATURE) or sha256(raw).hexdigest() != spec["sha256"]:
+    if spec is None or not raw.startswith(_SIGNATURE):
         return None
+    digest = sha256(raw).hexdigest()
+    matched = None
+    for candidate in (spec, *spec.get("previous", ())):
+        if digest == candidate["sha256"]:
+            matched = candidate
+            break
+    if matched is None:
+        return None
+    spec = matched
     kind = spec["kind"]
     if kind == "filter":
         if not general or general == "通用":
@@ -1317,7 +1326,11 @@ _MOCKS = {
         CSVector2 = vector
         OSProto = {EAcntType = {ACNT_TYPE_QQ = 1, ACNT_TYPE_WX = 2}}
         UIPrivilegeInvitationItemClassPlatformType = {QQ = 1, WeiXin = 2}
-        InternetCafePrivilegesService = {getCollegeStatus = function() return false end}
+        UICommonPrivilegeInvitationPopClassPrivilegeType = {QQ = 1, WeiXin = 2}
+        InternetCafePrivilegesService = {
+            getCollegeStatus = function() return false end,
+            isNetBarUse = function() return false end,
+        }
         CommonUtility = {NotNull = function(_, v) return v ~= nil end}
         ScheduleService = {SetTimeout = function(_, f, delay) timeouts[#timeouts + 1] = delay end}
         local graphic = {raycastTarget = false}

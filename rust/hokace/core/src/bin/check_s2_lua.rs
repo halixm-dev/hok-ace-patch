@@ -122,7 +122,7 @@ const METHODS: &[MethodSpec] = &[
     },
     MethodSpec {
         asset: LORD_DETAIL,
-        paths: &[&[8]],
+        paths: &[&[9]],
     },
     MethodSpec {
         asset: HERO_DETAIL,

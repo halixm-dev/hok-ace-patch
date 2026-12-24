@@ -36470,5 +36470,835 @@
         "Berdampingan (The First Lands)"
       ]
     }
+  },
+  {
+    "note": "Game data 2.2.0.1 (V 2.2.1): reworded card/talent/skill texts, Battle Treasure & Gacha Carnival rules, Diamond Frenzy Lucky Beans, social/status/BGM/coaching UI, and event strings.",
+    "texts": {
+      "10+20%法强，施加灼烧": [
+        "10+20% Magic ATK, inflicts Burn",
+        "10+20% Magic ATK, memberi efek Burn"
+      ],
+      "10级：10+20%法强并施加灼烧；40级：5道光柱，20+30%法强；100级：20+60%法强，命中目标阵亡时爆炸并眩晕。": [
+        "Lv.10: 10+20% Magic ATK and inflicts Burn; Lv.40: 5 light pillars, 20+30% Magic ATK; Lv.100: 20+60% Magic ATK, hit targets explode and stun on death.",
+        "Lv.10: 10+20% Magic ATK dan memberi efek Burn; Lv.40: 5 pilar cahaya, 20+30% Magic ATK; Lv.100: 20+60% Magic ATK, target yang terkena meledak dan menimbulkan stun saat gugur."
+      ],
+      "20+60%法强，阵亡爆炸并眩晕": [
+        "20+60% Magic ATK, explodes and stuns on death",
+        "20+60% Magic ATK, meledak dan stun saat gugur"
+      ],
+      "2个增益效果中选择1个。": [
+        "Choose 1 of 2 buff effects.",
+        "Pilih 1 dari 2 efek buff."
+      ],
+      "5人且场上仅剩1名英雄时，按本场阵亡大河真实等级之和召唤穿满装备的始祖熊灵（最高2000级），嘲讽周围2格敌人4秒。": [
+        "With 5 Riverlands heroes and only 1 hero left on the board, summon a fully equipped Ancestral Bear Spirit with a level equal to the sum of true levels of fallen Riverlands heroes this battle (max Lv.2000), taunting enemies within 2 tiles for 4s.",
+        "Dengan 5 hero Riverlands dan hanya 1 hero tersisa di papan, panggil Ancestral Bear Spirit ber-equipment penuh dengan level setara total level asli hero Riverlands yang gugur di pertempuran ini (maks. Lv.2000), men-taunt musuh dalam 2 petak selama 4 detik."
+      ],
+      "5道光柱，20+30%法强": [
+        "5 light pillars, 20+30% Magic ATK",
+        "5 pilar cahaya, 20+30% Magic ATK"
+      ],
+      "<a href=3130012><color=#99DEB0>╆转瞬</color></a>\n下场战斗开始时，使嬴政和武则天获得相当于其他友军等级之和<color=#99DEB0>60%</color>的临时等级，直到战斗结束。其他友军仅会因此失去<color=#99DEB0>30%</color>等级。嬴政和武则天等级上限突破至<color=#99DEB0>2000</color>。": [
+        "<a href=3130012><color=#99DEB0>╆Fleeting</color></a>\nAt the start of the next battle, grant Ying Zheng and Wu Zetian Temporary Levels equal to <color=#99DEB0>60%</color> of the total levels of other allies until the battle ends. Other allies only lose <color=#99DEB0>30%</color> of their levels from this. Ying Zheng and Wu Zetian's level cap breaks through to <color=#99DEB0>2000</color>.",
+        "<a href=3130012><color=#99DEB0>╆Fleeting</color></a>\nSaat pertempuran berikutnya dimulai, Ying Zheng dan Wu Zetian memperoleh Level Sementara setara <color=#99DEB0>60%</color> dari total level sekutu lain hingga pertempuran berakhir. Sekutu lain hanya kehilangan <color=#99DEB0>30%</color> level akibat efek ini. Batas level Ying Zheng dan Wu Zetian meningkat hingga <color=#99DEB0>2000</color>."
+      ],
+      "<a href=4><color=#ffffff>╤<b>凯旋</b></color></a>：根据棋手等级，获得1份奖励（{bool_ResCardInfoDataBin_5341_53411_0:1能量|<a href=3130012><color=#ffffff>╆<b>转瞬</b></color></a>英雄牌}）。": [
+        "<a href=4><color=#ffffff>╤<b>Triumph</b></color></a>: Based on Chessplayer Level, gain 1 reward ({bool_ResCardInfoDataBin_5341_53411_0:1能量|<a href=3130012><color=#ffffff>╆<b>转瞬</b></color></a>英雄牌}).",
+        "<a href=4><color=#ffffff>╤<b>Triumph</b></color></a>: Berdasarkan Level Chessplayer, dapatkan 1 hadiah ({bool_ResCardInfoDataBin_5341_53411_0:1能量|<a href=3130012><color=#ffffff>╆<b>转瞬</b></color></a>英雄牌})."
+      ],
+      "<a href=4><color=#ffffff>╤<b>凯旋</b></color></a>：根据棋手等级，获得2份奖励（{bool_ResCardInfoDataBin_5341_53411_0:1能量|<a href=3130012><color=#ffffff>╆<b>转瞬</b></color></a>英雄牌}）。": [
+        "<a href=4><color=#ffffff>╤<b>Triumph</b></color></a>: Based on Chessplayer Level, gain 2 rewards ({bool_ResCardInfoDataBin_5341_53411_0:1能量|<a href=3130012><color=#ffffff>╆<b>转瞬</b></color></a>英雄牌}).",
+        "<a href=4><color=#ffffff>╤<b>Triumph</b></color></a>: Berdasarkan Level Chessplayer, dapatkan 2 hadiah ({bool_ResCardInfoDataBin_5341_53411_0:1能量|<a href=3130012><color=#ffffff>╆<b>转瞬</b></color></a>英雄牌})."
+      ],
+      "<color=#98cbff>一、活动规则</color>\n<color=#FFFFFF>1、使用不同阵营完成万象大赛即可领取奖励。</color>\n<color=#FFFFFF>2、使用阵营依据对局结算时人数最多的阵营判定。</color>\n<color=#FFFFFF>3、活动内无阵营英雄也将被计为一个阵营。</color>": [
+        "<color=#98cbff>I. Event Rules</color>\n<color=#FFFFFF>1. Complete ACE Tournament matches using different factions to claim rewards.</color>\n<color=#FFFFFF>2. Your faction is determined by the faction with the most heroes on your board at match settlement.</color>\n<color=#FFFFFF>3. Factionless heroes also count as a faction in this event.</color>",
+        "<color=#98cbff>I. Aturan Event</color>\n<color=#FFFFFF>1. Selesaikan pertandingan ACE Tournament menggunakan faksi berbeda untuk mengklaim hadiah.</color>\n<color=#FFFFFF>2. Faksi yang digunakan ditentukan berdasarkan faksi dengan jumlah hero terbanyak saat penyelesaian pertandingan.</color>\n<color=#FFFFFF>3. Hero Factionless juga dihitung sebagai satu faksi dalam event ini.</color>"
+      ],
+      "<color=#F8EE9A>幸运豆不足时</color>可以免费补充或使用钻石补充": [
+        "<color=#F8EE9A>When Lucky Beans are low</color>, refill for free or with Diamonds",
+        "<color=#F8EE9A>Saat Lucky Bean kurang</color>, isi ulang gratis atau gunakan Diamond"
+      ],
+      "<color=#F8EE9A>每日首次</color>点击欢乐场可以领取幸运豆补给": [
+        "<color=#F8EE9A>First time daily</color>: tap Fun Mode to claim Lucky Bean supplies",
+        "<color=#F8EE9A>Pertama kali setiap hari</color>: ketuk Arena Santai untuk klaim suplai Lucky Bean"
+      ],
+      "<color=#FFFFFF>1、对局结束后，可免费进行一次对战宝藏翻牌。\n\n2、使用探宝秘钥可以翻开获得余下的奖励。\n\n3、若选择特邀棋手（钻石段位后解锁），前三名可额外获得一份特邀奖励；若触发扭蛋狂欢，前三名可额外获得一份扭蛋奖励。\n\n4、若选择低战力棋手，在对局中可获得特邀天赋，但无法获得特邀额外奖励。</color>": [
+        "<color=#FFFFFF>1. After a match ends, you get 1 free Battle Treasure card flip.\n\n2. Use Treasure Keys to flip and claim the remaining rewards.\n\n3. If you select a Featured Chessplayer (unlocked after Diamond rank), finishing Top 3 grants 1 extra Featured Reward; if Gacha Carnival triggers, finishing Top 3 grants 1 extra Gacha Reward.\n\n4. If you select a low-Power Chessplayer, you receive a Featured Talent in the match, but cannot claim extra Featured Rewards.</color>",
+        "<color=#FFFFFF>1. Setelah pertandingan berakhir, kamu mendapat 1 kali buka kartu Harta Pertempuran gratis.\n\n2. Gunakan Treasure Key untuk membuka dan mengklaim sisa hadiah.\n\n3. Jika memilih Chessplayer Unggulan (terbuka setelah rank Diamond), finis 3 Besar memberi 1 Hadiah Unggulan ekstra; jika Karnaval Gacha terpicu, finis 3 Besar memberi 1 Hadiah Gacha ekstra.\n\n4. Jika memilih Chessplayer ber-Power rendah, kamu mendapat Talenta Unggulan dalam pertandingan, tetapi tidak dapat mengklaim Hadiah Unggulan ekstra.</color>"
+      ],
+      "<color=#FFFFFF>1、开启自动获奖后，将跳过翻牌流程及其动画，快速获得奖励。\n\n2、自动获奖状态下，无法使用秘钥额外开启卡牌。\n\n3、自动获奖计入翻牌上限的规则与常规翻牌一致：普通奖励计入，特邀额外奖励和扭蛋狂欢奖励不计入。</color>": [
+        "<color=#FFFFFF>1. With Automatic Rewards enabled, card flipping and animations are skipped so you receive rewards immediately.\n\n2. While Automatic Rewards is enabled, you cannot use keys to flip extra cards.\n\n3. Automatic Rewards follows the same flip limit rules as regular flips: standard rewards count toward the limit, while extra Featured Rewards and Gacha Carnival Rewards do not.</color>",
+        "<color=#FFFFFF>1. Dengan Hadiah Otomatis aktif, proses dan animasi buka kartu dilewati agar hadiah langsung diterima.\n\n2. Saat Hadiah Otomatis aktif, kunci tidak dapat digunakan untuk membuka kartu tambahan.\n\n3. Aturan batas buka kartu untuk Hadiah Otomatis sama dengan buka kartu biasa: hadiah reguler dihitung, sedangkan Hadiah Unggulan ekstra dan Hadiah Karnaval Gacha tidak dihitung.</color>"
+      ],
+      "<color=#FFFFFF>1、翻牌有每月获取上限，可通过购买月卡提升上限。每月1日0点重置。\n\n2、特邀额外奖励和扭蛋狂欢奖励不会计入翻牌上限，并且即便到达上限依然可以获得。\n\n3、放弃翻牌将不计入上限，但也无法获得奖励。\n\n本月上限：{0}/{1}</color>": [
+        "<color=#FFFFFF>1. Card flips have a monthly claim limit, which can be increased with a Monthly Pass. Resets at 00:00 on the 1st of each month.\n\n2. Extra Featured Rewards and Gacha Carnival Rewards do not count toward the flip limit and can still be claimed after reaching the cap.\n\n3. Giving up a flip does not count toward the limit, but you will not receive the reward.\n\nMonthly Limit: {0}/{1}</color>",
+        "<color=#FFFFFF>1. Buka kartu memiliki batas klaim bulanan yang dapat ditingkatkan dengan Monthly Pass. Direset setiap tanggal 1 pukul 00:00.\n\n2. Hadiah Unggulan ekstra dan Hadiah Karnaval Gacha tidak dihitung ke batas buka kartu dan tetap bisa diklaim meski batas tercapai.\n\n3. Melepas buka kartu tidak mengurangi batas, tetapi kamu tidak akan menerima hadiahnya.\n\nBatas Bulan Ini: {0}/{1}</color>"
+      ],
+      "<color=#ffffff><b>可叠穿</b></color>。可穿戴给【逐鹿】英雄，使其获得效果：战斗开始时，召唤2个拥有你等级最高英雄一半等级的“故障机器人”。": [
+        "<color=#ffffff><b>Stackable</b></color>. Can be equipped on a [Zhulu Plateau] hero, granting: At the start of battle, summon 2 Glitch Robots with half the level of your highest-level hero.",
+        "<color=#ffffff><b>Dapat Ditumpuk</b></color>. Dapat dipasang pada hero [Zhulu Plateau], memberi efek: Saat pertempuran dimulai, panggil 2 Glitch Robot dengan level setengah dari hero berlevel tertinggimu."
+      ],
+      "ACE：{0}（{1}级）": [
+        "ACE: {0} (Lv.{1})",
+        "ACE: {0} (Lv.{1})"
+      ],
+      "QQ好友在线状态展示": [
+        "Display QQ Friends Online Status",
+        "Tampilkan Status Online Teman QQ"
+      ],
+      "[系统]": [
+        "[System]",
+        "[Sistem]"
+      ],
+      "{0} {1}分钟": [
+        "{0} {1} min",
+        "{0} {1} mnt"
+      ],
+      "{0}{1}阶": [
+        "{0} Tier {1}",
+        "{0} Tier {1}"
+      ],
+      "{0}加入了房间": [
+        "{0} joined the room",
+        "{0} bergabung ke ruang"
+      ],
+      "{0}卡包价格减免 (-{1}%)": [
+        "{0} Card Pack Price Discount (-{1}%)",
+        "Diskon Harga Paket Kartu {0} (-{1}%)"
+      ],
+      "{0}卡包价格减免 (-{1})": [
+        "{0} Card Pack Price Discount (-{1})",
+        "Diskon Harga Paket Kartu {0} (-{1})"
+      ],
+      "{0}回合夺冠": [
+        "Won in Round {0}",
+        "Juara di Ronde {0}"
+      ],
+      "{0}回合淘汰": [
+        "Eliminated in Round {0}",
+        "Tereliminasi di Ronde {0}"
+      ],
+      "{0}正观战你的对局，跟ta打声招呼吗？": [
+        "{0} is spectating your match. Say hi?",
+        "{0} sedang menonton pertandinganmu. Sapa dia?"
+      ],
+      "{0}离开了房间": [
+        "{0} left the room",
+        "{0} meninggalkan ruang"
+      ],
+      "{0}第{1}回合": [
+        "{0} Round {1}",
+        "{0} Ronde {1}"
+      ],
+      "【超·独断】使嬴政和武则天获得的临时等级提升至<color=#99DEB0>120%</color>，友军仅会因此损失<color=#99DEB0>30%</color>等级。嬴政和武则天等级上限突破至<color=#99DEB0>4000</color>。": [
+        "[Super Arbitrary] increases Temporary Levels gained by Ying Zheng and Wu Zetian to <color=#99DEB0>120%</color>, while allies only lose <color=#99DEB0>30%</color> of their levels from this. Ying Zheng and Wu Zetian's level cap breaks through to <color=#99DEB0>4000</color>.",
+        "[Super Arbitrary] meningkatkan Level Sementara yang diperoleh Ying Zheng dan Wu Zetian menjadi <color=#99DEB0>120%</color>, sementara sekutu hanya kehilangan <color=#99DEB0>30%</color> level akibat efek ini. Batas level Ying Zheng dan Wu Zetian meningkat hingga <color=#99DEB0>4000</color>."
+      ],
+      "万象大赛使用2个不同阵营进入前三": [
+        "Finish Top 3 in ACE Tournament with 2 different factions",
+        "Finis 3 Besar di ACE Tournament dengan 2 faksi berbeda"
+      ],
+      "万象大赛使用3个不同阵营进入前三": [
+        "Finish Top 3 in ACE Tournament with 3 different factions",
+        "Finis 3 Besar di ACE Tournament dengan 3 faksi berbeda"
+      ],
+      "万象大赛使用4个不同阵营进入前三": [
+        "Finish Top 3 in ACE Tournament with 4 different factions",
+        "Finis 3 Besar di ACE Tournament dengan 4 faksi berbeda"
+      ],
+      "万象大赛使用建木阵营进入前三": [
+        "Finish Top 3 in ACE Tournament with The First Lands faction",
+        "Finis 3 Besar di ACE Tournament dengan faksi The First Lands"
+      ],
+      "上分如喝水！看我的高光时刻": [
+        "Climbing ranks like a breeze! Check out my highlight",
+        "Naik rank segampang minum air! Lihat momen terbaikku"
+      ],
+      "下局一起不？": [
+        "Play the next one together?",
+        "Main bareng di pertandingan berikutnya?"
+      ],
+      "不同场次对局使用的<color=#F8EE9A>货币</color>各不相同": [
+        "Different arenas use different <color=#F8EE9A>currencies</color>",
+        "Setiap arena menggunakan <color=#F8EE9A>mata uang</color> yang berbeda"
+      ],
+      "从2个增益效果中选择1个。": [
+        "Choose 1 of 2 buff effects.",
+        "Pilih 1 dari 2 efek buff."
+      ],
+      "你的【大河流域】英雄最大生命值 +7%、物理及法术防御 +7。\n战斗开始时，若【大河流域】英雄 ≥5 名，当场上仅剩 1 名英雄时，召唤 1 只穿满装备，等级为本场已阵亡【大河流域】英雄真实等级之和的始祖熊灵（最高 2000 级），嘲讽周围 2 格敌人，持续 4 秒。\n战斗开始时，若【大河流域】英雄 ≥7 名，每上阵 1 个图腾，己方单位临时获得最大生命 +8%、攻击速度 +15%，可叠加。": [
+        "Your [Riverlands] heroes gain +7% Max HP and +7 Physical & Magic Defense.\nAt the start of battle, if you have ≥5 [Riverlands] heroes: when only 1 hero remains on the board, summon 1 fully equipped Ancestral Bear Spirit with a level equal to the sum of true levels of fallen [Riverlands] heroes this battle (max Lv.2000), taunting enemies within 2 tiles for 4s.\nAt the start of battle, if you have ≥7 [Riverlands] heroes: for each Totem fielded, allied units temporarily gain +8% Max HP and +15% Attack Speed, stackable.",
+        "Hero [Riverlands]-mu memperoleh +7% Max HP serta +7 Physical & Magic Defense.\nSaat pertempuran dimulai, jika ada ≥5 hero [Riverlands]: ketika hanya 1 hero tersisa di papan, panggil 1 Ancestral Bear Spirit ber-equipment penuh dengan level setara total level asli hero [Riverlands] yang gugur di pertempuran ini (maks. Lv.2000), men-taunt musuh dalam 2 petak selama 4 detik.\nSaat pertempuran dimulai, jika ada ≥7 hero [Riverlands]: untuk setiap Totem yang ditempatkan, unit sekutu sementara memperoleh +8% Max HP dan +15% Attack Speed, dapat ditumpuk."
+      ],
+      "你的【大河流域】英雄最大生命值<color=#99DEB0>+7%</color>、物理及法术防御<color=#99DEB0>+7</color>。\n战斗开始时，若【大河流域】英雄≥<color=#99DEB0>5名</color>，当场上仅剩<color=#99DEB0>1名</color>英雄时，召唤<color=#99DEB0>1只</color>穿满装备，等级为本场战斗已阵亡【大河流域】英雄真实等级之和的始祖熊灵（最高<color=#99DEB0>2000级</color>），嘲讽周围<color=#99DEB0>2格</color>敌人，持续<color=#99DEB0>4秒</color>。\n战斗开始时，若【大河流域】英雄≥<color=#99DEB0>7名</color>，每上阵<color=#99DEB0>1个╉图腾</color>，己方单位临时获得最大生命<color=#99DEB0>+8%</color>、攻击速度<color=#99DEB0>+15%</color>，可叠加。": [
+        "Your [Riverlands] heroes gain <color=#99DEB0>+7%</color> Max HP and <color=#99DEB0>+7</color> Physical & Magic Defense.\nAt the start of battle, if you have ≥<color=#99DEB0>5</color> [Riverlands] heroes: when only <color=#99DEB0>1</color> hero remains on the board, summon <color=#99DEB0>1</color> fully equipped Ancestral Bear Spirit with a level equal to the sum of true levels of fallen [Riverlands] heroes this battle (max <color=#99DEB0>Lv.2000</color>), taunting enemies within <color=#99DEB0>2 tiles</color> for <color=#99DEB0>4s</color>.\nAt the start of battle, if you have ≥<color=#99DEB0>7</color> [Riverlands] heroes: for each <color=#99DEB0>1 ╉Totem</color> fielded, allied units temporarily gain <color=#99DEB0>+8%</color> Max HP and <color=#99DEB0>+15%</color> Attack Speed, stackable.",
+        "Hero [Riverlands]-mu memperoleh <color=#99DEB0>+7%</color> Max HP serta <color=#99DEB0>+7</color> Physical & Magic Defense.\nSaat pertempuran dimulai, jika ada ≥<color=#99DEB0>5</color> hero [Riverlands]: ketika hanya <color=#99DEB0>1</color> hero tersisa di papan, panggil <color=#99DEB0>1</color> Ancestral Bear Spirit ber-equipment penuh dengan level setara total level asli hero [Riverlands] yang gugur di pertempuran ini (maks. <color=#99DEB0>Lv.2000</color>), men-taunt musuh dalam <color=#99DEB0>2 petak</color> selama <color=#99DEB0>4 detik</color>.\nSaat pertempuran dimulai, jika ada ≥<color=#99DEB0>7</color> hero [Riverlands]: untuk setiap <color=#99DEB0>1 ╉Totem</color> yang ditempatkan, unit sekutu sementara memperoleh <color=#99DEB0>+8%</color> Max HP dan <color=#99DEB0>+15%</color> Attack Speed, dapat ditumpuk."
+      ],
+      "你的【日落海】英雄每提升<color=#99DEB0>10级</color>，<color=#99DEB0>╥阿科米亚核心</color>获得<color=#99DEB0>5等级</color>。\n【日落海】英雄首次≥<color=#99DEB0>5名</color>时：获得<color=#99DEB0>2张</color>【远洋宝藏】；【日落海】英雄保持≥<color=#99DEB0>5名</color>时，每穿戴<color=#99DEB0>1件</color>【日落海专属装备】，<color=#99DEB0>╬整备额外触发1次</color>。\n【日落海】英雄≥<color=#99DEB0>7名</color>时：每回合战斗开始，随机召唤<color=#99DEB0>1名</color>与<color=#99DEB0>╥阿科米亚核心</color>同等级的【日落海】英雄（等级上限可突破至<color=#99DEB0>2000</color>）。": [
+        "Every time your [Sunset] heroes gain <color=#99DEB0>10 levels</color>, <color=#99DEB0>╥Arcomia Core</color> gains <color=#99DEB0>5 levels</color>.\nWhen you first reach ≥<color=#99DEB0>5</color> [Sunset] heroes: gain <color=#99DEB0>2</color> [Oceanic Treasure]; while maintaining ≥<color=#99DEB0>5</color> [Sunset] heroes, for each <color=#99DEB0>1</color> [Sunset Exclusive Equipment] equipped, <color=#99DEB0>╬Prepare triggers 1 extra time</color>.\nWith ≥<color=#99DEB0>7</color> [Sunset] heroes: at the start of each battle, randomly summon <color=#99DEB0>1</color> [Sunset] hero at the same level as <color=#99DEB0>╥Arcomia Core</color> (level cap can break through to <color=#99DEB0>2000</color>).",
+        "Setiap kali hero [Sunset]-mu naik <color=#99DEB0>10 level</color>, <color=#99DEB0>╥Arcomia Core</color> memperoleh <color=#99DEB0>5 level</color>.\nSaat pertama kali mencapai ≥<color=#99DEB0>5</color> hero [Sunset]: dapatkan <color=#99DEB0>2</color> [Harta Samudra]; selama mempertahankan ≥<color=#99DEB0>5</color> hero [Sunset], setiap <color=#99DEB0>1</color> [Equipment Eksklusif Sunset] yang dipasang membuat <color=#99DEB0>╬Prepare terpicu 1 kali ekstra</color>.\nDengan ≥<color=#99DEB0>7</color> hero [Sunset]: setiap pertempuran dimulai, panggil acak <color=#99DEB0>1</color> hero [Sunset] dengan level sama seperti <color=#99DEB0>╥Arcomia Core</color> (batas level dapat menembus hingga <color=#99DEB0>2000</color>)."
+      ],
+      "你的英雄每次触发<a href=11><color=#99DEB0>╬整备</color></a>时，己方英雄<color=#99DEB0>+2%</color>最大生命值。": [
+        "Whenever your hero triggers <a href=11><color=#99DEB0>╬Prepare</color></a>, allied heroes gain <color=#99DEB0>+2%</color> Max HP.",
+        "Setiap kali heromu memicu <a href=11><color=#99DEB0>╬Prepare</color></a>, hero sekutu memperoleh <color=#99DEB0>+2%</color> Max HP."
+      ],
+      "你的英雄每次触发<color=#99DEB0>╬整备</color>时，己方英雄<color=#99DEB0>+2%</color>最大生命值。": [
+        "Whenever your hero triggers <color=#99DEB0>╬Prepare</color>, allied heroes gain <color=#99DEB0>+2%</color> Max HP.",
+        "Setiap kali heromu memicu <color=#99DEB0>╬Prepare</color>, hero sekutu memperoleh <color=#99DEB0>+2%</color> Max HP."
+      ],
+      "你的英雄触发<a href=11><color=#99DEB0>╬整备</color></a>时，所有英雄等级<color=#99DEB0>+5</color>。": [
+        "When your hero triggers <a href=11><color=#99DEB0>╬Prepare</color></a>, all heroes gain <color=#99DEB0>+5</color> levels.",
+        "Saat heromu memicu <a href=11><color=#99DEB0>╬Prepare</color></a>, semua hero memperoleh <color=#99DEB0>+5</color> level."
+      ],
+      "你的英雄触发<a href=200><color=#99DEB0>╊夺取</color></a>时，所有英雄等级<color=#99DEB0>+7</color>。": [
+        "When your hero triggers <a href=200><color=#99DEB0>╊Steal</color></a>, all heroes gain <color=#99DEB0>+7</color> levels.",
+        "Saat heromu memicu <a href=200><color=#99DEB0>╊Steal</color></a>, semua hero memperoleh <color=#99DEB0>+7</color> level."
+      ],
+      "你的英雄触发<color=#99DEB0>╬整备</color>时，所有英雄等级<color=#99DEB0>+5</color>。": [
+        "When your hero triggers <color=#99DEB0>╬Prepare</color>, all heroes gain <color=#99DEB0>+5</color> levels.",
+        "Saat heromu memicu <color=#99DEB0>╬Prepare</color>, semua hero memperoleh <color=#99DEB0>+5</color> level."
+      ],
+      "你的英雄触发<color=#99DEB0>夺取</color>时，所有英雄等级<color=#99DEB0>+7</color>。": [
+        "When your hero triggers <color=#99DEB0>Steal</color>, all heroes gain <color=#99DEB0>+7</color> levels.",
+        "Saat heromu memicu <color=#99DEB0>Steal</color>, semua hero memperoleh <color=#99DEB0>+7</color> level."
+      ],
+      "你的英雄触发<color=#FFE897>╨登场</color>效果时，随机3名【三分】英雄等级+1。": [
+        "When your hero triggers a <color=#FFE897>╨Deploy</color> effect, 3 random [Three Kingdoms] heroes gain +1 level.",
+        "Saat heromu memicu efek <color=#FFE897>╨Deploy</color>, 3 hero [Three Kingdoms] acak memperoleh +1 level."
+      ],
+      "你获得的古币会自动兑换为2张无法提供等级的<color=#FFE897>破损古币</color>，精致古币则兑换为3张。": [
+        "Ancient Coins you obtain automatically convert into 2 <color=#FFE897>Damaged Ancient Coins</color> that grant no levels; Exquisite Ancient Coins convert into 3.",
+        "Ancient Coin yang kamu peroleh otomatis ditukar menjadi 2 <color=#FFE897>Damaged Ancient Coin</color> yang tidak memberi level; Exquisite Ancient Coin ditukar menjadi 3."
+      ],
+      "其它场次则使用<color=#F8EE9A>钻石</color>进行对局": [
+        "Other arenas use <color=#F8EE9A>Diamonds</color> to play",
+        "Arena lainnya menggunakan <color=#F8EE9A>Diamond</color> untuk bermain"
+      ],
+      "前往特训": [
+        "Go to Training",
+        "Pergi ke Latihan"
+      ],
+      "前往钻石狂潮": [
+        "Go to Diamond Frenzy",
+        "Pergi ke Diamond Frenzy"
+      ],
+      "卡牌指定英雄，最大生命值<color=#99DEB0>+35%</color>、物理攻击力<color=#99DEB0>+40%</color>、攻击速度<color=#99DEB0>+40%</color>；该英雄每回合等级<color=#99DEB0>+45</color>，等级上限突破至<color=#99DEB0>9999</color>。\n每回合，前<color=#99DEB0>3</color>次古币/精致古币会额外打出<color=#99DEB0>1次</color>。你的狄仁杰攻击速度上限最高为<color=#99DEB0>8.0</color>。": [
+        "Card-designated hero gains <color=#99DEB0>+35%</color> Max HP, <color=#99DEB0>+40%</color> Physical ATK, and <color=#99DEB0>+40%</color> Attack Speed; gains <color=#99DEB0>+45</color> levels each round, with level cap broken through to <color=#99DEB0>9999</color>.\nEach round, the first <color=#99DEB0>3</color> Ancient Coins/Exquisite Ancient Coins are played <color=#99DEB0>1 extra time</color>. Your Di Renjie's Attack Speed cap reaches up to <color=#99DEB0>8.0</color>.",
+        "Hero pilihan kartu memperoleh <color=#99DEB0>+35%</color> Max HP, <color=#99DEB0>+40%</color> Physical ATK, dan <color=#99DEB0>+40%</color> Attack Speed; memperoleh <color=#99DEB0>+45</color> level setiap ronde, dengan batas level menembus hingga <color=#99DEB0>9999</color>.\nSetiap ronde, <color=#99DEB0>3</color> Ancient Coin/Exquisite Ancient Coin pertama dimainkan <color=#99DEB0>1 kali ekstra</color>. Batas Attack Speed Di Renjie-mu mencapai hingga <color=#99DEB0>8.0</color>."
+      ],
+      "卡牌指定英雄，最大生命值<color=#99DEB0>+50%</color>、法术攻击力<color=#99DEB0>+50%</color>、法术吸血<color=#99DEB0>+30%</color>；该英雄每回合等级<color=#99DEB0>+50</color>，等级上限突破至<color=#99DEB0>9999</color>。\n己方英雄每次触发<a href=3><color=#99DEB0>╪开团</color></a>时，嫦娥获得<color=#99DEB0>800点</color>护盾，持续<color=#99DEB0>6秒</color>，并获得<color=#99DEB0>2</color>等级、<color=#99DEB0>2%</color>法术攻击力，每回合最多<color=#99DEB0>3次</color>。\n嫦娥每拥有<color=#99DEB0>1000</color>法术攻击力，获得<color=#99DEB0>5%</color>伤害减免，最高<color=#99DEB0>25%</color>。\n己方英雄触发<a href=3><color=#99DEB0>╪开团</color></a>时，额外触发<color=#99DEB0>1次</color>（每回合限<color=#99DEB0>3次</color>），这次额外触发不会再产生新的额外触发。": [
+        "Card-designated hero gains <color=#99DEB0>+50%</color> Max HP, <color=#99DEB0>+50%</color> Magic ATK, and <color=#99DEB0>+30%</color> Magic Lifesteal; gains <color=#99DEB0>+50</color> levels each round, with level cap broken through to <color=#99DEB0>9999</color>.\nWhenever an allied hero triggers <a href=3><color=#99DEB0>╪Initiate</color></a>, Chang'e gains an <color=#99DEB0>800</color>-point Shield for <color=#99DEB0>6s</color>, plus <color=#99DEB0>2</color> levels and <color=#99DEB0>2%</color> Magic ATK, up to <color=#99DEB0>3 times</color> per round.\nFor every <color=#99DEB0>1000</color> Magic ATK Chang'e has, she gains <color=#99DEB0>5%</color> Damage Reduction, up to <color=#99DEB0>25%</color>.\nWhen an allied hero triggers <a href=3><color=#99DEB0>╪Initiate</color></a>, it triggers <color=#99DEB0>1 extra time</color> (max <color=#99DEB0>3 times</color> per round); this extra trigger cannot chain further.",
+        "Hero pilihan kartu memperoleh <color=#99DEB0>+50%</color> Max HP, <color=#99DEB0>+50%</color> Magic ATK, dan <color=#99DEB0>+30%</color> Magic Lifesteal; memperoleh <color=#99DEB0>+50</color> level setiap ronde, dengan batas level menembus hingga <color=#99DEB0>9999</color>.\nSetiap kali hero sekutu memicu <a href=3><color=#99DEB0>╪Initiate</color></a>, Chang'e memperoleh Perisai <color=#99DEB0>800 poin</color> selama <color=#99DEB0>6 detik</color>, serta <color=#99DEB0>2</color> level dan <color=#99DEB0>2%</color> Magic ATK, maksimal <color=#99DEB0>3 kali</color> per ronde.\nUntuk setiap <color=#99DEB0>1000</color> Magic ATK yang dimiliki Chang'e, ia memperoleh <color=#99DEB0>5%</color> Pengurangan Damage, maksimal <color=#99DEB0>25%</color>.\nSaat hero sekutu memicu <a href=3><color=#99DEB0>╪Initiate</color></a>, efek terpicu <color=#99DEB0>1 kali ekstra</color> (maks. <color=#99DEB0>3 kali</color> per ronde); pemicuan ekstra ini tidak memicu efek tambahan baru."
+      ],
+      "卡牌指定英雄，最大生命值<color=#99DEB0>+50%</color>、法术攻击力<color=#99DEB0>+50%</color>、法术吸血<color=#99DEB0>+30%</color>；该英雄每回合等级<color=#99DEB0>+55</color>，等级上限突破至<color=#99DEB0>9999</color>。\n己方英雄每释放<color=#99DEB0>2次</color>技能，对随机<color=#99DEB0>1名</color>敌方英雄添加<color=#99DEB0>1层</color>冰霜。己方英雄对携带冰霜/冻结异常效果的英雄造成的伤害<color=#99DEB0>+16%</color>。战斗中，每当敌人冻结，己方全体等级<color=#99DEB0>+5</color>。": [
+        "Card-designated hero gains <color=#99DEB0>+50%</color> Max HP, <color=#99DEB0>+50%</color> Magic ATK, and <color=#99DEB0>+30%</color> Magic Lifesteal; gains <color=#99DEB0>+55</color> levels each round, with level cap broken through to <color=#99DEB0>9999</color>.\nEvery <color=#99DEB0>2</color> skills cast by allied heroes applies <color=#99DEB0>1 stack</color> of Frost to <color=#99DEB0>1</color> random enemy hero. Allied heroes deal <color=#99DEB0>+16%</color> damage to heroes with Frost/Freeze. During battle, whenever an enemy is Frozen, all allies gain <color=#99DEB0>+5</color> levels.",
+        "Hero pilihan kartu memperoleh <color=#99DEB0>+50%</color> Max HP, <color=#99DEB0>+50%</color> Magic ATK, dan <color=#99DEB0>+30%</color> Magic Lifesteal; memperoleh <color=#99DEB0>+55</color> level setiap ronde, dengan batas level menembus hingga <color=#99DEB0>9999</color>.\nSetiap <color=#99DEB0>2 kali</color> hero sekutu menggunakan skill, berikan <color=#99DEB0>1 lapis</color> Frost pada <color=#99DEB0>1</color> hero musuh acak. Damage hero sekutu ke hero yang terkena Frost/Freeze meningkat <color=#99DEB0>+16%</color>. Dalam pertempuran, setiap kali musuh terkena Freeze, semua sekutu memperoleh <color=#99DEB0>+5</color> level."
+      ],
+      "卡牌指定英雄，最大生命值<color=#99DEB0>+50%</color>、物理攻击力<color=#99DEB0>+50%</color>、攻击速度<color=#99DEB0>+50%</color>；该英雄每回合等级<color=#99DEB0>+50</color>，等级上限突破至<color=#99DEB0>9999</color>。\n阿轲每击杀<color=#99DEB0>1名</color>英雄，等级<color=#99DEB0>+4</color>，本回合攻击速度<color=#99DEB0>+20%</color>，最多<color=#99DEB0>6层</color>。\n战斗开始时，额外获得<color=#99DEB0>15%</color>最大生命、<color=#99DEB0>4点</color>双防、<color=#99DEB0>20%</color>暴击率和<color=#99DEB0>20%</color>暴击效果。同时第<color=#99DEB0>1次</color>普攻获得强化：造成<color=#99DEB0>160%</color>伤害并敌方眩晕<color=#99DEB0>2秒</color>。阿轲击杀任意敌方单位后会瞬移至任意目标处并再次获得普攻强化。": [
+        "Card-designated hero gains <color=#99DEB0>+50%</color> Max HP, <color=#99DEB0>+50%</color> Physical ATK, and <color=#99DEB0>+50%</color> Attack Speed; gains <color=#99DEB0>+50</color> levels each round, with level cap broken through to <color=#99DEB0>9999</color>.\nEach time Arke kills <color=#99DEB0>1</color> hero, she gains <color=#99DEB0>+4</color> levels and <color=#99DEB0>+20%</color> Attack Speed this round, stacking up to <color=#99DEB0>6</color> times.\nAt the start of battle, gain an extra <color=#99DEB0>15%</color> Max HP, <color=#99DEB0>4</color> Physical & Magic Defense, <color=#99DEB0>20%</color> Crit Rate, and <color=#99DEB0>20%</color> Crit Damage. Her <color=#99DEB0>1st</color> Basic Attack is enhanced to deal <color=#99DEB0>160%</color> damage and stun the enemy for <color=#99DEB0>2s</color>. After killing any enemy unit, Arke teleports to a random target and gains the enhanced Basic Attack again.",
+        "Hero pilihan kartu memperoleh <color=#99DEB0>+50%</color> Max HP, <color=#99DEB0>+50%</color> Physical ATK, dan <color=#99DEB0>+50%</color> Attack Speed; memperoleh <color=#99DEB0>+50</color> level setiap ronde, dengan batas level menembus hingga <color=#99DEB0>9999</color>.\nSetiap kali Arke menumbangkan <color=#99DEB0>1</color> hero, ia memperoleh <color=#99DEB0>+4</color> level dan <color=#99DEB0>+20%</color> Attack Speed ronde ini, maksimal <color=#99DEB0>6 lapis</color>.\nSaat pertempuran dimulai, peroleh tambahan <color=#99DEB0>15%</color> Max HP, <color=#99DEB0>4 poin</color> Pertahanan Fisik & Sihir, <color=#99DEB0>20%</color> Crit Rate, dan <color=#99DEB0>20%</color> Crit Damage. Serangan Dasar <color=#99DEB0>pertama</color> diperkuat: menghasilkan <color=#99DEB0>160%</color> damage dan stun musuh selama <color=#99DEB0>2 detik</color>. Setelah menumbangkan unit musuh mana pun, Arke berteleportasi ke target acak dan kembali memperoleh penguatan Serangan Dasar."
+      ],
+      "卡牌指定英雄，最大生命值<color=#99DEB0>+50%</color>、物理攻击力<color=#99DEB0>+50%</color>、攻击速度<color=#99DEB0>+50%</color>；该英雄每回合等级<color=#99DEB0>+55</color>，等级上限突破至<color=#99DEB0>9999</color>。\n每<a href=13><color=#99DEB0>╦合成</color></a><color=#99DEB0>1张</color>牌，后羿获得该卡品阶的等级、物理攻击力、品阶×<color=#99DEB0>2%</color>的攻击速度。\n后羿攻击速度上限突破至<color=#99DEB0>5.0</color>。普攻附带目标最大生命值<color=#99DEB0>0.1%</color>的物理伤害": [
+        "Card-designated hero gains <color=#99DEB0>+50%</color> Max HP, <color=#99DEB0>+50%</color> Physical ATK, and <color=#99DEB0>+50%</color> Attack Speed; gains <color=#99DEB0>+55</color> levels each round, with level cap broken through to <color=#99DEB0>9999</color>.\nEvery time you <a href=13><color=#99DEB0>╦Combine</color></a> <color=#99DEB0>1</color> card, Hou Yi gains levels and Physical ATK equal to the card's tier, plus tier × <color=#99DEB0>2%</color> Attack Speed.\nHou Yi's Attack Speed cap breaks through to <color=#99DEB0>5.0</color>. Basic Attacks deal bonus Physical Damage equal to <color=#99DEB0>0.1%</color> of the target's Max HP.",
+        "Hero pilihan kartu memperoleh <color=#99DEB0>+50%</color> Max HP, <color=#99DEB0>+50%</color> Physical ATK, dan <color=#99DEB0>+50%</color> Attack Speed; memperoleh <color=#99DEB0>+55</color> level setiap ronde, dengan batas level menembus hingga <color=#99DEB0>9999</color>.\nSetiap <a href=13><color=#99DEB0>╦Combine</color></a> <color=#99DEB0>1</color> kartu, Hou Yi memperoleh level dan Physical ATK sebesar tier kartu tersebut, serta Attack Speed sebesar tier × <color=#99DEB0>2%</color>.\nBatas Attack Speed Hou Yi menembus hingga <color=#99DEB0>5.0</color>. Serangan Dasar menghasilkan Physical Damage tambahan sebesar <color=#99DEB0>0.1%</color> Max HP target."
+      ],
+      "卡牌指定英雄，最大生命值<color=#99DEB0>+60%</color>、物理攻击力<color=#99DEB0>+60%</color>、攻击速度<color=#99DEB0>+60%</color>；该英雄每回合等级<color=#99DEB0>+60</color>，等级上限突破至<color=#99DEB0>9999</color>。\n己方英雄每击杀<color=#99DEB0>2名</color>敌方英雄，获得<color=#99DEB0>1张</color>古币。对玄策打出古币/精致古币时，触发他的<a href=11><color=#99DEB0>╬整备</color></a>，并触发<color=#99DEB0>1名</color>其他英雄的<a href=11><color=#99DEB0>╬整备</color></a>（该额外触发每回合限2次）。": [
+        "Card-designated hero gains <color=#99DEB0>+60%</color> Max HP, <color=#99DEB0>+60%</color> Physical ATK, and <color=#99DEB0>+60%</color> Attack Speed; gains <color=#99DEB0>+60</color> levels each round, with level cap broken through to <color=#99DEB0>9999</color>.\nFor every <color=#99DEB0>2</color> enemy heroes killed by allied heroes, gain <color=#99DEB0>1</color> Ancient Coin. Playing an Ancient Coin/Exquisite Ancient Coin on Xuance triggers his <a href=11><color=#99DEB0>╬Prepare</color></a> and triggers <color=#99DEB0>1</color> other hero's <a href=11><color=#99DEB0>╬Prepare</color></a> (this extra trigger is limited to 2 times per round).",
+        "Hero pilihan kartu memperoleh <color=#99DEB0>+60%</color> Max HP, <color=#99DEB0>+60%</color> Physical ATK, dan <color=#99DEB0>+60%</color> Attack Speed; memperoleh <color=#99DEB0>+60</color> level setiap ronde, dengan batas level menembus hingga <color=#99DEB0>9999</color>.\nSetiap <color=#99DEB0>2</color> hero musuh yang ditumbangkan hero sekutu, dapatkan <color=#99DEB0>1</color> Ancient Coin. Memainkan Ancient Coin/Exquisite Ancient Coin pada Xuance akan memicu <a href=11><color=#99DEB0>╬Prepare</color></a> miliknya serta memicu <color=#99DEB0>1</color> hero lain untuk <a href=11><color=#99DEB0>╬Prepare</color></a> (pemicuan ekstra ini dibatasi 2 kali per ronde)."
+      ],
+      "取消置顶": [
+        "Unpin",
+        "Lepas Sematan"
+      ],
+      "受装方内部一次性词条：开战随机5名英雄穿劣质装备，结算销毁并回滚扩格与停用。": [
+        "Internal one-time recipient trait: at battle start, 5 random heroes equip Inferior Equipment; destroyed on settlement, rolling back slot expansion and disabling.",
+        "Sifat internal sekali pakai penerima: saat pertempuran dimulai, 5 hero acak memakai Equipment Buruk; dihancurkan saat penyelesaian dan mengembalikan slot serta penonaktifan."
+      ],
+      "只能获得<color=#99DEB0>1-3阶</color>英雄卡；该类英雄最大生命值<color=#99DEB0>+25%</color>、物理攻击力<color=#99DEB0>+25%</color>、攻击速度<color=#99DEB0>+25%</color>。回合开始时，场上英雄等级<color=#99DEB0>+25</color>，等级上限突破至<color=#99DEB0>6666</color>。": [
+        "Can only obtain <color=#99DEB0>Tier 1-3</color> Hero Cards; these heroes gain <color=#99DEB0>+25%</color> Max HP, <color=#99DEB0>+25%</color> Physical ATK, and <color=#99DEB0>+25%</color> Attack Speed. At the start of each round, fielded heroes gain <color=#99DEB0>+25</color> levels, with level cap broken through to <color=#99DEB0>6666</color>.",
+        "Hanya dapat memperoleh Kartu Hero <color=#99DEB0>Tier 1-3</color>; hero tersebut memperoleh <color=#99DEB0>+25%</color> Max HP, <color=#99DEB0>+25%</color> Physical ATK, dan <color=#99DEB0>+25%</color> Attack Speed. Saat ronde dimulai, hero di papan memperoleh <color=#99DEB0>+25</color> level, dengan batas level menembus hingga <color=#99DEB0>6666</color>."
+      ],
+      "只能获得<color=#99DEB0>1-3阶</color>英雄卡；该类英雄最大生命值<color=#99DEB0>+25%</color>、物理攻击力<color=#99DEB0>+30%</color>、法力值上限<color=#99DEB0>-10</color>。回合开始时，场上英雄等级<color=#99DEB0>+32</color>，等级上限突破至<color=#99DEB0>6666</color>。": [
+        "Can only obtain <color=#99DEB0>Tier 1-3</color> Hero Cards; these heroes gain <color=#99DEB0>+25%</color> Max HP, <color=#99DEB0>+30%</color> Physical ATK, and <color=#99DEB0>-10</color> Max Mana. At the start of each round, fielded heroes gain <color=#99DEB0>+32</color> levels, with level cap broken through to <color=#99DEB0>6666</color>.",
+        "Hanya dapat memperoleh Kartu Hero <color=#99DEB0>Tier 1-3</color>; hero tersebut memperoleh <color=#99DEB0>+25%</color> Max HP, <color=#99DEB0>+30%</color> Physical ATK, dan <color=#99DEB0>-10</color> Max Mana. Saat ronde dimulai, hero di papan memperoleh <color=#99DEB0>+32</color> level, dengan batas level menembus hingga <color=#99DEB0>6666</color>."
+      ],
+      "只能获得<color=#99DEB0>1-3阶</color>英雄卡；该类英雄最大生命值<color=#99DEB0>+30%</color>、法术攻击力<color=#99DEB0>+30%</color>、法力值上限<color=#99DEB0>-15</color>。回合开始时，场上英雄等级<color=#99DEB0>+32</color>，等级上限突破至<color=#99DEB0>6666</color>。": [
+        "Can only obtain <color=#99DEB0>Tier 1-3</color> Hero Cards; these heroes gain <color=#99DEB0>+30%</color> Max HP, <color=#99DEB0>+30%</color> Magic ATK, and <color=#99DEB0>-15</color> Max Mana. At the start of each round, fielded heroes gain <color=#99DEB0>+32</color> levels, with level cap broken through to <color=#99DEB0>6666</color>.",
+        "Hanya dapat memperoleh Kartu Hero <color=#99DEB0>Tier 1-3</color>; hero tersebut memperoleh <color=#99DEB0>+30%</color> Max HP, <color=#99DEB0>+30%</color> Magic ATK, dan <color=#99DEB0>-15</color> Max Mana. Saat ronde dimulai, hero di papan memperoleh <color=#99DEB0>+32</color> level, dengan batas level menembus hingga <color=#99DEB0>6666</color>."
+      ],
+      "只能获得<color=#99DEB0>1-3阶</color>英雄卡；该类英雄最大生命值<color=#99DEB0>+30%</color>、法术攻击力<color=#99DEB0>+35%</color>、法力值上限<color=#99DEB0>-15</color>。回合开始时，场上英雄等级<color=#99DEB0>+35</color>，等级上限突破至<color=#99DEB0>6666</color>。": [
+        "Can only obtain <color=#99DEB0>Tier 1-3</color> Hero Cards; these heroes gain <color=#99DEB0>+30%</color> Max HP, <color=#99DEB0>+35%</color> Magic ATK, and <color=#99DEB0>-15</color> Max Mana. At the start of each round, fielded heroes gain <color=#99DEB0>+35</color> levels, with level cap broken through to <color=#99DEB0>6666</color>.",
+        "Hanya dapat memperoleh Kartu Hero <color=#99DEB0>Tier 1-3</color>; hero tersebut memperoleh <color=#99DEB0>+30%</color> Max HP, <color=#99DEB0>+35%</color> Magic ATK, dan <color=#99DEB0>-15</color> Max Mana. Saat ronde dimulai, hero di papan memperoleh <color=#99DEB0>+35</color> level, dengan batas level menembus hingga <color=#99DEB0>6666</color>."
+      ],
+      "只能获得<color=#99DEB0>1-3阶</color>英雄卡；该类英雄最大生命值<color=#99DEB0>+30%</color>、物理攻击力<color=#99DEB0>+30%</color>、攻击速度<color=#99DEB0>+30%</color>。回合开始时，场上英雄等级<color=#99DEB0>+32</color>，等级上限突破至<color=#99DEB0>6666</color>。": [
+        "Can only obtain <color=#99DEB0>Tier 1-3</color> Hero Cards; these heroes gain <color=#99DEB0>+30%</color> Max HP, <color=#99DEB0>+30%</color> Physical ATK, and <color=#99DEB0>+30%</color> Attack Speed. At the start of each round, fielded heroes gain <color=#99DEB0>+32</color> levels, with level cap broken through to <color=#99DEB0>6666</color>.",
+        "Hanya dapat memperoleh Kartu Hero <color=#99DEB0>Tier 1-3</color>; hero tersebut memperoleh <color=#99DEB0>+30%</color> Max HP, <color=#99DEB0>+30%</color> Physical ATK, dan <color=#99DEB0>+30%</color> Attack Speed. Saat ronde dimulai, hero di papan memperoleh <color=#99DEB0>+32</color> level, dengan batas level menembus hingga <color=#99DEB0>6666</color>."
+      ],
+      "只能获得<color=#99DEB0>1-3阶</color>英雄卡；该类英雄最大生命值<color=#99DEB0>+30%</color>、物理攻击力<color=#99DEB0>+30%</color>、攻击速度<color=#99DEB0>+30%</color>。回合开始时，场上英雄等级<color=#99DEB0>+35</color>，等级上限突破至<color=#99DEB0>6666</color>。": [
+        "Can only obtain <color=#99DEB0>Tier 1-3</color> Hero Cards; these heroes gain <color=#99DEB0>+30%</color> Max HP, <color=#99DEB0>+30%</color> Physical ATK, and <color=#99DEB0>+30%</color> Attack Speed. At the start of each round, fielded heroes gain <color=#99DEB0>+35</color> levels, with level cap broken through to <color=#99DEB0>6666</color>.",
+        "Hanya dapat memperoleh Kartu Hero <color=#99DEB0>Tier 1-3</color>; hero tersebut memperoleh <color=#99DEB0>+30%</color> Max HP, <color=#99DEB0>+30%</color> Physical ATK, dan <color=#99DEB0>+30%</color> Attack Speed. Saat ronde dimulai, hero di papan memperoleh <color=#99DEB0>+35</color> level, dengan batas level menembus hingga <color=#99DEB0>6666</color>."
+      ],
+      "只能获得<color=#99DEB0>1-3阶</color>英雄卡；该类英雄最大生命值<color=#99DEB0>+30%</color>、物理攻击力<color=#99DEB0>+30%</color>、暴击率<color=#99DEB0>+30%</color>。回合开始时，场上英雄等级<color=#99DEB0>+32</color>，等级上限突破至<color=#99DEB0>6666</color>。": [
+        "Can only obtain <color=#99DEB0>Tier 1-3</color> Hero Cards; these heroes gain <color=#99DEB0>+30%</color> Max HP, <color=#99DEB0>+30%</color> Physical ATK, and <color=#99DEB0>+30%</color> Crit Rate. At the start of each round, fielded heroes gain <color=#99DEB0>+32</color> levels, with level cap broken through to <color=#99DEB0>6666</color>.",
+        "Hanya dapat memperoleh Kartu Hero <color=#99DEB0>Tier 1-3</color>; hero tersebut memperoleh <color=#99DEB0>+30%</color> Max HP, <color=#99DEB0>+30%</color> Physical ATK, dan <color=#99DEB0>+30%</color> Crit Rate. Saat ronde dimulai, hero di papan memperoleh <color=#99DEB0>+32</color> level, dengan batas level menembus hingga <color=#99DEB0>6666</color>."
+      ],
+      "只能获得<color=#99DEB0>1-3阶</color>英雄卡；该类英雄最大生命值<color=#99DEB0>+30%</color>、物理攻击力<color=#99DEB0>+30%</color>、法力值上限<color=#99DEB0>-15</color>。回合开始时，场上英雄等级<color=#99DEB0>+32</color>，等级上限突破至<color=#99DEB0>6666</color>。": [
+        "Can only obtain <color=#99DEB0>Tier 1-3</color> Hero Cards; these heroes gain <color=#99DEB0>+30%</color> Max HP, <color=#99DEB0>+30%</color> Physical ATK, and <color=#99DEB0>-15</color> Max Mana. At the start of each round, fielded heroes gain <color=#99DEB0>+32</color> levels, with level cap broken through to <color=#99DEB0>6666</color>.",
+        "Hanya dapat memperoleh Kartu Hero <color=#99DEB0>Tier 1-3</color>; hero tersebut memperoleh <color=#99DEB0>+30%</color> Max HP, <color=#99DEB0>+30%</color> Physical ATK, dan <color=#99DEB0>-15</color> Max Mana. Saat ronde dimulai, hero di papan memperoleh <color=#99DEB0>+32</color> level, dengan batas level menembus hingga <color=#99DEB0>6666</color>."
+      ],
+      "可使用棋手，但该棋手不计入棋手拥有总数，不能完成与拥有棋手计数相关的任务和成就等。": [
+        "You can use this Chessplayer, but it does not count toward your owned Chessplayer total and cannot complete missions or achievements requiring owned Chessplayer counts.",
+        "Kamu dapat menggunakan Chessplayer ini, tetapi tidak dihitung dalam total kepemilikan Chessplayer dan tidak dapat menyelesaikan misi atau pencapaian terkait jumlah Chessplayer yang dimiliki."
+      ],
+      "同时获得{0}体验权": [
+        "Also receive {0} Trial Access",
+        "Sekaligus dapatkan Akses Uji Coba {0}"
+      ],
+      "回合开始时，根据【建木】英雄积攒君荣（最多<color=#99DEB0>1000</color>层）。非觉醒/觉醒英雄分别提供<color=#99DEB0>+5</color>/<color=#99DEB0>+10</color>。盘古、女娲提供的层数翻倍。\n根据君荣层数强化你的英雄：\n每层提供<color=#99DEB0>1</color>点物理、法术攻击。\n<color=#99DEB0>10</color>层后：每层再提供<color=#99DEB0>0.1%</color>最大生命，以及<color=#99DEB0>0.1%</color>治疗效果和护盾效果。\n<color=#99DEB0>100</color>层：回合开始时，按当前上阵的觉醒/非觉醒【建木】英雄数获得灵火/真火之力。\n<color=#99DEB0>300</color>层：激活强·日之塔。\n<color=#99DEB0>900</color>层：己方所有英雄封神，战斗开始时获得<color=#99DEB0>15</color>物理、法术防御，最大生命值<color=#99DEB0>+15%</color>。": [
+        "At the start of each round, accumulate Junrong based on your [The First Lands] heroes (max <color=#99DEB0>1000</color> stacks). Non-Awakened/Awakened heroes grant <color=#99DEB0>+5</color>/<color=#99DEB0>+10</color> respectively. Pangu and Nuwa grant double stacks.\nStrengthen your heroes based on Junrong stacks:\nEach stack grants <color=#99DEB0>1</color> Physical and Magic ATK.\nAt <color=#99DEB0>10</color> stacks: each stack also grants <color=#99DEB0>0.1%</color> Max HP, plus <color=#99DEB0>0.1%</color> Healing and Shield effectiveness.\nAt <color=#99DEB0>100</color> stacks: at round start, gain Power of Spiritfire/Truefire based on fielded Awakened/Non-Awakened [The First Lands] heroes.\nAt <color=#99DEB0>300</color> stacks: activate Strong · Sun Tower.\nAt <color=#99DEB0>900</color> stacks: all allied heroes ascend, gaining <color=#99DEB0>15</color> Physical & Magic Defense and <color=#99DEB0>+15%</color> Max HP at battle start.",
+        "Saat ronde dimulai, kumpulkan Junrong berdasarkan hero [The First Lands]-mu (maks. <color=#99DEB0>1000</color> lapis). Hero Non-Awakened/Awakened masing-masing memberi <color=#99DEB0>+5</color>/<color=#99DEB0>+10</color>. Pangu dan Nuwa memberi lapis ganda.\nPerkuat heromu berdasarkan jumlah lapis Junrong:\nSetiap lapis memberi <color=#99DEB0>1</color> Physical & Magic ATK.\nSetelah <color=#99DEB0>10</color> lapis: setiap lapis juga memberi <color=#99DEB0>0.1%</color> Max HP serta <color=#99DEB0>0.1%</color> efektivitas Pemulihan dan Perisai.\n<color=#99DEB0>100</color> lapis: saat ronde dimulai, dapatkan Kekuatan Api Roh/Api Sejati berdasarkan jumlah hero [The First Lands] Awakened/Non-Awakened di papan.\n<color=#99DEB0>300</color> lapis: aktifkan Strong · Menara Matahari.\n<color=#99DEB0>900</color> lapis: semua hero sekutu naik derajat, memperoleh <color=#99DEB0>15</color> Physical & Magic Defense dan <color=#99DEB0>+15%</color> Max HP saat pertempuran dimulai."
+      ],
+      "回合开始时，获得<color=#99DEB0>2张</color>高阶战术牌。\n你的【逐鹿】英雄最大生命值<color=#99DEB0>+10%</color>、物理及法术防御<color=#99DEB0>+10</color>，护盾及生命恢复效果<color=#99DEB0>+30%</color>。\n【逐鹿】英雄≥<color=#99DEB0>5名</color>时，任意【逐鹿】英雄释放技能时自身获得<color=#99DEB0>300</color>护盾、恢复<color=#99DEB0>5%</color>最大生命值。\n【逐鹿】英雄≥<color=#99DEB0>7名</color>时：获得<color=#99DEB0>2张</color>装备牌【机关匣】，每合成<color=#99DEB0>4次</color>【逐鹿】英雄，获得<color=#99DEB0>1张</color>随机<color=#99DEB0>3-5阶</color>效果锦囊。": [
+        "At round start, gain <color=#99DEB0>2</color> high-tier Tactic Cards.\nYour [Zhulu Plateau] heroes gain <color=#99DEB0>+10%</color> Max HP, <color=#99DEB0>+10</color> Physical & Magic Defense, and <color=#99DEB0>+30%</color> Shield & HP Recovery effectiveness.\nWith ≥<color=#99DEB0>5</color> [Zhulu Plateau] heroes: whenever any [Zhulu Plateau] hero casts a skill, they gain a <color=#99DEB0>300</color> Shield and restore <color=#99DEB0>5%</color> Max HP.\nWith ≥<color=#99DEB0>7</color> [Zhulu Plateau] heroes: gain <color=#99DEB0>2</color> [Mechanism Box] Equipment Cards, and every <color=#99DEB0>4</color> [Zhulu Plateau] hero combines grant <color=#99DEB0>1</color> random <color=#99DEB0>Tier 3-5</color> Effect Kit.",
+        "Saat ronde dimulai, dapatkan <color=#99DEB0>2</color> Kartu Taktik tier tinggi.\nHero [Zhulu Plateau]-mu memperoleh <color=#99DEB0>+10%</color> Max HP, <color=#99DEB0>+10</color> Physical & Magic Defense, serta <color=#99DEB0>+30%</color> efektivitas Perisai & Pemulihan HP.\nDengan ≥<color=#99DEB0>5</color> hero [Zhulu Plateau]: setiap kali hero [Zhulu Plateau] menggunakan skill, ia memperoleh Perisai <color=#99DEB0>300</color> dan memulihkan <color=#99DEB0>5%</color> Max HP.\nDengan ≥<color=#99DEB0>7</color> hero [Zhulu Plateau]: dapatkan <color=#99DEB0>2</color> Kartu Equipment [Mechanism Box], dan setiap <color=#99DEB0>4 kali</color> combine hero [Zhulu Plateau] memberi <color=#99DEB0>1</color> Kit Efek acak <color=#99DEB0>Tier 3-5</color>."
+      ],
+      "回合开始时，获得<color=#99DEB0>2张</color>高阶战术牌。\n你的【逐鹿】英雄最大生命值<color=#99DEB0>+7%</color>、物理及法术防御<color=#99DEB0>+7</color>。\n【逐鹿】英雄≥<color=#99DEB0>5名</color>时：【逐鹿】英雄释放技能时，己方所有英雄获得巨盾：物理及法术防御<color=#99DEB0>+1</color>，上限<color=#99DEB0>12层</color>。\n【逐鹿】英雄≥<color=#99DEB0>7名</color>时：获得<color=#99DEB0>2张</color>装备牌【机关匣】，每合成<color=#99DEB0>4次</color>【逐鹿】英雄，获得<color=#99DEB0>1张</color>随机<color=#99DEB0>3-5阶</color>效果锦囊。": [
+        "At round start, gain <color=#99DEB0>2</color> high-tier Tactic Cards.\nYour [Zhulu Plateau] heroes gain <color=#99DEB0>+7%</color> Max HP and <color=#99DEB0>+7</color> Physical & Magic Defense.\nWith ≥<color=#99DEB0>5</color> [Zhulu Plateau] heroes: when a [Zhulu Plateau] hero casts a skill, all allied heroes gain Giant Shield: <color=#99DEB0>+1</color> Physical & Magic Defense, max <color=#99DEB0>12 stacks</color>.\nWith ≥<color=#99DEB0>7</color> [Zhulu Plateau] heroes: gain <color=#99DEB0>2</color> [Mechanism Box] Equipment Cards, and every <color=#99DEB0>4</color> [Zhulu Plateau] hero combines grant <color=#99DEB0>1</color> random <color=#99DEB0>Tier 3-5</color> Effect Kit.",
+        "Saat ronde dimulai, dapatkan <color=#99DEB0>2</color> Kartu Taktik tier tinggi.\nHero [Zhulu Plateau]-mu memperoleh <color=#99DEB0>+7%</color> Max HP serta <color=#99DEB0>+7</color> Physical & Magic Defense.\nDengan ≥<color=#99DEB0>5</color> hero [Zhulu Plateau]: saat hero [Zhulu Plateau] menggunakan skill, semua hero sekutu memperoleh Perisai Raksasa: <color=#99DEB0>+1</color> Physical & Magic Defense, maks. <color=#99DEB0>12 lapis</color>.\nDengan ≥<color=#99DEB0>7</color> hero [Zhulu Plateau]: dapatkan <color=#99DEB0>2</color> Kartu Equipment [Mechanism Box], dan setiap <color=#99DEB0>4 kali</color> combine hero [Zhulu Plateau] memberi <color=#99DEB0>1</color> Kit Efek acak <color=#99DEB0>Tier 3-5</color>."
+      ],
+      "在线;求组;勿扰;隐身": [
+        "Online;Looking for Team;Do Not Disturb;Invisible",
+        "Online;Cari Tim;Jangan Ganggu;Invisible"
+      ],
+      "好友备注": [
+        "Friend Remark",
+        "Catatan Teman"
+      ],
+      "好友已置顶": [
+        "Friend pinned",
+        "Teman disematkan"
+      ],
+      "好友置顶": [
+        "Pin Friend",
+        "Sematkan Teman"
+      ],
+      "如果场上没有其他英雄，此时上阵齐天大圣·孙悟空则<color=#98CBFF>指定</color>的英雄是齐天大圣·孙悟空自己。": [
+        "If nobody else is on the board, Great Sage Equal to Heaven · Sun Wukong <color=#98CBFF>Chooses</color> himself when fielded.",
+        "Jika tidak ada hero lain di papan, Resi Agung Setara Langit · Sun Wukong akan <color=#98CBFF>memilih</color> dirinya sendiri saat ditempatkan."
+      ],
+      "姜子牙和老夫子同时在场时，每次合成英雄时：二者等级<color=#99DEB0>+7</color>。每<color=#99DEB0>3次</color>英雄合成获得1张【超·神谕】。每使用<color=#99DEB0>3张</color>效果牌获得1张【超·诫律】。\n姜子牙等级达到<color=#99DEB0>600</color>后，与老夫子一并封神：二人等级上限突破至<color=#99DEB0>1500</color>、二人法力值上限<color=#99DEB0>-20</color>。此后二人每次获得永久等级时，额外再获得50%等级。": [
+        "When Ziya and Fuzi are on the board together, each hero combine grants both <color=#99DEB0>+7</color> levels. Every <color=#99DEB0>3</color> hero combines grant 1 [Super Oracle]. Every <color=#99DEB0>3</color> Effect Cards used grant 1 [Super Precept].\nOnce Ziya reaches Lv.<color=#99DEB0>600</color>, he and Fuzi ascend together: both break through to a level cap of <color=#99DEB0>1500</color> and get <color=#99DEB0>-20</color> Max Mana. Thereafter, whenever either gains permanent levels, they gain 50% extra levels.",
+        "Saat Ziya dan Fuzi berada di papan bersamaan, setiap combine hero memberi keduanya <color=#99DEB0>+7</color> level. Setiap <color=#99DEB0>3 kali</color> combine hero memberi 1 [Super Oracle]. Setiap <color=#99DEB0>3</color> Kartu Efek yang digunakan memberi 1 [Super Precept].\nSetelah Ziya mencapai Lv.<color=#99DEB0>600</color>, ia dan Fuzi naik derajat bersama: batas level keduanya menembus hingga <color=#99DEB0>1500</color> dan Max Mana keduanya <color=#99DEB0>-20</color>. Setelah itu, setiap kali keduanya memperoleh level permanen, mereka memperoleh 50% level tambahan."
+      ],
+      "嬴政和武则天共战时，【超·大同】与【超·独断】同时生效。此后每个备战开始（嬴政和武则天仍在场），【超·大同】强化1次。嬴政和武则天共战<color=#99DEB0>7个回合</color>后，可在以下强化中3选1：【法驾】、【并吞】、【兵戈】。": [
+        "When Ying Zheng and Wu Zetian fight together, [Super Great Unity] and [Super Arbitrary] take effect simultaneously. Thereafter, at the start of each Prep Phase (while both remain on the board), [Super Great Unity] is enhanced once. After fighting together for <color=#99DEB0>7 rounds</color>, choose 1 of 3 enhancements: [Imperial Carriage], [Annex], or [Weapons of War].",
+        "Saat Ying Zheng dan Wu Zetian bertarung bersama, [Super Great Unity] dan [Super Arbitrary] aktif bersamaan. Setelah itu, setiap awal Fase Persiapan (selama keduanya masih di papan), [Super Great Unity] diperkuat 1 kali. Setelah bertarung bersama selama <color=#99DEB0>7 ronde</color>, pilih 1 dari 3 penguatan: [Kereta Kekaisaran], [Aneksasi], atau [Senjata Perang]."
+      ],
+      "安琪拉引导魔力朝敌人最多的方向施放【炽热光辉】，持续3秒，始终释放3道旋转光柱。10级起每0.1秒造成<color=#d487e4>10+20%法术攻击力</color>的法术伤害。40级起变为5道光柱，每0.1秒造成<color=#d487e4>20+30%法术攻击力</color>的法术伤害。100级起每0.1秒造成<color=#d487e4>20+60%法术攻击力</color>的法术伤害。击败敌方英雄时，在其阵位召唤同种类、同等级的魔法书；魔法书对随机敌人释放1道光柱，持续3秒。": [
+        "Angela channels magic to cast [Blazing Radiance] toward the direction with the most enemies for 3s, continuously firing 3 rotating light pillars. From Lv.10, deals <color=#d487e4>10+20% Magic ATK</color> Magic Damage every 0.1s. From Lv.40, increases to 5 pillars, dealing <color=#d487e4>20+30% Magic ATK</color> Magic Damage every 0.1s. From Lv.100, deals <color=#d487e4>20+60% Magic ATK</color> Magic Damage every 0.1s. Upon defeating an enemy hero, summons a Grimoire of the same type and level at their tile; the Grimoire fires 1 light pillar at a random enemy for 3s.",
+        "Angela menyalurkan sihir untuk melancarkan [Blazing Radiance] ke arah dengan musuh terbanyak selama 3 detik, terus menembakkan 3 pilar cahaya berputar. Mulai Lv.10, menghasilkan <color=#d487e4>10+20% Magic ATK</color> Magic Damage setiap 0.1 detik. Mulai Lv.40, menjadi 5 pilar dengan <color=#d487e4>20+30% Magic ATK</color> Magic Damage setiap 0.1 detik. Mulai Lv.100, menghasilkan <color=#d487e4>20+60% Magic ATK</color> Magic Damage setiap 0.1 detik. Saat mengalahkan hero musuh, memanggil Buku Sihir berjenis dan berlevel sama di posisinya; Buku Sihir menembakkan 1 pilar cahaya ke musuh acak selama 3 detik."
+      ],
+      "安琪拉引导魔力朝敌人最多的方向施放【炽热光辉】，持续3秒，始终释放3道旋转光柱。10级起，每0.1秒造成<color=#d487e4>10+20%法术攻击力</color>的法术伤害。40级起变为5道光柱，每0.1秒造成<color=#d487e4>20+30%法术攻击力</color>的法术伤害。100级起，每0.1秒造成<color=#d487e4>20+60%法术攻击力</color>的法术伤害。安琪拉击败敌方英雄时，会在其阵位召唤同种类、同等级的魔法书；魔法书对随机敌人释放1道光柱，持续3秒后销毁。": [
+        "Angela channels magic to cast [Blazing Radiance] toward the direction with the most enemies for 3s, continuously firing 3 rotating light pillars. From Lv.10, deals <color=#d487e4>10+20% Magic ATK</color> Magic Damage every 0.1s. From Lv.40, increases to 5 pillars, dealing <color=#d487e4>20+30% Magic ATK</color> Magic Damage every 0.1s. From Lv.100, deals <color=#d487e4>20+60% Magic ATK</color> Magic Damage every 0.1s. When Angela defeats an enemy hero, she summons a Grimoire of the same type and level at their tile; the Grimoire fires 1 light pillar at a random enemy for 3s before expiring.",
+        "Angela menyalurkan sihir untuk melancarkan [Blazing Radiance] ke arah dengan musuh terbanyak selama 3 detik, terus menembakkan 3 pilar cahaya berputar. Mulai Lv.10, menghasilkan <color=#d487e4>10+20% Magic ATK</color> Magic Damage setiap 0.1 detik. Mulai Lv.40, menjadi 5 pilar dengan <color=#d487e4>20+30% Magic ATK</color> Magic Damage setiap 0.1 detik. Mulai Lv.100, menghasilkan <color=#d487e4>20+60% Magic ATK</color> Magic Damage setiap 0.1 detik. Saat Angela mengalahkan hero musuh, ia memanggil Buku Sihir berjenis dan berlevel sama di posisinya; Buku Sihir menembakkan 1 pilar cahaya ke musuh acak selama 3 detik lalu lenyap."
+      ],
+      "对方处于勿扰状态，暂时无法发送邀请～": [
+        "The player is in Do Not Disturb mode and cannot receive invites right now~",
+        "Pemain sedang dalam status Jangan Ganggu dan tidak dapat menerima undangan saat ini~"
+      ],
+      "小妲己 | 星海奇遇": [
+        "Little Daji | Starsea Adventure",
+        "Little Daji | Petualangan Laut Bintang"
+      ],
+      "己方英雄护盾破碎时，对周围敌人造成其<color=#99DEB0>5%</color>最大生命值+<color=#99DEB0>15%</color>法术强度的伤害。己方每摧毁<color=#99DEB0>1座</color><a href=321><color=#99DEB0>╉图腾</color></a>，【大河流域】英雄永久<color=#99DEB0>+2%</color>最大生命值；物理、法术防御<color=#99DEB0>+2</color>（上限15次）。\n【大河流域】英雄≥<color=#99DEB0>5名</color>：己方<a href=321><color=#99DEB0>╉图腾</color></a>被摧毁时，其周围<color=#99DEB0>1格</color>友方获得该<a href=321><color=#99DEB0>╉图腾</color></a>等级<color=#99DEB0>15%</color>的<a href=3130011><color=#99DEB0>═临时等级</color></a>。\n【大河流域】英雄≥<color=#99DEB0>7名</color>：每摧毁1个<a href=321><color=#99DEB0>╉图腾</color></a>，本回合内己方单位最大生命<color=#99DEB0>+8%</color>、攻速<color=#99DEB0>+15%</color>，可叠加。": [
+        "When an allied hero's shield breaks, deal damage equal to <color=#99DEB0>5%</color> of their Max HP + <color=#99DEB0>15%</color> Magic ATK to nearby enemies. Each time your side destroys <color=#99DEB0>1</color> <a href=321><color=#99DEB0>╉Totem</color></a>, [Riverlands] heroes permanently gain <color=#99DEB0>+2%</color> Max HP and <color=#99DEB0>+2</color> Physical & Magic Defense (max 15 times).\nWith ≥<color=#99DEB0>5</color> [Riverlands] heroes: when an allied <a href=321><color=#99DEB0>╉Totem</color></a> is destroyed, allies within <color=#99DEB0>1 tile</color> gain that <a href=321><color=#99DEB0>╉Totem</color></a>'s level × <color=#99DEB0>15%</color> as <a href=3130011><color=#99DEB0>═Temporary Levels</color></a>.\nWith ≥<color=#99DEB0>7</color> [Riverlands] heroes: for every 1 <a href=321><color=#99DEB0>╉Totem</color></a> destroyed, allied units gain <color=#99DEB0>+8%</color> Max HP and <color=#99DEB0>+15%</color> Attack Speed for this round, stackable.",
+        "Saat perisai hero sekutu pecah, berikan damage sebesar <color=#99DEB0>5%</color> Max HP + <color=#99DEB0>15%</color> Magic ATK ke musuh sekitar. Setiap kali pihakmu menghancurkan <color=#99DEB0>1</color> <a href=321><color=#99DEB0>╉Totem</color></a>, hero [Riverlands] secara permanen memperoleh <color=#99DEB0>+2%</color> Max HP serta <color=#99DEB0>+2</color> Physical & Magic Defense (maks. 15 kali).\nDengan ≥<color=#99DEB0>5</color> hero [Riverlands]: saat <a href=321><color=#99DEB0>╉Totem</color></a> sekutu hancur, sekutu dalam <color=#99DEB0>1 petak</color> memperoleh level <a href=321><color=#99DEB0>╉Totem</color></a> tersebut × <color=#99DEB0>15%</color> sebagai <a href=3130011><color=#99DEB0>═Level Sementara</color></a>.\nDengan ≥<color=#99DEB0>7</color> hero [Riverlands]: setiap 1 <a href=321><color=#99DEB0>╉Totem</color></a> yang hancur memberi unit sekutu <color=#99DEB0>+8%</color> Max HP dan <color=#99DEB0>+15%</color> Attack Speed di ronde ini, dapat ditumpuk."
+      ],
+      "己方英雄触发<a href=11><color=#99DEB0>╬整备</color></a>时，所有英雄获得场上<a href=11><color=#99DEB0>╬整备</color></a>英雄数量x<color=#99DEB0>2</color>的等级。": [
+        "When an allied hero triggers <a href=11><color=#99DEB0>╬Prepare</color></a>, all heroes gain levels equal to the number of fielded <a href=11><color=#99DEB0>╬Prepare</color></a> heroes × <color=#99DEB0>2</color>.",
+        "Saat hero sekutu memicu <a href=11><color=#99DEB0>╬Prepare</color></a>, semua hero memperoleh level sebesar jumlah hero <a href=11><color=#99DEB0>╬Prepare</color></a> di papan × <color=#99DEB0>2</color>."
+      ],
+      "已修改备注": [
+        "Remark updated",
+        "Catatan diperbarui"
+      ],
+      "已切换为勿扰状态，将不会收到组队邀请，仅对本次登录有效": [
+        "Switched to Do Not Disturb. You won't receive team invites for this login session",
+        "Beralih ke status Jangan Ganggu. Tidak akan menerima undangan tim selama sesi login ini"
+      ],
+      "已切换为求组状态，将会默认接受组队邀请，仅对本次登录有效": [
+        "Switched to Looking for Team. Team invites will be accepted automatically for this login session",
+        "Beralih ke status Cari Tim. Undangan tim akan diterima otomatis selama sesi login ini"
+      ],
+      "已切换为隐身状态，好友将视作你离线，且无法向你发起组队邀请": [
+        "Switched to Invisible. Friends will see you as offline and cannot send you team invites",
+        "Beralih ke status Invisible. Teman akan melihatmu offline dan tidak dapat mengirim undangan tim"
+      ],
+      "已取消置顶": [
+        "Unpinned",
+        "Sematan dilepas"
+      ],
+      "已放弃常规奖励，获得{0}": [
+        "Gave up regular rewards; received {0}",
+        "Melepas hadiah reguler; menerima {0}"
+      ],
+      "已添加到我的收藏": [
+        "Added to My Favorites",
+        "Ditambahkan ke Favorit Saya"
+      ],
+      "已移除我的收藏": [
+        "Removed from My Favorites",
+        "Dihapus dari Favorit Saya"
+      ],
+      "当前授权账号与游戏账号不一致，请重新登录": [
+        "Authorized account does not match the game account. Please log in again",
+        "Akun terotorisasi tidak cocok dengan akun game. Silakan login kembali"
+      ],
+      "待补充文本": [
+        "Text to be added",
+        "Teks akan segera ditambahkan"
+      ],
+      "忽略": [
+        "Ignore",
+        "Abaikan"
+      ],
+      "我的收藏": [
+        "My Favorites",
+        "Favorit Saya"
+      ],
+      "战斗开始时【河洛】英雄获得持有此天赋后累计使用古币/精致古币数的<a href=3130011><color=#99DEB0>═临时等级</color></a>。\n回合开始时，古币/精致古币提供的等级永久<color=#99DEB0>+2</color>。\n【河洛】英雄≥<color=#99DEB0>5名</color>：己方英雄阵亡时获得<color=#99DEB0>1张</color>古币；若该英雄觉醒则获<color=#99DEB0>1张</color>精致古币（每回合至多<color=#99DEB0>5</color>次）。\n【河洛】英雄≥<color=#99DEB0>7名</color>：同一英雄一回合用满<color=#99DEB0>5</color>张古币，获得<color=#99DEB0>1件</color>能穿的临时天赋装备，战斗结束卸下（需要装备栏）。": [
+        "At battle start, [Central Plains] heroes gain <a href=3130011><color=#99DEB0>═Temporary Levels</color></a> equal to total Ancient Coins/Exquisite Ancient Coins used since acquiring this talent.\nAt round start, levels granted by Ancient Coins/Exquisite Ancient Coins permanently increase by <color=#99DEB0>+2</color>.\nWith ≥<color=#99DEB0>5</color> [Central Plains] heroes: when an allied hero falls, gain <color=#99DEB0>1</color> Ancient Coin; if Awakened, gain <color=#99DEB0>1</color> Exquisite Ancient Coin (up to <color=#99DEB0>5</color> times per round).\nWith ≥<color=#99DEB0>7</color> [Central Plains] heroes: using <color=#99DEB0>5</color> Ancient Coins on the same hero in one round grants <color=#99DEB0>1</color> equippable temporary Talent Equipment, unequipped after battle (requires an equipment slot).",
+        "Saat pertempuran dimulai, hero [Central Plains] memperoleh <a href=3130011><color=#99DEB0>═Level Sementara</color></a> sebesar total Ancient Coin/Exquisite Ancient Coin yang telah digunakan sejak memiliki talenta ini.\nSaat ronde dimulai, level yang diberikan Ancient Coin/Exquisite Ancient Coin meningkat permanen <color=#99DEB0>+2</color>.\nDengan ≥<color=#99DEB0>5</color> hero [Central Plains]: saat hero sekutu gugur, dapatkan <color=#99DEB0>1</color> Ancient Coin; jika sudah Awakened, dapatkan <color=#99DEB0>1</color> Exquisite Ancient Coin (maks. <color=#99DEB0>5</color> kali per ronde).\nDengan ≥<color=#99DEB0>7</color> hero [Central Plains]: menggunakan <color=#99DEB0>5</color> Ancient Coin pada hero yang sama dalam satu ronde memberi <color=#99DEB0>1</color> Equipment Talenta sementara yang dapat dipakai dan dilepas setelah pertempuran (memerlukan slot equipment)."
+      ],
+      "战斗开始时，全体英雄获得<color=#99DEB0>2000点</color>最大生命值、<color=#99DEB0>200点</color>物理和法术攻击力（永久属性，可叠加）。": [
+        "At battle start, all heroes gain <color=#99DEB0>2000</color> Max HP and <color=#99DEB0>200</color> Physical & Magic ATK (permanent stats, stackable).",
+        "Saat pertempuran dimulai, semua hero memperoleh <color=#99DEB0>2000</color> Max HP serta <color=#99DEB0>200</color> Physical & Magic ATK (atribut permanen, dapat ditumpuk)."
+      ],
+      "战斗开始时，场上等级最高的温柔呼唤的英雄临时装备1件适配的普通装备（不占用装备格），并增加5×回合数的临时等级。": [
+        "At battle start, your highest-level Gentle Call hero temporarily equips 1 suitable Normal Equipment (does not occupy an equipment slot) and gains 5 × round number Temporary Levels.",
+        "Saat pertempuran dimulai, hero Gentle Call berlevel tertinggi di papan sementara memakai 1 Equipment Biasa yang sesuai (tidak memakan slot equipment) dan memperoleh Level Sementara sebesar 5 × jumlah ronde."
+      ],
+      "战斗开始时，嬴政与武则天吸取其他己方英雄的物理/法术攻击力、物理/法术防御：被吸取英雄的属性降低<color=#99DEB0>50%</color>，嬴政与武则天各获得被吸取量的总和(物理/法术攻击力上限<color=#99DEB0>8000</color>，物理/法术防御力上限<color=#99DEB0>100</color>)，均持续至战斗结束。": [
+        "At battle start, Ying Zheng and Wu Zetian drain Physical/Magic ATK and Physical/Magic Defense from other allied heroes: drained heroes lose <color=#99DEB0>50%</color> of those stats, and Ying Zheng and Wu Zetian each gain the total drained amount (Physical/Magic ATK cap <color=#99DEB0>8000</color>, Physical/Magic Defense cap <color=#99DEB0>100</color>), lasting until battle ends.",
+        "Saat pertempuran dimulai, Ying Zheng dan Wu Zetian menyerap Physical/Magic ATK serta Physical/Magic Defense dari hero sekutu lain: atribut hero yang diserap berkurang <color=#99DEB0>50%</color>, dan Ying Zheng serta Wu Zetian masing-masing memperoleh total nilai yang diserap (batas Physical/Magic ATK <color=#99DEB0>8000</color>, batas Physical/Magic Defense <color=#99DEB0>100</color>), berlangsung hingga pertempuran berakhir."
+      ],
+      "战斗开始时，将<color=#99DEB0>1500</color><a href=3130011><color=#99DEB0>═临时等级</color></a>随机分配给你的英雄。": [
+        "At battle start, randomly distribute <color=#99DEB0>1500</color> <a href=3130011><color=#99DEB0>═Temporary Levels</color></a> among your heroes.",
+        "Saat pertempuran dimulai, bagikan <color=#99DEB0>1500</color> <a href=3130011><color=#99DEB0>═Level Sementara</color></a> secara acak ke heromu."
+      ],
+      "战斗开始时，将<color=#99DEB0>1500</color>═临时等级随机分配给你的英雄。": [
+        "At battle start, randomly distribute <color=#99DEB0>1500</color> ═Temporary Levels among your heroes.",
+        "Saat pertempuran dimulai, bagikan <color=#99DEB0>1500</color> ═Level Sementara secara acak ke heromu."
+      ],
+      "战斗开始时，己方所有英雄获得等同于其真实等级<color=#99DEB0>60%</color>的临时等级。": [
+        "At battle start, all allied heroes gain Temporary Levels equal to <color=#99DEB0>60%</color> of their true level.",
+        "Saat pertempuran dimulai, semua hero sekutu memperoleh Level Sementara sebesar <color=#99DEB0>60%</color> dari level asli mereka."
+      ],
+      "战斗开始时，强制为随机5名敌方英雄穿上<color=#99DEB0>1件</color>随机劣质装备。若装备格已满，将随机停用已有的1件装备并额外增加装备栏。": [
+        "At battle start, force 5 random enemy heroes to equip <color=#99DEB0>1</color> random Inferior Equipment. If their equipment slots are full, randomly disable 1 existing equipment and add an extra equipment slot.",
+        "Saat pertempuran dimulai, paksa 5 hero musuh acak memakai <color=#99DEB0>1</color> Equipment Buruk acak. Jika slot equipment penuh, nonaktifkan acak 1 equipment yang ada dan tambahkan 1 slot equipment ekstra."
+      ],
+      "打招呼": [
+        "Say Hi",
+        "Sapa"
+      ],
+      "执教结束": [
+        "Coaching Ended",
+        "Sesi Melatih Berakhir"
+      ],
+      "扭蛋狂欢奖励": [
+        "Gacha Carnival Rewards",
+        "Hadiah Karnaval Gacha"
+      ],
+      "指定1个位置，随机上阵1名英雄。": [
+        "Select 1 tile to field 1 random hero.",
+        "Pilih 1 petak untuk menempatkan 1 hero acak."
+      ],
+      "指定1名非神性【建木】英雄，将其移除并转化为【幻形法器】。若目标已觉醒，则转化为【幻形法器 · 觉醒】（仅【建木】英雄可穿戴）。": [
+        "Select 1 non-Divinity [The First Lands] hero, remove them, and transform them into a [Shapeshifting Artifact]. If the target is Awakened, transform them into a [Shapeshifting Artifact · Awakening] (can only be equipped by [The First Lands] heroes).",
+        "Pilih 1 hero [The First Lands] non-Divinity, hapus dari papan, dan ubah menjadi [Artifact Pengubah Wujud]. Jika target sudah Awakened, ubah menjadi [Artifact Pengubah Wujud · Awakening] (hanya dapat dipasang oleh hero [The First Lands])."
+      ],
+      "挑战使用不同阵营赢钻石": [
+        "Challenge with different factions to win Diamonds",
+        "Tantang dengan faksi berbeda untuk menangkan Diamond"
+      ],
+      "接下来打出的2\u00a0张<color=#FFE897>╨登场</color>英雄牌，会额外触发1次<color=#FFE897>╨登场</color>效果。": [
+        "The next 2 <color=#FFE897>╨Deploy</color> Hero Cards you play trigger their <color=#FFE897>╨Deploy</color> effect 1 extra time.",
+        "2 Kartu Hero <color=#FFE897>╨Deploy</color> berikutnya yang kamu mainkan memicu efek <color=#FFE897>╨Deploy</color>-nya 1 kali ekstra."
+      ],
+      "接下来打出的2张<color=#FFE897>╨登场</color>英雄牌，会额外触发1次<color=#FFE897>╨登场</color>效果。": [
+        "The next 2 <color=#FFE897>╨Deploy</color> Hero Cards you play trigger their <color=#FFE897>╨Deploy</color> effect 1 extra time.",
+        "2 Kartu Hero <color=#FFE897>╨Deploy</color> berikutnya yang kamu mainkan memicu efek <color=#FFE897>╨Deploy</color>-nya 1 kali ekstra."
+      ],
+      "播放器设置": [
+        "Player Settings",
+        "Pengaturan Pemutar"
+      ],
+      "攻略已切换到智能推荐": [
+        "Guide switched to Smart Recommendation",
+        "Panduan beralih ke Rekomendasi Cerdas"
+      ],
+      "放弃翻牌将不会消耗每月翻牌次数，但也无法获得常规翻牌奖励（{0}可正常获得）。确定放弃？": [
+        "Giving up this flip won't consume your monthly flips, but you won't receive regular flip rewards ({0} can still be claimed). Confirm giving up?",
+        "Melepas buka kartu tidak mengurangi jatah bulananmu, tetapi kamu tidak akan mendapat hadiah buka kartu reguler ({0} tetap dapat diklaim). Yakin ingin melepas?"
+      ],
+      "新棋手": [
+        "New Chessplayer",
+        "Chessplayer Baru"
+      ],
+      "新赛季阵营挑战": [
+        "New Season Faction Challenge",
+        "Tantangan Faksi Musim Baru"
+      ],
+      "是否结束与{0}的私教关系？": [
+        "End coaching relationship with {0}?",
+        "Akhiri hubungan bimbingan dengan {0}?"
+      ],
+      "是否退出当前房间，观战该好友的对局？": [
+        "Leave the current room and spectate this friend's match?",
+        "Keluar dari ruang saat ini dan tonton pertandingan teman ini?"
+      ],
+      "更多荣誉 {0}": [
+        "More Honors {0}",
+        "Kehormatan Lainnya {0}"
+      ],
+      "未知棋盘": [
+        "Unknown Board",
+        "Papan Tidak Dikenal"
+      ],
+      "李元芳和公孙离共战时，<color=#99DEB0>二人共享法力值（不会变更），技能变为融合技·旋刃（详见技能面板）</color>。【旋刃】每造成<color=#99DEB0>2次</color>伤害，二人等级永久<color=#99DEB0>+10</color>。": [
+        "When Fang and Arli fight together, <color=#99DEB0>both share Mana (unchanged) and their skill becomes Fusion Skill · Spinning Blade (see skill panel)</color>. Every <color=#99DEB0>2</color> times [Spinning Blade] deals damage, both permanently gain <color=#99DEB0>+10</color> levels.",
+        "Saat Fang dan Arli bertarung bersama, <color=#99DEB0>keduanya berbagi Mana (tidak berubah) dan skill berubah menjadi Skill Fusi · Spinning Blade (lihat panel skill)</color>. Setiap <color=#99DEB0>2 kali</color> [Spinning Blade] menghasilkan damage, level keduanya naik permanen <color=#99DEB0>+10</color>."
+      ],
+      "李白和曜共战时，李白释放技能后，曜<color=#99DEB0>同步模仿李白的技能</color>；模仿<color=#99DEB0>3次</color>后，曜融会贯通二人技能，领悟更强招式【飞星】（详见技能面板）。战斗开始时，二人等级临时同步为其中最高者，该等级的<color=#99DEB0>60%</color>转化为真实等级。": [
+        "When Li Bai and Yao fight together, after Li Bai casts a skill, Yao <color=#99DEB0>simultaneously mimics Li Bai's skill</color>; after mimicking <color=#99DEB0>3 times</color>, Yao masters both skills and awakens the stronger move [Flying Star] (see skill panel). At battle start, both temporarily sync to the higher level between them, with <color=#99DEB0>60%</color> of that level converted into true level.",
+        "Saat Li Bai dan Yao bertarung bersama, setelah Li Bai menggunakan skill, Yao <color=#99DEB0>meniru skill Li Bai secara bersamaan</color>; setelah meniru <color=#99DEB0>3 kali</color>, Yao menguasai kedua skill dan membuka jurus lebih kuat [Flying Star] (lihat panel skill). Saat pertempuran dimulai, level keduanya sementara disinkronkan ke yang tertinggi di antara mereka, dengan <color=#99DEB0>60%</color> dari level tersebut dikonversi menjadi level asli."
+      ],
+      "桑启凯旋描述": [
+        "Sangqi Triumph Description",
+        "Deskripsi Triumph Sangqi"
+      ],
+      "棋手体验权": [
+        "Chessplayer Trial Access",
+        "Akses Uji Coba Chessplayer"
+      ],
+      "欢乐场使用<color=#F8EE9A>幸运豆</color>进行对局": [
+        "Fun Mode uses <color=#F8EE9A>Lucky Beans</color> to play",
+        "Arena Santai menggunakan <color=#F8EE9A>Lucky Bean</color> untuk bermain"
+      ],
+      "每回合前3次合成获得1{Energy}，第4次获得1张场上最多阵营或阶级的英雄牌。": [
+        "The first 3 combines each round grant 1 {Energy}; the 4th grants 1 Hero Card of the most numerous faction or tier on your board.",
+        "3 combine pertama setiap ronde memberi 1 {Energy}; combine ke-4 memberi 1 Kartu Hero dari faksi atau tier terbanyak di papanmu."
+      ],
+      "每日10:00—24:00开放": [
+        "Open daily 10:00–24:00",
+        "Buka setiap hari 10:00–24:00"
+      ],
+      "每次<a href=200><color=#99DEB0>╊夺取</color></a>额外获得<color=#99DEB0>12级</color>，<color=#99DEB0>5%</color>物理攻击力和<color=#99DEB0>5%</color>点法术攻击力，最大生命值<color=#99DEB0>+5%</color>，被<a href=200><color=#99DEB0>╊夺取</color></a>方不掉等级。": [
+        "Each <a href=200><color=#99DEB0>╊Steal</color></a> grants an extra <color=#99DEB0>12 levels</color>, <color=#99DEB0>5%</color> Physical ATK, <color=#99DEB0>5%</color> Magic ATK, and <color=#99DEB0>+5%</color> Max HP; the <a href=200><color=#99DEB0>╊Stolen</color></a> target loses no levels.",
+        "Setiap <a href=200><color=#99DEB0>╊Steal</color></a> memberi tambahan <color=#99DEB0>12 level</color>, <color=#99DEB0>5%</color> Physical ATK, <color=#99DEB0>5%</color> Magic ATK, dan <color=#99DEB0>+5%</color> Max HP; target yang terkena <a href=200><color=#99DEB0>╊Steal</color></a> tidak kehilangan level."
+      ],
+      "每次╊夺取额外获得<color=#99DEB0>12级</color>，<color=#99DEB0>5%</color>物理攻击力和<color=#99DEB0>5%</color>点法术攻击力，最大生命值<color=#99DEB0>+5%</color>，被夺取方不掉等级。": [
+        "Each ╊Steal grants an extra <color=#99DEB0>12 levels</color>, <color=#99DEB0>5%</color> Physical ATK, <color=#99DEB0>5%</color> Magic ATK, and <color=#99DEB0>+5%</color> Max HP; the Stolen target loses no levels.",
+        "Setiap ╊Steal memberi tambahan <color=#99DEB0>12 level</color>, <color=#99DEB0>5%</color> Physical ATK, <color=#99DEB0>5%</color> Magic ATK, dan <color=#99DEB0>+5%</color> Max HP; target yang terkena Steal tidak kehilangan level."
+      ],
+      "求组": [
+        "Looking for Team",
+        "Cari Tim"
+      ],
+      "求组状态下默认自动接受组队邀请": [
+        "Team invites are automatically accepted while Looking for Team",
+        "Undangan tim diterima otomatis saat berstatus Cari Tim"
+      ],
+      "沈梦溪和太乙真人共战：战斗开始时太乙真人进入【炼丹状态】：不再普通攻击、不再释放技能。获得自身<color=#99DEB0>150%</color>最大生命值的护盾、<color=#99DEB0>60%</color>伤害减免；每<color=#99DEB0>1秒</color>对周围敌人持续释放1轮沈梦溪的【综合爆款】；战斗中太乙真人阵亡则脱离炼丹状态；沈梦溪每次释放技能，炼制剩余时间减<color=#99DEB0>1秒</color>。炼制需要<color=#99DEB0>10秒</color>，炼制成功后沈梦溪和太乙真人等级<color=#99DEB0>+30</color>，随机获得1份神秘奖励。": [
+        "When Shen Mengxi and Taiyi Zhenren fight together: at battle start, Taiyi Zhenren enters [Alchemy State], unable to Basic Attack or cast skills. He gains a Shield equal to <color=#99DEB0>150%</color> of his Max HP and <color=#99DEB0>60%</color> Damage Reduction, and casts 1 volley of Shen Mengxi's [Comprehensive Hit] at nearby enemies every <color=#99DEB0>1s</color>. If Taiyi Zhenren falls in battle, he exits Alchemy State. Each time Shen Mengxi casts a skill, remaining alchemy time is reduced by <color=#99DEB0>1s</color>. Alchemy takes <color=#99DEB0>10s</color>; upon completion, both Shen Mengxi and Taiyi Zhenren gain <color=#99DEB0>+30</color> levels and 1 random mystery reward.",
+        "Saat Shen Mengxi dan Taiyi Zhenren bertarung bersama: saat pertempuran dimulai, Taiyi Zhenren memasuki [Alchemy State], tidak lagi melakukan Serangan Dasar maupun skill. Ia memperoleh Perisai sebesar <color=#99DEB0>150%</color> Max HP dan <color=#99DEB0>60%</color> Pengurangan Damage, serta terus melancarkan 1 gelombang [Comprehensive Hit] milik Shen Mengxi ke musuh sekitar setiap <color=#99DEB0>1 detik</color>. Jika Taiyi Zhenren gugur dalam pertempuran, ia keluar dari Alchemy State. Setiap kali Shen Mengxi menggunakan skill, sisa waktu alkimia berkurang <color=#99DEB0>1 detik</color>. Alkimia memerlukan <color=#99DEB0>10 detik</color>; setelah berhasil, Shen Mengxi dan Taiyi Zhenren memperoleh <color=#99DEB0>+30</color> level serta 1 hadiah misterius acak."
+      ],
+      "海的馈赠": [
+        "Gift of the Sea",
+        "Anugerah Lautan"
+      ],
+      "游乐幻想7天限时卡": [
+        "Amusement Fantasy 7-Day Trial Card",
+        "Kartu Uji Coba 7 Hari Fantasi Taman Bermain"
+      ],
+      "游乐幻想名片": [
+        "Amusement Fantasy Nameplate",
+        "Nameplate Fantasi Taman Bermain"
+      ],
+      "游戏启动时自动播放": [
+        "Auto-Play on Game Launch",
+        "Putar Otomatis Saat Game Dibuka"
+      ],
+      "滥竽充数受装执行": [
+        "Faking the Numbers Equipment Execution",
+        "Eksekusi Equipment Pengisi Jumlah"
+      ],
+      "潮汐二重奏": [
+        "Tidal Duet",
+        "Duet Pasang Surut"
+      ],
+      "灼烧效果会在5秒内降低目标生命恢复和护盾效果，并造成伤害，最多叠加10层。": [
+        "Burn reduces the target's HP Recovery and Shield effectiveness while dealing damage over 5s, stacking up to 10 times.",
+        "Efek Burn menurunkan pemulihan HP dan efektivitas perisai target sekaligus memberikan damage selama 5 detik, maksimal 10 lapis."
+      ],
+      "点击<color=#F8EE9A>幸运豆</color>可以查看货币规则": [
+        "Tap <color=#F8EE9A>Lucky Beans</color> to view currency rules",
+        "Ketuk <color=#F8EE9A>Lucky Bean</color> untuk melihat aturan mata uang"
+      ],
+      "点击输入好友备注名称": [
+        "Tap to enter friend remark",
+        "Ketuk untuk memasukkan catatan teman"
+      ],
+      "点击领取今日欢乐场补给": [
+        "Tap to claim today's Fun Mode supply",
+        "Ketuk untuk klaim suplai Arena Santai hari ini"
+      ],
+      "特殊战斗特性": [
+        "Special Combat Trait",
+        "Sifat Pertempuran Khusus"
+      ],
+      "王者万象棋;王者荣耀;我的收藏": [
+        "Honor of Kings: Ace;Honor of Kings;My Favorites",
+        "Honor of Kings: Ace;Honor of Kings;Favorit Saya"
+      ],
+      "百里玄策英雄皮肤，列阵在西，白虎听命！": [
+        "Xuance Hero Skin — Arrayed in the west, White Tiger obeys!",
+        "Skin Hero Xuance — Berbaris di barat, Macan Putih siap sedia!"
+      ],
+      "目标身上的伤口效果达到2层时，会被撕裂，受到其当前生命值百分比的伤害。": [
+        "When Wound on a target reaches 2 stacks, it triggers Tear, dealing damage equal to a percentage of their current HP.",
+        "Saat efek Wound pada target mencapai 2 lapis, akan memicu Tear yang memberikan damage sebesar persentase HP saat ini."
+      ],
+      "目标身上的冰霜效果达到3层时，会被冻结。": [
+        "When Frost on a target reaches 3 stacks, they become Frozen.",
+        "Saat efek Frost pada target mencapai 3 lapis, target akan terkena Freeze."
+      ],
+      "直接使用": [
+        "Use Directly",
+        "Gunakan Langsung"
+      ],
+      "睡什么睡": [
+        "Who Needs Sleep?",
+        "Buat Apa Tidur?"
+      ],
+      "神阵容，学会就吃分": [
+        "God-tier lineup — master it for easy points",
+        "Formasi dewa — kuasai dan panen poin"
+      ],
+      "离开": [
+        "Away",
+        "Pergi"
+      ],
+      "立即获得<color=#99DEB0>1张</color>点兵点将。每<color=#99DEB0>2</color>回合再获得<color=#99DEB0>1张</color>。若棋手生命值小于等于<color=#99DEB0>25</color>，则改为每回合获得<color=#99DEB0>1张</color>。": [
+        "Immediately gain <color=#99DEB0>1</color> Muster. Gain <color=#99DEB0>1</color> more every <color=#99DEB0>2</color> rounds. If Chessplayer HP is ≤<color=#99DEB0>25</color>, gain <color=#99DEB0>1</color> every round instead.",
+        "Segera dapatkan <color=#99DEB0>1</color> Muster. Dapatkan <color=#99DEB0>1</color> lagi setiap <color=#99DEB0>2</color> ronde. Jika HP Chessplayer ≤<color=#99DEB0>25</color>, ubah menjadi <color=#99DEB0>1</color> setiap ronde."
+      ],
+      "立即获得<color=#99DEB0>4张</color><a href=11><color=#99DEB0>╬整备</color></a>英雄牌。你的英雄触发<a href=11><color=#99DEB0>╬整备</color></a>时，获得<color=#99DEB0>1张</color><a href=11><color=#99DEB0>╬整备</color></a>英雄牌（每回合最多<color=#99DEB0>4张</color>）。": [
+        "Immediately gain <color=#99DEB0>4</color> <a href=11><color=#99DEB0>╬Prepare</color></a> Hero Cards. When your hero triggers <a href=11><color=#99DEB0>╬Prepare</color></a>, gain <color=#99DEB0>1</color> <a href=11><color=#99DEB0>╬Prepare</color></a> Hero Card (up to <color=#99DEB0>4</color> per round).",
+        "Segera dapatkan <color=#99DEB0>4</color> Kartu Hero <a href=11><color=#99DEB0>╬Prepare</color></a>. Saat heromu memicu <a href=11><color=#99DEB0>╬Prepare</color></a>, dapatkan <color=#99DEB0>1</color> Kartu Hero <a href=11><color=#99DEB0>╬Prepare</color></a> (maks. <color=#99DEB0>4</color> per ronde)."
+      ],
+      "立即获得<color=#99DEB0>4张╬整备</color>英雄牌。你的英雄触发<color=#99DEB0>╬整备</color>时，获得<color=#99DEB0>1张</color>╬整备英雄牌（每回合最多<color=#99DEB0>4张</color>）。": [
+        "Immediately gain <color=#99DEB0>4 ╬Prepare</color> Hero Cards. When your hero triggers <color=#99DEB0>╬Prepare</color>, gain <color=#99DEB0>1</color> ╬Prepare Hero Card (up to <color=#99DEB0>4</color> per round).",
+        "Segera dapatkan <color=#99DEB0>4 Kartu Hero ╬Prepare</color>. Saat heromu memicu <color=#99DEB0>╬Prepare</color>, dapatkan <color=#99DEB0>1</color> Kartu Hero ╬Prepare (maks. <color=#99DEB0>4</color> per ronde)."
+      ],
+      "等级+{0}": [
+        "Level +{0}",
+        "Level +{0}"
+      ],
+      "等级达到100：光柱每0.1秒造成20+60%法术攻击力的法术伤害。命中过的目标阵亡时会爆炸，造成100+100%法术攻击力的法术伤害，并眩晕1秒。": [
+        "At Lv.100: Light pillars deal 20+60% Magic ATK Magic Damage every 0.1s. Hit targets explode upon death, dealing 100+100% Magic ATK Magic Damage and stunning for 1s.",
+        "Saat mencapai Lv.100: Pilar cahaya menghasilkan 20+60% Magic ATK Magic Damage setiap 0.1 detik. Target yang terkena akan meledak saat gugur, menghasilkan 100+100% Magic ATK Magic Damage dan stun selama 1 detik."
+      ],
+      "等级达到10：光柱每0.1秒造成10+20%法术攻击力的法术伤害，并对路径上的敌人施加灼烧。": [
+        "At Lv.10: Light pillars deal 10+20% Magic ATK Magic Damage every 0.1s and inflict Burn on enemies along the path.",
+        "Saat mencapai Lv.10: Pilar cahaya menghasilkan 10+20% Magic ATK Magic Damage setiap 0.1 detik dan memberi efek Burn pada musuh di jalurnya."
+      ],
+      "等级达到40：炽热光辉变为5道旋转光柱，每0.1秒造成20+30%法术攻击力的法术伤害。": [
+        "At Lv.40: Blazing Radiance becomes 5 rotating light pillars, dealing 20+30% Magic ATK Magic Damage every 0.1s.",
+        "Saat mencapai Lv.40: Blazing Radiance menjadi 5 pilar cahaya berputar, menghasilkan 20+30% Magic ATK Magic Damage setiap 0.1 detik."
+      ],
+      "管理授权用户须知": [
+        "Authorized User Management Notice",
+        "Ketentuan Manajemen Pengguna Terotorisasi"
+      ],
+      "翻牌子": [
+        "Card Flip",
+        "Buka Kartu"
+      ],
+      "自动播放列表": [
+        "Auto-Play Playlist",
+        "Daftar Putar Otomatis"
+      ],
+      "自动播放列表已切换至【王者万象棋】": [
+        "Auto-Play Playlist switched to [Honor of Kings: Ace]",
+        "Daftar Putar Otomatis beralih ke [Honor of Kings: Ace]"
+      ],
+      "荣誉总览": [
+        "Honor Overview",
+        "Ringkasan Kehormatan"
+      ],
+      "获得1个猛虎擂台，每当<color=#FFE897>敌人在擂台范围内被击败时</color>，擂台永久为【三分】英雄额外提供10点物攻和法攻。每击败5次，擂台范围永久扩大1格（最多扩大3次）。": [
+        "Gain 1 Tiger Arena. Whenever <color=#FFE897>an enemy is defeated within the Arena's range</color>, the Arena permanently grants [Three Kingdoms] heroes an extra 10 Physical & Magic ATK. Every 5 defeats permanently expand the Arena's range by 1 tile (up to 3 times).",
+        "Dapatkan 1 Tiger Arena. Setiap kali <color=#FFE897>musuh dikalahkan di dalam jangkauan Arena</color>, Arena secara permanen memberi hero [Three Kingdoms] tambahan 10 Physical & Magic ATK. Setiap 5 kekalahan memperluas jangkauan Arena secara permanen sebesar 1 petak (maks. 3 kali)."
+      ],
+      "获得1张<color=#FFE897>锦囊</color>，棋手每次升级再获得1张。打出锦囊后，接下来打出的2\u00a0张<color=#FFE897>╨登场</color>英雄牌，会额外触发1次<color=#FFE897>╨登场</color>效果。": [
+        "Gain 1 <color=#FFE897>Stratagem Kit</color>, and gain 1 more each time your Chessplayer levels up. After playing a Stratagem Kit, the next 2 <color=#FFE897>╨Deploy</color> Hero Cards you play trigger their <color=#FFE897>╨Deploy</color> effect 1 extra time.",
+        "Dapatkan 1 <color=#FFE897>Kit Strategi</color>, dan 1 lagi setiap kali Chessplayer naik level. Setelah memainkan Kit Strategi, 2 Kartu Hero <color=#FFE897>╨Deploy</color> berikutnya memicu efek <color=#FFE897>╨Deploy</color>-nya 1 kali ekstra."
+      ],
+      "获得1张<color=#FFE897>锦囊</color>，棋手每次升级再获得1张。打出锦囊后，接下来打出的2张<color=#FFE897>╨登场</color>英雄牌，会额外触发1次<color=#FFE897>╨登场</color>效果。": [
+        "Gain 1 <color=#FFE897>Stratagem Kit</color>, and gain 1 more each time your Chessplayer levels up. After playing a Stratagem Kit, the next 2 <color=#FFE897>╨Deploy</color> Hero Cards you play trigger their <color=#FFE897>╨Deploy</color> effect 1 extra time.",
+        "Dapatkan 1 <color=#FFE897>Kit Strategi</color>, dan 1 lagi setiap kali Chessplayer naik level. Setelah memainkan Kit Strategi, 2 Kartu Hero <color=#FFE897>╨Deploy</color> berikutnya memicu efek <color=#FFE897>╨Deploy</color>-nya 1 kali ekstra."
+      ],
+      "获得3{LordExp}，棋手升级时获得1{LordExp}。": [
+        "Gain 3 {LordExp}; gain 1 {LordExp} when your Chessplayer levels up.",
+        "Dapatkan 3 {LordExp}; dapatkan 1 {LordExp} saat Chessplayer naik level."
+      ],
+      "获得3棋手经验，升级时获得1棋手经验。": [
+        "Gain 3 Chessplayer EXP; gain 1 Chessplayer EXP upon leveling up.",
+        "Dapatkan 3 Chessplayer EXP; dapatkan 1 Chessplayer EXP saat naik level."
+      ],
+      "获得皮肤【游乐幻想】7天限时体验。": [
+        "Receive a 7-day trial of the [Amusement Fantasy] skin.",
+        "Dapatkan uji coba 7 hari skin [Fantasi Taman Bermain]."
+      ],
+      "虞姬和公孙离共战时，<color=#99DEB0>二人每合计攻击7次</color>，向敌方最密集处释放箭雨，分别造成<color=#99DEB0>3次</color>自身等级<color=#99DEB0>6</color>倍的真实伤害，并各获得<color=#99DEB0>2级</color>、<color=#99DEB0>2%</color>攻击速度。": [
+        "When Consort Yu and Arli fight together, <color=#99DEB0>every 7 combined attacks</color> unleash a Rain of Arrows at the densest cluster of enemies, each dealing <color=#99DEB0>3</color> hits of True Damage equal to <color=#99DEB0>6</color>× their own level, and each gaining <color=#99DEB0>2 levels</color> and <color=#99DEB0>2%</color> Attack Speed.",
+        "Saat Consort Yu dan Arli bertarung bersama, <color=#99DEB0>setiap 7 serangan gabungan</color> meluncurkan Hujan Panah ke kerumunan musuh terpadat, masing-masing menghasilkan <color=#99DEB0>3 kali</color> True Damage sebesar <color=#99DEB0>6</color>× level mereka sendiri, serta masing-masing memperoleh <color=#99DEB0>2 level</color> dan <color=#99DEB0>2%</color> Attack Speed."
+      ],
+      "裴擒虎和云中君共战时，<color=#99DEB0>每当敌方英雄被击败</color>，二人等级<color=#99DEB0>+10</color>，且获得兽觉：物理吸血<color=#99DEB0>+20%</color>（最高<color=#99DEB0>100%</color>）、物理攻击力<color=#99DEB0>+20%</color>（最高<color=#99DEB0>100%</color>），普通攻击额外造成<color=#99DEB0>200%</color>物理伤害，持续至战斗结束。": [
+        "When Pei Qinhu and Cirrus fight together, <color=#99DEB0>whenever an enemy hero is defeated</color>, both gain <color=#99DEB0>+10</color> levels and Beast Instinct: <color=#99DEB0>+20%</color> Physical Lifesteal (max <color=#99DEB0>100%</color>), <color=#99DEB0>+20%</color> Physical ATK (max <color=#99DEB0>100%</color>), and Basic Attacks deal an extra <color=#99DEB0>200%</color> Physical Damage until battle ends.",
+        "Saat Pei Qinhu dan Cirrus bertarung bersama, <color=#99DEB0>setiap kali hero musuh dikalahkan</color>, keduanya memperoleh <color=#99DEB0>+10</color> level dan Naluri Buas: <color=#99DEB0>+20%</color> Physical Lifesteal (maks. <color=#99DEB0>100%</color>), <color=#99DEB0>+20%</color> Physical ATK (maks. <color=#99DEB0>100%</color>), serta Serangan Dasar menghasilkan <color=#99DEB0>200%</color> Physical Damage tambahan hingga pertempuran berakhir."
+      ],
+      "解锁钻石狂潮时，自动解锁欢乐场与标准场": [
+        "Unlocking Diamond Frenzy automatically unlocks Fun Mode and Standard Mode",
+        "Membuka Diamond Frenzy otomatis membuka Arena Santai dan Arena Standar"
+      ],
+      "设置状态": [
+        "Set Status",
+        "Atur Status"
+      ],
+      "设置隐身状态后，若跨天后重新登录，则取消隐身状态；当天内重新登录不会取消隐身状态。": [
+        "After setting Invisible status, logging in again on a new day cancels Invisible status; relogging on the same day keeps it active.",
+        "Setelah mengaktifkan status Invisible, login ulang di hari berikutnya akan membatalkan status Invisible; login ulang di hari yang sama tetap mempertahankannya."
+      ],
+      "请先收藏音乐后再设置": [
+        "Please favorite music before setting this",
+        "Harap favoritkan musik terlebih dahulu sebelum mengatur"
+      ],
+      "购买皮肤获得棋手体验权": [
+        "Buy skin to get Chessplayer Trial Access",
+        "Beli skin untuk dapatkan Akses Uji Coba Chessplayer"
+      ],
+      "购买补足": [
+        "Buy Remaining",
+        "Beli Kekurangan"
+      ],
+      "辛苦啦，本局指导先到这，下次再约~": [
+        "Great work! That wraps up this match's coaching — see you next time~",
+        "Kerja bagus! Sesi bimbingan pertandingan ini sampai di sini dulu, sampai jumpa lagi~"
+      ],
+      "选择礼物种类已达上限~": [
+        "Selected gift types have reached the limit~",
+        "Jenis hadiah yang dipilih sudah mencapai batas~"
+      ],
+      "通过效果牌或【神性】词条可将英雄幻形为装备。": [
+        "Heroes can be transformed into equipment via Effect Cards or the [Divinity] trait.",
+        "Hero dapat diubah menjadi equipment melalui Kartu Efek atau sifat [Divinity]."
+      ],
+      "钻石狂潮为您送上补给 1 次，祝下局顺利翻盘！": [
+        "Diamond Frenzy sends you 1 supply — best of luck turning it around next match!",
+        "Diamond Frenzy mengirimimu 1 suplai — semoga berhasil bangkit di pertandingan berikutnya!"
+      ],
+      "钻石狂潮有多个分场可供游玩": [
+        "Diamond Frenzy offers multiple arenas to play",
+        "Diamond Frenzy menyediakan beberapa arena untuk dimainkan"
+      ],
+      "钻石狂潮补偿": [
+        "Diamond Frenzy Compensation",
+        "Kompensasi Diamond Frenzy"
+      ],
+      "铠和露娜共战时，铠首次释放技能后，露娜可<color=#99DEB0>无限释放技能</color>，持续<color=#99DEB0>8秒</color>。露娜每次释放技能，获得<color=#99DEB0>2%</color>临时法术强度，铠提升<color=#99DEB0>50%攻击速度、5等级</color>。铠或露娜战败时，另一方获得相当于对方等级<color=#99DEB0>70%</color>的永久等级（英雄阵亡也可触发）。": [
+        "When Kaizer and Luna fight together, after Kaizer's first skill cast, Luna can <color=#99DEB0>cast skills infinitely</color> for <color=#99DEB0>8s</color>. Each time Luna casts a skill, she gains <color=#99DEB0>2%</color> temporary Magic ATK, while Kaizer gains <color=#99DEB0>50% Attack Speed and 5 levels</color>. When Kaizer or Luna falls, the other permanently gains levels equal to <color=#99DEB0>70%</color> of their partner's level (also triggers on hero death).",
+        "Saat Kaizer dan Luna bertarung bersama, setelah Kaizer menggunakan skill pertama kalinya, Luna dapat <color=#99DEB0>menggunakan skill tanpa batas</color> selama <color=#99DEB0>8 detik</color>. Setiap kali Luna menggunakan skill, ia memperoleh <color=#99DEB0>2%</color> Magic ATK sementara, sedangkan Kaizer memperoleh <color=#99DEB0>50% Attack Speed dan 5 level</color>. Saat Kaizer atau Luna kalah, pasangannya memperoleh level permanen sebesar <color=#99DEB0>70%</color> dari level pasangannya (juga terpicu saat hero gugur)."
+      ],
+      "阵营挑战": [
+        "Faction Challenge",
+        "Tantangan Faksi"
+      ],
+      "阵营挑战活动奖励": [
+        "Faction Challenge Event Rewards",
+        "Hadiah Event Tantangan Faksi"
+      ],
+      "阿离 | 星海奇遇": [
+        "Arli | Starsea Adventure",
+        "Arli | Petualangan Laut Bintang"
+      ],
+      "限时拥有：{0}/1": [
+        "Limited-Time Owned: {0}/1",
+        "Dimiliki Terbatas: {0}/1"
+      ],
+      "集齐黑白河洛高光表情系列16个普通款、6个隐藏款": [
+        "Collect all 16 regular and 6 hidden emotes in the Black & White Central Plains Highlight Emote series",
+        "Kumpulkan seluruh 16 emote reguler dan 6 emote tersembunyi dari seri Emote Sorotan Black & White Central Plains"
+      ],
+      "高级战令奖励总览": [
+        "Advanced Battle Pass Rewards Overview",
+        "Ringkasan Hadiah Battle Pass Lanjutan"
+      ],
+      "黑白河洛": [
+        "Black & White Central Plains",
+        "Black & White Central Plains"
+      ]
+    }
+  },
+  {
+    "note": "Game data 2.2.0.1 (V 2.2.1): Official recommendation lineup Chang Xiao'e Han Xin (F79FB1A213A9DA90).",
+    "texts": {
+      "常小娥韩信": [
+        "Chang Xiao'e Han Xin",
+        "Han Xin Chang Xiao'e"
+      ],
+      "前期单挂苏烈或狂铁过渡，每回合只丢一个兔子。中期主要是攒钱升本，不主动搜牌，遇到瑶或云中君来了可以拿一张，4级之后可以用积攒的免费刷新找一下韩信。": [
+        "Early game, solo-field Su Lie or Biron to transition, playing only one Little Rabbit per round. Mid game, focus on saving gold to level up without actively rolling; pick up a copy of Yaria or Cirrus if they appear, and after Lv.4 use saved free refreshes to look for Han Xin.",
+        "Di early game, pasang solo Su Lie atau Biron untuk transisi dan cukup lempar satu Kelinci tiap ronde. Di mid game, fokus menabung untuk naik level tanpa aktif roll; ambil satu Yaria atau Cirrus jika muncul, lalu setelah Lv.4 gunakan refresh gratis yang terkumpul untuk mencari Han Xin."
+      ],
+      "扛伤角色放第1排中间，提前了解敌方站位情况，将韩信摆在对应后排的位置，瑶附身韩信，云中君放在远离韩信的另一端最后一排": [
+        "Place your tank in the middle of Row 1. Scout enemy positioning in advance, place Han Xin in the matching backline spot with Yaria attached to him, and position Cirrus on the far opposite side of the back row away from Han Xin.",
+        "Letakkan hero tank di tengah baris pertama. Pantau posisi musuh terlebih dahulu, tempatkan Han Xin di posisi belakang yang sejajar, pasang Yaria menempel pada Han Xin, dan letakkan Cirrus di baris paling belakang ujung berlawanan jauh dari Han Xin."
+      ],
+      "韩信刚需变猪法杖，有了该装备才能后期无限控制，可以看情况上免控，前期过渡时逐风也很不错。如果有末世，破败或者吸血刀可以拿（云中君身上的是适配的神器）": [
+        "Han Xin strictly requires Pig-Transformation Staff for infinite late-game crowd control; add CC immunity as needed, and Dream-Forged Windchaser is also solid for early transition. Pick up Doomsday, Divine Might of Ruin, or a Lifesteal blade if offered (the artifact on Cirrus is his best-fit Artifact).",
+        "Han Xin wajib memakai Tongkat Pengubah Babi agar bisa melakukan kontrol tanpa henti di late game; tambahkan kebal CC sesuai situasi, dan Dream-Forged Windchaser juga bagus untuk transisi awal. Jika ada Doomsday, Divine Might of Ruin, atau pedang lifesteal, ambil saja (artifact pada Cirrus adalah Artifact yang paling cocok)."
+      ],
+      "前期从自动刷新的商店里买苏烈到觉醒为止，一阶锦囊牌优先研读会（拿到手之后先留着），其次人才搜寻找弈星。第5回合左下角显示只需1能量的时候，先使用小兔子，然后使用弈星直接升两级，第6回合如果能量够可以再升一级，然后卖掉弈星再使用小兔子。": [
+        "Early game, buy Su Lie from auto-refreshed shops until Awakened. For Tier 1 Stratagem Kits, prioritize Study Session (hold it in hand after picking it up), followed by Talent Search to find Yixing. On Round 5 when the bottom-left shows only 1 Energy needed, use Little Rabbit first, then play Yixing to jump two levels straight away; on Round 6, level up again if you have enough Energy, then sell Yixing before using Little Rabbit.",
+        "Di early game, beli Su Lie dari toko refresh otomatis sampai Awakened. Untuk Kit Strategi Tier 1, prioritaskan Sesi Belajar (simpan dulu di tangan), lalu Pencarian Bakat untuk mencari Yixing. Pada Ronde 5 saat pojok kiri bawah menunjukkan hanya butuh 1 Energi, gunakan Kelinci Kecil dulu lalu mainkan Yixing untuk langsung naik dua level; pada Ronde 6 jika Energi cukup naikkan satu level lagi, lalu jual Yixing sebelum memakai Kelinci Kecil."
+      ],
+      "中期不主动搜牌，钱够了直接升级，4本或5本之后可以用积攒的免费刷新，简单搜一下商店，遇到可选的战力英雄直接上场（如果实在搜不到韩信，可用艾琳，暃等代替），在棋手等级升到6级之前，每个角色牌（一阶大哥除外）有一张即可，升6之后再去打合成。": [
+        "Mid game, avoid rolling actively and level up as soon as you have the gold. At Lv.4 or Lv.5, use saved free refreshes to lightly check the shop and immediately field strong flex carries (if Han Xin won't show up, substitute with Erin, Fei, etc.). Before reaching Chessplayer Lv.6, one copy of each hero card (except your Tier 1 carry) is enough — wait until Lv.6 to start combining.",
+        "Di mid game, jangan aktif roll dan langsung naik level saat dana cukup. Setelah Lv.4 atau Lv.5, gunakan refresh gratis yang tersimpan untuk mengecek toko seperlunya dan langsung turunkan hero tempur pilihan (jika Han Xin sulit muncul, ganti sementara dengan Erin, Fei, dll.). Sebelum Chessplayer mencapai Lv.6, cukup pegang satu kartu per hero (kecuali carry Tier 1), baru mulai combine setelah Lv.6."
+      ],
+      "升到6级之后去商店找同名英雄打合成开锦囊，在锦囊里边找遗志或传承，把苏烈的等级分给场上的其他战力角色，然后可以上一张单卡强度较高的5阶卡作为前排。": [
+        "After reaching Lv.6, roll the shop for duplicate heroes to combine and open Stratagem Kits. Look for Last Will or Inheritance inside the kits to transfer Su Lie's levels to your other fielded carries, then add a high-value Tier 5 unit as your frontline.",
+        "Setelah mencapai Lv.6, cari hero bernama sama di toko untuk combine dan membuka Kit Strategi. Cari Last Will atau Inheritance di dalam kit untuk memindahkan level Su Lie ke hero tempur lain di papan, lalu masukkan satu kartu Tier 5 berkekuatan tinggi sebagai garis depan."
+      ],
+      "稳定提升场上角色等级，无需过度关注所培养角色的词条，优先考虑升到6级之后再进行合成。": [
+        "Steadily raise your fielded heroes' levels without over-focusing on their traits; prioritize reaching Lv.6 before combining.",
+        "Naikkan level hero di papan secara stabil tanpa terlalu memikirkan sifat hero yang dilatih; prioritaskan mencapai Lv.6 terlebih dahulu sebelum melakukan combine."
+      ],
+      "拿经济类天赋快速升本，或者拿战力类天赋稳血，或者直接用泉水和防御领域系列稳血。破败神威搭配韩信超高攻速，在后期能拔高战力": [
+        "Take economy talents to level up fast, combat talents to stabilize HP, or Fountain and Defense Domain talents to protect HP directly. Divine Might of Ruin pairs with Han Xin's ultra-high Attack Speed to spike late-game power.",
+        "Ambil talenta ekonomi untuk cepat naik level, talenta tempur untuk menjaga HP, atau langsung gunakan seri Fountain dan Defense Domain untuk menstabilkan darah. Divine Might of Ruin berpadu dengan Attack Speed super tinggi Han Xin untuk mendongkrak kekuatan late game."
+      ],
+      "研读会用来前期快速升本，传承遗志用来后期变阵（对着前期养成的一阶大哥使用）": [
+        "Use Study Session to fast-level early, and Inheritance or Last Will to pivot late game (cast on your early-built Tier 1 carry).",
+        "Gunakan Sesi Belajar untuk cepat naik level di awal, serta Inheritance atau Last Will untuk ganti formasi di late game (gunakan pada carry Tier 1 yang dibangun sejak awal)."
+      ],
+      "小菟每回合稳定提升等级，越到后期越强！韩信可以频繁控制敌方": [
+        "Little Rabbit steadily boosts levels every round, growing stronger into the late game! Han Xin can frequently crowd-control enemies.",
+        "Kelinci Kecil stabil menaikkan level setiap ronde dan makin kuat di late game! Han Xin dapat sering mengontrol musuh."
+      ]
+    }
   }
 ]
