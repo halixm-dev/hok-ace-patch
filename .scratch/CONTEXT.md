@@ -13,7 +13,7 @@
 ## Outputs
 
 - Keep open work with its ticket. Once it closes, record the result in the owning feature, coverage or evidence doc and remove the finished scratch.
-- The versioned `data-*` folders hold snapshots of check results cited by the coverage and evidence docs.
+- Do not keep check-result snapshots here once a data update closes. The docs cite the old `data-*` folders by commit, as `<commit>:<path>`; read one with `git show`.
 
 | Closed work | Maintained record |
 |---|---|
