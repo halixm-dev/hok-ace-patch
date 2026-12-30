@@ -77,6 +77,19 @@ void main() {
     expect(text, contains('installing on [phone]'));
   });
 
+  test('a restart for an update is logged as a close, not as work cut off', () {
+    log()
+      ..addClose(updating: true, working: true)
+      ..addClose(updating: false, working: true)
+      ..addClose(updating: false, working: false);
+    expect(
+      File('${folder.path}/logs/patcher.log')
+          .readAsLinesSync()
+          .map((line) => line.split(' app: ').last),
+      ['Closed for an update', 'Close asked while working', 'Closed'],
+    );
+  });
+
   test('short names are masked as whole words, but not a drive letter', () {
     const short = {'USERNAME': 'Li', 'COMPUTERNAME': 'LI-PC'};
     expect(

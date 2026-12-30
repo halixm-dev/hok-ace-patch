@@ -82,6 +82,16 @@ class DesktopLog {
     }
   }
 
+  /// Marks a close that was asked for. An `Opened` without one before the next may have ended by itself.
+  void addClose({required bool updating, required bool working}) => add(
+    'app',
+    updating
+        ? 'Closed for an update'
+        : working
+        ? 'Close asked while working'
+        : 'Closed',
+  );
+
   /// Write a memory reading now and then while a job runs, as `RunMemory.kt` does on Android.
   void setWorking(bool working) {
     if (working == (_sampler != null)) {

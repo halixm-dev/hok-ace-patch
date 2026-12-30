@@ -157,11 +157,12 @@ class _HokAceAppState extends State<HokAceApp> {
       _usbController.driverBusy ||
       _desktopUpdateController.installing;
 
-  /// Marks a close the player asked for: an `Opened` without it before the next one ended by itself.
   Future<AppExitResponse> _handleExitRequested() async {
-    widget.desktopLog?.add(
-      'app',
-      _preventClose ? 'Close asked while working' : 'Closed',
+    widget.desktopLog?.addClose(
+      updating:
+          _desktopUpdateController.phase ==
+          DesktopUpdatePhase.preparingRestart,
+      working: _preventClose,
     );
     return AppExitResponse.exit; // Windows then asks the host, which still waits for running work.
   }

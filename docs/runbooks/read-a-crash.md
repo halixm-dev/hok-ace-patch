@@ -12,9 +12,14 @@ the process's `importance` (100 on screen, 125 foreground service, 400 cached). 
 trace give the app's memory up to its last seconds. A log from a patcher without that section cannot show why.
 
 For the **Windows** patcher, read the same log's *Previous app crashes and hangs* (Windows' own records for the
-patcher and the game) and the end of *Log*: two `Opened` lines with no `Closed` between them mean the patcher
-did not close normally the first time. The last `memory:` line before the second `Opened` says how much the app
-used and the PC had left. A single `Opened`, as in a first run, says nothing by itself.
+patcher and the game) and the end of *Log*: two `Opened` lines with no `Closed` between them suggest that the
+patcher ended by itself the first time. Two patchers open at once write the same lines, so look for the same
+time in Windows' records before calling it a crash. `Closed for an update` is a normal restart, and a single
+`Opened`, as in a first run, says nothing by itself.
+
+For memory, use only a `memory:` line between those two `Opened` lines: it says how much the app used and the PC
+had left. There may be none if the patcher ended right after it opened. Check its time too, because readings
+stop when the work stops.
 
 ## Steps
 

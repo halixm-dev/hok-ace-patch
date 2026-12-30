@@ -94,8 +94,8 @@ The Windows log (`desktop_log.dart`) has the same layout: the PC and its memory,
 patcher or the game crashing or hanging, the game folder's version and packages, the latest runs' records, and
 `logs/patcher.log` from the patcher's state folder. That file is written line by line and kept to about 2 MB, so
 it still holds what happened before a patcher that closed by itself: each step, error keys, a memory reading
-every 15 seconds of work, and `Opened` and `Closed`. An `Opened` with no `Closed` before the next one means the
-patcher did not close normally. Both platforms build sections, read run records and post to the relay with
+every 15 seconds of work, and `Opened` and `Closed`. An `Opened` with no `Closed` before the next one suggests that
+the patcher did not close normally; [Read a crash](../runbooks/read-a-crash.md) says how to check. Both platforms build sections, read run records and post to the relay with
 `patcher_log.dart`. A gold dot badge, updated accessibility label, and
 warning-colored `Update available` menu text mark an available update (avoiding `accentGold` for text
 on light surfaces), and the Check for updates item updates its label dynamically while checking or
