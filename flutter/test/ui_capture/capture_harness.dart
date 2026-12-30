@@ -16,6 +16,8 @@ import 'package:hokace_patcher/src/generated/strings.g.dart';
 import 'package:hokace_patcher/src/generated/tokens.g.dart';
 import 'package:hokace_patcher/src/platform/windows_host.dart';
 import 'package:hokace_patcher/src/settings/app_settings.dart';
+import 'package:hokace_patcher/src/support/desktop_log.dart';
+import 'package:hokace_patcher/src/support/patcher_log.dart';
 import 'package:hokace_patcher/src/ui/status_shell_screen.dart';
 import 'package:hokace_patcher/src/usb/adb_driver.dart';
 
@@ -260,6 +262,7 @@ Widget buildCaptureHokAceApp({
   AceLocale initialLocale = AceLocale.en,
   AdbDriverInstaller? usbDriverInstaller,
   AndroidHostClient? androidHost,
+  DesktopLog? desktopLog,
 }) {
   return HokAceApp(
     bridge: bridge,
@@ -268,6 +271,14 @@ Widget buildCaptureHokAceApp({
     environment: environment,
     usbDriverInstaller: usbDriverInstaller,
     androidHost: androidHost,
+    // Released builds know the relay, so the scenes show Send log; nothing is written or sent.
+    desktopLog:
+        desktopLog ??
+        DesktopLog(
+          stateDir: r'\\?\none',
+          appVersion: environment.appVersion,
+          relay: const LogRelay(address: 'https://relay.test/'),
+        ),
     initialLocale: initialLocale,
     initialTarget: initialTarget,
   );

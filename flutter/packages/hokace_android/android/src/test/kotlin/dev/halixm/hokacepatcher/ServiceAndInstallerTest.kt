@@ -128,6 +128,57 @@ class ServiceAndInstallerTest {
     }
 
     @Test
+    fun refusedStartLeavesNothingQueuedSoTheSameStepCanStartLater() {
+        try {
+            assertThrows(WorkerStartRefused::class.java) { PatchWorkerService.enqueueWorker { false } }
+            assertFalse(PatchWorkerService.workerActive)
+            assertFalse(PatchWorkerService.workerEnqueued.get())
+            assertThrows(SecurityException::class.java) {
+                PatchWorkerService.enqueueWorker { throw SecurityException("not a background refusal") }
+            }
+            assertFalse(PatchWorkerService.workerActive)
+
+            assertTrue(PatchWorkerService.enqueueWorker { true })
+            assertTrue(PatchWorkerService.workerActive)
+            assertFalse(PatchWorkerService.enqueueWorker { true })
+        } finally {
+            PatchWorkerService.workerBusy.set(false)
+            PatchWorkerService.workerEnqueued.set(false)
+        }
+    }
+
+    @Test
+    fun destroyedServiceSignalsRustOnceAndStaysBusyUntilTheActionEnds() {
+        var signals = 0
+        RustWorkerBridge.setEventListeners(onTimeout = { signals += 1 })
+        try {
+            val service = PatchWorkerService()
+            service.hasActiveTask = true
+            PatchWorkerService.isWorking = true
+            PatchWorkerService.workerBusy.set(true)
+            service.onDestroy()
+            assertEquals(1, signals)
+            assertTrue(PatchWorkerService.workerActive)
+            PatchWorkerService.executeWorkerTask(task = { "{}" }, onCleanup = {})
+            assertFalse(PatchWorkerService.workerActive)
+
+            // A timeout already sent the signal.
+            val timedOut = PatchWorkerService()
+            timedOut.hasActiveTask = true
+            PatchWorkerService.workerBusy.set(true)
+            timedOut.onTimeout(startId = 1, fgsType = 1)
+            timedOut.onDestroy()
+            assertEquals(2, signals)
+            assertTrue(PatchWorkerService.workerActive)
+        } finally {
+            PatchWorkerService.isWorking = false
+            PatchWorkerService.activeStopping = false
+            PatchWorkerService.workerBusy.set(false)
+            RustWorkerBridge.setEventListeners(null, null, null, null, null)
+        }
+    }
+
+    @Test
     fun recoveryUriRequires64HexSha256() {
         assertThrows(IllegalArgumentException::class.java) {
             "not-a-sha256".also {

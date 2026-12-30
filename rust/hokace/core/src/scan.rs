@@ -53,6 +53,8 @@ pub enum PyErrorDetail {
     Os {
         errno: i32,
         winerror: Option<i32>,
+        /// The files the refused call named.
+        paths: Vec<PathBuf>,
     },
     Json(String),
     Utf8(Vec<u8>),
@@ -101,6 +103,23 @@ impl PyError {
             ),
             _ => Self::new("OSError", format!("{error}: {name}")),
         }
+        .refused(error, path)
+    }
+
+    /// Keep the path when Windows refused the file (access denied, sharing or lock violation), so a
+    /// PC job can say which program holds it. Not [`PyErrorDetail::Os`]: a saved run decides from
+    /// that one whether it can resume.
+    fn refused(self, error: &io::Error, path: &Path) -> Self {
+        let code = error.raw_os_error();
+        if !cfg!(windows) || !matches!(code, Some(5 | 32 | 33)) {
+            return self;
+        }
+        let refusal = crate::facade::Refusal::FileInUse {
+            message: self.message.clone(),
+            paths: vec![path.to_path_buf()],
+            shared: code != Some(5),
+        };
+        self.with_detail(PyErrorDetail::Refusal(refusal))
     }
 
     fn is_os(&self) -> bool {

@@ -240,7 +240,7 @@ pub fn pc_run_job(request: PcJobRequest, sink: StreamSink<JobEvent>) {
             }
             Err(error) => {
                 let _ = sink.add(JobEvent::Failed {
-                    error: BridgeError::from_pc_error(error),
+                    error: BridgeError::from_pc_error(hokace_qtsvfs::name_holders(error)),
                 });
             }
         }

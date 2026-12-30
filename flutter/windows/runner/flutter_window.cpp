@@ -3,6 +3,7 @@
 #include <flutter/standard_method_codec.h>
 #include <shobjidl.h>
 #include <shellapi.h>
+#include <shlobj_core.h>
 #include <windows.h>
 
 #include <optional>
@@ -71,46 +72,6 @@ std::optional<std::string> PickDirectoryDialog(HWND owner,
       dialog->SetFolder(folder_item);
       folder_item->Release();
     }
-  }
-
-  std::optional<std::string> result;
-  if (SUCCEEDED(dialog->Show(owner))) {
-    IShellItem* item = nullptr;
-    if (SUCCEEDED(dialog->GetResult(&item)) && item != nullptr) {
-      PWSTR psz_path = nullptr;
-      if (SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &psz_path)) &&
-          psz_path != nullptr) {
-        result = Utf8FromUtf16(psz_path);
-        ::CoTaskMemFree(psz_path);
-      }
-      item->Release();
-    }
-  }
-  dialog->Release();
-  return result;
-}
-
-std::optional<std::string> SaveFileDialog(HWND owner,
-                                          const std::wstring& title,
-                                          const std::wstring& initial_file,
-                                          const std::wstring& default_ext) {
-  IFileSaveDialog* dialog = nullptr;
-  HRESULT hr = ::CoCreateInstance(CLSID_FileSaveDialog, nullptr,
-                                  CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dialog));
-  if (FAILED(hr) || dialog == nullptr) {
-    return std::nullopt;
-  }
-
-  const COMDLG_FILTERSPEC filters[] = {{L"Text files (*.txt)", L"*.txt"}};
-  dialog->SetFileTypes(1, filters);
-  if (!title.empty()) {
-    dialog->SetTitle(title.c_str());
-  }
-  if (!initial_file.empty()) {
-    dialog->SetFileName(initial_file.c_str());
-  }
-  if (!default_ext.empty()) {
-    dialog->SetDefaultExtension(default_ext.c_str());
   }
 
   std::optional<std::string> result;
@@ -227,20 +188,20 @@ bool FlutterWindow::OnCreate() {
           } else {
             result->Success();
           }
-        } else if (call.method_name() == "saveFile") {
-          std::wstring title =
-              args ? Utf16FromUtf8(LookupStringArg(*args, "title"))
-                   : std::wstring();
-          std::wstring initial_file =
-              args ? Utf16FromUtf8(LookupStringArg(*args, "initialFile"))
-                   : std::wstring();
-          std::wstring default_ext =
-              args ? Utf16FromUtf8(LookupStringArg(*args, "defaultExt"))
-                   : std::wstring();
-          auto saved = SaveFileDialog(GetHandle(), title, initial_file,
-                                      default_ext);
-          if (saved.has_value()) {
-            result->Success(flutter::EncodableValue(*saved));
+        } else if (call.method_name() == "systemStatus") {
+          MEMORYSTATUSEX memory = {};
+          memory.dwLength = sizeof(memory);
+          if (::GlobalMemoryStatusEx(&memory)) {
+            result->Success(flutter::EncodableValue(flutter::EncodableMap{
+                {flutter::EncodableValue("totalMemory"),
+                 flutter::EncodableValue(
+                     static_cast<int64_t>(memory.ullTotalPhys))},
+                {flutter::EncodableValue("availableMemory"),
+                 flutter::EncodableValue(
+                     static_cast<int64_t>(memory.ullAvailPhys))},
+                {flutter::EncodableValue("elevated"),
+                 flutter::EncodableValue(::IsUserAnAdmin() != FALSE)},
+            }));
           } else {
             result->Success();
           }

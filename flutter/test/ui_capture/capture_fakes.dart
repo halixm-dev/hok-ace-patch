@@ -28,6 +28,7 @@ class CaptureBridgeClient implements BridgeClient {
   String? installedLanguage;
   String? installedVersion;
   Completer<void>? holdJobCompleter;
+  BridgeError? installError;
   final List<PcJobRequest> recordedJobs = [];
 
   // USB fields
@@ -128,7 +129,9 @@ class CaptureBridgeClient implements BridgeClient {
     if (holdJobCompleter != null && request.action != PcAction.status) {
       await holdJobCompleter!.future;
     }
-    if (request.action == PcAction.install) {
+    if (request.action == PcAction.install && installError != null) {
+      yield JobEvent.failed(error: installError!);
+    } else if (request.action == PcAction.install) {
       installedState = 'installed';
       installedLanguage = request.language == BridgeLanguage.id ? 'id' : 'en';
       installedVersion = request.version;
@@ -263,12 +266,7 @@ class CaptureHostPlatform implements HostPlatform {
       nextPickedDir;
 
   @override
-  Future<String?> saveFile({
-    required String title,
-    required String initialFile,
-    required String defaultExt,
-  }) async =>
-      null;
+  Future<SystemStatus?> systemStatus() async => null;
 
   @override
   Future<bool> openUrl(String url) async => true;
@@ -364,7 +362,6 @@ class CaptureAndroidHost implements AndroidHostClient {
   final List<String> pairedCodes = <String>[];
   final List<String> recoveryInstallerIds = <String>[];
   final List<String> openedUrls = <String>[];
-  final List<Map<String, String>> exportedLogs = <Map<String, String>>[];
   String diagnosticTrace = '2026-12-17 trace line';
   String? workerStateJson = '{"status":"ok","action":"patch"}';
   int openShizukuCalls = 0;
@@ -503,6 +500,9 @@ class CaptureAndroidHost implements AndroidHostClient {
   Future<String> readDiagnosticTrace() async => diagnosticTrace;
 
   @override
+  Future<String> readDiagnosticReport() async => '';
+
+  @override
   Future<int> getElapsedRealtimeMs() async => 1000;
 
   @override
@@ -601,17 +601,13 @@ class CaptureAndroidHost implements AndroidHostClient {
     return true;
   }
 
+  String filesDir = '/none';
+
   @override
-  Future<bool> exportLogDocument({
-    required String fileName,
-    required String content,
-  }) async {
-    exportedLogs.add(<String, String>{
-      'fileName': fileName,
-      'content': content,
-    });
-    return true;
-  }
+  Future<String?> getDeviceId() async => 'abc123';
+
+  @override
+  Future<String> getFilesDir() async => filesDir;
 
   Future<void> dispose() async {
     if (!eventController.isClosed) {

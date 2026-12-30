@@ -129,10 +129,22 @@ Future<void> showAndroidFreeSpaceConfirmationDialog(
   }
 }
 
+Future<void> _showSendLog(
+  BuildContext context,
+  AndroidController controller,
+  AceStrings strings,
+) => showAceSendLogDialog(
+  context,
+  strings: strings,
+  detail: strings.sendLogDetail,
+  send: controller.sendDiagnosticLog,
+);
+
 enum _AndroidOverflowAction {
   freeSpace,
   checkUpdates,
   remove,
+  log,
   reportDiscord,
   githubSource,
 }
@@ -188,6 +200,8 @@ class AndroidOverflowMenuButton extends StatelessWidget {
                     strings,
                   ),
                 );
+              case _AndroidOverflowAction.log:
+                unawaited(_showSendLog(context, controller, strings));
               case _AndroidOverflowAction.reportDiscord:
                 unawaited(controller.openDiscordSupport());
               case _AndroidOverflowAction.githubSource:
@@ -226,6 +240,13 @@ class AndroidOverflowMenuButton extends StatelessWidget {
                   value: _AndroidOverflowAction.remove,
                   enabled: !controller.choicesLocked,
                   child: Text(strings.removeTranslation),
+                ),
+              if (controller.canSendLog)
+                PopupMenuItem<_AndroidOverflowAction>(
+                  key: const ValueKey<String>('android-log-button'),
+                  value: _AndroidOverflowAction.log,
+                  enabled: !controller.logBusy,
+                  child: Text(strings.sendLog),
                 ),
               PopupMenuItem<_AndroidOverflowAction>(
                 key: const ValueKey<String>('android-report-discord-button'),
@@ -345,11 +366,20 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
     super.dispose();
   }
 
+  /// A held step starts before the refresh reads the service state.
+  Future<void> _applyLifecycle(AppLifecycleState state) async {
+    // Inactive is still on screen, for example behind a permission dialog.
+    await widget.controller.setAppVisible(
+      state == AppLifecycleState.resumed || state == AppLifecycleState.inactive,
+    );
+    if (state == AppLifecycleState.resumed) {
+      await widget.controller.refreshState();
+    }
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      unawaited(widget.controller.refreshState());
-    }
+    unawaited(_applyLifecycle(state));
   }
 
   void _syncPollingTimer() {
@@ -372,7 +402,12 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
       if (!mounted) {
         return;
       }
+      final sendLog =
+          widget.controller.pendingShortcut == AndroidShortcutAction.sendLog;
       unawaited(widget.controller.dispatchPendingShortcut());
+      if (sendLog && widget.controller.canSendLog) {
+        unawaited(_showSendLog(context, widget.controller, widget.strings));
+      }
     });
   }
 
@@ -722,17 +757,19 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
               child: Text(strings.stopSafely),
             ),
           ),
-          const SizedBox(height: AceSpace.xs),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton(
-              key: const ValueKey<String>('android-stop-card-export-button'),
-              onPressed: controller.exportBusy
-                  ? null
-                  : controller.exportDiagnosticLog,
-              child: Text(strings.saveLogForHelp),
+          if (controller.canSendLog) ...[
+            const SizedBox(height: AceSpace.xs),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                key: const ValueKey<String>('android-stop-card-log-button'),
+                onPressed: controller.logBusy
+                    ? null
+                    : () => _showSendLog(context, controller, strings),
+                child: Text(strings.sendLog),
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -953,17 +990,19 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
                 : controller.verifyRestoredGameApp,
             child: Text(strings.checkRestoredGameApp),
           ),
-          const SizedBox(height: AceSpace.xs),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton(
-              key: const ValueKey<String>('android-emergency-export-button'),
-              onPressed: controller.exportBusy
-                  ? null
-                  : controller.exportDiagnosticLog,
-              child: Text(strings.saveLogForHelp),
+          if (controller.canSendLog) ...[
+            const SizedBox(height: AceSpace.xs),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                key: const ValueKey<String>('android-emergency-log-button'),
+                onPressed: controller.logBusy
+                    ? null
+                    : () => _showSendLog(context, controller, strings),
+                child: Text(strings.sendLog),
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );

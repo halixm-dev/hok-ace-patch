@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:hokace_android/hokace_android.dart';
 
 import '../generated/strings.g.dart';
+import '../support/patcher_log.dart';
 import '../shared/time_format.dart';
 import 'android_models.dart';
 import 'android_view_model.dart';
@@ -47,6 +48,7 @@ abstract interface class AndroidHostClient {
   });
   Future<String?> readWorkerState();
   Future<String> readDiagnosticTrace();
+  Future<String> readDiagnosticReport();
   Future<int> getElapsedRealtimeMs();
   Future<String> getAppVersion();
   Future<bool> publishShortcuts({Map<String, String> labels});
@@ -61,10 +63,8 @@ abstract interface class AndroidHostClient {
   Future<bool> openUpdateApkInstaller(String fileName);
   Future<bool> openGame();
   Future<bool> openUrl(String url);
-  Future<bool> exportLogDocument({
-    required String fileName,
-    required String content,
-  });
+  Future<String?> getDeviceId();
+  Future<String> getFilesDir();
 }
 
 /// Default [AndroidHostClient] backed by the `hokace_android` Flutter plugin.
@@ -156,6 +156,9 @@ class PluginAndroidHostClient implements AndroidHostClient {
   Future<String> readDiagnosticTrace() => _plugin.readDiagnosticTrace();
 
   @override
+  Future<String> readDiagnosticReport() => _plugin.readDiagnosticReport();
+
+  @override
   Future<int> getElapsedRealtimeMs() => _plugin.getElapsedRealtimeMs();
 
   @override
@@ -205,11 +208,10 @@ class PluginAndroidHostClient implements AndroidHostClient {
   Future<bool> openUrl(String url) => _plugin.openUrl(url);
 
   @override
-  Future<bool> exportLogDocument({
-    required String fileName,
-    required String content,
-  }) =>
-      _plugin.exportLogDocument(fileName: fileName, content: content);
+  Future<String?> getDeviceId() => _plugin.getDeviceId();
+
+  @override
+  Future<String> getFilesDir() => _plugin.getFilesDir();
 }
 
 /// Manages Android patching state, Rust `AutomaticFlow` coordination, provider readiness,
@@ -219,15 +221,18 @@ class AndroidController extends ChangeNotifier {
     AndroidHostClient? host,
     ValueChanged<AceLocale>? onSyncLocale,
     Future<AndroidUpdateInfo> Function(AceLocale locale)? onCheckUpdate,
+    LogRelay logRelay = const LogRelay(),
     DateTime Function()? now,
   })  : _host = host ?? PluginAndroidHostClient(),
         _onSyncLocale = onSyncLocale,
         _onCheckUpdate = onCheckUpdate,
+        _logRelay = logRelay,
         _now = now ?? DateTime.now;
 
   final AndroidHostClient _host;
   final ValueChanged<AceLocale>? _onSyncLocale;
   final Future<AndroidUpdateInfo> Function(AceLocale locale)? _onCheckUpdate;
+  final LogRelay _logRelay;
   final DateTime Function() _now;
 
   StreamSubscription<AndroidPlatformEvent>? _eventSub;
@@ -237,12 +242,16 @@ class AndroidController extends ChangeNotifier {
   bool _serviceWorking = false;
   bool _flowActive = false;
   bool _stopping = false;
-  bool _exportBusy = false;
+  bool _logBusy = false;
   bool _updateChecking = false;
   bool _updateCheckSilent = false;
   bool _ticking = false;
   bool _dispatching = false;
   bool _stopInFlight = false;
+  bool _appVisible = true;
+
+  /// The worker request Android refused while the patcher was in the background.
+  Map<String, dynamic>? _heldRequest;
   String _appVersion = '';
 
   AceLocale _locale = AceLocale.en;
@@ -259,7 +268,6 @@ class AndroidController extends ChangeNotifier {
   AndroidScreenRoute _route = AndroidScreenRoute.idle;
   AndroidShortcutAction? _pendingShortcut;
   String? _lastError;
-  String? _exportStatus;
   AndroidUpdateInfo? _updateInfo;
   final List<String> _liveMessages = <String>[];
   DateTime? _runStartedAt;
@@ -272,7 +280,7 @@ class AndroidController extends ChangeNotifier {
   bool get serviceWorking => _serviceWorking;
   bool get flowActive => _flowActive;
   bool get stopping => _stopping;
-  bool get exportBusy => _exportBusy;
+  bool get logBusy => _logBusy;
   bool get updateChecking => _updateChecking && !_updateCheckSilent;
   bool get awaitingUserConfirmation =>
       _route == AndroidScreenRoute.confirmFirstSetup ||
@@ -303,7 +311,6 @@ class AndroidController extends ChangeNotifier {
   AndroidScreenRoute get route => _route;
   AndroidShortcutAction? get pendingShortcut => _pendingShortcut;
   String? get lastError => _lastError;
-  String? get exportStatus => _exportStatus;
   AndroidUpdateInfo? get updateInfo => _updateInfo;
   List<String> get liveMessages => List<String>.unmodifiable(_liveMessages);
   Duration get elapsed => _elapsed;
@@ -550,10 +557,8 @@ class AndroidController extends ChangeNotifier {
         if (!busy) {
           await startTranslate();
         }
-      case AndroidShortcutAction.exportLog:
-        if (!_exportBusy) {
-          await exportDiagnosticLog();
-        }
+      case AndroidShortcutAction.sendLog:
+        break; // The screen asks first; see `AndroidWorkspace`.
       case AndroidShortcutAction.checkUpdate:
         if (!_updateChecking) {
           await checkForUpdates();
@@ -569,6 +574,12 @@ class AndroidController extends ChangeNotifier {
     }
     _ticking = true;
     try {
+      if (_heldRequest != null) {
+        if (_appVisible) {
+          await _startHeldRequest();
+        }
+        return;
+      }
       _environment = await _host.getProviderEnvironment();
       final working = await _host.isPatchServiceWorking();
       if (_serviceWorking && !working) {
@@ -593,8 +604,24 @@ class AndroidController extends ChangeNotifier {
   /// Start recovery of unfinished work via `AutomaticFlow`.
   Future<AndroidFlowStep?> startRecover() => _dispatchMomentOp('recover');
 
-  /// Advance the active `AutomaticFlow` by one tick.
-  Future<AndroidFlowStep?> advanceFlow() => _dispatchMomentOp('advance');
+  /// Advance the active `AutomaticFlow` by one tick. A held step comes first: Rust is waiting for it.
+  Future<AndroidFlowStep?> advanceFlow() async {
+    if (_heldRequest != null) {
+      return null;
+    }
+    return _dispatchMomentOp('advance');
+  }
+
+  /// Note whether the player can see the patcher, and start the step Android refused while they could not.
+  ///
+  /// Each step is its own foreground service, and Android 12 and later refuse to start one from the
+  /// background.
+  Future<void> setAppVisible(bool visible) async {
+    _appVisible = visible;
+    if (visible && !_dispatching) {
+      await _startHeldRequest();
+    }
+  }
 
   /// Resume a run waiting on storage space via `AutomaticFlow`.
   Future<AndroidFlowStep?> resumeStorageWait() =>
@@ -662,6 +689,7 @@ class AndroidController extends ChangeNotifier {
     await _host.flow(jsonEncode(<String, Object?>{'op': 'end'}));
     _flowActive = false;
     _stopping = false;
+    _heldRequest = null;
     _lastStep = null;
     _stopElapsedTimer(resetRun: true, resetResult: true);
     _liveMessages.clear();
@@ -755,49 +783,57 @@ class AndroidController extends ChangeNotifier {
     return startTranslate();
   }
 
-  /// Export diagnostic trace + current worker state via Android SAF document picker.
-  Future<bool> exportDiagnosticLog() async {
-    if (_exportBusy) {
-      return false;
+  /// Whether this build knows the log relay (`tools/log_relay`).
+  bool get canSendLog => _logRelay.available;
+
+  /// Send the log. Returns the code that names it, or null when it was not sent.
+  Future<String?> sendDiagnosticLog() async {
+    if (_logBusy || !canSendLog) {
+      return null;
     }
-    _exportBusy = true;
-    _exportStatus = null;
-    _lastError = null;
+    _logBusy = true;
     _notify();
     try {
-      final trace = await _host.readDiagnosticTrace();
-      final workerState = await _host.readWorkerState();
-      final buffer = StringBuffer();
-      if (trace.trim().isNotEmpty) {
-        buffer.writeln(trace.trimRight());
-      }
-      if (workerState != null && workerState.trim().isNotEmpty) {
-        if (buffer.isNotEmpty) {
-          buffer.writeln();
-        }
-        buffer.writeln('--- worker-state.json ---');
-        buffer.writeln(workerState.trimRight());
-      }
-      final content = buffer.isEmpty ? 'No diagnostic trace recorded.\n' : '$buffer';
-      final now = DateTime.now().toUtc();
-      String two(int n) => n.toString().padLeft(2, '0');
-      final fileName =
-          'hok-ace-log-${now.year}${two(now.month)}${two(now.day)}-${two(now.hour)}${two(now.minute)}${two(now.second)}.txt';
-      final saved = await _host.exportLogDocument(
-        fileName: fileName,
-        content: content,
-      );
-      if (saved) {
-        _exportStatus = fileName;
-      }
-      return saved;
+      return await _logRelay.send(await _buildLog());
     } catch (error) {
-      _lastError = error.toString();
-      return false;
+      debugPrint('Log not sent: $error'); // Reaches this app's logcat, which the next log holds.
+      return null;
     } finally {
-      _exportBusy = false;
+      _logBusy = false;
       _notify();
     }
+  }
+
+  /// What Android knows about the phone and the app, then the latest runs, the trace and the worker state.
+  Future<String> _buildLog() async {
+    final report = LogReport();
+    try {
+      report.write(await _host.readDiagnosticReport());
+    } catch (error) {
+      report.write('Diagnostic report unavailable: $error');
+    }
+    await report.section('Latest runs (unvalidated records)', () async {
+      final files = await _host.getFilesDir();
+      report.records(
+        LogReport.latestRuns([
+          Directory('$files/sessions'),
+          Directory('$files/first-setups'),
+        ]),
+        const ['journal.json', 'resource-metrics.json'],
+      );
+    });
+    await report.section(
+      'Trace',
+      () async => report.write(await _host.readDiagnosticTrace()),
+    );
+    await report.section(
+      'Worker state',
+      () async => report.write(await _host.readWorkerState() ?? 'none'),
+    );
+    // Other members of the Discord server can read a sent log, and run records name the phone by this ID.
+    final deviceId = await _host.getDeviceId() ?? '';
+    final log = maskPhoneSerial('$report');
+    return deviceId.isEmpty ? log : log.replaceAll(deviceId, '[device id]');
   }
 
   /// Check GitHub Releases (or injected callback in tests) for a newer patcher APK.
@@ -1043,7 +1079,8 @@ class AndroidController extends ChangeNotifier {
       await _host.publishShortcuts(
         labels: <String, String>{
           AndroidShortcutAction.start.wire: strings.start,
-          AndroidShortcutAction.exportLog.wire: strings.saveLogForHelp,
+          if (canSendLog)
+            AndroidShortcutAction.sendLog.wire: strings.sendLog,
           AndroidShortcutAction.checkUpdate.wire: strings.checkForUpdates,
         },
       );
@@ -1146,30 +1183,15 @@ class AndroidController extends ChangeNotifier {
         if (request == null) {
           return;
         }
-        final strings = AceStrings(_locale);
-        try {
-          await _host.askNotificationPermission();
-        } catch (_) {
-          // Best-effort on Android 13+; foreground service still runs if permission is denied.
+        // A hidden screen cannot show the question, and its answer would never come.
+        if (_appVisible) {
+          try {
+            await _host.askNotificationPermission();
+          } catch (_) {
+            // Best-effort on Android 13+; foreground service still runs if permission is denied.
+          }
         }
-        final started = await _host.startWorkerAction(
-          requestJson: jsonEncode(request),
-          provider: _provider,
-          title: strings.communityPatcherHokAce,
-          text: androidStagePillLabel(strings.s03Working),
-          cancelLabel: strings.stopSafely,
-        );
-        if (started) {
-          _liveMessages.clear();
-          _serviceWorking = true;
-          _flowActive = true;
-          _route = AndroidScreenRoute.running;
-          _startElapsedTimer(reset: _runStartedAt == null);
-        } else {
-          _lastError = strings.workCouldNotStartCheckProvider(
-            provider: _providerName(strings),
-          );
-        }
+        await _startWorker(request);
       case AndroidFlowStepKind.confirmFirstSetup:
         _route = AndroidScreenRoute.confirmFirstSetup;
       case AndroidFlowStepKind.confirmSetupUpdate:
@@ -1237,6 +1259,75 @@ class AndroidController extends ChangeNotifier {
       case AndroidFlowStepKind.wait:
       case AndroidFlowStepKind.unknown:
         break;
+    }
+  }
+
+  /// Start [request] in the patch service, or hold it when Android refuses the start.
+  Future<void> _startWorker(Map<String, dynamic> request) async {
+    final strings = AceStrings(_locale);
+    final bool started;
+    try {
+      started = await _host.startWorkerAction(
+        requestJson: jsonEncode(request),
+        provider: _provider,
+        title: strings.communityPatcherHokAce,
+        text: androidStagePillLabel(strings.s03Working),
+        cancelLabel: strings.stopSafely,
+      );
+    } on WorkerStartRefusedException {
+      final alreadyHeld = _heldRequest != null;
+      _heldRequest = request;
+      if (!alreadyHeld && !_appVisible) {
+        await _postHeldNotification(strings);
+      }
+      return;
+    } catch (_) {
+      _heldRequest = null;
+      rethrow;
+    }
+    _heldRequest = null;
+    if (started) {
+      _liveMessages.clear();
+      _serviceWorking = true;
+      _flowActive = true;
+      _route = AndroidScreenRoute.running;
+      _startElapsedTimer(reset: _runStartedAt == null);
+    } else {
+      _lastError = strings.workCouldNotStartCheckProvider(
+        provider: _providerName(strings),
+      );
+    }
+  }
+
+  Future<void> _startHeldRequest() async {
+    final request = _heldRequest;
+    if (request == null || _disposed) {
+      return;
+    }
+    _dispatching = true;
+    try {
+      await _startWorker(request);
+      await _refreshReopenState();
+    } catch (error) {
+      _lastError = error.toString();
+    } finally {
+      _dispatching = false;
+      _notify();
+    }
+  }
+
+  /// Nothing else tells the player that the patch waits for them.
+  Future<void> _postHeldNotification(AceStrings strings) async {
+    try {
+      await _host.postResultNotification(
+        title: strings.communityPatcherHokAce,
+        text: strings.errorClosePreserved,
+        openGame: false,
+        channelName: strings.patchResultsChannel,
+        openGameLabel: strings.openGame,
+      );
+    } catch (_) {
+      // Best-effort: the held step still starts when the patcher opens.
     }
   }
 

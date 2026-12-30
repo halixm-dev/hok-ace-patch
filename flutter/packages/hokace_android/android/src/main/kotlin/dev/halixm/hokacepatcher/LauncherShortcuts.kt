@@ -8,7 +8,7 @@ import android.content.pm.ShortcutManager
 import android.graphics.drawable.Icon
 
 /**
- * The launcher icon's long-press shortcuts: Start patch, Save log for help and Check for updates.
+ * The launcher icon's long-press shortcuts: Start patch, Send log and Check for updates.
  *
  * Each one opens the non-exported `ShortcutEntry` alias, which the launcher starts on this app's behalf,
  * so no other app can start a patch through them. Labels are passed from Dart in the active UI language.
@@ -16,18 +16,18 @@ import android.graphics.drawable.Icon
 object LauncherShortcuts {
     private val DEFAULT_SHORTCUTS = listOf(
         "start" to "Start patch",
-        "export" to "Save log for help",
+        "export" to "Send log",
         "check_update" to "Check for updates",
     )
     private const val ALIAS = "dev.halixm.hokacepatcher.ShortcutEntry"
     private const val EXTRA = "home-action"
 
-    /** Publish the shortcuts using [labels] (key -> localized text), falling back to English defaults. */
+    /** Publish the shortcuts [labels] names (key -> localized text), or all of them in English without it. */
     fun publish(context: Context, labels: Map<String, String> = emptyMap()): Boolean = runCatching {
         val iconRes = context.applicationInfo.icon
         val icon = if (iconRes != 0) Icon.createWithResource(context, iconRes)
         else Icon.createWithResource(context, android.R.drawable.sym_def_app_icon)
-        context.getSystemService(ShortcutManager::class.java).dynamicShortcuts = DEFAULT_SHORTCUTS.map { (key, fallback) ->
+        context.getSystemService(ShortcutManager::class.java).dynamicShortcuts = DEFAULT_SHORTCUTS.filter { labels.isEmpty() || it.first in labels }.map { (key, fallback) ->
             val text = labels[key]?.takeIf { it.isNotBlank() } ?: fallback
             ShortcutInfo.Builder(context, key)
                 .setShortLabel(text)

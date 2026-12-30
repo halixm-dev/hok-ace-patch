@@ -1,7 +1,8 @@
 //! What one run read, wrote and left free, kept beside its journal. Never a safety limit.
 //!
 //! Kotlin's `RunMetrics` also sampled memory, thermal state and battery temperature each second. Those
-//! are platform readings, so this record leaves them out instead of writing empty values.
+//! are platform readings, so this record leaves them out instead of writing empty values. The Flutter
+//! app's `RunMemory.kt` traces them, because a closed app never reaches [`RunMetrics::finish`].
 
 use std::{path::Path, time::Instant};
 

@@ -148,6 +148,7 @@ pub fn os_error(error: &io::Error, call: Call, paths: &[&Path]) -> PyError {
         .with_detail(PyErrorDetail::Os {
             errno: number,
             winerror: Some(code),
+            paths: paths.iter().map(|path| path.to_path_buf()).collect(),
         });
     }
     let text = if cfg!(windows) {
@@ -157,7 +158,8 @@ pub fn os_error(error: &io::Error, call: Call, paths: &[&Path]) -> PyError {
     };
     PyError::new(class, format!("[Errno {number}] {text}{suffix}")).with_detail(PyErrorDetail::Os {
         errno: number,
-        winerror: None,
+        winerror: cfg!(windows).then_some(code),
+        paths: paths.iter().map(|path| path.to_path_buf()).collect(),
     })
 }
 

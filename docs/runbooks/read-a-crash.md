@@ -6,6 +6,15 @@ evidence about the patch. The measurements behind these steps are in
 [early Android startup](../evidence/early-android-startup.md) and
 [operating discipline](../evidence/early-tools-and-housekeeping.md#11-operating-discipline).
 
+When the **patcher** closes instead, ask for its log (three-dot menu, *Send log*, then the code it shows) and
+read *Previous app process exits*: `LOW_MEMORY`, `CRASH`, `CRASH_NATIVE`, `ANR` or `USER_REQUESTED`, with
+the process's `importance` (100 on screen, 125 foreground service, 400 cached). The `memory:` lines of the
+trace give the app's memory up to its last seconds. A log from a patcher without that section cannot show why.
+
+For the **Windows** patcher, read the same log's *Previous app crashes and hangs* (Windows' own records for the
+patcher and the game) and the end of *Log*: an `Opened` line with no `Closed` before it means the patcher did not
+close normally, and the last `memory:` line says how much the app used and the PC had left.
+
 ## Steps
 
 1. **Read the exit record.** `adb shell dumpsys activity exit-info com.tencent.tmgp.osgame`:

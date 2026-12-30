@@ -9,7 +9,9 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.provider.Settings
 import java.util.concurrent.Executors
+import dev.halixm.hokacepatcher.DiagnosticReport
 import dev.halixm.hokacepatcher.DiagnosticTrace
 import dev.halixm.hokacepatcher.LauncherShortcuts
 import dev.halixm.hokacepatcher.PatchLanguage
@@ -20,6 +22,7 @@ import dev.halixm.hokacepatcher.RustWorkerBridge
 import dev.halixm.hokacepatcher.ShellProvider
 import dev.halixm.hokacepatcher.ShizukuLauncher
 import dev.halixm.hokacepatcher.WirelessDebugging
+import dev.halixm.hokacepatcher.WorkerStartRefused
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
@@ -33,7 +36,7 @@ import rikka.shizuku.Shizuku
  * Flutter Android platform plugin for HOK ACE Language Patcher.
  *
  * Exposes Android-only capabilities (Shizuku, Root, wireless debugging, foreground service,
- * package installer, SAF log export, launcher shortcuts, and Rust `ndk-context` initialization)
+ * package installer, launcher shortcuts, and Rust `ndk-context` initialization)
  * while keeping the privileged worker classes free of Flutter/FRB dependencies (trap T7).
  */
 class HokAceAndroidPlugin :
@@ -49,7 +52,6 @@ class HokAceAndroidPlugin :
         const val METHOD_CHANNEL = "dev.halixm.hokacepatcher/android"
         const val EVENT_CHANNEL = "dev.halixm.hokacepatcher/android_events"
         const val REQUEST_SHIZUKU_PERMISSION = 1401
-        const val REQUEST_EXPORT_LOG = 1405
         const val GAME_PACKAGE = "com.tencent.tmgp.osgame"
     }
 
@@ -63,8 +65,6 @@ class HokAceAndroidPlugin :
 
     private var activityBinding: ActivityPluginBinding? = null
     private var eventSink: EventChannel.EventSink? = null
-    private var pendingExportResult: MethodChannel.Result? = null
-    private var pendingExportText: String? = null
     private var pendingNotificationResult: MethodChannel.Result? = null
     private var pendingShortcutAction: String? = null
 
@@ -284,7 +284,7 @@ class HokAceAndroidPlugin :
                 PatchWorkerService.stop(appContext)
                 result.success(null)
             }
-            "isPatchServiceWorking" -> result.success(PatchWorkerService.isWorking)
+            "isPatchServiceWorking" -> result.success(PatchWorkerService.workerActive)
 
             "askNotificationPermission" -> {
                 val activity = activityBinding?.activity
@@ -377,33 +377,6 @@ class HokAceAndroidPlugin :
                 result.success(null)
             }
 
-            "exportLogDocument" -> {
-                val activity = activityBinding?.activity
-                if (activity == null) {
-                    result.error("NO_ACTIVITY", "Cannot open document picker without a foreground activity", null)
-                    return
-                }
-                if (pendingExportResult != null) {
-                    result.error("EXPORT_IN_PROGRESS", "Log export picker is already open", null)
-                    return
-                }
-                val fileName = call.argument<String>("fileName") ?: "hokace-patcher-log.txt"
-                val content = call.argument<String>("content") ?: ""
-                pendingExportResult = result
-                pendingExportText = content
-                val intent = Intent(Intent.ACTION_CREATE_DOCUMENT)
-                    .addCategory(Intent.CATEGORY_OPENABLE)
-                    .setType("text/plain")
-                    .putExtra(Intent.EXTRA_TITLE, fileName)
-                runCatching {
-                    activity.startActivityForResult(intent, REQUEST_EXPORT_LOG)
-                }.onFailure { error ->
-                    pendingExportResult = null
-                    pendingExportText = null
-                    result.error("EXPORT_FAILED", error.message, null)
-                }
-            }
-
             "publishShortcuts" -> {
                 val labels = call.argument<Map<String, String>>("labels") ?: emptyMap()
                 result.success(LauncherShortcuts.publish(appContext, labels))
@@ -448,15 +421,21 @@ class HokAceAndroidPlugin :
                 val text = call.argument<String>("text") ?: "Starting"
                 val cancelLabel = call.argument<String>("cancelLabel") ?: "Cancel and recover"
                 val channelName = call.argument<String>("channelName") ?: "Game patch progress"
-                val started = PatchWorkerService.runWorker(
-                    context = appContext,
-                    request = request,
-                    providerKey = provider,
-                    title = title,
-                    text = text,
-                    cancelLabel = cancelLabel,
-                    channelName = channelName,
-                )
+                val started = try {
+                    PatchWorkerService.runWorker(
+                        context = appContext,
+                        request = request,
+                        providerKey = provider,
+                        title = title,
+                        text = text,
+                        cancelLabel = cancelLabel,
+                        channelName = channelName,
+                    )
+                } catch (refused: WorkerStartRefused) {
+                    DiagnosticTrace.event("worker", "${refused.message}: ${refused.cause?.message}")
+                    result.error("WORKER_START_REFUSED", refused.message, null)
+                    return
+                }
                 result.success(started)
             }
             "runWorker" -> {
@@ -495,8 +474,18 @@ class HokAceAndroidPlugin :
                     mainHandler.post { result.success(trace) }
                 }
             }
+            "readDiagnosticReport" -> {
+                // Off the flow thread: logcat and the saved crash record may take seconds.
+                Thread({
+                    val report = DiagnosticReport(appContext).read()
+                    mainHandler.post { result.success(report) }
+                }, "hokace-diagnostic-report").start()
+            }
             "getElapsedRealtimeMs" -> result.success(SystemClock.elapsedRealtime())
             "getFilesDir" -> result.success(appContext.filesDir.path)
+            "getDeviceId" -> result.success(
+                Settings.Secure.getString(appContext.contentResolver, Settings.Secure.ANDROID_ID),
+            )
             "getAppVersion" -> {
                 val version = runCatching {
                     appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName
@@ -509,28 +498,7 @@ class HokAceAndroidPlugin :
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
-        if (requestCode != REQUEST_EXPORT_LOG) return false
-        val callback = pendingExportResult
-        val text = pendingExportText
-        pendingExportResult = null
-        pendingExportText = null
-        if (callback == null) return true
-        if (resultCode != Activity.RESULT_OK || data?.data == null) {
-            callback.success(false)
-            return true
-        }
-        val uri = data.data!!
-        Thread({
-            val ok = runCatching {
-                appContext.contentResolver.openOutputStream(uri)?.use { stream ->
-                    stream.write((text ?: "").toByteArray(Charsets.UTF_8))
-                } ?: error("Cannot open output stream for $uri")
-            }.onFailure {
-                DiagnosticTrace.error("ui", "Failed to export log document", it)
-            }.isSuccess
-            mainHandler.post { callback.success(ok) }
-        }, "hokace-log-export").start()
-        return true
+        return false
     }
 
     override fun onRequestPermissionsResult(

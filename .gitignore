@@ -18,6 +18,8 @@ android/wheels/
 !resources/key/hok-ace-english.jks
 .env
 .env.*
+.dev.vars*
+.wrangler/
 *.p12
 *.pfx
 

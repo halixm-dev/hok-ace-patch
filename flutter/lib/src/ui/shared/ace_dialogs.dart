@@ -95,10 +95,12 @@ Future<bool?> showAceConfirmDialog(
 }
 
 /// Shared one-button message dialog for blocking notices such as close-wait.
+/// [content] replaces [message] when the text changes while the dialog is open.
 Future<void> showAceMessageDialog({
   required BuildContext context,
   required String title,
-  required String message,
+  String? message,
+  Widget? content,
   required String confirmLabel,
 }) {
   return showDialog<void>(
@@ -121,10 +123,12 @@ Future<void> showAceMessageDialog({
         ),
         content: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: _kAceDialogMaxWidth),
-          child: Text(
-            message,
-            style: AceType.body.copyWith(color: AceColors.textMuted),
-          ),
+          child:
+              content ??
+              Text(
+                message ?? '',
+                style: AceType.body.copyWith(color: AceColors.textMuted),
+              ),
         ),
         actions: [
           FilledButton(

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show AppExitResponse;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -11,6 +12,7 @@ import '../generated/tokens.g.dart';
 import '../pc/pc_controller.dart';
 import '../platform/windows_host.dart';
 import '../settings/app_settings.dart';
+import '../support/desktop_log.dart';
 import '../ui/shared/ace_dialogs.dart';
 import '../ui/status_shell_screen.dart';
 import '../update/desktop_update_controller.dart';
@@ -27,6 +29,7 @@ class HokAceApp extends StatefulWidget {
     this.usbDriverInstaller,
     this.androidHost,
     this.desktopUpdateController,
+    this.desktopLog,
     this.autoCheckUpdates = true,
     this.initialLocale = AceLocale.en,
     this.initialTarget,
@@ -39,6 +42,7 @@ class HokAceApp extends StatefulWidget {
   final AdbDriverInstaller? usbDriverInstaller;
   final AndroidHostClient? androidHost;
   final DesktopUpdateController? desktopUpdateController;
+  final DesktopLog? desktopLog;
   final bool autoCheckUpdates;
   final AceLocale initialLocale;
   final AppTarget? initialTarget;
@@ -56,12 +60,14 @@ class _HokAceAppState extends State<HokAceApp> {
       widget.environment ?? AppEnvironment.detect();
   late final PcController _pcController = PcController(
     bridge: widget.bridge,
+    onLog: (line) => widget.desktopLog?.add('pc', line),
     host: _host,
     settings: _settings,
     environment: _environment,
   );
   late final UsbController _usbController = UsbController(
     bridge: widget.bridge,
+    onLog: (line) => widget.desktopLog?.add('usb', line),
     host: _host,
     settings: _settings,
     environment: _environment,
@@ -102,12 +108,18 @@ class _HokAceAppState extends State<HokAceApp> {
         initialLocale: _locale,
       );
 
+  AppLifecycleListener? _exitListener;
   late AceLocale _locale = widget.initialLocale;
   late AppTarget _target = widget.initialTarget ?? AppTarget.phone;
 
   @override
   void initState() {
     super.initState();
+    if (widget.desktopLog != null) {
+      _exitListener = AppLifecycleListener(
+        onExitRequested: _handleExitRequested,
+      );
+    }
     _host.setOnCloseRequested(_handleCloseRequested);
     _pcController.addListener(_syncPreventClose);
     _usbController.addListener(_syncPreventClose);
@@ -115,13 +127,43 @@ class _HokAceAppState extends State<HokAceApp> {
     _restoreSettings();
   }
 
+  Future<String?> _sendDesktopLog() async {
+    var running = const <String>[];
+    try {
+      running = await widget.bridge.runningPcProcesses();
+    } catch (_) {
+      // The rest of the log is still worth sending.
+    }
+    return widget.desktopLog!.send(
+      DesktopLogSetup(
+        target: _target.name,
+        language: _locale.code,
+        workDir: _pcController.workDir,
+        gameDir: _pcController.gameDir,
+        working: _pcController.busy || _usbController.busy,
+        runningGame: running,
+      ),
+    );
+  }
+
   void _syncPreventClose() {
-    final prevent =
-        _pcController.busy ||
-        _usbController.busy ||
-        _usbController.driverBusy ||
-        _desktopUpdateController.installing;
-    _host.setPreventClose(prevent);
+    widget.desktopLog?.setWorking(_pcController.busy || _usbController.busy);
+    _host.setPreventClose(_preventClose);
+  }
+
+  bool get _preventClose =>
+      _pcController.busy ||
+      _usbController.busy ||
+      _usbController.driverBusy ||
+      _desktopUpdateController.installing;
+
+  /// Marks a close the player asked for: an `Opened` without it before the next one ended by itself.
+  Future<AppExitResponse> _handleExitRequested() async {
+    widget.desktopLog?.add(
+      'app',
+      _preventClose ? 'Close asked while working' : 'Closed',
+    );
+    return AppExitResponse.exit; // Windows then asks the host, which still waits for running work.
   }
 
   void _forcePhoneTarget() {
@@ -267,6 +309,7 @@ class _HokAceAppState extends State<HokAceApp> {
 
   @override
   void dispose() {
+    _exitListener?.dispose();
     _host.setOnCloseRequested(null);
     _pcController.removeListener(_syncPreventClose);
     _usbController.removeListener(_syncPreventClose);
@@ -302,6 +345,9 @@ class _HokAceAppState extends State<HokAceApp> {
         usbController: _usbController,
         androidController: _androidController,
         desktopUpdateController: _desktopUpdateController,
+        sendDesktopLog: (widget.desktopLog?.canSend ?? false)
+            ? _sendDesktopLog
+            : null,
       ),
     );
   }

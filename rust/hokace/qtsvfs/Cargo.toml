@@ -11,12 +11,17 @@ hokace-core = { path = "../core" }
 
 [target.'cfg(windows)'.dependencies]
 libloading = "0.8"
-windows-sys = { version = "0.61", features = ["Win32_System_LibraryLoader"] }
+serde_json = "1.0.154"
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_System_LibraryLoader",
+    "Win32_System_RestartManager",
+] }
 
 [dev-dependencies]
 serde_json = "1.0.154"
 
-# The workspace forbids `unsafe`; calling the game's DLLs needs it (ADR-021), so this crate alone
+# The workspace forbids `unsafe`; calling the game's DLLs (ADR-021) and Windows' Restart Manager needs it, so this crate alone
 # allows it, every block documented.
 [lints.rust]
 unsafe_op_in_unsafe_fn = "deny"

@@ -80,14 +80,19 @@ New-Item -ItemType Directory -Force $jniDir | Out-Null
 Copy-Item -LiteralPath $bridgeSo -Destination (Join-Path $jniDir 'libhokace_bridge.so') -Force
 Copy-Item -LiteralPath $adbSo -Destination (Join-Path $jniDir 'libhokace_adb_rs.so') -Force
 
-# 3. Build arm64-only release APK (never --split-per-abi, trap T5).
+# 3. Build arm64-only release APK (never --split-per-abi, trap T5). HOKACE_LOG_RELAY is the public address of
+#    tools/log_relay; without it the app does not offer to send the log.
+$logRelay = "$env:HOKACE_LOG_RELAY".Trim()
+if ($logRelay -and $logRelay -notmatch '^https://[^\s"]+$') { throw 'HOKACE_LOG_RELAY must be an https:// address' }
+if (-not $logRelay) { Write-Host 'HOKACE_LOG_RELAY is not set; the app will not offer Send log.' }
 Push-Location 'flutter'
 try {
     Invoke-Checked 'flutter' @(
         'build', 'apk', '--release',
         '--target-platform', 'android-arm64',
         '--build-name', $VersionName,
-        '--build-number', "$VersionCode"
+        '--build-number', "$VersionCode",
+        "--dart-define=HOKACE_LOG_RELAY=$logRelay"
     )
 } finally {
     Pop-Location

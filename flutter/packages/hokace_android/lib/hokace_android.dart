@@ -65,6 +65,16 @@ class ProviderEnvironment {
   final bool wirelessSwitchedOn;
 }
 
+/// Android refused to start the patch service while the patcher is in the background. Nothing ran.
+class WorkerStartRefusedException implements Exception {
+  const WorkerStartRefusedException([this.message]);
+
+  final String? message;
+
+  @override
+  String toString() => message ?? 'Android refused to start the patch service';
+}
+
 /// Asynchronous events emitted by [HokAceAndroid.events].
 enum AndroidEventType {
   shizukuPermission,
@@ -334,16 +344,8 @@ class HokAceAndroid {
     await _methodChannel.invokeMethod<void>('forgetWirelessPairing');
   }
 
-  Future<bool> exportLogDocument({
-    required String fileName,
-    required String content,
-  }) async {
-    return (await _methodChannel.invokeMethod<bool>('exportLogDocument', <String, Object?>{
-          'fileName': fileName,
-          'content': content,
-        })) ??
-        false;
-  }
+  /// Android's ID for this app on this phone, which run records contain.
+  Future<String?> getDeviceId() => _methodChannel.invokeMethod<String>('getDeviceId');
 
   Future<bool> publishShortcuts({Map<String, String> labels = const <String, String>{}}) async {
     return (await _methodChannel.invokeMethod<bool>('publishShortcuts', <String, Object?>{
@@ -377,6 +379,7 @@ class HokAceAndroid {
   ///
   /// Progress lines arrive on [events] as [AndroidEventType.workerProgress] and completion as
   /// [AndroidEventType.workerFinished]. Returns `false` if another worker action is already running.
+  /// Throws [WorkerStartRefusedException] when Android does not allow a start from the background.
   Future<bool> startWorkerAction({
     required String requestJson,
     required ShellProviderKind provider,
@@ -385,15 +388,22 @@ class HokAceAndroid {
     String cancelLabel = 'Cancel and recover',
     String channelName = 'Game patch progress',
   }) async {
-    return (await _methodChannel.invokeMethod<bool>('startWorkerAction', <String, Object?>{
-          'request': requestJson,
-          'provider': provider.key,
-          'title': title,
-          'text': text,
-          'cancelLabel': cancelLabel,
-          'channelName': channelName,
-        })) ??
-        false;
+    try {
+      return (await _methodChannel.invokeMethod<bool>('startWorkerAction', <String, Object?>{
+            'request': requestJson,
+            'provider': provider.key,
+            'title': title,
+            'text': text,
+            'cancelLabel': cancelLabel,
+            'channelName': channelName,
+          })) ??
+          false;
+    } on PlatformException catch (error) {
+      if (error.code == 'WORKER_START_REFUSED') {
+        throw WorkerStartRefusedException(error.message);
+      }
+      rethrow;
+    }
   }
 
   /// Run one Rust worker request directly on a background thread and return the saved `worker-state.json`.
@@ -424,6 +434,11 @@ class HokAceAndroid {
   /// Read rotated + active diagnostic trace logs (`trace.log.1` + `trace.log`).
   Future<String> readDiagnosticTrace() async {
     return (await _methodChannel.invokeMethod<String>('readDiagnosticTrace')) ?? '';
+  }
+
+  /// Read the phone, app and memory state, why Android ended the app before, and the latest runs' records.
+  Future<String> readDiagnosticReport() async {
+    return (await _methodChannel.invokeMethod<String>('readDiagnosticReport')) ?? '';
   }
 
   /// Monotonic elapsed realtime in milliseconds (`SystemClock.elapsedRealtime`) for `AutomaticFlow` moments.

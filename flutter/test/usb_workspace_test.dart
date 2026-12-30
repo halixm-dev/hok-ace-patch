@@ -163,12 +163,7 @@ class _MockHost implements HostPlatform {
       null;
 
   @override
-  Future<String?> saveFile({
-    required String title,
-    required String initialFile,
-    required String defaultExt,
-  }) async =>
-      null;
+  Future<SystemStatus?> systemStatus() async => null;
 
   @override
   Future<bool> openUrl(String url) async => true;
@@ -272,7 +267,7 @@ void main() {
       expect(waiting.heading, equals(en.usbWaitingHeading));
       expect(waiting.buttonText, equals(en.start));
       expect(waiting.buttonEnabled, isFalse);
-      expect(waiting.showActivitySaveLog, isTrue);
+      expect(waiting.showActivitySendLog, isTrue);
 
       final ready = projectUsbView(
         strings: en,
@@ -452,9 +447,9 @@ void main() {
         usbStatus: 'missing',
         driverBusy: false,
       );
-      expect(missingRun.showRecoverySave, isTrue);
-      expect(missingRun.showErrorSave, isFalse);
-      expect(missingRun.showActivitySaveLog, isFalse);
+      expect(missingRun.showRecoverySendLog, isTrue);
+      expect(missingRun.showErrorSendLog, isFalse);
+      expect(missingRun.showActivitySendLog, isFalse);
       expect(missingRun.showDiscardMissing, isTrue);
       expect(missingRun.buttonText, equals(en.checkSavedWork));
 

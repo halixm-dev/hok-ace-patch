@@ -41,7 +41,28 @@ The PC status card uses the shared small status pill for state and result labels
 (**SUKSES** or **GAGAL** in Indonesian) for a finished translation job with the heading (**Work stopped** on failure) and details below. While work runs, the pill shows action-specific progress (**Installing…**, **Removing…**, or **Checking…**). When an automatic Check runs, it finishes before the result pill appears.
 A standalone Check reports the measured installation state (such as **Installed: English**) or shows **FAILED** if Check itself fails.
 The Windows UI was checked with simulated install, remove, failure, running and idle states in both languages.
-The desktop masthead also includes a three-dot overflow menu (`Check for updates`, `Report to Discord`, and `GitHub source`) shared across the Windows PC and Android USB targets. Checking for updates queries the repository's latest `android-v<VERSION>` GitHub release for `hok-ace-patch-windows-x64.exe`, verifies the download byte count and SHA-256 digest, and restarts through the bootstrap's `--hokace-apply-update` self-replacement helper (or opens the verified GitHub download link when running outside the single-file bootstrap).
+The desktop masthead also includes a three-dot overflow menu (`Check for updates`, `Send log`, `Report to Discord`, and `GitHub source`) shared across the Windows PC and Android USB targets. Checking for updates queries the repository's latest `android-v<VERSION>` GitHub release for `hok-ace-patch-windows-x64.exe`, verifies the download byte count and SHA-256 digest, and restarts through the bootstrap's `--hokace-apply-update` self-replacement helper (or opens the verified GitHub download link when running outside the single-file bootstrap).
+
+### A game file Windows will not let go
+
+Players were told that a program was using a game file, with the game and launcher already closed and no name to
+look for. Since 2026-12-30 the job keeps the path Windows refused, and right after the failure
+`hokace_qtsvfs::name_holders` asks Windows' Restart Manager who holds it. That needs no administrator rights and
+sees apps without a window. One of three messages follows:
+
+| Key | When | What it says |
+|---|---|---|
+| `pc_file_in_use_by` | Windows names at least one app | The apps, as `Name (file.exe)`, how to end one from Task Manager, and the file |
+| `pc_file_in_use` | A sharing violation, but the app let go before it was asked | Try again |
+| `pc_file_refused` | Access denied (WinError 5) and nobody holds the file | Run as administrator, then allow the patcher in the antivirus or *Ransomware protection* |
+
+The patcher never closes another app. Restart Manager does not see a folder held open (a File Explorer window or a
+terminal inside it) or a driver, so those end in the second or third message.
+
+Checked with `hokace-cli --pc-job status` on a made-up game folder whose files another process held: the answer was
+`pc_file_in_use_by` with `PowerShell 7 (pwsh.exe)` and the file, and the same job passed once the files were free.
+That run also found errors from `PyError::os`, which carried no path and ended in `pc_engine_failed`; they now
+carry it. Not yet seen on an affected player's PC.
 
 ### Disk space and drive-aware preflight
 

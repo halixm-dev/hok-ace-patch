@@ -15,7 +15,8 @@ and the [PC workflow run](../evidence/2026-11-20-to-22.md#2026-11-20--pc-edition
 1. **Let the launcher finish its update, then close the game and the launcher.** If the launcher stays
    in the system tray, choose **退出** (Exit) from its tray icon. Every PC job refuses
    while `wxq*.exe` or `王者万象棋.exe` runs (`pc_close_game`); the launcher keeps several processes open,
-   so check Task Manager's Details tab, not only the taskbar.
+   so check Task Manager's Details tab, not only the taskbar. If another app holds a game file, the job
+   names that app (`pc_file_in_use_by`).
 2. **Record both versions.** The cycle's verdict holds for these two and no others:
    - the **launcher's version**: the folder name in `launcherConfig.json`'s `launcherExePath` at the game
      root (`C:\Program Files\WXQLauncher\<version>\王者万象棋.exe`, for example `26102.0.2.30004`);

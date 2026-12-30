@@ -90,6 +90,48 @@
       "en": "More options, update available",
       "id": "Opsi lainnya, pembaruan tersedia"
     },
+    "send_log": {
+      "platforms": ["android", "windows"],
+      "en": "Send log",
+      "id": "Kirim log",
+      "draft": true
+    },
+    "send_log_detail": {
+      "platforms": ["android"],
+      "en": "The log lists the patcher's steps, its errors, and your phone's model and settings. It goes to the patcher's Discord server, where other people can read it.",
+      "id": "Log berisi langkah patcher, error, serta model dan pengaturan ponsel. Log dikirim ke server Discord patcher, jadi orang lain bisa membacanya.",
+      "draft": true
+    },
+    "send_log_detail_pc": {
+      "platforms": ["windows"],
+      "en": "The log lists the patcher's steps, its errors, your PC's hardware and Windows version, the folders you use, and Windows' crash records for the patcher and the game. Your Windows user name is hidden. It goes to the patcher's Discord server, where other people can read it.",
+      "id": "Log berisi langkah patcher, error, perangkat keras dan versi Windows, folder yang dipakai, serta catatan crash Windows untuk patcher dan game. Nama pengguna Windows disembunyikan. Log dikirim ke server Discord patcher, jadi orang lain bisa membacanya.",
+      "draft": true
+    },
+    "send_log_now": {
+      "platforms": ["android", "windows"],
+      "en": "Send",
+      "id": "Kirim",
+      "draft": true
+    },
+    "sending_log": {
+      "platforms": ["android", "windows"],
+      "en": "Sending the log…",
+      "id": "Mengirim log…",
+      "draft": true
+    },
+    "log_sent": {
+      "platforms": ["android", "windows"],
+      "en": "Log sent. Mention this code when you ask for help in Discord:",
+      "id": "Log terkirim. Sebutkan kode ini saat meminta bantuan di Discord:",
+      "draft": true
+    },
+    "log_not_sent": {
+      "platforms": ["android", "windows"],
+      "en": "The log was not sent. Check your internet connection. Then, try again.",
+      "id": "Log tidak terkirim. Periksa koneksi internet. Lalu, coba lagi.",
+      "draft": true
+    },
     "report_to_discord": {
       "platforms": ["android", "windows"],
       "en": "Report to Discord",
@@ -516,14 +558,6 @@
       "en": "Check restored game app",
       "id": "Periksa aplikasi game yang dipulihkan"
     },
-    "save_log_for_help": {
-      "platforms": [
-        "android",
-        "windows"
-      ],
-      "en": "Save log for help",
-      "id": "Simpan log untuk bantuan"
-    },
     "01_your_translation": {
       "platforms": [
         "android",
@@ -803,8 +837,8 @@
       "platforms": [
         "android"
       ],
-      "en": "The patcher helper did not start. Keep the game closed. Tap Try again. If the problem continues, save the log for help.",
-      "id": "Layanan pendukung patcher tidak berjalan. Jangan buka game. Ketuk Coba lagi. Jika masalah berlanjut, simpan log untuk bantuan.",
+      "en": "The patcher helper did not start. Keep the game closed. Tap Try again. If the problem continues, send the log.",
+      "id": "Layanan pendukung patcher tidak berjalan. Jangan buka game. Ketuk Coba lagi. Jika masalah berlanjut, kirim log.",
       "draft": true
     },
     "wireless_guide_wifi": {
@@ -1240,8 +1274,8 @@
       "platforms": [
         "android"
       ],
-      "en": "The patcher cannot read the saved progress. Keep the game closed. Save the log for help.",
-      "id": "Patcher tidak bisa membaca progres tersimpan. Jangan buka game. Simpan log untuk bantuan."
+      "en": "The patcher cannot read the saved progress. Keep the game closed. Send the log.",
+      "id": "Patcher tidak bisa membaca progres tersimpan. Jangan buka game. Kirim log."
     },
     "work_could_not_start_check_provider": {
       "platforms": [
@@ -1313,8 +1347,8 @@
       "platforms": [
         "android"
       ],
-      "en": "Keep the game closed. Save a log for help.",
-      "id": "Jangan buka game. Simpan log untuk bantuan."
+      "en": "Keep the game closed. Send the log.",
+      "id": "Jangan buka game. Kirim log."
     },
     "start_shizuku": {
       "platforms": [
@@ -1455,8 +1489,8 @@
       "platforms": [
         "android"
       ],
-      "en": "Shizuku is running, but the patcher helper did not start.\n\n1. Keep the game closed.\n2. Open Shizuku.\n3. Stop Shizuku.\n4. Start Shizuku again.\n5. Return to the patcher.\n6. Tap Try again.\n\nIf the problem continues, save the log for help.",
-      "id": "Shizuku berjalan, tetapi layanan pendukung patcher tidak berjalan.\n\n1. Jangan buka game.\n2. Buka Shizuku.\n3. Hentikan Shizuku.\n4. Jalankan Shizuku lagi.\n5. Kembali ke patcher.\n6. Ketuk Coba lagi.\n\nJika masalah berlanjut, simpan log untuk bantuan."
+      "en": "Shizuku is running, but the patcher helper did not start.\n\n1. Keep the game closed.\n2. Open Shizuku.\n3. Stop Shizuku.\n4. Start Shizuku again.\n5. Return to the patcher.\n6. Tap Try again.\n\nIf the problem continues, send the log.",
+      "id": "Shizuku berjalan, tetapi layanan pendukung patcher tidak berjalan.\n\n1. Jangan buka game.\n2. Buka Shizuku.\n3. Hentikan Shizuku.\n4. Jalankan Shizuku lagi.\n5. Kembali ke patcher.\n6. Ketuk Coba lagi.\n\nJika masalah berlanjut, kirim log."
     },
     "open_shizuku_start_it_and_allow_hok_ace": {
       "platforms": [
@@ -1476,36 +1510,36 @@
       "platforms": [
         "android"
       ],
-      "en": "The patcher could not check another Android profile for the game.\n\n1. Keep the game closed.\n2. Remove the game from Dual App.\n3. Tap Try again.\n\nIf the problem continues, save the log for help.",
-      "id": "Patcher tidak bisa memeriksa apakah game terpasang di profil Android lain.\n\n1. Jangan buka game.\n2. Hapus game dari Aplikasi Ganda.\n3. Ketuk Coba lagi.\n\nJika masalah berlanjut, simpan log untuk bantuan."
+      "en": "The patcher could not check another Android profile for the game.\n\n1. Keep the game closed.\n2. Remove the game from Dual App.\n3. Tap Try again.\n\nIf the problem continues, send the log.",
+      "id": "Patcher tidak bisa memeriksa apakah game terpasang di profil Android lain.\n\n1. Jangan buka game.\n2. Hapus game dari Aplikasi Ganda.\n3. Ketuk Coba lagi.\n\nJika masalah berlanjut, kirim log."
     },
     "the_installed_game_app_is_not_the_saved": {
       "platforms": [
         "android"
       ],
-      "en": "The installed game app is different from the saved app. Keep the game closed.\n\n• If you did not start a patch, tap Try again.\n• If you started a patch, check the recovery options below. You can also save the log for help.",
-      "id": "Aplikasi game yang terpasang berbeda dari salinan yang tersimpan. Jangan buka game.\n\n• Jika Anda belum mulai memasang terjemahan, ketuk Coba lagi.\n• Jika Anda sudah mulai memasang terjemahan, periksa pilihan pemulihan di bawah. Anda juga dapat menyimpan log untuk bantuan."
+      "en": "The installed game app is different from the saved app. Keep the game closed.\n\n• If you did not start a patch, tap Try again.\n• If you started a patch, check the recovery options below. You can also send the log.",
+      "id": "Aplikasi game yang terpasang berbeda dari salinan yang tersimpan. Jangan buka game.\n\n• Jika Anda belum mulai memasang terjemahan, ketuk Coba lagi.\n• Jika Anda sudah mulai memasang terjemahan, periksa pilihan pemulihan di bawah. Anda juga dapat mengirim log."
     },
     "phone_refused_step_check_recovery": {
       "platforms": [
         "android"
       ],
-      "en": "The phone refused a step, although {provider} is working. Keep the game closed. Check recovery options below, or save a log for help.",
-      "id": "Ponsel menolak satu langkah, meskipun {provider} berjalan. Jangan buka game. Periksa pilihan pemulihan di bawah atau simpan log untuk bantuan."
+      "en": "The phone refused a step, although {provider} is working. Keep the game closed. Check recovery options below, or send the log.",
+      "id": "Ponsel menolak satu langkah, meskipun {provider} berjalan. Jangan buka game. Periksa pilihan pemulihan di bawah atau kirim log."
     },
     "phone_refused_step_try_again": {
       "platforms": [
         "android"
       ],
-      "en": "The phone refused a step, although {provider} is working. Keep the game closed. Tap Try again, or save a log for help.",
-      "id": "Ponsel menolak satu langkah, meskipun {provider} berjalan. Jangan buka game. Ketuk Coba lagi atau simpan log untuk bantuan."
+      "en": "The phone refused a step, although {provider} is working. Keep the game closed. Tap Try again, or send the log.",
+      "id": "Ponsel menolak satu langkah, meskipun {provider} berjalan. Jangan buka game. Ketuk Coba lagi atau kirim log."
     },
     "work_stopped_keep_the_game_closed_try_again": {
       "platforms": [
         "android"
       ],
-      "en": "Work stopped. Keep the game closed. Tap Try again, or save a log for help.",
-      "id": "Proses terhenti. Jangan buka game. Ketuk Coba lagi atau simpan log untuk bantuan."
+      "en": "Work stopped. Keep the game closed. Tap Try again, or send the log.",
+      "id": "Proses terhenti. Jangan buka game. Ketuk Coba lagi atau kirim log."
     },
     "the_phone_blocked_installation_unlock_it": {
       "platforms": [
@@ -1518,8 +1552,8 @@
       "platforms": [
         "android"
       ],
-      "en": "Work stopped. Keep the game closed. Check recovery options below, or save a log for help.",
-      "id": "Proses terhenti. Jangan buka game. Periksa pilihan pemulihan di bawah atau simpan log untuk bantuan."
+      "en": "Work stopped. Keep the game closed. Check recovery options below, or send the log.",
+      "id": "Proses terhenti. Jangan buka game. Periksa pilihan pemulihan di bawah atau kirim log."
     },
     "the_phone_did_not_report_how_much_more": {
       "platforms": [
@@ -2191,8 +2225,8 @@
       "platforms": [
         "windows"
       ],
-      "en": "Read the error below. Correct the problem. Then, click Try again. If you need help, save the log.",
-      "id": "Baca pesan kesalahan di bawah. Atasi masalahnya. Klik Coba lagi. Jika perlu bantuan, simpan log.",
+      "en": "Read the error below. Correct the problem. Then, click Try again. If you need help, send the log.",
+      "id": "Baca pesan kesalahan di bawah. Atasi masalahnya. Klik Coba lagi. Jika perlu bantuan, kirim log.",
       "draft": true
     },
     "result_open_game": {
@@ -2556,14 +2590,6 @@
       "id": "Sambungkan ponsel dengan kabel USB. Di Setelan, buka Opsi pengembang. Aktifkan Debugging USB.",
       "draft": true
     },
-    "log_saved": {
-      "platforms": [
-        "windows"
-      ],
-      "en": "Log saved: {path}",
-      "id": "Log disimpan: {path}",
-      "draft": true
-    },
     "applied_counts": {
       "platforms": [
         "windows"
@@ -2891,8 +2917,8 @@
       "platforms": [
         "windows"
       ],
-      "en": "The patcher cannot read or save recovery information. Keep the working folder. Save the log for help. {detail}",
-      "id": "Patcher tidak bisa membaca atau menyimpan informasi pemulihan. Simpan folder kerja. Simpan log untuk bantuan. {detail}"
+      "en": "The patcher cannot read or save recovery information. Keep the working folder. Send the log. {detail}",
+      "id": "Patcher tidak bisa membaca atau menyimpan informasi pemulihan. Simpan folder kerja. Kirim log. {detail}"
     },
     "error_run_busy": {
       "platforms": [
@@ -2933,8 +2959,8 @@
       "platforms": [
         "windows"
       ],
-      "en": "More than one saved action needs recovery. Keep all working folders. Save the log for help. {detail}",
-      "id": "Lebih dari satu proses tersimpan memerlukan pemulihan. Simpan semua folder kerja. Simpan log untuk bantuan. {detail}"
+      "en": "More than one saved action needs recovery. Keep all working folders. Send the log. {detail}",
+      "id": "Lebih dari satu proses tersimpan memerlukan pemulihan. Simpan semua folder kerja. Kirim log. {detail}"
     },
     "error_run_target": {
       "platforms": [
@@ -3072,8 +3098,8 @@
       "platforms": [
         "windows"
       ],
-      "en": "The patcher could not save the request. Keep this window open. Save the log for help.",
-      "id": "Permintaan tidak dapat disimpan. Biarkan jendela ini terbuka dan simpan log untuk bantuan.",
+      "en": "The patcher could not save the request. Keep this window open. Send the log.",
+      "id": "Permintaan tidak dapat disimpan. Biarkan jendela ini terbuka dan kirim log.",
       "draft": true
     },
     "waiting_operation_boundary": {
@@ -3087,6 +3113,7 @@
     },
     "error_close_preserved": {
       "platforms": [
+        "android",
         "windows"
       ],
       "en": "Work saved. Reopen the patcher to continue.",
@@ -3221,8 +3248,8 @@
       "platforms": [
         "windows"
       ],
-      "en": "The patcher cannot continue the saved work automatically. Keep the game closed. Keep the working folder. Click Check saved work or save the log for help.",
-      "id": "Patcher tidak bisa melanjutkan proses tersimpan secara otomatis. Jangan buka game. Simpan folder kerja. Klik Periksa proses tersimpan. Jika perlu bantuan, simpan log.",
+      "en": "The patcher cannot continue the saved work automatically. Keep the game closed. Keep the working folder. Click Check saved work or send the log.",
+      "id": "Patcher tidak bisa melanjutkan proses tersimpan secara otomatis. Jangan buka game. Simpan folder kerja. Klik Periksa proses tersimpan. Jika perlu bantuan, kirim log.",
       "draft": true
     },
     "choices_locked": {
@@ -3294,16 +3321,28 @@
       "platforms": [
         "windows"
       ],
-      "en": "Close the game and its launcher ({processes}). If the launcher is in the system tray, select Exit in its tray menu. Then, try again.",
-      "id": "Tutup game dan launcher ({processes}). Jika launcher ada di baki sistem, pilih Keluar di menu ikonnya. Coba lagi.",
+      "en": "Close the game and its launcher ({processes}). If the launcher is in the system tray, select Exit in its tray menu. If you cannot see it, open Task Manager, select it, and click End task. Then, try again.",
+      "id": "Tutup game dan launcher ({processes}). Jika launcher ada di baki sistem, pilih Keluar di menu ikonnya. Jika tidak terlihat, buka Task Manager, pilih aplikasinya, lalu klik End task. Coba lagi.",
       "draft": true
     },
     "pc_file_in_use": {
       "platforms": [
         "windows"
       ],
-      "en": "Another program is using a game file. Close the game. Close the launcher. Then, try again.",
-      "id": "Program lain sedang memakai file game. Tutup game. Tutup launcher. Coba lagi.",
+      "en": "Another program was using a file. Close the game. Close the launcher. Then, try again.\n\nFile: {file}",
+      "id": "Program lain tadi memakai sebuah file. Tutup game. Tutup launcher. Coba lagi.\n\nFile: {file}",
+      "draft": true
+    },
+    "pc_file_in_use_by": {
+      "platforms": ["windows"],
+      "en": "These apps are using a game file: {programs}\n\nClose them. If you cannot see an app, open Task Manager, select it, and click End task. Then, try again.\n\nFile: {file}",
+      "id": "Aplikasi ini sedang memakai file game: {programs}\n\nTutup aplikasi tersebut. Jika tidak terlihat, buka Task Manager, pilih aplikasinya, lalu klik End task. Coba lagi.\n\nFile: {file}",
+      "draft": true
+    },
+    "pc_file_refused": {
+      "platforms": ["windows"],
+      "en": "Windows does not let the patcher change a game file. No other app is using it.\n\n1. Close the patcher. Right-click it, and select Run as administrator. Then, try again.\n2. If this continues, allow the patcher in your antivirus or in Windows Security > Ransomware protection.\n\nFile: {file}",
+      "id": "Windows tidak mengizinkan patcher mengubah file game. Tidak ada aplikasi lain yang memakainya.\n\n1. Tutup patcher. Klik kanan patcher, lalu pilih Run as administrator. Coba lagi.\n2. Jika masih gagal, izinkan patcher di antivirus atau di Windows Security > Ransomware protection.\n\nFile: {file}",
       "draft": true
     },
     "pc_engine_failed": {
@@ -3840,8 +3879,8 @@
       "platforms": [
         "windows"
       ],
-      "en": "Read the error below. Correct the problem. Then, try again. If you need help, save the log.",
-      "id": "Baca pesan kesalahan di bawah. Atasi masalahnya. Coba lagi. Jika perlu bantuan, simpan log.",
+      "en": "Read the error below. Correct the problem. Then, try again. If you need help, send the log.",
+      "id": "Baca pesan kesalahan di bawah. Atasi masalahnya. Coba lagi. Jika perlu bantuan, kirim log.",
       "draft": true
     },
     "pc_close_wait_title": {
@@ -3979,8 +4018,8 @@
       "platforms": ["windows"]
     },
     "usb_driver_failed": {
-      "en": "The patcher could not install the driver. Check your internet connection. Then, try again. If the problem continues, save the log for help.",
-      "id": "Patcher tidak bisa memasang driver. Periksa koneksi internet. Coba lagi. Jika masalah berlanjut, simpan log untuk bantuan.",
+      "en": "The patcher could not install the driver. Check your internet connection. Then, try again. If the problem continues, send the log.",
+      "id": "Patcher tidak bisa memasang driver. Periksa koneksi internet. Coba lagi. Jika masalah berlanjut, kirim log.",
       "platforms": ["windows"]
     },
     "usb_waiting_hint": {

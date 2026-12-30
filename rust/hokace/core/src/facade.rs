@@ -7,6 +7,7 @@
 
 use std::fmt;
 use std::ops::RangeInclusive;
+use std::path::PathBuf;
 
 use crate::scan::{PyError, PyErrorDetail};
 
@@ -20,8 +21,13 @@ pub enum Refusal {
     },
     /// No matching restore backup / receipt was found (`pc_no_receipt`).
     NoRestoreBackup { message: String },
-    /// A target file or directory is locked or permission was denied (`pc_file_in_use`).
-    FileInUse { message: String },
+    /// Windows refused a target file or directory: another program holds it, or access was denied.
+    /// `shared` is true only for a sharing or lock violation, which always means another program.
+    FileInUse {
+        message: String,
+        paths: Vec<PathBuf>,
+        shared: bool,
+    },
     /// The target volume ran out of free space (`pc_disk_full`).
     DiskFull { message: String },
     /// No game files hold an unrebuildable translation, so nothing needs Re-download.
@@ -63,7 +69,7 @@ impl Refusal {
         match self {
             Self::GameRunning { message, .. }
             | Self::NoRestoreBackup { message }
-            | Self::FileInUse { message }
+            | Self::FileInUse { message, .. }
             | Self::DiskFull { message }
             | Self::NothingToRedownload { message }
             | Self::DamagedDelta { message }
@@ -81,10 +87,16 @@ impl Refusal {
         if let Some(detail) = error.detail.as_deref() {
             match detail {
                 PyErrorDetail::Refusal(refusal) => return refusal.clone(),
-                PyErrorDetail::Os { errno, winerror } => {
+                PyErrorDetail::Os {
+                    errno,
+                    winerror,
+                    paths,
+                } => {
                     if *errno == 13 || *winerror == Some(32) {
                         return Self::FileInUse {
                             message: error.message.clone(),
+                            paths: paths.clone(),
+                            shared: matches!(winerror, Some(32 | 33)),
                         };
                     }
                     if *errno == 28 || *winerror == Some(112) {
@@ -126,6 +138,8 @@ impl Refusal {
             },
             "PermissionError" => Self::FileInUse {
                 message: error.message.clone(),
+                paths: Vec::new(),
+                shared: false,
             },
             "SessionError" => {
                 let key = error
@@ -371,6 +385,7 @@ mod tests {
             PyErrorDetail::Os {
                 errno: 28,
                 winerror: Some(112),
+                paths: Vec::new(),
             },
         );
         assert!(matches!(
@@ -383,6 +398,7 @@ mod tests {
             PyErrorDetail::Os {
                 errno: 13,
                 winerror: Some(32),
+                paths: Vec::new(),
             },
         );
         assert!(matches!(

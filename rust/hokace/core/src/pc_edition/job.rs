@@ -70,7 +70,7 @@ fn engine_error(error: PyError, work: &Path) -> Error {
             user(&["pc_close_game"], json!({"processes": processes.join(", ")}))
         }
         Refusal::NoRestoreBackup { .. } => user(&["pc_no_receipt", "pc_repair_advice"], json!({})),
-        Refusal::FileInUse { .. } => user(&["pc_file_in_use"], json!({})),
+        Refusal::FileInUse { paths, shared, .. } => file_error(&paths, shared),
         Refusal::DiskFull { .. } => user(&["pc_disk_full"], json!({"folder": work})),
         Refusal::Engine { message }
         | Refusal::DamagedDelta { message }
@@ -84,11 +84,35 @@ fn engine_error(error: PyError, work: &Path) -> Error {
     }
 }
 
+/// Closing programs helps only when another program holds the file. The caller that can ask Windows
+/// who does (`hokace_qtsvfs::name_holders`) replaces either key with `pc_file_in_use_by`.
+fn file_error(paths: &[PathBuf], shared: bool) -> Error {
+    let key = if shared || paths.is_empty() {
+        "pc_file_in_use"
+    } else {
+        "pc_file_refused"
+    };
+    let file = paths.first().map(|path| path.display().to_string());
+    user(&[key], json!({"file": file.unwrap_or_default(), "paths": paths}))
+}
+
+/// The same report for a refused file that reached the caller as a plain error.
+pub fn typed_file_error(error: Error) -> Error {
+    match error {
+        Error::Core(error) => match Refusal::from_py_error(&error) {
+            Refusal::FileInUse { paths, shared, .. } => file_error(&paths, shared),
+            _ => Error::Core(error),
+        },
+        user => user,
+    }
+}
+
 fn recovery_error(error: PyError) -> Error {
     match Refusal::from_py_error(&error) {
         Refusal::GameRunning { processes, .. } => {
             user(&["pc_close_game"], json!({"processes": processes.join(", ")}))
         }
+        Refusal::FileInUse { paths, shared, .. } => file_error(&paths, shared),
         other => user(&["pc_engine_failed"], json!({"detail": other.message()})),
     }
 }
@@ -968,6 +992,35 @@ mod tests {
                 assert_eq!(keys, vec!["pc_no_receipt", "pc_repair_advice"]);
             }
             Error::Core(_) => panic!("expected user error"),
+        }
+
+        let game_file = Path::new("C:/game/1.db");
+        for (code, key) in [(32, "pc_file_in_use"), (5, "pc_file_refused")] {
+            let refused = || {
+                pyos::os_error(
+                    &io::Error::from_raw_os_error(code),
+                    pyos::Call::Win,
+                    &[game_file],
+                )
+            };
+            for error in [
+                engine_error(refused(), work),
+                recovery_error(refused()),
+                typed_file_error(refused().into()),
+                engine_error(
+                    PyError::os(&io::Error::from_raw_os_error(code), game_file),
+                    work,
+                ),
+            ] {
+                match error {
+                    Error::User { keys, values } if cfg!(windows) => {
+                        assert_eq!(keys, vec![key]);
+                        assert_eq!(values["file"], json!("C:/game/1.db"));
+                    }
+                    Error::Core(_) if cfg!(windows) => panic!("expected user error"),
+                    _ => (),
+                }
+            }
         }
 
         let invalid = PyError::new("ValueError", "bad argument");

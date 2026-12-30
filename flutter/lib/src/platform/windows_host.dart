@@ -2,19 +2,18 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
+typedef SystemStatus = ({int totalMemory, int availableMemory, bool elevated});
+
 abstract interface class HostPlatform {
   Future<String?> pickDirectory({
     required String title,
     required String initialDir,
   });
 
-  Future<String?> saveFile({
-    required String title,
-    required String initialFile,
-    required String defaultExt,
-  });
-
   Future<int?> freeSpaceBytes(String path);
+
+  /// Memory in bytes, and whether the patcher runs as administrator; null where the host cannot say.
+  Future<SystemStatus?> systemStatus();
 
   Future<void> setPreventClose(bool prevent);
 
@@ -55,19 +54,18 @@ class MethodChannelHostPlatform implements HostPlatform {
   }
 
   @override
-  Future<String?> saveFile({
-    required String title,
-    required String initialFile,
-    required String defaultExt,
-  }) async {
+  Future<SystemStatus?> systemStatus() async {
     if (!Platform.isWindows) {
       return null;
     }
-    return _channel.invokeMethod<String>('saveFile', {
-      'title': title,
-      'initialFile': initialFile,
-      'defaultExt': defaultExt,
-    });
+    final status = await _channel.invokeMapMethod<String, Object>('systemStatus');
+    return status == null
+        ? null
+        : (
+            totalMemory: status['totalMemory']! as int,
+            availableMemory: status['availableMemory']! as int,
+            elevated: status['elevated']! as bool,
+          );
   }
 
   @override

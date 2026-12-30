@@ -1,0 +1,10 @@
+{
+  "name": "hok-ace-log-relay",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  // Counted per Cloudflare location, so these bound a flood rather than meter it exactly.
+  "ratelimits": [
+    { "name": "PER_SENDER", "namespace_id": "4201", "simple": { "limit": 3, "period": 60 } },
+    { "name": "EVERYONE", "namespace_id": "4202", "simple": { "limit": 20, "period": 60 } }
+  ]
+}

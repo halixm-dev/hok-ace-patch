@@ -98,7 +98,7 @@ enum AndroidScreenRoute {
 /// Launcher long-press shortcut actions (`LauncherShortcuts.kt`).
 enum AndroidShortcutAction {
   start('start'),
-  exportLog('export'),
+  sendLog('export'),
   checkUpdate('check_update');
 
   const AndroidShortcutAction(this.wire);

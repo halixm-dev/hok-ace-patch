@@ -96,6 +96,8 @@ affiliated with Tencent.
   needed. So is one when the delta predates the asset record (fingerprints) the update check reads.
 - First setup on an officially signed game deletes local game data and needs a fresh download
   (about 1.7–2.7 GB) and a new login. Consent checkboxes start unchecked.
+- The patcher sends a log only when the player taps *Send*. The dialog says first what the log holds, and that
+  other people in the patcher's Discord server can read it.
 - The interface is in English or Indonesian, following the chosen translation. Technical logs stay
   untranslated.
 - Vocabulary follows `GLOSSARY.md` (Windows patcher, Android patcher, normal APK, access APK,

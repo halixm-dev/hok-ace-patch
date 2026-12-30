@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hokace_android/hokace_android.dart';
@@ -7,6 +8,7 @@ import 'package:hokace_android/hokace_android.dart';
 import 'package:hokace_patcher/src/android/android_controller.dart';
 import 'package:hokace_patcher/src/android/android_models.dart';
 import 'package:hokace_patcher/src/generated/strings.g.dart';
+import 'package:hokace_patcher/src/support/patcher_log.dart';
 
 class _FakeAndroidHostClient implements AndroidHostClient {
   final StreamController<AndroidPlatformEvent> eventController =
@@ -57,6 +59,13 @@ class _FakeAndroidHostClient implements AndroidHostClient {
   int askNotificationPermissionCalls = 0;
   int openShizukuCalls = 0;
   bool startWorkerResult = true;
+
+  /// Android refuses a foreground service start, as version 12 and later do in the background.
+  bool refuseWorkerStart = false;
+  int refusedStarts = 0;
+  String diagnosticTrace = '';
+  String diagnosticReport = '';
+  Object? diagnosticReportError;
   bool openUrlResult = true;
   Object? openUrlError;
 
@@ -179,6 +188,10 @@ class _FakeAndroidHostClient implements AndroidHostClient {
     String cancelLabel = 'Cancel and recover',
     String channelName = 'Game patch progress',
   }) async {
+    if (refuseWorkerStart) {
+      refusedStarts += 1;
+      throw const WorkerStartRefusedException();
+    }
     startedWorkerActions.add(<String, Object?>{
       'request': requestJson,
       'provider': provider,
@@ -225,7 +238,15 @@ class _FakeAndroidHostClient implements AndroidHostClient {
   Future<String?> readWorkerState() async => null;
 
   @override
-  Future<String> readDiagnosticTrace() async => '';
+  Future<String> readDiagnosticTrace() async => diagnosticTrace;
+
+  @override
+  Future<String> readDiagnosticReport() async {
+    if (diagnosticReportError != null) {
+      throw diagnosticReportError!;
+    }
+    return diagnosticReport;
+  }
 
   @override
   Future<int> getElapsedRealtimeMs() async => elapsedRealtimeMs;
@@ -290,12 +311,13 @@ class _FakeAndroidHostClient implements AndroidHostClient {
     return openUrlResult;
   }
 
+  String filesDir = '/none';
+
   @override
-  Future<bool> exportLogDocument({
-    required String fileName,
-    required String content,
-  }) async =>
-      true;
+  Future<String?> getDeviceId() async => 'abc123';
+
+  @override
+  Future<String> getFilesDir() async => filesDir;
 
   Future<void> close() => eventController.close();
 }
@@ -304,7 +326,10 @@ void main() {
   group('AndroidController startup & reopen routing', () {
     test('initializes idle state, publishes localized shortcuts, and consumes launch shortcut', () async {
       final host = _FakeAndroidHostClient()..launchShortcut = 'export';
-      final controller = AndroidController(host: host);
+      final controller = AndroidController(
+        host: host,
+        logRelay: const LogRelay(address: 'https://relay.test/'),
+      );
       addTearDown(() async {
         controller.dispose();
         await host.close();
@@ -316,14 +341,14 @@ void main() {
       expect(controller.rustReady, isTrue);
       expect(controller.route, AndroidScreenRoute.idle);
       expect(controller.pendingWork, isFalse);
-      expect(controller.pendingShortcut, AndroidShortcutAction.exportLog);
+      expect(controller.pendingShortcut, AndroidShortcutAction.sendLog);
       expect(controller.currentProviderState, AndroidProviderState.ready);
 
       // Initialized with Indonesian shortcuts.
       expect(host.publishedShortcuts, hasLength(1));
       const idStrings = AceStrings(AceLocale.id);
       expect(host.publishedShortcuts.single['start'], idStrings.start);
-      expect(host.publishedShortcuts.single['export'], idStrings.saveLogForHelp);
+      expect(host.publishedShortcuts.single['export'], idStrings.sendLog);
       expect(
         host.publishedShortcuts.single['check_update'],
         idStrings.checkForUpdates,
@@ -626,6 +651,140 @@ void main() {
       expect(controller.liveMessages, isEmpty);
     });
 
+    test('holds a step Android refuses in the background and starts it when the player returns', () async {
+      final host = _FakeAndroidHostClient()
+        ..reopenPayload = _FakeAndroidHostClient._reopenJson(active: true)
+        ..flowResponses['advance'] = <String, dynamic>{
+          'step': 'start',
+          'request': <String, dynamic>{'action': 'patch', 'request': 'run-1', 'flow': 'flow-2'},
+        };
+      final controller = AndroidController(host: host);
+      addTearDown(() async {
+        controller.dispose();
+        await host.close();
+      });
+      await controller.initialize(language: AceLocale.en, autoResume: false);
+      host.flowCalls.clear();
+
+      // Prepare finishes while the player is in another app.
+      await controller.setAppVisible(false);
+      host.refuseWorkerStart = true;
+      host.eventController.add(
+        const AndroidPlatformEvent(type: AndroidEventType.workerFinished, record: '{"status":"prepared"}'),
+      );
+      await pumpEventQueue();
+
+      expect(host.refusedStarts, 1);
+      expect(host.startedWorkerActions, isEmpty);
+      expect(controller.lastError, isNull);
+      expect(controller.busy, isTrue);
+      expect(controller.needsPolling, isTrue);
+      expect(host.askNotificationPermissionCalls, 0);
+      const en = AceStrings(AceLocale.en);
+      expect(host.resultNotifications.single['text'], en.errorClosePreserved);
+
+      // Polling neither retries nor lets Rust give up on the step while it is held.
+      await controller.tick();
+      await controller.advanceFlow();
+      expect(host.refusedStarts, 1);
+      expect(host.flowCalls.where((c) => c['op'] == 'advance'), hasLength(1));
+
+      // Still refused on the way back: kept, with no second notification.
+      await controller.setAppVisible(true);
+      expect(host.refusedStarts, 2);
+      expect(host.resultNotifications, hasLength(1));
+
+      host.refuseWorkerStart = false;
+      await controller.tick();
+      expect(host.startedWorkerActions, hasLength(1));
+      expect(
+        jsonDecode(host.startedWorkerActions.single['request']! as String),
+        <String, dynamic>{'action': 'patch', 'request': 'run-1', 'flow': 'flow-2'},
+      );
+      expect(controller.serviceWorking, isTrue);
+      expect(controller.lastError, isNull);
+
+      // It starts once.
+      await controller.setAppVisible(true);
+      expect(host.startedWorkerActions, hasLength(1));
+    });
+
+    test('a step Android allows in the background starts at once', () async {
+      final host = _FakeAndroidHostClient()
+        ..reopenPayload = _FakeAndroidHostClient._reopenJson(active: true)
+        ..flowResponses['advance'] = <String, dynamic>{
+          'step': 'start',
+          'request': <String, dynamic>{'action': 'patch', 'request': 'run-1', 'flow': 'flow-2'},
+        };
+      final controller = AndroidController(host: host);
+      addTearDown(() async {
+        controller.dispose();
+        await host.close();
+      });
+      await controller.initialize(language: AceLocale.en, autoResume: false);
+      await controller.setAppVisible(false);
+      await controller.advanceFlow();
+      expect(host.startedWorkerActions, hasLength(1));
+      expect(host.resultNotifications, isEmpty);
+    });
+
+    test('sent log leads with the crash report, adds the latest runs, and survives parts that fail', () async {
+      final files = Directory.systemTemp.createTempSync('hokace_files_');
+      addTearDown(() => files.deleteSync(recursive: true));
+      File('${files.path}/sessions/run-1/journal.json')
+        ..createSync(recursive: true)
+        ..writeAsStringSync('{"serial":"phone-77","android_id":"abc123"}');
+      final host = _FakeAndroidHostClient()
+        ..filesDir = files.path
+        ..diagnosticTrace = 'trace line'
+        ..diagnosticReport = '== Previous app process exits ==\nLOW_MEMORY';
+      final sent = <String>[];
+      final controller = AndroidController(
+        host: host,
+        logRelay: LogRelay(
+          address: 'https://relay.test/',
+          post: (_, content) async {
+            sent.add(content);
+            return 'K7Q2MX';
+          },
+        ),
+      );
+      addTearDown(() async {
+        controller.dispose();
+        await host.close();
+      });
+      await controller.initialize(language: AceLocale.en, autoResume: false);
+
+      expect(await controller.sendDiagnosticLog(), 'K7Q2MX');
+      expect(sent.single, startsWith('== Previous app process exits ==\nLOW_MEMORY\n'));
+      expect(sent.single, contains('{"serial":"[phone]","android_id":"[device id]"}'));
+      expect(sent.single, contains('== Trace ==\ntrace line\n'));
+
+      host
+        ..filesDir = '/none'
+        ..diagnosticReportError = StateError('refused');
+      expect(await controller.sendDiagnosticLog(), 'K7Q2MX');
+      expect(sent.last, contains('Diagnostic report unavailable'));
+      expect(sent.last, contains('none kept'));
+      expect(sent.last, contains('trace line'));
+    });
+
+    test('a build without the relay offers no way to send a log', () async {
+      final host = _FakeAndroidHostClient();
+      final controller = AndroidController(
+        host: host,
+        logRelay: const LogRelay(address: ''),
+      );
+      addTearDown(() async {
+        controller.dispose();
+        await host.close();
+      });
+      await controller.initialize(language: AceLocale.en, autoResume: false);
+      expect(controller.canSendLog, isFalse);
+      expect(await controller.sendDiagnosticLog(), isNull);
+      expect(host.publishedShortcuts.single.keys, isNot(contains('export')));
+    });
+
     test('free up space result and Stop safely both clear running and polling state', () async {
       final host = _FakeAndroidHostClient()
         ..flowResponses['launch'] = <String, dynamic>{
@@ -794,7 +953,7 @@ void main() {
         ),
       );
       await Future<void>.delayed(Duration.zero);
-      expect(controller.pendingShortcut, AndroidShortcutAction.exportLog);
+      expect(controller.pendingShortcut, AndroidShortcutAction.sendLog);
       await controller.dispatchPendingShortcut();
       expect(controller.pendingShortcut, isNull);
     });

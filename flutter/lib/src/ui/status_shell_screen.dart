@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -28,6 +30,7 @@ class StatusShellScreen extends StatefulWidget {
     this.usbController,
     this.androidController,
     this.desktopUpdateController,
+    this.sendDesktopLog,
   });
 
   final BridgeClient bridge;
@@ -40,6 +43,9 @@ class StatusShellScreen extends StatefulWidget {
   final UsbController? usbController;
   final AndroidController? androidController;
   final DesktopUpdateController? desktopUpdateController;
+
+  /// Sends the Windows log; null on Android and in a build that does not know the log relay.
+  final Future<String?> Function()? sendDesktopLog;
 
   @override
   State<StatusShellScreen> createState() => _StatusShellScreenState();
@@ -95,6 +101,17 @@ class _StatusShellScreenState extends State<StatusShellScreen> {
                           final showTargetLockedNote =
                               (usb?.pendingWork ?? false) &&
                               !(usb?.busy ?? false);
+                          final send = widget.sendDesktopLog;
+                          final onSendLog = send == null
+                              ? null
+                              : () => unawaited(
+                                  showAceSendLogDialog(
+                                    context,
+                                    strings: widget.strings,
+                                    detail: widget.strings.sendLogDetailPc,
+                                    send: send,
+                                  ),
+                                );
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
@@ -115,6 +132,7 @@ class _StatusShellScreenState extends State<StatusShellScreen> {
                                         controller:
                                             widget.desktopUpdateController!,
                                         strings: widget.strings,
+                                        onSendLog: onSendLog,
                                       )
                                     : null,
                               ),
@@ -128,6 +146,7 @@ class _StatusShellScreenState extends State<StatusShellScreen> {
                               if (widget.target == AppTarget.pc)
                                 PcWorkspace(
                                   controller: widget.pcController!,
+                                  onSendLog: onSendLog,
                                   strings: widget.strings,
                                   locale: widget.locale,
                                   onLocaleChanged: widget.onLocaleChanged,
@@ -135,6 +154,7 @@ class _StatusShellScreenState extends State<StatusShellScreen> {
                               else
                                 UsbWorkspace(
                                   controller: usb!,
+                                  onSendLog: onSendLog,
                                   strings: widget.strings,
                                   locale: widget.locale,
                                   onLocaleChanged: widget.onLocaleChanged,

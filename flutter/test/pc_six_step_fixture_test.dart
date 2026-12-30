@@ -23,12 +23,7 @@ class _FixtureHost implements HostPlatform {
       null;
 
   @override
-  Future<String?> saveFile({
-    required String title,
-    required String initialFile,
-    required String defaultExt,
-  }) async =>
-      null;
+  Future<SystemStatus?> systemStatus() async => null;
 
   @override
   Future<bool> openUrl(String url) async => true;
