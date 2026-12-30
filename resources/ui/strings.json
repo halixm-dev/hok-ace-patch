@@ -72,6 +72,14 @@
       "id": "Rilis ini tidak memiliki catatan perubahan.",
       "draft": true
     },
+    "download_in_browser": {
+      "platforms": [
+        "android"
+      ],
+      "en": "Download in browser",
+      "id": "Unduh di browser",
+      "draft": true
+    },
     "download_update": {
       "platforms": [
         "android",

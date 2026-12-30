@@ -313,6 +313,10 @@ class AndroidController extends ChangeNotifier {
   double? _updateDownloadProgress;
   int? _updateDownloadPercent;
   String? _verifiedUpdateApkName;
+
+  /// One update attempt owns the download and the installer from its first check until it ends.
+  bool _updateAttempt = false;
+  bool _updateCancelled = false;
   final List<String> _liveMessages = <String>[];
   DateTime? _runStartedAt;
   Duration _elapsed = Duration.zero;
@@ -487,7 +491,7 @@ class AndroidController extends ChangeNotifier {
           allowed = false;
         }
         if (allowed) {
-          await _launchVerifiedUpdateInstaller();
+          await _runUpdateAttempt(_launchVerifiedUpdateInstaller);
         }
       }
     } catch (error) {
@@ -1033,8 +1037,39 @@ class AndroidController extends ChangeNotifier {
     }
   }
 
+  /// Run [attempt] unless another update attempt is still active.
+  Future<bool> _runUpdateAttempt(Future<bool> Function() attempt) async {
+    if (_updateAttempt) {
+      return false;
+    }
+    _updateAttempt = true;
+    _updateCancelled = false;
+    try {
+      return await attempt();
+    } finally {
+      _updateAttempt = false;
+    }
+  }
+
+  /// End a cancelled attempt before the installer opens. The update stays available.
+  Future<bool> _endCancelledUpdate() async {
+    await _clearVerifiedUpdateApk();
+    _updatePhase = AndroidUpdatePhase.idle;
+    _updateDownloadPercent = null;
+    _updateDownloadProgress = null;
+    final info = _updateInfo;
+    if (info != null && info.available) {
+      _updateInfo = _availableNonErrorInfo(info);
+    }
+    _notify();
+    return false;
+  }
+
   /// Download, verify, and launch the system installer for [updateInfo] in-app.
-  Future<bool> downloadAndInstallUpdate() async {
+  Future<bool> downloadAndInstallUpdate() =>
+      _runUpdateAttempt(_downloadAndInstallUpdate);
+
+  Future<bool> _downloadAndInstallUpdate() async {
     final info = _updateInfo;
     if (info == null || !info.available || updateBusy) {
       return false;
@@ -1146,6 +1181,10 @@ class AndroidController extends ChangeNotifier {
     } catch (_) {
       allowed = false;
     }
+    // Cancel can arrive after the download ends, when the host has nothing left to stop.
+    if (_updateCancelled) {
+      return _endCancelledUpdate();
+    }
     if (!allowed) {
       _updatePhase = AndroidUpdatePhase.awaitingInstallPermission;
       _updateDownloadPercent = null;
@@ -1196,6 +1235,7 @@ class AndroidController extends ChangeNotifier {
 
   /// Cancel an in-flight update download or dismiss the install-permission wait.
   Future<void> cancelUpdateDownload() async {
+    _updateCancelled = true;
     if (updateBusy) {
       try {
         await _host.cancelUpdateDownload();
@@ -1218,6 +1258,19 @@ class AndroidController extends ChangeNotifier {
 
   /// Launch the in-app update download and installer flow for [updateInfo].
   Future<bool> openUpdateDownload() => downloadAndInstallUpdate();
+
+  /// Open the release APK in a browser, for when the in-app download or installer fails.
+  Future<bool> openUpdateInBrowser() async {
+    final url = _updateInfo?.downloadUrl;
+    if (url == null || url.isEmpty) {
+      return false;
+    }
+    try {
+      return await _host.openUrl(url);
+    } catch (_) {
+      return false;
+    }
+  }
 
   /// Open the community Discord support invite in a browser or Discord app.
   Future<bool> openDiscordSupport() async {
@@ -1607,6 +1660,11 @@ class AndroidController extends ChangeNotifier {
   /// Start [request] in the patch service, or hold it when Android refuses the start.
   Future<void> _startWorker(Map<String, dynamic> request) async {
     final strings = AceStrings(_locale);
+    // One run starts several workers: prepare, then patch. Its log continues across them. Clear it here,
+    // before Android can refuse the start, because a held start already runs the clock.
+    if (_runStartedAt == null) {
+      _liveMessages.clear();
+    }
     final bool started;
     try {
       started = await _host.startWorkerAction(
@@ -1629,16 +1687,11 @@ class AndroidController extends ChangeNotifier {
     }
     _heldRequest = null;
     if (started) {
-      // One run starts several workers: prepare, then patch. Its log and clock continue across them.
-      final newRun = _runStartedAt == null;
-      if (newRun) {
-        _liveMessages.clear();
-      }
       _runningRecord = null;
       _serviceWorking = true;
       _flowActive = true;
       _route = AndroidScreenRoute.running;
-      _startElapsedTimer(reset: newRun);
+      _startElapsedTimer(reset: _runStartedAt == null);
     } else {
       _lastError = strings.workCouldNotStartCheckProvider(
         provider: _providerName(strings),

@@ -544,9 +544,13 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
         ),
         if (info.isError) ...[
           const SizedBox(height: AceSpace.xs),
-          Text(
-            info.message(strings),
-            style: AceType.body.copyWith(color: AceColors.error),
+          Semantics(
+            container: true,
+            liveRegion: true,
+            child: Text(
+              info.message(strings),
+              style: AceType.body.copyWith(color: AceColors.error),
+            ),
           ),
         ],
         if (blockedByWork) ...[
@@ -568,6 +572,12 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
                 info.isError ? strings.tryAgain : strings.downloadUpdate,
               ),
             ),
+            if (info.isError && !blockedByWork && info.downloadUrl != null)
+              OutlinedButton(
+                key: const ValueKey<String>('android-browser-update-button'),
+                onPressed: controller.openUpdateInBrowser,
+                child: Text(strings.downloadInBrowser),
+              ),
             OutlinedButton(
               key: const ValueKey<String>('android-dismiss-update-button'),
               onPressed: controller.clearUpdateInfo,
@@ -578,10 +588,14 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
       ];
     } else {
       bodyChildren = <Widget>[
-        Text(
-          info.message(strings),
-          style: AceType.body.copyWith(
-            color: info.isError ? AceColors.error : AceColors.ink,
+        Semantics(
+          container: true,
+          liveRegion: true,
+          child: Text(
+            info.message(strings),
+            style: AceType.body.copyWith(
+              color: info.isError ? AceColors.error : AceColors.ink,
+            ),
           ),
         ),
         const SizedBox(height: AceSpace.sm),

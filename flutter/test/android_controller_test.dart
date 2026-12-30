@@ -1215,6 +1215,13 @@ void main() {
       await finish('{"status":"complete","action":"patch"}');
       expect(controller.route, AndroidScreenRoute.completed);
 
+      // Android can refuse the first worker of the new run; its log must not show the old run.
+      host
+        ..refuseWorkerStart = true
+        ..reopenPayload = _FakeAndroidHostClient._reopenJson(active: true);
+      await controller.startTranslate();
+      expect(controller.liveMessages, isEmpty);
+      host.refuseWorkerStart = false;
       await controller.startTranslate();
       expect(controller.route, AndroidScreenRoute.running);
       expect(controller.liveMessages, isEmpty);
@@ -1729,6 +1736,64 @@ void main() {
       expect(host.deletedUpdateApks, <String>['cached-2.2.0.0.apk']);
       expect(controller.updateInfo?.available, isTrue);
       expect(controller.updateInfo?.isError, isFalse);
+    });
+
+    test('a second tap or a late Cancel cannot start or finish a competing update', () async {
+      final downloads = <Completer<AndroidUpdateDownloadResult>>[];
+      final host = _FakeAndroidHostClient()
+        ..canRequestPackageInstallsResult = true
+        ..onDownloadUpdateApk = ({
+          required String url,
+          required String expectedVersion,
+          required int expectedBytes,
+          String? expectedSha256,
+        }) {
+          downloads.add(Completer<AndroidUpdateDownloadResult>());
+          return downloads.last.future;
+        };
+      final controller = AndroidController(
+        host: host,
+        onCheckUpdate: (_) async => AndroidUpdateInfo(
+          available: true,
+          latestVersion: '2.2.0.0',
+          downloadUrl: 'https://example.com/app.apk',
+          bytes: 2048,
+          message: (_) => 'A newer patcher version is available.',
+        ),
+      );
+      addTearDown(() async {
+        controller.dispose();
+        await host.close();
+      });
+      await controller.initialize(language: AceLocale.en, autoResume: false);
+      await controller.checkForUpdates();
+
+      // Both taps arrive before the first one shows the download.
+      final first = controller.downloadAndInstallUpdate();
+      expect(await controller.downloadAndInstallUpdate(), isFalse);
+      await Future<void>.delayed(Duration.zero);
+      expect(downloads, hasLength(1));
+      expect(controller.updateBusy, isTrue);
+
+      // The file is verified, then Cancel arrives before the installer opens.
+      downloads.single.complete(
+        const AndroidUpdateDownloadResult(ok: true, fileName: 'late.apk'),
+      );
+      await controller.cancelUpdateDownload();
+      expect(await first, isFalse);
+      expect(host.updateInstallerFiles, isEmpty);
+      expect(host.deletedUpdateApks, <String>['late.apk']);
+      expect(controller.updatePhase, AndroidUpdatePhase.idle);
+      expect(controller.updateInfo?.isError, isFalse);
+
+      // The next attempt is not cancelled.
+      final next = controller.downloadAndInstallUpdate();
+      await Future<void>.delayed(Duration.zero);
+      downloads.last.complete(
+        const AndroidUpdateDownloadResult(ok: true, fileName: 'next.apk'),
+      );
+      expect(await next, isTrue);
+      expect(host.updateInstallerFiles, <String>['next.apk']);
     });
 
     test('maps storage, incompatible, download_failed, installer unavailable, and updateInstallResult failures', () async {

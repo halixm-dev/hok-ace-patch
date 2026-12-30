@@ -2672,6 +2672,15 @@ void main() {
       expect(find.text(en.releaseHasNoChangelog), findsOneWidget);
       expect(find.text(en.selfUpdateStorage), findsOneWidget);
       expect(find.text(en.tryAgain), findsOneWidget);
+      expect(
+        tester.getSemantics(find.text(en.selfUpdateStorage)),
+        isSemantics(label: en.selfUpdateStorage, isLiveRegion: true),
+      );
+      await tester.tap(
+        find.byKey(const ValueKey<String>('android-browser-update-button')),
+      );
+      await tester.pump();
+      expect(host.openedUrls, <String?>[controller.updateInfo?.downloadUrl]);
 
       // 5. Busy/pending work shows finishPatchingOrRecoveryBefore and disables download button.
       host.reopenPayload = _FakeAndroidHost._reopenJson(

@@ -195,7 +195,7 @@ rendered gallery cover the fixes; none has run on a phone, with a screen reader,
   drag, and the PC log never moved. `AceLogBox` now follows new lines on all three targets until the player
   scrolls back, and again once they return to the end.
 - **Log between jobs:** one patch starts two workers, prepare and patch, and the second start cleared the
-  Android log. The log now clears only when a new run starts, as the elapsed clock does.
+  Android log. The log now clears only when a new run starts, even when Android first refuses that start.
 - **Choice tiles:** `AceChoiceTile` paints its fill with `Ink`. The former `Container` covered the press
   and focus colors.
 - **Dialogs:** every dialog scrolls. At 200% text on a 360 × 640 screen, the Remove translation message

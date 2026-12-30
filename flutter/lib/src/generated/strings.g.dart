@@ -49,6 +49,7 @@ class AceStrings {
   String get close => lookup('close');
   String get whatsNew => lookup('whats_new');
   String get releaseHasNoChangelog => lookup('release_has_no_changelog');
+  String get downloadInBrowser => lookup('download_in_browser');
   String get downloadUpdate => lookup('download_update');
   String get overflowMenu => lookup('overflow_menu');
   String get overflowMenuUpdateAvailable => lookup('overflow_menu_update_available');
@@ -560,6 +561,7 @@ class AceStrings {
     'close': {AceLocale.en: 'Close', AceLocale.id: 'Tutup'},
     'whats_new': {AceLocale.en: 'What\'s new', AceLocale.id: 'Yang baru'},
     'release_has_no_changelog': {AceLocale.en: 'This release has no published changelog.', AceLocale.id: 'Rilis ini tidak memiliki catatan perubahan.'},
+    'download_in_browser': {AceLocale.en: 'Download in browser', AceLocale.id: 'Unduh di browser'},
     'download_update': {AceLocale.en: 'Download and install', AceLocale.id: 'Unduh dan instal'},
     'overflow_menu': {AceLocale.en: 'More options', AceLocale.id: 'Opsi lainnya'},
     'overflow_menu_update_available': {AceLocale.en: 'More options, update available', AceLocale.id: 'Opsi lainnya, pembaruan tersedia'},

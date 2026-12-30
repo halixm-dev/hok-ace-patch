@@ -18,8 +18,8 @@ When checking a translation count, stage into empty output and read the effectiv
 
 See the [corrected 1.9.0.1 evidence](../../../coverage/game-data-updates.md#2026-11-05-game-data-1901) and [2026-12-10 isolated-python event](../01-capture/events/2026-12-10-isolated-python-read-raw.md).
 
-## Compare S2 pristine read-backs against the text snapshot, not `prime/1`
+## Compare S2 pristine read-backs against the downloaded layer, not `prime/1`
 
-For S2 pristine read-backs, compare staged package `1` against `artifacts/s2-translation/text-snapshot`, not a census work folder's `prime/1`: the S2 downloaded layer holds 100 rows in the official lineup bin whereas the S2 APK's package `1` copy holds 97.
+For S2 pristine read-backs, compare staged package `1` against a snapshot of the downloaded layer from the same game data version, not a census work folder's `prime/1`. `artifacts/s2-translation/text-snapshot` is that snapshot for `2.0.1.2` only. In that version the downloaded layer holds 100 rows in the official lineup bin whereas the S2 APK's package `1` copy holds 97.
 
 See the [2026-12-10 isolated-python event](../01-capture/events/2026-12-10-isolated-python-read-raw.md) and [S2 official lineup text](../../../evidence/2026-12-10-s2-apk.md#s2-official-lineup-text).
