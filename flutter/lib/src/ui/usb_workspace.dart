@@ -27,11 +27,9 @@ class UsbWorkspace extends StatefulWidget {
 }
 
 class _UsbWorkspaceState extends State<UsbWorkspace> {
-  final ScrollController _logScrollController = ScrollController();
   String? _shownPromptId;
   bool _promptDialogOpen = false;
   BuildContext? _promptDialogContext;
-  int _lastLogLength = 0;
 
   @override
   void initState() {
@@ -46,7 +44,6 @@ class _UsbWorkspaceState extends State<UsbWorkspace> {
     if (oldWidget.controller != widget.controller) {
       oldWidget.controller.removeListener(_handleControllerChanged);
       widget.controller.addListener(_handleControllerChanged);
-      _lastLogLength = 0;
       _handleControllerChanged();
     }
   }
@@ -54,23 +51,10 @@ class _UsbWorkspaceState extends State<UsbWorkspace> {
   @override
   void dispose() {
     widget.controller.removeListener(_handleControllerChanged);
-    _logScrollController.dispose();
     super.dispose();
   }
 
   void _handleControllerChanged() {
-    final currentLogLength = widget.controller.logText.length;
-    if (currentLogLength != _lastLogLength) {
-      _lastLogLength = currentLogLength;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || !_logScrollController.hasClients) {
-          return;
-        }
-        _logScrollController.jumpTo(
-          _logScrollController.position.maxScrollExtent,
-        );
-      });
-    }
     final prompt = widget.controller.activePrompt;
     if (prompt == null) {
       if (_promptDialogOpen && _promptDialogContext != null) {
@@ -113,10 +97,49 @@ class _UsbWorkspaceState extends State<UsbWorkspace> {
         ? strings.deleteDataAndReinstall
         : strings.downloadsFinished;
 
+    var dataLossAccepted = false;
+    var scanLoginAccepted = false;
+    final accepted = ValueNotifier<bool>(!isConsent);
     final result = await showAceConfirmDialog(
       context,
       title: title,
       message: body,
+      content: isConsent
+          ? StatefulBuilder(
+              builder: (context, setDialogState) {
+                void update(VoidCallback change) {
+                  setDialogState(change);
+                  accepted.value = dataLossAccepted && scanLoginAccepted;
+                }
+
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      body,
+                      style: AceType.body.copyWith(color: AceColors.textMuted),
+                    ),
+                    const SizedBox(height: AceSpace.sm),
+                    AceConsentRow(
+                      label: strings.iAcceptDeletionOfTheGamesLocal,
+                      value: dataLossAccepted,
+                      onChanged: (next) =>
+                          update(() => dataLossAccepted = next),
+                    ),
+                    const SizedBox(height: AceSpace.xs),
+                    AceConsentRow(
+                      label: strings.iWillUseScanToLogin,
+                      value: scanLoginAccepted,
+                      onChanged: (next) =>
+                          update(() => scanLoginAccepted = next),
+                    ),
+                  ],
+                );
+              },
+            )
+          : null,
+      confirmEnabled: accepted,
       confirmLabel: confirmLabel,
       cancelLabel: isConsent ? strings.cancel : null,
       destructive: isConsent,
@@ -212,23 +235,12 @@ class _UsbWorkspaceState extends State<UsbWorkspace> {
               primary: statusCard,
               secondary: setupCard,
             ),
-            if (view.errorText != null) ...[
-              const SizedBox(height: AceSpace.md),
-              AceErrorCard(
-                title: strings.errorDetails,
-                errorText: view.errorText!,
-                showSendLog: view.showErrorSendLog,
-                sendLogLabel: strings.sendLog,
-                onSendLog: widget.onSendLog,
-              ),
-            ],
             const SizedBox(height: AceSpace.md),
             AceActivityCard(
               title: strings.patchingActivity,
               text: ctrl.logText,
               showSendLog: view.showActivitySendLog,
               sendLogLabel: strings.sendLog,
-              scrollController: _logScrollController,
               showScrollbar: true,
               onSendLog: widget.onSendLog,
             ),
@@ -290,18 +302,24 @@ class _UsbStatusCard extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Semantics(
+              AceHeading(
+                view.heading,
+                color: tone.foreground,
                 liveRegion: true,
-                child: Text(
-                  view.heading,
-                  style: AceType.heading.copyWith(color: tone.foreground),
-                ),
               ),
               if (view.detail.isNotEmpty) ...[
                 const SizedBox(height: AceSpace.xs),
                 Text(
                   view.detail,
                   style: AceType.body.copyWith(color: AceColors.textMuted),
+                ),
+              ],
+              if (view.errorText != null) ...[
+                const SizedBox(height: AceSpace.sm),
+                AceNoticeBanner(
+                  text: view.errorText!,
+                  tone: AceTone.error,
+                  width: double.infinity,
                 ),
               ],
               if (view.items.isNotEmpty) ...[
@@ -343,7 +361,8 @@ class _UsbStatusCard extends StatelessWidget {
                         onPressed: view.buttonEnabled ? onMainAction : null,
                         child: Text(view.buttonText),
                       ),
-                      if (view.showRecoverySendLog && onSendLog != null)
+                      if ((view.showRecoverySendLog || view.errorText != null) &&
+                          onSendLog != null)
                         OutlinedButton(
                           onPressed: onSendLog,
                           child: Text(strings.sendLog),
@@ -409,7 +428,7 @@ class _UsbSetupCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(strings.pcSetup, style: AceType.heading),
+          AceHeading(strings.pcSetup),
           const SizedBox(height: AceSpace.sm),
           Text(
             strings.deviceLabel,

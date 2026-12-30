@@ -279,16 +279,13 @@ class _StatusCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Semantics(
+          AceHeading(
+            loading
+                ? strings.pleaseWait
+                : ready
+                ? strings.statusReady
+                : strings.patcherCouldNotStart,
             liveRegion: true,
-            child: Text(
-              loading
-                  ? strings.pleaseWait
-                  : ready
-                  ? strings.statusReady
-                  : strings.patcherCouldNotStart,
-              style: AceType.heading,
-            ),
           ),
           if (loading) ...[
             const SizedBox(height: AceSpace.md),
@@ -330,7 +327,7 @@ class _LanguageCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(strings.language, style: AceType.heading),
+          AceHeading(strings.language),
           const SizedBox(height: AceSpace.sm),
           AceLanguageSelector(locale: locale, onLocaleChanged: onLocaleChanged),
         ],

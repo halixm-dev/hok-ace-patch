@@ -601,9 +601,6 @@ void main() {
   testWidgets(
     'AceProgressBar, AceLogBox, AceActivityCard, AceSurfaceCard, and AceMetric primitives follow Slice 2 defaults',
     (tester) async {
-      final controller = ScrollController();
-      addTearDown(controller.dispose);
-
       await tester.pumpWidget(
         MaterialApp(
           theme: aceTheme(),
@@ -620,7 +617,6 @@ void main() {
                   AceActivityCard(
                     title: 'Activity',
                     text: '',
-                    scrollController: controller,
                     maxHeight: 120,
                   ),
                   const SizedBox(height: 12),
@@ -664,7 +660,7 @@ void main() {
       );
       expect(clip.borderRadius, equals(BorderRadius.circular(999)));
 
-      expect(find.byType(Scrollbar), findsOneWidget);
+      expect(find.byType(Scrollbar), findsNWidgets(2));
 
       final card = tester.widget<Material>(
         find.descendant(

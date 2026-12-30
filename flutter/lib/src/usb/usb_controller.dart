@@ -93,7 +93,6 @@ class UsbViewState {
     required this.buttonText,
     required this.buttonEnabled,
     required this.showRecoverySendLog,
-    required this.showErrorSendLog,
     required this.showActivitySendLog,
     required this.showActions,
     required this.showProgress,
@@ -109,7 +108,6 @@ class UsbViewState {
   final String buttonText;
   final bool buttonEnabled;
   final bool showRecoverySendLog;
-  final bool showErrorSendLog;
   final bool showActivitySendLog;
   final bool showActions;
   final bool showProgress;
@@ -281,7 +279,6 @@ UsbViewState projectUsbView({
     buttonText: buttonText,
     buttonEnabled: !driverBusy && (pendingWork || ready),
     showRecoverySendLog: recoveryExport,
-    showErrorSendLog: !recoveryExport,
     showActivitySendLog: !recoveryExport && errorText == null,
     showActions: !busy,
     showProgress: busy,
@@ -395,12 +392,7 @@ class UsbController extends ChangeNotifier {
 
   String stepLineText(AceStrings strings) {
     final index = _stepIndex.clamp(0, usbStepKeys.length - 1);
-    final key = usbStepKeys[index];
-    return strings.progressStep(
-      n: '${index + 1}',
-      total: '${usbStepKeys.length}',
-      step: usbStepName(strings, key),
-    );
+    return usbStepName(strings, usbStepKeys[index]);
   }
 
   String deviceStatusText(AceStrings strings) {

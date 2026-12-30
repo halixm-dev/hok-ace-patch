@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:hokace_android/hokace_android.dart';
 
 import '../generated/strings.g.dart';
+import 'android_models.dart';
 
 /// Presentation model for Android's provider-readiness card.
 @immutable
@@ -35,7 +36,7 @@ AndroidProviderReadiness projectAndroidProviderReadiness({
     needsAccess: false,
     heading: strings.readyWhenYouAre,
     detail: strings.readyBeforeStart,
-    primaryLabel: strings.startPatching,
+    primaryLabel: strings.start,
     onPrimaryPressed: onStartPatching,
   );
   switch (provider) {
@@ -77,7 +78,7 @@ AndroidProviderReadiness projectAndroidProviderReadiness({
           needsAccess: true,
           heading: strings.providerWireless,
           detail: strings.wirelessRequiresAndroid11,
-          primaryLabel: strings.startPatching,
+          primaryLabel: strings.start,
           onPrimaryPressed: null,
         );
       }
@@ -210,4 +211,34 @@ String formatAndroidBytes(int bytes) {
     return '${(bytes / 1024).toStringAsFixed(1)} KB';
   }
   return '$bytes B';
+}
+
+/// The current step's name for a running record, or null when it reports no step.
+///
+/// Removal and re-download name the build and write steps after their own work.
+String? androidStepLine(AceStrings strings, AndroidWorkerRecord? record) {
+  if (record == null || record.status != 'running') {
+    return null;
+  }
+  final action = record.action;
+  if (!const {'prepare', 'patch', 'remove', 'redownload'}.contains(action)) {
+    return null;
+  }
+  return switch (record.step) {
+    'check_game' => strings.androidStepCheckGame,
+    'prepare_files' => strings.androidStepPrepareFiles,
+    'unlock_access' => strings.androidStepUnlockAccess,
+    'build' => switch (action) {
+      'remove' => strings.androidStepBuildOriginal,
+      'redownload' => strings.androidStepFindDamaged,
+      _ => strings.stepTranslate,
+    },
+    'write' => switch (action) {
+      'remove' => strings.androidStepWriteOriginal,
+      'redownload' => strings.androidStepDeleteDamaged,
+      _ => strings.androidStepWrite,
+    },
+    'restore_game_app' => strings.androidStepRestoreGameApp,
+    _ => null,
+  };
 }

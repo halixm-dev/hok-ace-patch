@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../generated/tokens.g.dart';
@@ -27,6 +28,8 @@ const EdgeInsets _kAceDialogActionsPadding = EdgeInsets.fromLTRB(
 );
 
 /// Shared confirmation dialog used by PC, USB, and Android workspaces.
+///
+/// [confirmEnabled] keeps the confirm button off until [content] has the player's consent.
 Future<bool?> showAceConfirmDialog(
   BuildContext context, {
   required String title,
@@ -36,6 +39,7 @@ Future<bool?> showAceConfirmDialog(
   String? cancelLabel,
   bool destructive = false,
   bool barrierDismissible = true,
+  ValueListenable<bool>? confirmEnabled,
   Key? cancelKey,
   Key? confirmKey,
   ValueChanged<BuildContext>? onDialogContext,
@@ -47,6 +51,7 @@ Future<bool?> showAceConfirmDialog(
     builder: (dialogContext) {
       onDialogContext?.call(dialogContext);
       return AlertDialog(
+        scrollable: true,
         backgroundColor: AceColors.cardSolid,
         insetPadding: _kAceDialogInsetPadding,
         titlePadding: _kAceDialogTitlePadding,
@@ -77,16 +82,22 @@ Future<bool?> showAceConfirmDialog(
               onPressed: () => Navigator.of(dialogContext).pop(false),
               child: Text(cancelLabel),
             ),
-          FilledButton(
-            key: confirmKey,
-            style: destructive
-                ? FilledButton.styleFrom(
-                    backgroundColor: AceColors.error,
-                    foregroundColor: AceColors.onPanel,
-                  )
-                : null,
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(confirmLabel),
+          ValueListenableBuilder<bool>(
+            valueListenable:
+                confirmEnabled ?? const AlwaysStoppedAnimation<bool>(true),
+            builder: (context, enabled, _) => FilledButton(
+              key: confirmKey,
+              style: destructive
+                  ? FilledButton.styleFrom(
+                      backgroundColor: AceColors.error,
+                      foregroundColor: AceColors.onPanel,
+                    )
+                  : null,
+              onPressed: enabled
+                  ? () => Navigator.of(dialogContext).pop(true)
+                  : null,
+              child: Text(confirmLabel),
+            ),
           ),
         ],
       );
@@ -107,6 +118,7 @@ Future<void> showAceMessageDialog({
     context: context,
     builder: (dialogContext) {
       return AlertDialog(
+        scrollable: true,
         backgroundColor: AceColors.cardSolid,
         insetPadding: _kAceDialogInsetPadding,
         titlePadding: _kAceDialogTitlePadding,

@@ -8,6 +8,7 @@ import 'package:hokace_android/hokace_android.dart';
 import '../generated/strings.g.dart';
 import '../support/patcher_log.dart';
 import '../shared/time_format.dart';
+import '../update/update_message.dart';
 import 'android_models.dart';
 
 export '../shared/time_format.dart' show elapsedText, formatLiveLogLine;
@@ -302,6 +303,7 @@ class AndroidController extends ChangeNotifier {
   ProviderEnvironment? _environment;
   AndroidReopenState? _reopenState;
   AndroidWorkerRecord? _workerRecord;
+  AndroidWorkerRecord? _runningRecord;
   AndroidFlowStep? _lastStep;
   AndroidScreenRoute _route = AndroidScreenRoute.idle;
   AndroidShortcutAction? _pendingShortcut;
@@ -349,6 +351,9 @@ class AndroidController extends ChangeNotifier {
   ProviderEnvironment? get environment => _environment;
   AndroidReopenState? get reopenState => _reopenState;
   AndroidWorkerRecord? get workerRecord => _workerRecord;
+
+  /// The worker's last saved record while it runs, for the current step only.
+  AndroidWorkerRecord? get runningRecord => _runningRecord;
   AndroidFlowStep? get lastStep => _lastStep;
   AndroidScreenRoute get route => _route;
   AndroidShortcutAction? get pendingShortcut => _pendingShortcut;
@@ -667,9 +672,26 @@ class AndroidController extends ChangeNotifier {
         await advanceFlow();
       } else if (_route == AndroidScreenRoute.storageWait && !working) {
         await resumeStorageWait();
+      } else if (working) {
+        await _refreshRunningRecord();
       }
     } finally {
       _ticking = false;
+    }
+  }
+
+  Future<void> _refreshRunningRecord() async {
+    final next = AndroidWorkerRecord.tryParse(await _host.readWorkerState());
+    // The worker replaces the file while it runs; keep the last step it reported.
+    if (next == null || _disposed) {
+      return;
+    }
+    final last = _runningRecord;
+    _runningRecord = next;
+    if (next.step != last?.step ||
+        next.action != last?.action ||
+        next.status != last?.status) {
+      _notify();
     }
   }
 
@@ -940,7 +962,7 @@ class AndroidController extends ChangeNotifier {
     try {
       final info = _onCheckUpdate != null
           ? await _onCheckUpdate(_locale)
-          : await _defaultCheckForUpdates(_locale);
+          : await _defaultCheckForUpdates();
       if (!_updateCheckSilent || info.available) {
         _updateInfo = info;
       }
@@ -948,7 +970,7 @@ class AndroidController extends ChangeNotifier {
     } catch (error) {
       final fallback = AndroidUpdateInfo(
         available: false,
-        message: AceStrings(_locale).cannotReachGithubCheckYourInternet,
+        message: (strings) => strings.cannotReachGithubCheckYourInternet,
         isError: true,
       );
       if (!_updateCheckSilent) {
@@ -982,8 +1004,7 @@ class AndroidController extends ChangeNotifier {
   }
 
   AndroidUpdateInfo _availableNonErrorInfo(
-    AndroidUpdateInfo info,
-    AceStrings strings, {
+    AndroidUpdateInfo info, {
     String? apkFileName,
   }) {
     return AndroidUpdateInfo(
@@ -994,7 +1015,7 @@ class AndroidController extends ChangeNotifier {
       bytes: info.bytes,
       sha256: info.sha256,
       apkFileName: apkFileName,
-      message: strings.aNewerPatcherVersionIsAvailable,
+      message: (strings) => strings.aNewerPatcherVersionIsAvailable,
       isError: false,
     );
   }
@@ -1018,9 +1039,8 @@ class AndroidController extends ChangeNotifier {
     if (info == null || !info.available || updateBusy) {
       return false;
     }
-    final strings = AceStrings(_locale);
     if (await _isWorkBlockingUpdate()) {
-      _updateInfo = info.withError(strings.finishPatchingOrRecoveryBefore);
+      _updateInfo = info.withError((strings) => strings.finishPatchingOrRecoveryBefore);
       _updatePhase = AndroidUpdatePhase.idle;
       _updateDownloadPercent = null;
       _updateDownloadProgress = null;
@@ -1041,7 +1061,7 @@ class AndroidController extends ChangeNotifier {
         latestVersion.isEmpty ||
         bytes == null ||
         bytes <= 0) {
-      _updateInfo = info.withError(strings.theReleaseInformationCouldNotBe);
+      _updateInfo = info.withError((strings) => strings.theReleaseInformationCouldNotBe);
       _notify();
       return false;
     }
@@ -1049,7 +1069,7 @@ class AndroidController extends ChangeNotifier {
     _updatePhase = AndroidUpdatePhase.downloading;
     _updateDownloadPercent = 0;
     _updateDownloadProgress = 0.0;
-    _updateInfo = _availableNonErrorInfo(info, strings);
+    _updateInfo = _availableNonErrorInfo(info);
     _notify();
 
     AndroidUpdateDownloadResult result;
@@ -1080,14 +1100,14 @@ class AndroidController extends ChangeNotifier {
       _updateDownloadProgress = null;
       final current = _updateInfo ?? info;
       if (result.errorCode == 'cancelled') {
-        _updateInfo = _availableNonErrorInfo(current, strings);
+        _updateInfo = _availableNonErrorInfo(current);
         _notify();
         return false;
       }
-      final msg = switch (result.errorCode) {
-        'storage' => strings.selfUpdateStorage,
-        'incompatible' => strings.selfUpdateIncompatible,
-        _ => strings.selfUpdateDownloadFailed,
+      final UpdateMessage msg = switch (result.errorCode) {
+        'storage' => (strings) => strings.selfUpdateStorage,
+        'incompatible' => (strings) => strings.selfUpdateIncompatible,
+        _ => (strings) => strings.selfUpdateDownloadFailed,
       };
       _updateInfo = current.withError(msg);
       _notify();
@@ -1097,7 +1117,6 @@ class AndroidController extends ChangeNotifier {
     _verifiedUpdateApkName = result.fileName!;
     _updateInfo = _availableNonErrorInfo(
       _updateInfo ?? info,
-      strings,
       apkFileName: result.fileName!,
     );
     return await _launchVerifiedUpdateInstaller();
@@ -1112,15 +1131,12 @@ class AndroidController extends ChangeNotifier {
       _notify();
       return false;
     }
-    final strings = AceStrings(_locale);
     if (await _isWorkBlockingUpdate()) {
       await _clearVerifiedUpdateApk();
       _updatePhase = AndroidUpdatePhase.idle;
       _updateDownloadPercent = null;
       _updateDownloadProgress = null;
-      _updateInfo = _updateInfo?.withError(
-        strings.finishPatchingOrRecoveryBefore,
-      );
+      _updateInfo = _updateInfo?.withError((strings) => strings.finishPatchingOrRecoveryBefore);
       _notify();
       return false;
     }
@@ -1148,9 +1164,7 @@ class AndroidController extends ChangeNotifier {
     _updateDownloadProgress = null;
     if (!opened) {
       await _clearVerifiedUpdateApk();
-      _updateInfo = _updateInfo?.withError(
-        strings.selfUpdateInstallerUnavailable,
-      );
+      _updateInfo = _updateInfo?.withError((strings) => strings.selfUpdateInstallerUnavailable);
       _notify();
       return false;
     }
@@ -1173,9 +1187,7 @@ class AndroidController extends ChangeNotifier {
       _updatePhase = AndroidUpdatePhase.idle;
       _updateDownloadPercent = null;
       _updateDownloadProgress = null;
-      _updateInfo = _updateInfo?.withError(
-        AceStrings(_locale).selfUpdateInstallerUnavailable,
-      );
+      _updateInfo = _updateInfo?.withError((strings) => strings.selfUpdateInstallerUnavailable);
       _notify();
       return false;
     }
@@ -1198,10 +1210,7 @@ class AndroidController extends ChangeNotifier {
       _updateDownloadPercent = null;
       _updateDownloadProgress = null;
       if (_updateInfo != null && _updateInfo!.available) {
-        _updateInfo = _availableNonErrorInfo(
-          _updateInfo!,
-          AceStrings(_locale),
-        );
+        _updateInfo = _availableNonErrorInfo(_updateInfo!);
       }
       _notify();
     }
@@ -1265,16 +1274,12 @@ class AndroidController extends ChangeNotifier {
 
   /// Parse a GitHub latest-release JSON payload using Rust `update_checker::parse`.
   @visibleForTesting
-  Future<AndroidUpdateInfo> parseUpdateReleaseBody(
-    String body, {
-    AceLocale? locale,
-  }) async {
-    final strings = AceStrings(locale ?? _locale);
+  Future<AndroidUpdateInfo> parseUpdateReleaseBody(String body) async {
     final installed = _appVersion.isNotEmpty ? _appVersion : '0.0.0.0';
     if (!_rustReady) {
       return AndroidUpdateInfo(
         available: false,
-        message: strings.theReleaseInformationCouldNotBe,
+        message: (strings) => strings.theReleaseInformationCouldNotBe,
         isError: true,
       );
     }
@@ -1287,7 +1292,7 @@ class AndroidController extends ChangeNotifier {
     if (decoded is! Map<String, dynamic>) {
       return AndroidUpdateInfo(
         available: false,
-        message: strings.theReleaseInformationCouldNotBe,
+        message: (strings) => strings.theReleaseInformationCouldNotBe,
         isError: true,
       );
     }
@@ -1313,32 +1318,29 @@ class AndroidController extends ChangeNotifier {
           downloadUrl: downloadUrl,
           bytes: bytes,
           sha256: sha256,
-          message: strings.aNewerPatcherVersionIsAvailable,
+          message: (strings) => strings.aNewerPatcherVersionIsAvailable,
         ),
       'up_to_date' => AndroidUpdateInfo(
           available: false,
-          message: strings.youHaveTheLatestPatcherVersion,
+          message: (strings) => strings.youHaveTheLatestPatcherVersion,
         ),
       'newer_installed' => AndroidUpdateInfo(
           available: false,
-          message: strings.yourPatcherVersionIsNewerThanThe,
+          message: (strings) => strings.yourPatcherVersionIsNewerThanThe,
         ),
       'no_apk' => AndroidUpdateInfo(
           available: false,
-          message: strings.aNewerReleaseHasNoDownloadable,
+          message: (strings) => strings.aNewerReleaseHasNoDownloadable,
         ),
       _ => AndroidUpdateInfo(
           available: false,
-          message: strings.theReleaseInformationCouldNotBe,
+          message: (strings) => strings.theReleaseInformationCouldNotBe,
           isError: true,
         ),
     };
   }
 
-  Future<AndroidUpdateInfo> _defaultCheckForUpdates(
-    AceLocale locale,
-  ) async {
-    final strings = AceStrings(locale);
+  Future<AndroidUpdateInfo> _defaultCheckForUpdates() async {
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
     try {
       final request = await client.getUrl(
@@ -1353,20 +1355,20 @@ class AndroidController extends ChangeNotifier {
       if (response.statusCode == 403 || response.statusCode == 429) {
         return AndroidUpdateInfo(
           available: false,
-          message: strings.githubIsLimitingUpdateChecksTry,
+          message: (strings) => strings.githubIsLimitingUpdateChecksTry,
           isError: true,
         );
       }
       if (response.statusCode == 404) {
         return AndroidUpdateInfo(
           available: false,
-          message: strings.noPublishedPatcherReleaseWasFound,
+          message: (strings) => strings.noPublishedPatcherReleaseWasFound,
         );
       }
       if (response.statusCode < 200 || response.statusCode >= 300) {
         return AndroidUpdateInfo(
           available: false,
-          message: strings.githubCouldNotCheckForUpdatesTry,
+          message: (strings) => strings.githubCouldNotCheckForUpdatesTry,
           isError: true,
         );
       }
@@ -1377,23 +1379,23 @@ class AndroidController extends ChangeNotifier {
         if (chunks.length > maxResponseBytes) {
           return AndroidUpdateInfo(
             available: false,
-            message: strings.theReleaseInformationCouldNotBe,
+            message: (strings) => strings.theReleaseInformationCouldNotBe,
             isError: true,
           );
         }
       }
       final body = utf8.decode(chunks);
-      return await parseUpdateReleaseBody(body, locale: locale);
+      return await parseUpdateReleaseBody(body);
     } on TimeoutException {
       return AndroidUpdateInfo(
         available: false,
-        message: strings.updateCheckTimedOutTryAgain,
+        message: (strings) => strings.updateCheckTimedOutTryAgain,
         isError: true,
       );
     } catch (_) {
       return AndroidUpdateInfo(
         available: false,
-        message: strings.cannotReachGithubCheckYourInternet,
+        message: (strings) => strings.cannotReachGithubCheckYourInternet,
         isError: true,
       );
     } finally {
@@ -1439,6 +1441,7 @@ class AndroidController extends ChangeNotifier {
     }
     final reopen = AndroidReopenState.fromJson(decoded);
     _reopenState = reopen;
+    _runningRecord = reopen.workerState;
     _flowActive = reopen.active;
     _stopping = reopen.stopping;
     if (reopen.workerState != null) {
@@ -1626,11 +1629,16 @@ class AndroidController extends ChangeNotifier {
     }
     _heldRequest = null;
     if (started) {
-      _liveMessages.clear();
+      // One run starts several workers: prepare, then patch. Its log and clock continue across them.
+      final newRun = _runStartedAt == null;
+      if (newRun) {
+        _liveMessages.clear();
+      }
+      _runningRecord = null;
       _serviceWorking = true;
       _flowActive = true;
       _route = AndroidScreenRoute.running;
-      _startElapsedTimer(reset: _runStartedAt == null);
+      _startElapsedTimer(reset: newRun);
     } else {
       _lastError = strings.workCouldNotStartCheckProvider(
         provider: _providerName(strings),
@@ -1820,9 +1828,7 @@ class AndroidController extends ChangeNotifier {
       case AndroidEventType.updateInstallResult:
         _verifiedUpdateApkName = null;
         if (event.failed == true && _updateInfo != null) {
-          _updateInfo = _updateInfo!.withError(
-            AceStrings(_locale).selfUpdateInstallFailed,
-          );
+          _updateInfo = _updateInfo!.withError((strings) => strings.selfUpdateInstallFailed);
           _notify();
         }
       case AndroidEventType.unknown:

@@ -41,6 +41,10 @@ cleanup) instead of opening the GitHub URL in an external browser. Verified with
 `:hokace_android:testDebugUnitTest`, `flutter test`, and `flutter analyze lib test`; a signed
 in-app upgrade on a physical device remains to be verified.
 
+**2026-12-30 — Update messages follow the language.** The update card kept the language of the last check
+after the player changed the translation. Android and Windows now look up each message when they show it.
+A test on a phone confirmed the *latest version* message in both languages.
+
 ## [S1] Problem
 
 Android users need to find newer patcher releases from inside the app without interrupting

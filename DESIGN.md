@@ -214,7 +214,8 @@ Cards have 20 px corners. Buttons and fields have 12 px corners.
 - A locked choice keeps its selection visible with the disabled fill and text. The locked target switch
   gives the reason in a tooltip.
 - On Windows, Tab reaches enabled buttons and scrolls them into view, and Enter or Space activates
-  them. Focus changes the border and hover changes the fill.
+  them. Focus adds a 2 px border, `accent-gold` on a dark or red fill and `ink` on a light one, and
+  hover changes the fill.
 
 ### Folder fields
 
@@ -225,7 +226,7 @@ or at a large text scale. Show the drive's free space only when it is too low.
 ### Progress and activity
 
 Progress bars are 8 px high and rounded, `panel-bottom` on `surface-subtle`. Log boxes are white with a
-fine border and a scrollbar.
+fine border and a scrollbar. A log follows new lines and stops while the player reads back.
 
 ### Menu
 
@@ -241,19 +242,24 @@ original files are backed up. A build without the log relay has no Send log item
 - Work that must be settled before anything else uses an amber card with an `ink` heading.
 - Saved work takes priority over a new start. Show the next step, and put recovery or error details
   next to it.
+- A failure gives its reason in an error banner in the status card, under the heading.
+- Screen readers list card titles as headings. They announce a changed status title, an error, and the
+  Android step.
 - During work, show progress, the current step, and **Stop safely** where it is available. Lock the
   target, the language, and setup.
 - Optional tools, such as Android's recovery options, stay on a neutral card.
 - Report applied and skipped counts in white rows. When the game is ready to play, the Android result
   leads with **Open game**.
-- Show one **Send log** action at a time: beside recovery while saved work waits, in an error card when
-  there is one, and beside Activity otherwise. Offer the USB driver only while no phone is connected.
+- Show one **Send log** action at a time: in the status card while saved work waits or after a
+  failure, and beside Activity otherwise. Offer the USB driver only while no phone is connected.
 
 ### Dialogs
 
 Use a `card-solid` card, 440 px wide at most. State the effect first, then the steps. **Cancel** comes
-before the destructive action, and Escape closes the dialog on Windows. Consent checkboxes start
-unchecked, each in its own white row. The Send log dialog says who can read the log before it is sent.
+before the destructive action, and Escape closes the dialog on Windows. A dialog scrolls when large
+text does not fit, and its buttons stay in view. Consent checkboxes start unchecked, each in its own
+white row, and the destructive action stays off until all are checked. The Send log dialog says who can
+read the log before it is sent.
 
 ## Wording
 
@@ -279,8 +285,9 @@ unchecked, each in its own white row. The Send log dialog says who can read the 
 | Generator | `rust/hokace/devtools/src/bin/flutter_ui.rs` writes the tokens and strings and copies the fonts, licenses, and branding images. `--check` confirms that the outputs are current. |
 | Page and masthead | `AceShellBackdrop` and `AceMasthead` |
 | Cards and grid | `AceSurfaceCard` and `AceResponsiveTwoColumn` |
+| Titles and focus | `AceHeading`, `aceFocusSide` for themed buttons, and `AceFocusRing` for other controls |
 | Controls | `AceLanguageSelector`, `AceChoiceTile`, `AceFolderField`, `AceProgressBar`, `AceLogBox`, `AceMetricRow`, `AceNoticeBanner`, and `AceStatusPill` |
-| Dialogs | `showAceConfirmDialog` and `showAceMessageDialog` |
+| Dialogs | `showAceConfirmDialog`, `showAceMessageDialog`, and `AceConsentRow` |
 | App icons | `resources/icon.ico` on Windows. On Android, the adaptive icon with `ic_launcher_artwork.png`. |
 | String gate | `research_checks check_ui_strings` checks keys and placeholders, and rejects user-facing text written directly in Dart. |
 

@@ -739,8 +739,18 @@ void main() {
     );
     await tester.tap(find.text('Choose folder'));
     await tester.pumpAndSettle();
-    expect(find.text('Error details'), findsOneWidget);
-    expect(find.textContaining(r'D:\Empty'), findsOneWidget);
+    // The reason sits in the status card, under its heading.
+    expect(
+      find.descendant(
+        of: find.ancestor(
+          of: find.text('Work stopped'),
+          matching: find.byType(AceSurfaceCard),
+        ),
+        matching: find.textContaining(r'D:\Empty'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('Send log'), findsOneWidget);
     await tester.ensureVisible(find.text('Send log'));
     await tester.tap(find.text('Send log'));
     await tester.pumpAndSettle();
@@ -756,7 +766,7 @@ void main() {
       _buildPcApp(bridge: bridge, host: host, settings: settings, relay: ''),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Error details'), findsOneWidget);
+    expect(find.textContaining(r'D:\Empty'), findsOneWidget);
     expect(find.text('Send log'), findsNothing);
 
     // Valid picked folder + blocked by running game process

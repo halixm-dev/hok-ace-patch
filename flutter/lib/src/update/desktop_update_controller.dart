@@ -8,6 +8,7 @@ import 'package:hokace_bridge/hokace_bridge.dart';
 import '../bridge/bridge_client.dart';
 import '../generated/strings.g.dart';
 import '../platform/windows_host.dart';
+import 'update_message.dart';
 
 const String desktopUpdateApiUrl =
     'https://api.github.com/repos/halixm-dev/hok-ace-patch/releases/latest';
@@ -76,14 +77,14 @@ class DesktopUpdateInfo {
 
   final bool available;
   final bool isError;
-  final String message;
+  final UpdateMessage message;
   final String? latestVersion;
   final String? downloadUrl;
   final int? bytes;
   final String? sha256;
   final String changelog;
 
-  DesktopUpdateInfo withError(String nextMessage) {
+  DesktopUpdateInfo withError(UpdateMessage nextMessage) {
     return DesktopUpdateInfo(
       available: available,
       isError: true,
@@ -137,15 +138,15 @@ class DesktopUpdateController extends ChangeNotifier {
   bool _silentChecking = false;
   DesktopUpdateInfo? _updateInfo;
   double? _downloadProgress;
-  String? _progressMessage;
-  String? _linkError;
+  UpdateMessage? _progressMessage;
+  UpdateMessage? _linkError;
   bool _disposed = false;
 
   DesktopUpdatePhase get phase => _phase;
   DesktopUpdateInfo? get updateInfo => _updateInfo;
   double? get downloadProgress => _downloadProgress;
-  String? get progressMessage => _progressMessage;
-  String? get linkError => _linkError;
+  String? get progressMessage => _progressMessage?.call(AceStrings(_locale));
+  String? get linkError => _linkError?.call(AceStrings(_locale));
 
   bool get checking => _phase == DesktopUpdatePhase.checking && !_silentChecking;
   bool get installing =>
@@ -155,7 +156,7 @@ class DesktopUpdateController extends ChangeNotifier {
   bool get busy => _phase != DesktopUpdatePhase.idle;
   bool get updateAvailable => _updateInfo?.available ?? false;
   bool get hasVisibleCard => checking || installing || _updateInfo != null;
-  bool get hasLinkError => _linkError != null && _linkError!.isNotEmpty;
+  bool get hasLinkError => _linkError != null;
   bool get isWorkBusy => _isWorkBusy();
 
   void syncLocale(AceLocale locale) {
@@ -191,7 +192,7 @@ class DesktopUpdateController extends ChangeNotifier {
       opened = false;
     }
     if (!opened) {
-      _linkError = AceStrings(_locale).helpLinkUnavailable;
+      _linkError = (strings) => strings.helpLinkUnavailable;
     }
     _safeNotify();
   }
@@ -205,7 +206,7 @@ class DesktopUpdateController extends ChangeNotifier {
       opened = false;
     }
     if (!opened) {
-      _linkError = AceStrings(_locale).sourceLinkUnavailable;
+      _linkError = (strings) => strings.sourceLinkUnavailable;
     }
     _safeNotify();
   }
@@ -231,7 +232,6 @@ class DesktopUpdateController extends ChangeNotifier {
     _progressMessage = null;
     _safeNotify();
 
-    final strings = AceStrings(_locale);
     try {
       final response = await _fetchRelease(Uri.parse(desktopUpdateApiUrl));
       if (response.statusCode == 200) {
@@ -239,7 +239,7 @@ class DesktopUpdateController extends ChangeNotifier {
           installed: _appVersion,
           body: response.body,
         );
-        final mapped = _mapParseResult(parsed, strings);
+        final mapped = _mapParseResult(parsed);
         if (!_silentChecking || mapped.available) {
           _updateInfo = mapped;
         }
@@ -248,7 +248,7 @@ class DesktopUpdateController extends ChangeNotifier {
           _updateInfo = DesktopUpdateInfo(
             available: false,
             isError: true,
-            message: strings.githubIsLimitingUpdateChecksTry,
+            message: (strings) => strings.githubIsLimitingUpdateChecksTry,
           );
         }
       } else if (response.statusCode == 404) {
@@ -256,7 +256,7 @@ class DesktopUpdateController extends ChangeNotifier {
           _updateInfo = DesktopUpdateInfo(
             available: false,
             isError: true,
-            message: strings.noPublishedPatcherReleaseWasFound,
+            message: (strings) => strings.noPublishedPatcherReleaseWasFound,
           );
         }
       } else {
@@ -264,7 +264,7 @@ class DesktopUpdateController extends ChangeNotifier {
           _updateInfo = DesktopUpdateInfo(
             available: false,
             isError: true,
-            message: strings.githubCouldNotCheckForUpdatesTry,
+            message: (strings) => strings.githubCouldNotCheckForUpdatesTry,
           );
         }
       }
@@ -273,7 +273,7 @@ class DesktopUpdateController extends ChangeNotifier {
         _updateInfo = DesktopUpdateInfo(
           available: false,
           isError: true,
-          message: strings.updateCheckTimedOutTryAgain,
+          message: (strings) => strings.updateCheckTimedOutTryAgain,
         );
       }
     } on SocketException {
@@ -281,7 +281,7 @@ class DesktopUpdateController extends ChangeNotifier {
         _updateInfo = DesktopUpdateInfo(
           available: false,
           isError: true,
-          message: strings.cannotReachGithubCheckYourInternet,
+          message: (strings) => strings.cannotReachGithubCheckYourInternet,
         );
       }
     } on HandshakeException {
@@ -289,7 +289,7 @@ class DesktopUpdateController extends ChangeNotifier {
         _updateInfo = DesktopUpdateInfo(
           available: false,
           isError: true,
-          message: strings.cannotReachGithubCheckYourInternet,
+          message: (strings) => strings.cannotReachGithubCheckYourInternet,
         );
       }
     } on HttpException {
@@ -297,7 +297,7 @@ class DesktopUpdateController extends ChangeNotifier {
         _updateInfo = DesktopUpdateInfo(
           available: false,
           isError: true,
-          message: strings.cannotReachGithubCheckYourInternet,
+          message: (strings) => strings.cannotReachGithubCheckYourInternet,
         );
       }
     } catch (_) {
@@ -305,7 +305,7 @@ class DesktopUpdateController extends ChangeNotifier {
         _updateInfo = DesktopUpdateInfo(
           available: false,
           isError: true,
-          message: strings.theReleaseInformationCouldNotBe,
+          message: (strings) => strings.theReleaseInformationCouldNotBe,
         );
       }
     } finally {
@@ -319,9 +319,8 @@ class DesktopUpdateController extends ChangeNotifier {
     if (busy) {
       return;
     }
-    final strings = AceStrings(_locale);
     if (_isWorkBusy()) {
-      _linkError = strings.finishPatchingOrRecoveryBefore;
+      _linkError = (strings) => strings.finishPatchingOrRecoveryBefore;
       _safeNotify();
       return;
     }
@@ -332,7 +331,7 @@ class DesktopUpdateController extends ChangeNotifier {
     }
     final uri = _validateInitialDownloadUrl(rawUrl);
     if (uri == null) {
-      _updateInfo = info.withError(strings.selfUpdateDownloadFailed);
+      _updateInfo = info.withError((strings) => strings.selfUpdateDownloadFailed);
       _safeNotify();
       return;
     }
@@ -349,7 +348,7 @@ class DesktopUpdateController extends ChangeNotifier {
         opened = false;
       }
       if (!opened) {
-        _linkError = strings.selfUpdateDownloadFailed;
+        _linkError = (strings) => strings.selfUpdateDownloadFailed;
       }
       _safeNotify();
       return;
@@ -372,7 +371,7 @@ class DesktopUpdateController extends ChangeNotifier {
       _phase = DesktopUpdatePhase.downloading;
       _linkError = null;
       _downloadProgress = 0;
-      _progressMessage = strings.downloadingUpdate;
+      _progressMessage = (strings) => strings.downloadingUpdate;
       _safeNotify();
 
       var lastReportedPercent = -1;
@@ -390,9 +389,8 @@ class DesktopUpdateController extends ChangeNotifier {
             if (percent != lastReportedPercent) {
               lastReportedPercent = percent;
               _downloadProgress = ratio;
-              _progressMessage = AceStrings(
-                _locale,
-              ).downloadingUpdateProgress(percent: '$percent');
+              _progressMessage = (strings) =>
+                  strings.downloadingUpdateProgress(percent: '$percent');
               _safeNotify();
             }
           }
@@ -405,7 +403,7 @@ class DesktopUpdateController extends ChangeNotifier {
 
       _phase = DesktopUpdatePhase.verifying;
       _downloadProgress = null;
-      _progressMessage = AceStrings(_locale).verifyingUpdate;
+      _progressMessage = (strings) => strings.verifyingUpdate;
       _safeNotify();
 
       final actualSize = await downloadTemp.length();
@@ -413,9 +411,7 @@ class DesktopUpdateController extends ChangeNotifier {
         _deleteQuietly(downloadTemp);
         _phase = DesktopUpdatePhase.idle;
         _progressMessage = null;
-        _updateInfo = info.withError(
-          AceStrings(_locale).windowsUpdateVerifyFailed,
-        );
+        _updateInfo = info.withError((strings) => strings.windowsUpdateVerifyFailed);
         _safeNotify();
         return;
       }
@@ -429,9 +425,7 @@ class DesktopUpdateController extends ChangeNotifier {
           _deleteQuietly(downloadTemp);
           _phase = DesktopUpdatePhase.idle;
           _progressMessage = null;
-          _updateInfo = info.withError(
-            AceStrings(_locale).windowsUpdateVerifyFailed,
-          );
+          _updateInfo = info.withError((strings) => strings.windowsUpdateVerifyFailed);
           _safeNotify();
           return;
         }
@@ -439,7 +433,7 @@ class DesktopUpdateController extends ChangeNotifier {
 
       _phase = DesktopUpdatePhase.preparingRestart;
       _downloadProgress = null;
-      _progressMessage = AceStrings(_locale).preparingUpdateRestart;
+      _progressMessage = (strings) => strings.preparingUpdateRestart;
       _safeNotify();
 
       final targetDir = targetBootstrap.parent.path;
@@ -476,23 +470,20 @@ class DesktopUpdateController extends ChangeNotifier {
       _progressMessage = null;
       _updateInfo = info.withError(
         failedDuringDownload
-            ? AceStrings(_locale).selfUpdateDownloadFailed
-            : AceStrings(_locale).windowsUpdateInstallFailed,
+            ? (strings) => strings.selfUpdateDownloadFailed
+            : (strings) => strings.windowsUpdateInstallFailed,
       );
       _safeNotify();
     }
   }
 
-  DesktopUpdateInfo _mapParseResult(
-    UpdateReleaseParse parsed,
-    AceStrings strings,
-  ) {
+  DesktopUpdateInfo _mapParseResult(UpdateReleaseParse parsed) {
     switch (parsed.outcome) {
       case 'available':
         return DesktopUpdateInfo(
           available: true,
           isError: false,
-          message: strings.aNewerPatcherVersionIsAvailable,
+          message: (strings) => strings.aNewerPatcherVersionIsAvailable,
           latestVersion: parsed.latestVersion,
           downloadUrl: parsed.downloadUrl,
           bytes: parsed.bytes,
@@ -503,25 +494,25 @@ class DesktopUpdateController extends ChangeNotifier {
         return DesktopUpdateInfo(
           available: false,
           isError: false,
-          message: strings.youHaveTheLatestPatcherVersion,
+          message: (strings) => strings.youHaveTheLatestPatcherVersion,
         );
       case 'newer_installed':
         return DesktopUpdateInfo(
           available: false,
           isError: false,
-          message: strings.yourPatcherVersionIsNewerThanThe,
+          message: (strings) => strings.yourPatcherVersionIsNewerThanThe,
         );
       case 'no_apk':
         return DesktopUpdateInfo(
           available: false,
           isError: true,
-          message: strings.aNewerReleaseHasNoDownloadableWindows,
+          message: (strings) => strings.aNewerReleaseHasNoDownloadableWindows,
         );
       default:
         return DesktopUpdateInfo(
           available: false,
           isError: true,
-          message: strings.theReleaseInformationCouldNotBe,
+          message: (strings) => strings.theReleaseInformationCouldNotBe,
         );
     }
   }

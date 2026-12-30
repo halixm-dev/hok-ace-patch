@@ -276,7 +276,6 @@ class AceStrings {
   String get stopAfterSafeInstallation => lookup('stop_after_safe_installation');
   String get cancelAndRecover => lookup('cancel_and_recover');
   String get checkingOtherAndroidProfilesForThe => lookup('checking_other_android_profiles_for_the');
-  String get errorDetails => lookup('error_details');
   String get copyErrorDetails => lookup('copy_error_details');
   String get errorDetailsCopied => lookup('error_details_copied');
   String get theGameIsInstalledButHiddenOr => lookup('the_game_is_installed_but_hidden_or');
@@ -292,7 +291,6 @@ class AceStrings {
   String get firstSetupConsent => lookup('first_setup_consent');
   String get setupUpdate => lookup('setup_update');
   String restoreApkOnly({required String version}) => lookup('restore_apk_only', {'version': version});
-  String progressStep({required String n, required String step, required String total}) => lookup('progress_step', {'n': n, 'step': step, 'total': total});
   String get stepDevice => lookup('step_device');
   String get stepApk => lookup('step_apk');
   String get stepAccess => lookup('step_access');
@@ -513,7 +511,6 @@ class AceStrings {
   String get pcRemoveConfirmation => lookup('pc_remove_confirmation');
   String get pcCloseWaitTitle => lookup('pc_close_wait_title');
   String get pcCloseWait => lookup('pc_close_wait');
-  String get startPatching => lookup('start_patching');
   String get translationLanguage => lookup('translation_language');
   String get connectionMethod => lookup('connection_method');
   String get connectionWirelessDescription => lookup('connection_wireless_description');
@@ -790,7 +787,6 @@ class AceStrings {
     'stop_after_safe_installation': {AceLocale.en: 'Stop after safe installation', AceLocale.id: 'Hentikan setelah pemasangan aman'},
     'cancel_and_recover': {AceLocale.en: 'Cancel and recover', AceLocale.id: 'Batalkan dan pulihkan'},
     'checking_other_android_profiles_for_the': {AceLocale.en: 'Checking other Android profiles for the game', AceLocale.id: 'Memeriksa game di profil Android lain'},
-    'error_details': {AceLocale.en: 'Error details', AceLocale.id: 'Rincian galat'},
     'copy_error_details': {AceLocale.en: 'Copy error details', AceLocale.id: 'Salin rincian galat'},
     'error_details_copied': {AceLocale.en: 'Error details copied', AceLocale.id: 'Rincian galat disalin'},
     'the_game_is_installed_but_hidden_or': {AceLocale.en: 'The game is hidden or disabled in the main profile.\n\n1. If the game is hidden, make the game visible.\n2. If the game is disabled, enable the game.\n3. Open the game.\n4. Close the game.\n5. Tap Try again.', AceLocale.id: 'Game tersembunyi atau nonaktif di profil utama.\n\n1. Jika game tersembunyi, tampilkan game.\n2. Jika game nonaktif, aktifkan game.\n3. Buka game.\n4. Tutup game.\n5. Ketuk Coba lagi.'},
@@ -803,10 +799,9 @@ class AceStrings {
     'completed_counts_root': {AceLocale.en: 'Patch complete. The game app was not replaced.\nText tables applied: {text_tables}\nImages applied: {applied_textures}\nText tables skipped: {skipped_tables}\nImages skipped: {skipped_textures}', AceLocale.id: 'Patch selesai. Aplikasi game tidak diganti.\nTabel teks diterapkan: {text_tables}\nGambar diterapkan: {applied_textures}\nTabel teks dilewati: {skipped_tables}\nGambar dilewati: {skipped_textures}'},
     'completed_no_counts': {AceLocale.en: 'Patch complete. Normal game app verified; result counts are unavailable.', AceLocale.id: 'Pemasangan selesai. Patcher memverifikasi aplikasi game normal. Jumlah hasil tidak tersedia.'},
     'completed_no_counts_root': {AceLocale.en: 'Patch complete. The game app was not replaced; result counts are unavailable.', AceLocale.id: 'Pemasangan selesai. Aplikasi game yang terpasang tetap sama. Jumlah hasil tidak tersedia.'},
-    'first_setup_consent': {AceLocale.en: 'The patcher reinstalls the game. This deletes the game\'s local data, downloads, and saved login on this phone.\n\nAfter that, download all game updates again. Then, confirm in the patcher to install the translation.\n\nDirect WeChat or QQ login stops working.\n\nFirst setup has not passed all phone tests.', AceLocale.id: 'Patcher memasang ulang game. Tindakan ini menghapus data lokal, unduhan, dan informasi login game di ponsel ini.\n\nSetelah itu, unduh ulang semua pembaruan game. Lalu, konfirmasikan di patcher untuk memasang terjemahan.\n\nLogin langsung melalui WeChat atau QQ tidak akan berfungsi.\n\nPenyiapan awal belum lulus semua pengujian ponsel.'},
+    'first_setup_consent': {AceLocale.en: 'The patcher reinstalls the game. This deletes the game\'s local data, downloads, and saved login on this phone.\n\nAfter that, download all game updates again (approximately 1.7–2.7 GB). Then, confirm in the patcher to install the translation.\n\nDirect WeChat or QQ login stops working.\n\nFirst setup has not passed all phone tests.', AceLocale.id: 'Patcher memasang ulang game. Tindakan ini menghapus data lokal, unduhan, dan informasi login game di ponsel ini.\n\nSetelah itu, unduh ulang semua pembaruan game (sekitar 1,7–2,7 GB). Lalu, konfirmasikan di patcher untuk memasang terjemahan.\n\nLogin langsung melalui WeChat atau QQ tidak akan berfungsi.\n\nPenyiapan awal belum lulus semua pengujian ponsel.'},
     'setup_update': {AceLocale.en: 'Open the game. Wait for all downloads to finish. Then, close the game.', AceLocale.id: 'Buka game. Tunggu sampai semua unduhan selesai. Lalu, tutup game.'},
     'restore_apk_only': {AceLocale.en: 'The installer restores only the APK for version {version}. The installer keeps the game data.\n\nBefore you open the game, recover any unfinished changes to the package files. Opening the installer does not verify the restoration.', AceLocale.id: 'Pemasang hanya memulihkan APK versi {version}. Data game tetap ada.\n\nSebelum membuka game, pulihkan perubahan file paket yang belum selesai. Membuka pemasang tidak memastikan pemulihan berhasil.'},
-    'progress_step': {AceLocale.en: 'Step {n} of {total}: {step}', AceLocale.id: 'Langkah {n} dari {total}: {step}'},
     'step_device': {AceLocale.en: 'Connect phone', AceLocale.id: 'Hubungkan ponsel'},
     'step_apk': {AceLocale.en: 'Prepare game APK', AceLocale.id: 'Siapkan APK game'},
     'step_access': {AceLocale.en: 'Unlock data access', AceLocale.id: 'Buka akses data'},
@@ -836,7 +831,7 @@ class AceStrings {
     'close_while_busy_title': {AceLocale.en: 'Patch in progress', AceLocale.id: 'Patch sedang berjalan'},
     'close_while_busy': {AceLocale.en: 'If you close this window now, the game can stop working. Run the patcher again to recover the game.\n\nClose the window?', AceLocale.id: 'Menutup sekarang dapat membuat game tidak bisa dibuka sampai patcher dijalankan lagi.\n\nTetap tutup?'},
     'reinstall_required_title': {AceLocale.en: 'Reinstall required', AceLocale.id: 'Perlu pasang ulang'},
-    'reinstall_required': {AceLocale.en: 'The patcher must reinstall the game with its own signature.\n\nThis deletes the local game data. The game downloads approximately 1.7 GB again.\n\nDirect WeChat or QQ login stops working. Use Scan to login.', AceLocale.id: 'Patcher harus memasang ulang game dengan tanda tangannya sendiri.\n\nTindakan ini menghapus data game lokal. Game akan mengunduh ulang sekitar 1,7 GB.\n\nLogin langsung melalui WeChat atau QQ tidak akan berfungsi. Gunakan Scan to login.'},
+    'reinstall_required': {AceLocale.en: 'The patcher must reinstall the game with its own signature.\n\nThis deletes the local game data. The game downloads approximately 1.7–2.7 GB again.\n\nDirect WeChat or QQ login stops working. Use Scan to login.', AceLocale.id: 'Patcher harus memasang ulang game dengan tanda tangannya sendiri.\n\nTindakan ini menghapus data game lokal. Game akan mengunduh ulang sekitar 1,7–2,7 GB.\n\nLogin langsung melalui WeChat atau QQ tidak akan berfungsi. Gunakan Scan to login.'},
     'delete_data_and_reinstall': {AceLocale.en: 'Delete data and reinstall', AceLocale.id: 'Hapus data dan pasang ulang'},
     'download_game_data_title': {AceLocale.en: 'Download game data', AceLocale.id: 'Unduh data game'},
     'download_game_data': {AceLocale.en: '1. Open the game on the phone.\n2. Accept the policies.\n3. Wait for the download to finish and the login screen to appear.\n4. Close the game.\n5. Click Downloads finished.', AceLocale.id: '1. Buka game di ponsel.\n2. Setujui kebijakan game.\n3. Tunggu sampai unduhan selesai dan layar login muncul.\n4. Tutup game.\n5. Klik Unduhan selesai.'},
@@ -1027,7 +1022,6 @@ class AceStrings {
     'pc_remove_confirmation': {AceLocale.en: 'The game shows Chinese text again. The patcher keeps the game data.', AceLocale.id: 'Teks game kembali berbahasa Tionghoa. Data game tetap ada.'},
     'pc_close_wait_title': {AceLocale.en: 'Please wait', AceLocale.id: 'Mohon tunggu'},
     'pc_close_wait': {AceLocale.en: 'The patcher is changing the game files. Wait for the operation to finish. Then, close the window.', AceLocale.id: 'Patcher sedang mengubah file game. Tunggu sampai proses selesai. Tutup jendela.'},
-    'start_patching': {AceLocale.en: 'Start patching', AceLocale.id: 'Mulai terjemahkan'},
     'translation_language': {AceLocale.en: 'Translation language', AceLocale.id: 'Bahasa terjemahan'},
     'connection_method': {AceLocale.en: 'Connection method', AceLocale.id: 'Metode koneksi'},
     'connection_wireless_description': {AceLocale.en: 'No other app necessary', AceLocale.id: 'Tanpa aplikasi tambahan'},

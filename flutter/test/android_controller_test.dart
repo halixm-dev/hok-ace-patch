@@ -1164,6 +1164,63 @@ void main() {
       expect(elapsedText(const Duration(hours: 1, minutes: 3, seconds: 4)), '1:03:04');
     });
 
+    testWidgets('keeps the log between the two jobs of one patch and clears it for a new patch', (tester) async {
+      Map<String, dynamic> start(String action) => <String, dynamic>{
+        'step': 'start',
+        'request': <String, dynamic>{'action': action, 'flow': 'flow-1'},
+      };
+      final host = _FakeAndroidHostClient()
+        ..flowResponses['start'] = start('prepare')
+        ..flowResponses['advance'] = start('patch');
+      final controller = AndroidController(
+        host: host,
+        now: () => DateTime(2026, 12, 30, 21, 21, 33),
+      );
+      addTearDown(host.close);
+
+      Future<void> report(String line) async {
+        host.eventController.add(
+          AndroidPlatformEvent(type: AndroidEventType.workerProgress, line: line),
+        );
+        await tester.pump();
+      }
+
+      Future<void> finish(String record) async {
+        host.serviceWorking = false;
+        host.eventController.add(
+          AndroidPlatformEvent(
+            type: AndroidEventType.workerFinished,
+            record: record,
+          ),
+        );
+        await tester.pump();
+      }
+
+      await controller.initialize(language: AceLocale.en, autoResume: false);
+      await controller.startTranslate();
+      await report('Checking saved normal and access APKs');
+      await finish('{"status":"prepared","action":"prepare"}');
+      expect(host.startedWorkerActions, hasLength(2));
+      await report('Opening game data access');
+      expect(controller.liveMessages, <String>[
+        '21:21:33  Checking saved normal and access APKs',
+        '21:21:33  Opening game data access',
+      ]);
+
+      host.flowResponses['advance'] = <String, dynamic>{
+        'step': 'end',
+        'end': 'result',
+        'record': <String, dynamic>{'status': 'complete', 'action': 'patch'},
+      };
+      await finish('{"status":"complete","action":"patch"}');
+      expect(controller.route, AndroidScreenRoute.completed);
+
+      await controller.startTranslate();
+      expect(controller.route, AndroidScreenRoute.running);
+      expect(controller.liveMessages, isEmpty);
+      controller.dispose();
+    });
+
     testWidgets('tracks live elapsed timer, captures resultDuration, and resets on endFlow, new flow, and dispose', (tester) async {
       final host = _FakeAndroidHostClient()
         ..flowResponses['start'] = <String, dynamic>{
@@ -1346,9 +1403,9 @@ void main() {
     test('silent update check stays quiet unless available and promotes on manual check', () async {
       final host = _FakeAndroidHostClient();
       var calls = 0;
-      var nextResult = const AndroidUpdateInfo(
+      var nextResult = AndroidUpdateInfo(
         available: false,
-        message: 'Up to date',
+        message: (_) => 'Up to date',
       );
       final controller = AndroidController(
         host: host,
@@ -1370,9 +1427,9 @@ void main() {
       expect(controller.updateInfo, isNull);
 
       // Error stays quiet.
-      nextResult = const AndroidUpdateInfo(
+      nextResult = AndroidUpdateInfo(
         available: false,
-        message: 'Offline',
+        message: (_) => 'Offline',
         isError: true,
       );
       await controller.checkForUpdates(silent: true);
@@ -1380,13 +1437,13 @@ void main() {
       expect(controller.updateInfo, isNull);
 
       // Available update populates updateInfo and suppresses duplicate silent checks.
-      nextResult = const AndroidUpdateInfo(
+      nextResult = AndroidUpdateInfo(
         available: true,
         latestVersion: '2.1.6.0',
         changelog: '• Auto update prompt',
         downloadUrl:
             'https://github.com/halixm-dev/hok-ace-patch/releases/download/android-v2.1.6.0/hok-ace-patch.apk',
-        message: 'Update available',
+        message: (_) => 'Update available',
       );
       await controller.checkForUpdates(silent: true);
       expect(calls, 3);
@@ -1421,14 +1478,14 @@ void main() {
       expect(promoted.updateChecking, isTrue);
 
       gate.complete(
-        const AndroidUpdateInfo(
+        AndroidUpdateInfo(
           available: false,
-          message: 'You have the latest patcher version.',
+          message: (_) => 'You have the latest patcher version.',
         ),
       );
       await silentFuture;
       expect(promoted.updateInfo?.available, isFalse);
-      expect(promoted.updateInfo?.message, 'You have the latest patcher version.');
+      expect(promoted.updateInfo?.message(const AceStrings(AceLocale.en)), 'You have the latest patcher version.');
     });
 
     test('parseUpdateReleaseBody preserves bytes/sha256 and rejects missing or invalid bytes', () async {
@@ -1469,7 +1526,7 @@ void main() {
       final missingBytes = await controller.parseUpdateReleaseBody('{}');
       expect(missingBytes.available, isFalse);
       expect(missingBytes.isError, isTrue);
-      expect(missingBytes.message, en.theReleaseInformationCouldNotBe);
+      expect(missingBytes.message(en), en.theReleaseInformationCouldNotBe);
 
       host.flowResponses['parse_update'] = <String, dynamic>{
         'outcome': 'available',
@@ -1482,7 +1539,7 @@ void main() {
       final zeroBytes = await controller.parseUpdateReleaseBody('{}');
       expect(zeroBytes.available, isFalse);
       expect(zeroBytes.isError, isTrue);
-      expect(zeroBytes.message, en.theReleaseInformationCouldNotBe);
+      expect(zeroBytes.message(en), en.theReleaseInformationCouldNotBe);
     });
 
     test('in-app update happy path tracks progress, verifies, launches installer, and never calls openUrl', () async {
@@ -1498,7 +1555,7 @@ void main() {
             downloadCompleter.future;
       final controller = AndroidController(
         host: host,
-        onCheckUpdate: (_) async => const AndroidUpdateInfo(
+        onCheckUpdate: (_) async => AndroidUpdateInfo(
           available: true,
           latestVersion: '2.2.0.0',
           changelog: '- In-app updater',
@@ -1506,7 +1563,7 @@ void main() {
               'https://github.com/halixm-dev/hok-ace-patch/releases/download/v2.2.0.0/app.apk',
           bytes: 4096,
           sha256: 'deadbeef',
-          message: 'A newer patcher version is available.',
+          message: (_) => 'A newer patcher version is available.',
         ),
       );
       addTearDown(() async {
@@ -1573,13 +1630,13 @@ void main() {
         );
       final controller = AndroidController(
         host: host,
-        onCheckUpdate: (_) async => const AndroidUpdateInfo(
+        onCheckUpdate: (_) async => AndroidUpdateInfo(
           available: true,
           latestVersion: '2.2.0.0',
           changelog: '- Needs install permission',
           downloadUrl: 'https://example.com/app.apk',
           bytes: 2048,
-          message: 'A newer patcher version is available.',
+          message: (_) => 'A newer patcher version is available.',
         ),
       );
       addTearDown(() async {
@@ -1623,13 +1680,13 @@ void main() {
             downloadCompleter.future;
       final controller = AndroidController(
         host: host,
-        onCheckUpdate: (_) async => const AndroidUpdateInfo(
+        onCheckUpdate: (_) async => AndroidUpdateInfo(
           available: true,
           latestVersion: '2.2.0.0',
           changelog: '- Cancel test',
           downloadUrl: 'https://example.com/app.apk',
           bytes: 2048,
-          message: 'A newer patcher version is available.',
+          message: (_) => 'A newer patcher version is available.',
         ),
       );
       addTearDown(() async {
@@ -1679,13 +1736,13 @@ void main() {
       final host = _FakeAndroidHostClient();
       final controller = AndroidController(
         host: host,
-        onCheckUpdate: (_) async => const AndroidUpdateInfo(
+        onCheckUpdate: (_) async => AndroidUpdateInfo(
           available: true,
           latestVersion: '2.2.0.0',
           changelog: '- Failure mapping',
           downloadUrl: 'https://example.com/app.apk',
           bytes: 2048,
-          message: 'A newer patcher version is available.',
+          message: (_) => 'A newer patcher version is available.',
         ),
       );
       addTearDown(() async {
@@ -1701,7 +1758,7 @@ void main() {
       );
       expect(await controller.downloadAndInstallUpdate(), isFalse);
       expect(controller.updateInfo?.isError, isTrue);
-      expect(controller.updateInfo?.message, en.selfUpdateStorage);
+      expect(controller.updateInfo?.message(en), en.selfUpdateStorage);
 
       host.nextDownloadResult = const AndroidUpdateDownloadResult(
         ok: false,
@@ -1709,7 +1766,7 @@ void main() {
       );
       expect(await controller.downloadAndInstallUpdate(), isFalse);
       expect(controller.updateInfo?.isError, isTrue);
-      expect(controller.updateInfo?.message, en.selfUpdateIncompatible);
+      expect(controller.updateInfo?.message(en), en.selfUpdateIncompatible);
 
       host.nextDownloadResult = const AndroidUpdateDownloadResult(
         ok: false,
@@ -1717,7 +1774,7 @@ void main() {
       );
       expect(await controller.downloadAndInstallUpdate(), isFalse);
       expect(controller.updateInfo?.isError, isTrue);
-      expect(controller.updateInfo?.message, en.selfUpdateDownloadFailed);
+      expect(controller.updateInfo?.message(en), en.selfUpdateDownloadFailed);
 
       // Installer unavailable deletes cached APK and shows installer unavailable error.
       host.nextDownloadResult = const AndroidUpdateDownloadResult(
@@ -1728,7 +1785,7 @@ void main() {
       host.openUpdateApkInstallerResult = false;
       expect(await controller.downloadAndInstallUpdate(), isFalse);
       expect(controller.updateInfo?.isError, isTrue);
-      expect(controller.updateInfo?.message, en.selfUpdateInstallerUnavailable);
+      expect(controller.updateInfo?.message(en), en.selfUpdateInstallerUnavailable);
       expect(host.deletedUpdateApks, contains('bad-installer.apk'));
 
       // Installer opens, then native ActivityResultListener reports install failure.
@@ -1742,7 +1799,7 @@ void main() {
       );
       await Future<void>.delayed(Duration.zero);
       expect(controller.updateInfo?.isError, isTrue);
-      expect(controller.updateInfo?.message, en.selfUpdateInstallFailed);
+      expect(controller.updateInfo?.message(en), en.selfUpdateInstallFailed);
     });
 
     test('fail-closed guard blocks download and installer launch when busy, pending, recovery, or unreadable', () async {
@@ -1754,13 +1811,13 @@ void main() {
         );
       final controller = AndroidController(
         host: host,
-        onCheckUpdate: (_) async => const AndroidUpdateInfo(
+        onCheckUpdate: (_) async => AndroidUpdateInfo(
           available: true,
           latestVersion: '2.2.0.0',
           changelog: '- Blocked work',
           downloadUrl: 'https://example.com/app.apk',
           bytes: 2048,
-          message: 'A newer patcher version is available.',
+          message: (_) => 'A newer patcher version is available.',
         ),
       );
       addTearDown(() async {
@@ -1775,7 +1832,7 @@ void main() {
       expect(await controller.downloadAndInstallUpdate(), isFalse);
       expect(controller.updateInfo?.isError, isTrue);
       expect(
-        controller.updateInfo?.message,
+        controller.updateInfo?.message(en),
         en.finishPatchingOrRecoveryBefore,
       );
       expect(host.downloadRequests, isEmpty);
@@ -1815,7 +1872,7 @@ void main() {
       expect(await controller.downloadAndInstallUpdate(), isFalse);
       expect(controller.updateInfo?.isError, isTrue);
       expect(
-        controller.updateInfo?.message,
+        controller.updateInfo?.message(en),
         en.finishPatchingOrRecoveryBefore,
       );
       expect(host.downloadRequests, isEmpty);
@@ -1839,7 +1896,7 @@ void main() {
       expect(await controller.downloadAndInstallUpdate(), isFalse);
       expect(controller.updateInfo?.isError, isTrue);
       expect(
-        controller.updateInfo?.message,
+        controller.updateInfo?.message(en),
         en.finishPatchingOrRecoveryBefore,
       );
       expect(host.updateInstallerFiles, isEmpty);

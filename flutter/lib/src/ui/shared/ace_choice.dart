@@ -28,14 +28,24 @@ class AceSegmentedButton extends StatelessWidget {
       constraints: BoxConstraints(minHeight: minHeight),
       child: OutlinedButton(
         onPressed: onPressed,
-        style: OutlinedButton.styleFrom(
-          backgroundColor: selected ? AceColors.panelBottom : AceColors.surface,
-          foregroundColor: selected ? AceColors.onPanel : AceColors.ink,
-          disabledBackgroundColor: selected
-              ? AceColors.disabledFill
-              : AceColors.surface,
-          disabledForegroundColor: AceColors.disabledText,
-        ),
+        style:
+            OutlinedButton.styleFrom(
+              backgroundColor: selected
+                  ? AceColors.panelBottom
+                  : AceColors.surface,
+              foregroundColor: selected ? AceColors.onPanel : AceColors.ink,
+              disabledBackgroundColor: selected
+                  ? AceColors.disabledFill
+                  : AceColors.surface,
+              disabledForegroundColor: AceColors.disabledText,
+            ).copyWith(
+              side: selected
+                  ? aceFocusSide(
+                      AceColors.accentGold,
+                      rest: const BorderSide(color: AceColors.outline),
+                    )
+                  : null,
+            ),
         child: Text(label),
       ),
     );
@@ -87,7 +97,8 @@ class AceChoiceTile extends StatelessWidget {
       child: InkWell(
         onTap: enabled ? onTap : null,
         borderRadius: BorderRadius.circular(AceRadius.field),
-        child: Container(
+        // Ink, not Container: an opaque Container hides the press and focus colors.
+        child: Ink(
           padding: const EdgeInsets.symmetric(
             horizontal: AceSpace.sm,
             vertical: AceSpace.sm,

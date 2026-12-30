@@ -56,7 +56,7 @@ the trailing edge in that order. The probe rendered the wait state with inert ac
 ### Flutter shared widgets (2026-12-18)
 
 The Flutter cutover app shares its surface cards, status pills, notice banners, responsive two-column
-layout, segmented controls, choice tiles, language selector, dialogs, folder field, error card, log box,
+layout, segmented controls, choice tiles, language selector, dialogs, folder field, log box,
 activity card, and progress widgets from `flutter/lib/src/ui/shared/` between the PC and Android
 workspaces (and the USB and shell surfaces where the same control applies). Existing widget keys,
 labels, semantics, and tests are preserved. Android provider-readiness and guide projection lives in
@@ -183,6 +183,35 @@ gallery cover the result; it has not run on a phone or a real Windows install.
   target switch gives its locked reason in a tooltip. A game that another patcher translated still gets
   the clear-data steps from the error that stops the run. Consent, data-loss, login, and privacy
   text was shortened, but every fact in it stays.
+
+#### UI review fixes (2026-12-30)
+
+A review against `DESIGN.md` and the `ui-ux-pro-max` skill found ten defects. Widget tests and the
+rendered gallery cover the fixes; none has run on a phone, with a screen reader, or in a Windows build.
+
+- **Hidden errors:** the re-download wait, storage wait, result, and space-freed cards now show
+  `lastError` above their buttons. Before, a failed *Open game* on the re-download card showed nothing.
+- **Log scrolling:** the elapsed clock returned the running log to its end every second, even during a
+  drag, and the PC log never moved. `AceLogBox` now follows new lines on all three targets until the player
+  scrolls back, and again once they return to the end.
+- **Log between jobs:** one patch starts two workers, prepare and patch, and the second start cleared the
+  Android log. The log now clears only when a new run starts, as the elapsed clock does.
+- **Choice tiles:** `AceChoiceTile` paints its fill with `Ink`. The former `Container` covered the press
+  and focus colors.
+- **Dialogs:** every dialog scrolls. At 200% text on a 360 × 640 screen, the Remove translation message
+  had lost its last sentence.
+- **Current step on Android:** the worker already saved its step in `worker-state.json`, but the Flutter port
+  had dropped the Kotlin app's display of it. The running card reads the record every two seconds and shows
+  its name, *Build translation*. An action shows no step until its first line, and recovery has none.
+  The line has no step number on Android or USB: a patch that finds no file to write skips *Write
+  translation*, and a number then looked like a fault.
+- **Reason for a stop:** *Work stopped* on PC and USB was an empty card with the cause in a second card below.
+  The cause and *Send log* are now in the status card. `AceErrorCard` and the `error_details` string are gone.
+- **Reinstall consent:** the USB dialog has the two Android checkboxes, and both platforms give the
+  1.7–2.7 GB download.
+- **Keyboard focus:** focus changed a button's fill by about 1.2:1. It now adds a 2 px border above 3:1.
+- **Screen readers:** card titles are headings on every target, and Android announces its status, step, and
+  errors.
 
 ## Original design report (2026-10-23)
 

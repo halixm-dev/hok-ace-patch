@@ -398,7 +398,7 @@
       "kind": "button",
       "refersTo": "button-primary",
       "description": "Desktop treatment for the current patching action.",
-      "html": "<button class=\"ds-primary\">Start patching</button>",
+      "html": "<button class=\"ds-primary\">Start</button>",
       "css": ".ds-primary { font:600 14px Commissioner,sans-serif; border-radius:12px; min-height:36px; padding:0 12px; background:#262B73; color:#fff; border:2px solid #262B73; min-height:44px; } .ds-primary:hover { background:#343B8E; } .ds-primary:focus-visible,.ds-target-selected:focus-visible { border-color:#BFC6FF; } .ds-secondary:focus-visible,.ds-target:focus-visible { border-color:#343B8E; }"
     },
     {

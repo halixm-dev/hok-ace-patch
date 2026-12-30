@@ -27,7 +27,6 @@ class PcWorkspace extends StatefulWidget {
 }
 
 class _PcWorkspaceState extends State<PcWorkspace> {
-  final ScrollController _logScrollController = ScrollController();
   bool _redownloadDialogOpen = false;
 
   @override
@@ -80,6 +79,7 @@ class _PcWorkspaceState extends State<PcWorkspace> {
               final strings = widget.strings;
               final view = widget.controller.buildView(strings, widget.locale);
               return AlertDialog(
+                scrollable: true,
                 backgroundColor: AceColors.cardSolid,
                 surfaceTintColor: Colors.transparent,
                 shape: RoundedRectangleBorder(
@@ -155,7 +155,6 @@ class _PcWorkspaceState extends State<PcWorkspace> {
   @override
   void dispose() {
     widget.controller.removeListener(_handleControllerChanged);
-    _logScrollController.dispose();
     super.dispose();
   }
 
@@ -198,6 +197,7 @@ class _PcWorkspaceState extends State<PcWorkspace> {
           showLauncherNote: !_redownloadDialogOpen,
           onRemove: () => _confirmRemove(context),
           onOpenLauncher: () => ctrl.openGameLauncher(),
+          onSendLog: widget.onSendLog,
           onDownloadsFinished: () =>
               ctrl.downloadsFinished(language: widget.locale),
         );
@@ -221,22 +221,12 @@ class _PcWorkspaceState extends State<PcWorkspace> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             AceResponsiveTwoColumn(primary: statusCard, secondary: setupCard),
-            if (view.errorText != null) ...[
-              const SizedBox(height: AceSpace.md),
-              AceErrorCard(
-                title: strings.errorDetails,
-                errorText: view.errorText!,
-                sendLogLabel: strings.sendLog,
-                onSendLog: widget.onSendLog,
-              ),
-            ],
             const SizedBox(height: AceSpace.md),
             AceActivityCard(
               title: strings.patchingActivity,
               text: ctrl.logs.join('\n'),
               showSendLog: view.showActivitySendLog,
               sendLogLabel: strings.sendLog,
-              scrollController: _logScrollController,
               showScrollbar: true,
               onSendLog: widget.onSendLog,
             ),
@@ -257,6 +247,7 @@ class _PcStatusCard extends StatelessWidget {
     required this.onRemove,
     required this.onOpenLauncher,
     required this.onDownloadsFinished,
+    required this.onSendLog,
   });
 
   final AceStrings strings;
@@ -267,6 +258,7 @@ class _PcStatusCard extends StatelessWidget {
   final VoidCallback onRemove;
   final VoidCallback onOpenLauncher;
   final VoidCallback onDownloadsFinished;
+  final VoidCallback? onSendLog;
 
   @override
   Widget build(BuildContext context) {
@@ -300,14 +292,10 @@ class _PcStatusCard extends StatelessWidget {
               if (view.showHeading) ...[
                 if (view.showStateLabel)
                   const SizedBox(height: AceSpace.sm),
-                Semantics(
+                AceHeading(
+                  view.heading,
+                  color: headingTone.foreground,
                   liveRegion: true,
-                  child: Text(
-                    view.heading,
-                    style: AceType.heading.copyWith(
-                      color: headingTone.foreground,
-                    ),
-                  ),
                 ),
               ],
               if (view.detail.isNotEmpty) ...[
@@ -315,6 +303,14 @@ class _PcStatusCard extends StatelessWidget {
                 Text(
                   view.detail,
                   style: AceType.body.copyWith(color: AceColors.textMuted),
+                ),
+              ],
+              if (view.errorText != null) ...[
+                const SizedBox(height: AceSpace.sm),
+                AceNoticeBanner(
+                  text: view.errorText!,
+                  tone: AceTone.error,
+                  width: double.infinity,
                 ),
               ],
               if (view.notice.isNotEmpty) ...[
@@ -373,18 +369,23 @@ class _PcStatusCard extends StatelessWidget {
                       ] else ...[
                         FilledButton(
                           onPressed: view.installEnabled ? onInstall : null,
-                        child: Text(view.installText),
-                      ),
-                      OutlinedButton(
-                        onPressed: view.checkEnabled ? onCheck : null,
-                        child: Text(strings.pcCheck),
-                      ),
-                      if (view.removeEnabled)
+                          child: Text(view.installText),
+                        ),
+                        OutlinedButton(
+                          onPressed: view.checkEnabled ? onCheck : null,
+                          child: Text(strings.pcCheck),
+                        ),
+                      ],
+                      if (view.errorText != null && onSendLog != null)
+                        OutlinedButton(
+                          onPressed: onSendLog,
+                          child: Text(strings.sendLog),
+                        ),
+                      if (!view.showRedownloadActions && view.removeEnabled)
                         TextButton(
                           onPressed: onRemove,
                           child: Text(strings.removeTranslation),
                         ),
-                      ],
                     ],
                   ),
               ],
@@ -425,7 +426,7 @@ class _PcSetupCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(strings.pcSetup, style: AceType.heading),
+          AceHeading(strings.pcSetup),
           const SizedBox(height: AceSpace.sm),
           AceFolderField(
             label: strings.pcGameFolderLabel,

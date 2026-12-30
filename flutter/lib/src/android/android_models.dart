@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:hokace_android/hokace_android.dart';
 
+import '../update/update_message.dart';
+
 /// Deterministic route step returned by Rust `route::choose`.
 enum AndroidRouteStep {
   verify('VERIFY'),
@@ -206,7 +208,6 @@ class AndroidWorkerRecord {
     this.run,
     this.progress,
     this.step,
-    this.steps,
     this.stopping = false,
     this.error,
     this.errorType,
@@ -231,7 +232,6 @@ class AndroidWorkerRecord {
       run: json['run'] as String?,
       progress: json['progress'] as String?,
       step: json['step'] as String?,
-      steps: json['steps'] as int?,
       stopping: (json['stopping'] as bool?) ?? false,
       error: json['error'] as String?,
       errorType: json['error_type'] as String?,
@@ -266,7 +266,6 @@ class AndroidWorkerRecord {
   final String? run;
   final String? progress;
   final String? step;
-  final int? steps;
   final bool stopping;
   final String? error;
   final String? errorType;
@@ -534,7 +533,7 @@ class AndroidUpdateInfo {
   });
 
   final bool available;
-  final String message;
+  final UpdateMessage message;
   final String? latestVersion;
   final String changelog;
   final String? downloadUrl;
@@ -545,7 +544,7 @@ class AndroidUpdateInfo {
 
   AndroidUpdateInfo copyWith({
     bool? available,
-    String? message,
+    UpdateMessage? message,
     String? latestVersion,
     String? changelog,
     String? downloadUrl,
@@ -568,7 +567,7 @@ class AndroidUpdateInfo {
     );
   }
 
-  AndroidUpdateInfo withError(String nextMessage) {
+  AndroidUpdateInfo withError(UpdateMessage nextMessage) {
     return AndroidUpdateInfo(
       available: available,
       message: nextMessage,

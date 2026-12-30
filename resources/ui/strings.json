@@ -1434,14 +1434,16 @@
     },
     "i_accept_deletion_of_the_games_local": {
       "platforms": [
-        "android"
+        "android",
+        "windows"
       ],
       "en": "I accept deletion of the game's local data",
       "id": "Saya menyetujui penghapusan data lokal game"
     },
     "i_will_use_scan_to_login": {
       "platforms": [
-        "android"
+        "android",
+        "windows"
       ],
       "en": "I will use Scan to login",
       "id": "Saya akan menggunakan Scan to login"
@@ -1726,14 +1728,6 @@
       "en": "Checking other Android profiles for the game",
       "id": "Memeriksa game di profil Android lain"
     },
-    "error_details": {
-      "platforms": [
-        "android",
-        "windows"
-      ],
-      "en": "Error details",
-      "id": "Rincian galat"
-    },
     "copy_error_details": {
       "platforms": [
         "android"
@@ -1825,8 +1819,8 @@
       "platforms": [
         "android"
       ],
-      "en": "The patcher reinstalls the game. This deletes the game's local data, downloads, and saved login on this phone.\n\nAfter that, download all game updates again. Then, confirm in the patcher to install the translation.\n\nDirect WeChat or QQ login stops working.\n\nFirst setup has not passed all phone tests.",
-      "id": "Patcher memasang ulang game. Tindakan ini menghapus data lokal, unduhan, dan informasi login game di ponsel ini.\n\nSetelah itu, unduh ulang semua pembaruan game. Lalu, konfirmasikan di patcher untuk memasang terjemahan.\n\nLogin langsung melalui WeChat atau QQ tidak akan berfungsi.\n\nPenyiapan awal belum lulus semua pengujian ponsel.",
+      "en": "The patcher reinstalls the game. This deletes the game's local data, downloads, and saved login on this phone.\n\nAfter that, download all game updates again (approximately 1.7–2.7 GB). Then, confirm in the patcher to install the translation.\n\nDirect WeChat or QQ login stops working.\n\nFirst setup has not passed all phone tests.",
+      "id": "Patcher memasang ulang game. Tindakan ini menghapus data lokal, unduhan, dan informasi login game di ponsel ini.\n\nSetelah itu, unduh ulang semua pembaruan game (sekitar 1,7–2,7 GB). Lalu, konfirmasikan di patcher untuk memasang terjemahan.\n\nLogin langsung melalui WeChat atau QQ tidak akan berfungsi.\n\nPenyiapan awal belum lulus semua pengujian ponsel.",
       "draft": true
     },
     "setup_update": {
@@ -1843,15 +1837,6 @@
       ],
       "en": "The installer restores only the APK for version {version}. The installer keeps the game data.\n\nBefore you open the game, recover any unfinished changes to the package files. Opening the installer does not verify the restoration.",
       "id": "Pemasang hanya memulihkan APK versi {version}. Data game tetap ada.\n\nSebelum membuka game, pulihkan perubahan file paket yang belum selesai. Membuka pemasang tidak memastikan pemulihan berhasil."
-    },
-    "progress_step": {
-      "platforms": [
-        "android",
-        "windows"
-      ],
-      "en": "Step {n} of {total}: {step}",
-      "id": "Langkah {n} dari {total}: {step}",
-      "draft": true
     },
     "step_device": {
       "platforms": [
@@ -2090,8 +2075,8 @@
       "platforms": [
         "windows"
       ],
-      "en": "The patcher must reinstall the game with its own signature.\n\nThis deletes the local game data. The game downloads approximately 1.7 GB again.\n\nDirect WeChat or QQ login stops working. Use Scan to login.",
-      "id": "Patcher harus memasang ulang game dengan tanda tangannya sendiri.\n\nTindakan ini menghapus data game lokal. Game akan mengunduh ulang sekitar 1,7 GB.\n\nLogin langsung melalui WeChat atau QQ tidak akan berfungsi. Gunakan Scan to login.",
+      "en": "The patcher must reinstall the game with its own signature.\n\nThis deletes the local game data. The game downloads approximately 1.7–2.7 GB again.\n\nDirect WeChat or QQ login stops working. Use Scan to login.",
+      "id": "Patcher harus memasang ulang game dengan tanda tangannya sendiri.\n\nTindakan ini menghapus data game lokal. Game akan mengunduh ulang sekitar 1,7–2,7 GB.\n\nLogin langsung melalui WeChat atau QQ tidak akan berfungsi. Gunakan Scan to login.",
       "draft": true
     },
     "delete_data_and_reinstall": {
@@ -3608,13 +3593,6 @@
       "en": "The patcher is changing the game files. Wait for the operation to finish. Then, close the window.",
       "id": "Patcher sedang mengubah file game. Tunggu sampai proses selesai. Tutup jendela.",
       "draft": true
-    },
-    "start_patching": {
-      "en": "Start patching",
-      "id": "Mulai terjemahkan",
-      "platforms": [
-        "android"
-      ]
     },
     "translation_language": {
       "en": "Translation language",

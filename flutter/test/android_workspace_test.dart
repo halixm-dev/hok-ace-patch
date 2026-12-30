@@ -572,7 +572,7 @@ void main() {
     expect(find.text(en.providerWireless), findsOneWidget);
     expect(find.text(en.providerShizuku), findsOneWidget);
     expect(find.text(en.providerRoot), findsOneWidget);
-    expect(find.text(en.startPatching), findsOneWidget);
+    expect(find.text(en.start), findsOneWidget);
 
     // Toggle Shizuku guide on.
     await tester.ensureVisible(find.byKey(const ValueKey<String>('android-guide-toggle')));
@@ -699,7 +699,7 @@ void main() {
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
 
-    expect(find.text(en.startPatching), findsOneWidget);
+    expect(find.text(en.start), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('wireless-pairing-panel')), findsNothing);
   });
 
@@ -1156,13 +1156,13 @@ void main() {
           return 'K7Q2MX';
         },
       ),
-      onCheckUpdate: (_) async => const AndroidUpdateInfo(
+      onCheckUpdate: (_) async => AndroidUpdateInfo(
         available: true,
         latestVersion: '1.12.0.0',
         changelog: '- Faster Android patching',
         downloadUrl: 'https://github.com/halixm-dev/hok-ace-patch/releases/download/v1.12.0.0/app.apk',
         bytes: 1024,
-        message: 'A newer patcher version is available.',
+        message: (_) => 'A newer patcher version is available.',
       ),
     );
     addTearDown(controller.dispose);
@@ -1350,12 +1350,12 @@ void main() {
 
     // Complete update check with available update; verify badge & tooltip.
     updateCompleter.complete(
-      const AndroidUpdateInfo(
+      AndroidUpdateInfo(
         available: true,
         latestVersion: '2.9.0.0',
         changelog: '- Test update',
         downloadUrl: 'https://example.invalid/app.apk',
-        message: 'Update ready.',
+        message: (_) => 'Update ready.',
       ),
     );
     await tester.pumpAndSettle();
@@ -1388,6 +1388,33 @@ void main() {
     expect(find.byKey(const ValueKey<String>('android-export-log-button')), findsNothing);
     await tester.tapAt(Offset.zero);
     await tester.pumpAndSettle();
+  });
+
+  _testAndroidWidgets('update card follows a language change', (tester) async {
+    const en = AceStrings(AceLocale.en);
+    const id = AceStrings(AceLocale.id);
+    final host = _FakeAndroidHost();
+    addTearDown(host.dispose);
+    final controller = AndroidController(
+      host: host,
+      onCheckUpdate: (_) async => AndroidUpdateInfo(
+        available: false,
+        message: (strings) => strings.youHaveTheLatestPatcherVersion,
+      ),
+    );
+    addTearDown(controller.dispose);
+    await controller.initialize(language: AceLocale.en, autoResume: false);
+    await controller.checkForUpdates();
+    await tester.pumpWidget(_Harness(controller: controller));
+    await tester.pumpAndSettle();
+    expect(find.text(en.youHaveTheLatestPatcherVersion), findsOneWidget);
+
+    final indonesian = find.text('Bahasa Indonesia');
+    await tester.ensureVisible(indonesian);
+    await tester.tap(indonesian);
+    await tester.pumpAndSettle();
+    expect(find.text(id.youHaveTheLatestPatcherVersion), findsOneWidget);
+    expect(find.text(en.youHaveTheLatestPatcherVersion), findsNothing);
   });
 
   _testAndroidWidgets(
@@ -2536,13 +2563,13 @@ void main() {
       addTearDown(host.dispose);
       final controller = AndroidController(
         host: host,
-        onCheckUpdate: (_) async => const AndroidUpdateInfo(
+        onCheckUpdate: (_) async => AndroidUpdateInfo(
           available: true,
           latestVersion: '2.3.0.0',
           changelog: '',
           downloadUrl: 'https://example.com/hok-ace-2.3.0.0.apk',
           bytes: 4096,
-          message: 'A newer patcher version is available.',
+          message: (_) => 'A newer patcher version is available.',
         ),
       );
       addTearDown(controller.dispose);
@@ -2660,4 +2687,323 @@ void main() {
       expect(downloadButton.onPressed, isNull);
     },
   );
+
+  _testAndroidWidgets(
+    'shows a failed action on the storage, re-download, and result cards',
+    (tester) async {
+      const en = AceStrings(AceLocale.en);
+      final savedRun = <String, dynamic>{
+        'id': 'run-1',
+        'action': 'translate',
+        'lifecycle': 'claimed',
+      };
+
+      // Re-download wait: the game does not open.
+      final redownloadHost = _FakeAndroidHost()
+        ..openGameResult = false
+        ..reopenPayload = _FakeAndroidHost._reopenJson(
+          pendingWork: true,
+          wait: 'REDOWNLOAD_DOWNLOAD',
+          savedRun: savedRun,
+        );
+      addTearDown(redownloadHost.dispose);
+      final redownload = AndroidController(host: redownloadHost);
+      addTearDown(redownload.dispose);
+      await redownload.initialize(language: AceLocale.en, autoResume: false);
+      await tester.pumpWidget(
+        _Harness(key: const ValueKey('redownload'), controller: redownload),
+      );
+      await tester.pump();
+      final redownloadOpen = find.byKey(
+        const ValueKey<String>('android-redownload-open-game-button'),
+      );
+      await tester.ensureVisible(redownloadOpen);
+      await tester.tap(redownloadOpen);
+      await tester.pump();
+      expect(redownload.route, AndroidScreenRoute.redownloadWait);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey<String>('android-redownload-wait-card')),
+          matching: find.text(en.theGameCannotBeOpenedUseRecovery),
+        ),
+        findsOneWidget,
+      );
+
+      // Storage wait: Try again fails.
+      final storageHost = _FakeAndroidHost()
+        ..reopenPayload = _FakeAndroidHost._reopenJson(
+          pendingWork: true,
+          wait: 'STORAGE',
+          savedRun: savedRun,
+        );
+      storageHost.flowResponses['resume_storage_wait'] = <String, dynamic>{
+        'step': 'end',
+        'end': 'could_not_start',
+      };
+      addTearDown(storageHost.dispose);
+      final storage = AndroidController(host: storageHost);
+      addTearDown(storage.dispose);
+      await storage.initialize(language: AceLocale.en, autoResume: false);
+      await tester.pumpWidget(
+        _Harness(key: const ValueKey('storage'), controller: storage),
+      );
+      await tester.pump();
+      final retry = find.byKey(
+        const ValueKey<String>('android-storage-retry-button'),
+      );
+      await tester.ensureVisible(retry);
+      await tester.tap(retry);
+      await tester.pump();
+      expect(storage.route, AndroidScreenRoute.storageWait);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey<String>('android-storage-wait-card')),
+          matching: find.text(
+            en.workCouldNotStartCheckProvider(provider: en.providerShizuku),
+          ),
+        ),
+        findsOneWidget,
+      );
+
+      // Result: the game does not open.
+      final resultHost = _FakeAndroidHost()..openGameResult = false;
+      resultHost.flowResponses['remove'] = <String, dynamic>{
+        'step': 'end',
+        'end': 'result',
+        'record': <String, dynamic>{
+          'status': 'done',
+          'action': 'remove',
+          'launch_allowed': true,
+        },
+      };
+      addTearDown(resultHost.dispose);
+      final result = AndroidController(host: resultHost);
+      addTearDown(result.dispose);
+      await result.initialize(language: AceLocale.en, autoResume: false);
+      await result.startRemove();
+      await tester.pumpWidget(
+        _Harness(key: const ValueKey('result'), controller: result),
+      );
+      await tester.pump();
+      final resultOpen = find.byKey(
+        const ValueKey<String>('android-result-open-game-button'),
+      );
+      await tester.ensureVisible(resultOpen);
+      await tester.tap(resultOpen);
+      await tester.pump();
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey<String>('android-result-card')),
+          matching: find.text(en.theGameCannotBeOpenedUseRecovery),
+        ),
+        findsOneWidget,
+      );
+    },
+  );
+
+  _testAndroidWidgets(
+    'running log follows new lines but stays put while the player reads back',
+    (tester) async {
+      final host = _FakeAndroidHost()
+        ..serviceWorking = true
+        ..reopenPayload = _FakeAndroidHost._reopenJson(
+          active: true,
+          pendingWork: true,
+          workerState: <String, dynamic>{'status': 'running', 'action': 'patch'},
+        );
+      addTearDown(host.dispose);
+      final controller = AndroidController(host: host);
+      addTearDown(controller.dispose);
+      await controller.initialize(language: AceLocale.en, autoResume: false);
+      await tester.pumpWidget(_Harness(controller: controller));
+
+      Future<void> addLine(String line) async {
+        host.eventController.add(
+          AndroidPlatformEvent(type: AndroidEventType.workerProgress, line: line),
+        );
+        await tester.pump();
+        await tester.pump();
+      }
+
+      for (var i = 0; i < 30; i++) {
+        await addLine('Line $i');
+      }
+      final box = find.byType(AceLogBox);
+      await tester.ensureVisible(box);
+      await tester.pump();
+      ScrollPosition logPosition() => tester
+          .state<ScrollableState>(
+            find.descendant(of: box, matching: find.byType(Scrollable)).first,
+          )
+          .position;
+      final position = logPosition();
+      expect(position.maxScrollExtent, greaterThan(100));
+      expect(position.pixels, position.maxScrollExtent);
+
+      // Scrolled back: neither a new line nor the elapsed clock moves the log.
+      await tester.drag(box, const Offset(0, 120));
+      final readingAt = position.pixels;
+      expect(readingAt, lessThan(position.maxScrollExtent - 50));
+      await addLine('While reading');
+      controller.notifyListeners();
+      await tester.pump();
+      await tester.pump();
+      expect(position.pixels, readingAt);
+
+      // Back at the end, the log follows again.
+      await tester.drag(box, const Offset(0, -600));
+      await tester.pump(const Duration(seconds: 1));
+      expect(position.pixels, position.maxScrollExtent);
+      final before = position.maxScrollExtent;
+      await addLine('Following again');
+      expect(position.maxScrollExtent, greaterThan(before));
+      expect(position.pixels, position.maxScrollExtent);
+
+      // A narrower screen wraps the lines; the log still follows.
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(240, 800);
+      addTearDown(tester.view.reset);
+      await tester.pump();
+      await addLine('A longer line that wraps after the phone rotates');
+      // The one-column layout builds a new scroll view.
+      final narrow = logPosition();
+      expect(narrow.maxScrollExtent, greaterThan(before + 100));
+      expect(narrow.pixels, narrow.maxScrollExtent);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+
+  _testAndroidWidgets('shows and announces the step the worker reports', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final host = _FakeAndroidHost()
+      ..serviceWorking = true
+      ..reopenPayload = _FakeAndroidHost._reopenJson(
+        active: true,
+        pendingWork: true,
+        workerState: <String, dynamic>{'status': 'running', 'action': 'patch'},
+      );
+    addTearDown(host.dispose);
+    final controller = AndroidController(host: host);
+    addTearDown(controller.dispose);
+    await controller.initialize(language: AceLocale.en, autoResume: false);
+    await tester.pumpWidget(_Harness(controller: controller));
+    await tester.pump();
+
+    const en = AceStrings(AceLocale.en);
+    const id = AceStrings(AceLocale.id);
+    final step = find.byKey(const ValueKey<String>('android-step'));
+    // A new action has no step until its first line.
+    expect(step, findsNothing);
+    expect(
+      tester.getSemantics(find.text(en.workingOnYourGame)),
+      isSemantics(
+        label: en.workingOnYourGame,
+        isHeader: true,
+        isLiveRegion: true,
+      ),
+    );
+
+    Future<void> report(String action, String key) async {
+      host.workerStateJson = jsonEncode(<String, dynamic>{
+        'status': 'running',
+        'action': action,
+        'step': key,
+        'steps': 6,
+      });
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump();
+    }
+
+    await report('patch', 'build');
+    expect(find.text(en.stepTranslate), findsOneWidget);
+    expect(
+      tester.getSemantics(step),
+      isSemantics(
+        label: en.stepTranslate,
+        isLiveRegion: true,
+      ),
+    );
+    await report('remove', 'write');
+    expect(
+      find.text(en.androidStepWriteOriginal),
+      findsOneWidget,
+    );
+    await report('redownload', 'build');
+    expect(
+      find.text(en.androidStepFindDamaged),
+      findsOneWidget,
+    );
+
+    await tester.pumpWidget(
+      _Harness(
+        key: const ValueKey<String>('id-step'),
+        controller: controller,
+        initialLocale: AceLocale.id,
+      ),
+    );
+    await tester.pump();
+    expect(
+      find.text(id.androidStepFindDamaged),
+      findsOneWidget,
+    );
+
+    // Recovery has no steps.
+    await report('recover', 'build');
+    expect(step, findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    semantics.dispose();
+  });
+
+  _testAndroidWidgets('card titles are headings and errors are announced', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final host = _FakeAndroidHost()
+      ..openGameResult = false
+      ..reopenPayload = _FakeAndroidHost._reopenJson(
+        pendingWork: true,
+        wait: 'REDOWNLOAD_DOWNLOAD',
+        savedRun: <String, dynamic>{
+          'id': 'run-1',
+          'action': 'translate',
+          'lifecycle': 'claimed',
+        },
+      );
+    addTearDown(host.dispose);
+    final controller = AndroidController(host: host);
+    addTearDown(controller.dispose);
+    await controller.initialize(language: AceLocale.en, autoResume: false);
+    await tester.pumpWidget(_Harness(controller: controller));
+    await controller.openGame();
+    await tester.pump();
+
+    const en = AceStrings(AceLocale.en);
+    expect(
+      tester.getSemantics(find.text(en.redownloadDownloadTitle)),
+      isSemantics(
+        label: en.redownloadDownloadTitle,
+        isHeader: true,
+        isLiveRegion: true,
+      ),
+    );
+    expect(
+      tester.getSemantics(find.text(en.connectionMethod)),
+      isSemantics(
+        label: en.connectionMethod,
+        isHeader: true,
+        isLiveRegion: false,
+      ),
+    );
+    expect(
+      tester.getSemantics(find.text(en.theGameCannotBeOpenedUseRecovery)),
+      isSemantics(
+        label: en.theGameCannotBeOpenedUseRecovery,
+        isLiveRegion: true,
+      ),
+    );
+    await tester.pumpWidget(const SizedBox());
+    semantics.dispose();
+  });
 }

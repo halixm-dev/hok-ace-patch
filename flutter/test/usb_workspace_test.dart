@@ -446,7 +446,7 @@ void main() {
         driverBusy: false,
       );
       expect(missingRun.showRecoverySendLog, isTrue);
-      expect(missingRun.showErrorSendLog, isFalse);
+      expect(missingRun.showRecoverySendLog, isTrue);
       expect(missingRun.showActivitySendLog, isFalse);
       expect(missingRun.showDiscardMissing, isTrue);
       expect(missingRun.buttonText, equals(en.checkSavedWork));
@@ -635,6 +635,17 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
         expect(find.text(en.reinstallRequiredTitle), findsOneWidget);
+        // Reinstalling waits for both consents, as first setup does on Android.
+        FilledButton reinstall() => tester.widget<FilledButton>(
+          find.widgetWithText(FilledButton, en.deleteDataAndReinstall),
+        );
+        expect(reinstall().onPressed, isNull);
+        await tester.tap(find.text(en.iAcceptDeletionOfTheGamesLocal));
+        await tester.pump();
+        expect(reinstall().onPressed, isNull);
+        await tester.tap(find.text(en.iWillUseScanToLogin));
+        await tester.pump();
+        expect(reinstall().onPressed, isNotNull);
         await tester.tap(find.text(en.deleteDataAndReinstall));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));

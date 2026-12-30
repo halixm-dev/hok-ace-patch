@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../generated/strings.g.dart';
 import '../../generated/tokens.g.dart';
 import '../../settings/app_settings.dart';
+import 'ace_focus_ring.dart';
 
 /// Shared indigo gradient shell backdrop with top-right logo watermark.
 class AceShellBackdrop extends StatelessWidget {
@@ -18,11 +19,7 @@ class AceShellBackdrop extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [
-            AceColors.pageTop,
-            AceColors.pageMid,
-            AceColors.pageBottom,
-          ],
+          colors: [AceColors.pageTop, AceColors.pageMid, AceColors.pageBottom],
         ),
       ),
       child: Stack(
@@ -216,27 +213,31 @@ class _TargetSegment extends StatelessWidget {
         color: backgroundColor,
         borderRadius: radius,
         clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: locked ? null : onTap,
+        child: AceFocusRing(
+          color: selected ? AceColors.ink : AceColors.accentGold,
           borderRadius: radius,
-          hoverColor: hoverColor,
-          focusColor: focusColor,
-          highlightColor: hoverColor,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: minHeight),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AceSpace.sm,
-                vertical: AceSpace.xs,
-              ),
-              child: Center(
-                widthFactor: 1.0,
-                child: Text(
-                  label,
-                  style: AceType.button.copyWith(
-                    color: locked
-                        ? foregroundColor.withValues(alpha: 0.65)
-                        : foregroundColor,
+          child: InkWell(
+            onTap: locked ? null : onTap,
+            borderRadius: radius,
+            hoverColor: hoverColor,
+            focusColor: focusColor,
+            highlightColor: hoverColor,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: minHeight),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AceSpace.sm,
+                  vertical: AceSpace.xs,
+                ),
+                child: Center(
+                  widthFactor: 1.0,
+                  child: Text(
+                    label,
+                    style: AceType.button.copyWith(
+                      color: locked
+                          ? foregroundColor.withValues(alpha: 0.65)
+                          : foregroundColor,
+                    ),
                   ),
                 ),
               ),

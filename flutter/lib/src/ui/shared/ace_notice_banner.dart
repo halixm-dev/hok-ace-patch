@@ -34,7 +34,7 @@ class AceNoticeBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final banner = Container(
       width: width,
       padding: padding,
       decoration: BoxDecoration(
@@ -51,5 +51,9 @@ class AceNoticeBanner extends StatelessWidget {
             ),
           ),
     );
+    // An error appears while the player looks elsewhere, so it is announced.
+    return tone == AceTone.error
+        ? Semantics(container: true, liveRegion: true, child: banner)
+        : banner;
   }
 }

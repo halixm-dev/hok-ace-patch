@@ -1379,13 +1379,13 @@ void main() {
         );
       final controller = AndroidController(
         host: host,
-        onCheckUpdate: (_) async => const AndroidUpdateInfo(
+        onCheckUpdate: (_) async => AndroidUpdateInfo(
           available: true,
           latestVersion: '2.2.0.0',
           changelog: '- Faster Android patching\n- Improved wireless pairing',
           downloadUrl:
               'https://github.com/halixm-dev/hok-ace-patch/releases/download/v2.2.0.0/app.apk',
-          message: 'A newer patcher version is available.',
+          message: (_) => 'A newer patcher version is available.',
         ),
       );
       await runAndroidScenario(
@@ -1416,13 +1416,13 @@ void main() {
       final host = CaptureAndroidHost();
       final controller = AndroidController(
         host: host,
-        onCheckUpdate: (_) async => const AndroidUpdateInfo(
+        onCheckUpdate: (_) async => AndroidUpdateInfo(
           available: true,
           latestVersion: '2.2.0.0',
           changelog: '- Faster Android patching\n- Improved wireless pairing',
           downloadUrl:
               'https://github.com/halixm-dev/hok-ace-patch/releases/download/v2.2.0.0/app.apk',
-          message: 'A newer patcher version is available.',
+          message: (_) => 'A newer patcher version is available.',
         ),
       );
       await runAndroidScenario(
@@ -1587,6 +1587,8 @@ void main() {
           workerState: <String, dynamic>{
             'status': 'running',
             'action': 'patch',
+            'step': 'build',
+            'steps': 6,
           },
         );
       await runAndroidScenario(
