@@ -1,8 +1,8 @@
-# Edit these by hand
+# Hand-edited Career-atlas art (retired workflow)
 
-Starting copies of the Career-atlas art, for manual polishing. Edit the PNGs in place, keep the file
-names, then ask Claude to recheck: it compares them with `.start_sha256.json` to see which you changed,
-runs the validator, shows you the previews, and integrates the changed ones.
+The two labels were finished here on 2026-10-10 and ship from `resources/sprites/13C19E4E4486B31C/labels/`.
+The badges were never edited. The validator that checked these PNGs and drew previews is deleted, so
+nothing checks an edit made in this folder. The rules below are kept for reference.
 
 | file | text | size | replaces |
 |---|---|---|---|
@@ -11,7 +11,7 @@ runs the validator, shows you the previews, and integrates the changed ones.
 | `optional_badges/Image_1611657762.png` | 胜利 → e.g. WIN | 126 x 126 | the gold Victory badge (still Chinese: edit only if you want it translated) |
 | `optional_badges/Image_1795213190.png` | 失败 → e.g. LOSS | 126 x 126 | the silver Failure badge (same) |
 
-## Rules (the validator checks them)
+## Rules the art followed
 
 - **Do not change the canvas size.** The game draws each sprite into a fixed box.
 - **Keep transparency.** Use an editor that saves RGBA PNG with alpha: GIMP, Krita, Aseprite, Photoshop,
@@ -30,6 +30,8 @@ Style references and 8x enlargements are in `../reference_english/` and `../orig
 `../context_atlas_after_port.png` shows the whole atlas as it ships now. More detail: [art_brief.md](../art_brief.md).
 
 ## Check the shipped labels
+
+This checks `resources/sprites/`, not the PNGs in this folder.
 
 ```bash
 cargo run --locked --manifest-path rust/hokace/Cargo.toml -p hokace-core --bin atlas_sprites -- labels --check

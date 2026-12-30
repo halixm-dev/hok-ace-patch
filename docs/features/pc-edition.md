@@ -341,7 +341,7 @@ Each item is timed against the fork in the lab notebook.
 
 - **Target choice** at the top of the window. The phone steps are unchanged under *Phone over USB*.
 - **PC target:** a game-folder row (found or picked) and **Install**, **Check** and **Remove translation**.
-- **Strings:** every PC string is a key in `resources/ui/strings.json`, in both interface languages. Run `tools/research/check_ui_strings.py`.
+- **Strings:** every PC string is a key in `resources/ui/strings.json`, in both interface languages. Run `cargo run --locked --manifest-path rust/hokace/Cargo.toml -p hokace-core --bin research_checks -- check_ui_strings`.
 - **Docs:** `DESIGN.md` and `PRODUCT.md` describe the PC target in the same change.
 
 ### Build order

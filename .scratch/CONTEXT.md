@@ -28,7 +28,7 @@
 | Shell providers (Wireless debugging, Root) | [Android shell providers](../docs/features/android-shell-providers.md), [ADR 0007](../docs/adr/0007-on-a-rooted-phone-write-the-override-layer-directly.md); Shizuku kept for now (2026-12-20) |
 | Chessplayer detail-panel LordAtlas labels | [Texture translation](../docs/features/texture-translation.md#the-chessplayer-detail-panels-lordatlas-labels-2026-12-20), [S2 evidence](../docs/evidence/2026-12-10-s2-apk.md#chessplayer-detail-panel-2026-12-10) |
 | Retire legacy apps and Python pipeline | [Retire legacy apps](../docs/features/retire-legacy-apps.md) |
-| Blank in-match HUD button captions | Not a defect; see step 5 of [Diagnose untranslated text](../docs/runbooks/diagnose-untranslated.md) |
+| Blank in-match HUD button captions | Not caused by the patch; see step 5 of [Diagnose untranslated text](../docs/runbooks/diagnose-untranslated.md) |
 | Remaining Rust research checks | [Wave 9](../rust/MAP.md#wave-9-research-checks-adr-011) |
 
 ## Check

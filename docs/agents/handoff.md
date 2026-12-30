@@ -31,11 +31,12 @@ Read `docs/agents/handoff.md` first and execute the commands under `Pending Runn
 
 ### Verified build / device commands (use these verbatim next time)
 - **No shell on Gemini Web:** never put build or `adb` shell steps in a Gemini task; `shell_exec` pops an Allow card (exit 4). Dispatch `recon`/`safe_patch`-only tasks to Gemini (`gemlatch.exe delegate ... --web-model Helium`, or `powershell -NoProfile -ExecutionPolicy Bypass -File D:\Projects\gemlatch\gemlatch-v0.6.7-windows-x86_64\examples\dispatch-delegate.ps1 ... -WebModel Helium`); run local acceptance and device commands on the host/runner.
-- **APK build (parameters are `-VersionName` / `-VersionCode`, NOT `-BuildName/-BuildNumber`):**
+- **APK build (takes the version from `VERSION`; to override it, pass `-VersionName` / `-VersionCode`, NOT `-BuildName/-BuildNumber`):**
   ```powershell
   $env:GRADLE_USER_HOME='D:\tmp\gradle-home'; $env:TEMP='D:\tmp\gradle-temp'; $env:TMP='D:\tmp\gradle-temp'
   if (-not $env:ANDROID_HOME) { $env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk" }
-  pwsh -NoProfile -ExecutionPolicy Bypass -File tools\ci\build_flutter_android.ps1 -VersionName 2.1.4.8 -VersionCode 2010408
+  cargo run --locked --manifest-path rust/hokace/Cargo.toml -p hokace-devtools --bin flutter_ui
+  pwsh -NoProfile -ExecutionPolicy Bypass -File tools\ci\build_flutter_android.ps1
   ```
   Result is `artifacts\hok-ace-patch.apk` + `artifacts\SHA256SUMS`; verify with `Get-FileHash`.
 - **Install:** `& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" -s ebad528e install -r flutter\build\app\outputs\flutter-apk\app-release.apk`, then confirm `dumpsys package dev.halixm.hokacepatcher` shows the new versionName/versionCode.
