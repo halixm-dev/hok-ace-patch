@@ -34,7 +34,7 @@ Every kind of doc now has one home, and `AGENTS.md` carries rules and pointers i
   `AGENTS.md` keeps a two-line pointer.
 - The old task folder is retired: the Career-atlas material is `tools/research/career_atlas/`, T14's
   prototype sprite-table script was deleted as superseded by `atlas_sprites.py table --out`, and the open
-  badge work is `.scratch/career-atlas-badges/`. The finished Indonesian review folded into its record.
+  badge work was tracked separately and later dropped. The finished Indonesian review folded into its record.
 - The README's coverage section is a summary linking the ledger, and its layout table is current.
 - Prose follows `GLOSSARY.md`: override layer / prime layer, terminology table, catalog edit, config bin.
 - The issue-tracker config carries the promotion step this record was written by.
