@@ -1,7 +1,10 @@
 export 'ace_choice.dart';
+export 'ace_consent_row.dart';
 export 'ace_dialogs.dart';
 export 'ace_feedback.dart';
+export 'ace_focus_ring.dart';
 export 'ace_folder_field.dart';
+export 'ace_heading.dart';
 export 'ace_layout.dart';
 export 'ace_masthead.dart';
 export 'ace_metric.dart';

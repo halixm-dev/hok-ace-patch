@@ -75,6 +75,30 @@ class WorkerStartRefusedException implements Exception {
   String toString() => message ?? 'Android refused to start the patch service';
 }
 
+/// Result of downloading and verifying an in-app update APK on Android.
+class AndroidUpdateDownloadResult {
+  const AndroidUpdateDownloadResult({
+    required this.ok,
+    this.fileName,
+    this.errorCode,
+    this.detail,
+  });
+
+  factory AndroidUpdateDownloadResult.fromMap(Map<Object?, Object?> raw) {
+    return AndroidUpdateDownloadResult(
+      ok: (raw['ok'] as bool?) ?? false,
+      fileName: raw['fileName'] as String?,
+      errorCode: raw['code'] as String?,
+      detail: raw['detail'] as String?,
+    );
+  }
+
+  final bool ok;
+  final String? fileName;
+  final String? errorCode;
+  final String? detail;
+}
+
 /// Asynchronous events emitted by [HokAceAndroid.events].
 enum AndroidEventType {
   shizukuPermission,
@@ -85,6 +109,8 @@ enum AndroidEventType {
   workerProgress,
   workerFinished,
   launchShortcut,
+  updateDownloadProgress,
+  updateInstallResult,
   unknown,
 }
 
@@ -97,6 +123,11 @@ class AndroidPlatformEvent {
     this.record,
     this.error,
     this.action,
+    this.phase,
+    this.received,
+    this.total,
+    this.percent,
+    this.failed,
   });
 
   factory AndroidPlatformEvent.fromMap(Map<Object?, Object?> raw) {
@@ -110,6 +141,8 @@ class AndroidPlatformEvent {
       'worker_progress' => AndroidEventType.workerProgress,
       'worker_finished' => AndroidEventType.workerFinished,
       'launch_shortcut' => AndroidEventType.launchShortcut,
+      'update_download_progress' => AndroidEventType.updateDownloadProgress,
+      'update_install_result' => AndroidEventType.updateInstallResult,
       _ => AndroidEventType.unknown,
     };
     return AndroidPlatformEvent(
@@ -120,6 +153,11 @@ class AndroidPlatformEvent {
       record: raw['record'] as String?,
       error: raw['error'] as String?,
       action: raw['action'] as String?,
+      phase: raw['phase'] as String?,
+      received: (raw['received'] as num?)?.toInt(),
+      total: (raw['total'] as num?)?.toInt(),
+      percent: (raw['percent'] as num?)?.toInt(),
+      failed: raw['failed'] as bool?,
     );
   }
 
@@ -130,6 +168,11 @@ class AndroidPlatformEvent {
   final String? record;
   final String? error;
   final String? action;
+  final String? phase;
+  final int? received;
+  final int? total;
+  final int? percent;
+  final bool? failed;
 }
 
 /// Typed Dart wrapper around the `hokace_android` platform plugin.
@@ -295,6 +338,35 @@ class HokAceAndroid {
     return (await _methodChannel.invokeMethod<bool>('openApkInstaller', <String, Object?>{
           'kind': 'update',
           'idOrName': fileName,
+        })) ??
+        false;
+  }
+
+  Future<AndroidUpdateDownloadResult> downloadAndVerifyUpdateApk({
+    required String url,
+    required String expectedVersion,
+    required int expectedBytes,
+    String? expectedSha256,
+  }) async {
+    final raw = await _methodChannel.invokeMethod<Map<Object?, Object?>>(
+      'downloadAndVerifyUpdateApk',
+      <String, Object?>{
+        'url': url,
+        'expectedVersion': expectedVersion,
+        'expectedBytes': expectedBytes,
+        'expectedSha256': expectedSha256,
+      },
+    );
+    return AndroidUpdateDownloadResult.fromMap(raw ?? const <Object?, Object?>{});
+  }
+
+  Future<bool> cancelUpdateDownload() async {
+    return (await _methodChannel.invokeMethod<bool>('cancelUpdateDownload')) ?? false;
+  }
+
+  Future<bool> deleteUpdateApk(String fileName) async {
+    return (await _methodChannel.invokeMethod<bool>('deleteUpdateApk', <String, Object?>{
+          'fileName': fileName,
         })) ??
         false;
   }

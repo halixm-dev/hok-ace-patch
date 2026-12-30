@@ -2,7 +2,7 @@
 
 ## Inputs
 
-Read the affected [topic note](../topics/verification.md), relevant [captured events](../01-capture/events/), and their source evidence. Search the [lab notebook](../../../lab-notebook.md) or inspect current code and run summaries when scope or recency matters.
+Read the topic notes under [topics](../topics/), relevant [captured events](../01-capture/events/), and their source evidence. Search the [lab notebook](../../../lab-notebook.md) or inspect current code and run summaries when scope or recency matters.
 
 ## Process
 

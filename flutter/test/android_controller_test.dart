@@ -68,6 +68,24 @@ class _FakeAndroidHostClient implements AndroidHostClient {
   Object? diagnosticReportError;
   bool openUrlResult = true;
   Object? openUrlError;
+  Object? flowError;
+  bool canRequestPackageInstallsResult = true;
+  void Function()? onCanRequestPackageInstalls;
+  bool openUnknownAppSourcesResult = true;
+  bool openUpdateApkInstallerResult = true;
+  AndroidUpdateDownloadResult nextDownloadResult =
+      const AndroidUpdateDownloadResult(ok: true, fileName: 'update.apk');
+  Future<AndroidUpdateDownloadResult> Function({
+    required String url,
+    required String expectedVersion,
+    required int expectedBytes,
+    String? expectedSha256,
+  })? onDownloadUpdateApk;
+  int openUnknownAppSourcesCalls = 0;
+  int cancelUpdateDownloadCalls = 0;
+  final List<String> updateInstallerFiles = <String>[];
+  final List<String> deletedUpdateApks = <String>[];
+  final List<Map<String, Object?>> downloadRequests = <Map<String, Object?>>[];
 
   static Map<String, dynamic> _reopenJson({
     bool active = false,
@@ -151,6 +169,9 @@ class _FakeAndroidHostClient implements AndroidHostClient {
 
   @override
   Future<String> flow(String commandJson) async {
+    if (flowError != null) {
+      throw flowError!;
+    }
     final decoded = jsonDecode(commandJson) as Map<String, dynamic>;
     flowCalls.add(decoded);
     final op = decoded['op'] as String? ?? '';
@@ -297,7 +318,58 @@ class _FakeAndroidHostClient implements AndroidHostClient {
   }
 
   @override
-  Future<bool> openUpdateApkInstaller(String fileName) async => true;
+  Future<bool> openUpdateApkInstaller(String fileName) async {
+    updateInstallerFiles.add(fileName);
+    return openUpdateApkInstallerResult;
+  }
+
+  @override
+  Future<bool> canRequestPackageInstalls() async {
+    onCanRequestPackageInstalls?.call();
+    return canRequestPackageInstallsResult;
+  }
+
+  @override
+  Future<bool> openUnknownAppSourcesSettings() async {
+    openUnknownAppSourcesCalls += 1;
+    return openUnknownAppSourcesResult;
+  }
+
+  @override
+  Future<AndroidUpdateDownloadResult> downloadAndVerifyUpdateApk({
+    required String url,
+    required String expectedVersion,
+    required int expectedBytes,
+    String? expectedSha256,
+  }) async {
+    downloadRequests.add(<String, Object?>{
+      'url': url,
+      'expectedVersion': expectedVersion,
+      'expectedBytes': expectedBytes,
+      'expectedSha256': expectedSha256,
+    });
+    if (onDownloadUpdateApk != null) {
+      return onDownloadUpdateApk!(
+        url: url,
+        expectedVersion: expectedVersion,
+        expectedBytes: expectedBytes,
+        expectedSha256: expectedSha256,
+      );
+    }
+    return nextDownloadResult;
+  }
+
+  @override
+  Future<bool> cancelUpdateDownload() async {
+    cancelUpdateDownloadCalls += 1;
+    return true;
+  }
+
+  @override
+  Future<bool> deleteUpdateApk(String fileName) async {
+    deletedUpdateApks.add(fileName);
+    return true;
+  }
 
   @override
   Future<bool> openGame() async => true;
@@ -414,7 +486,7 @@ void main() {
       expect(host.flowCalls.any((c) => c['op'] == 'start'), isTrue);
       expect(host.startedWorkerActions, hasLength(1));
       expect(host.startedWorkerActions.single['provider'], ShellProviderKind.shizuku);
-      expect(host.startedWorkerActions.single['text'], 'IN PROGRESS');
+      expect(host.startedWorkerActions.single['text'], 'In progress');
       expect(controller.serviceWorking, isTrue);
       expect(controller.route, AndroidScreenRoute.running);
     });
@@ -1095,6 +1167,70 @@ void main() {
       expect(elapsedText(const Duration(hours: 1, minutes: 3, seconds: 4)), '1:03:04');
     });
 
+    testWidgets('keeps the log between the two jobs of one patch and clears it for a new patch', (tester) async {
+      Map<String, dynamic> start(String action) => <String, dynamic>{
+        'step': 'start',
+        'request': <String, dynamic>{'action': action, 'flow': 'flow-1'},
+      };
+      final host = _FakeAndroidHostClient()
+        ..flowResponses['start'] = start('prepare')
+        ..flowResponses['advance'] = start('patch');
+      final controller = AndroidController(
+        host: host,
+        now: () => DateTime(2026, 12, 30, 21, 21, 33),
+      );
+      addTearDown(host.close);
+
+      Future<void> report(String line) async {
+        host.eventController.add(
+          AndroidPlatformEvent(type: AndroidEventType.workerProgress, line: line),
+        );
+        await tester.pump();
+      }
+
+      Future<void> finish(String record) async {
+        host.serviceWorking = false;
+        host.eventController.add(
+          AndroidPlatformEvent(
+            type: AndroidEventType.workerFinished,
+            record: record,
+          ),
+        );
+        await tester.pump();
+      }
+
+      await controller.initialize(language: AceLocale.en, autoResume: false);
+      await controller.startTranslate();
+      await report('Checking saved normal and access APKs');
+      await finish('{"status":"prepared","action":"prepare"}');
+      expect(host.startedWorkerActions, hasLength(2));
+      await report('Opening game data access');
+      expect(controller.liveMessages, <String>[
+        '21:21:33  Checking saved normal and access APKs',
+        '21:21:33  Opening game data access',
+      ]);
+
+      host.flowResponses['advance'] = <String, dynamic>{
+        'step': 'end',
+        'end': 'result',
+        'record': <String, dynamic>{'status': 'complete', 'action': 'patch'},
+      };
+      await finish('{"status":"complete","action":"patch"}');
+      expect(controller.route, AndroidScreenRoute.completed);
+
+      // Android can refuse the first worker of the new run; its log must not show the old run.
+      host
+        ..refuseWorkerStart = true
+        ..reopenPayload = _FakeAndroidHostClient._reopenJson(active: true);
+      await controller.startTranslate();
+      expect(controller.liveMessages, isEmpty);
+      host.refuseWorkerStart = false;
+      await controller.startTranslate();
+      expect(controller.route, AndroidScreenRoute.running);
+      expect(controller.liveMessages, isEmpty);
+      controller.dispose();
+    });
+
     testWidgets('tracks live elapsed timer, captures resultDuration, and resets on endFlow, new flow, and dispose', (tester) async {
       final host = _FakeAndroidHostClient()
         ..flowResponses['start'] = <String, dynamic>{
@@ -1277,9 +1413,9 @@ void main() {
     test('silent update check stays quiet unless available and promotes on manual check', () async {
       final host = _FakeAndroidHostClient();
       var calls = 0;
-      var nextResult = const AndroidUpdateInfo(
+      var nextResult = AndroidUpdateInfo(
         available: false,
-        message: 'Up to date',
+        message: (_) => 'Up to date',
       );
       final controller = AndroidController(
         host: host,
@@ -1301,9 +1437,9 @@ void main() {
       expect(controller.updateInfo, isNull);
 
       // Error stays quiet.
-      nextResult = const AndroidUpdateInfo(
+      nextResult = AndroidUpdateInfo(
         available: false,
-        message: 'Offline',
+        message: (_) => 'Offline',
         isError: true,
       );
       await controller.checkForUpdates(silent: true);
@@ -1311,13 +1447,13 @@ void main() {
       expect(controller.updateInfo, isNull);
 
       // Available update populates updateInfo and suppresses duplicate silent checks.
-      nextResult = const AndroidUpdateInfo(
+      nextResult = AndroidUpdateInfo(
         available: true,
         latestVersion: '2.1.6.0',
         changelog: '• Auto update prompt',
         downloadUrl:
             'https://github.com/halixm-dev/hok-ace-patch/releases/download/android-v2.1.6.0/hok-ace-patch.apk',
-        message: 'Update available',
+        message: (_) => 'Update available',
       );
       await controller.checkForUpdates(silent: true);
       expect(calls, 3);
@@ -1352,14 +1488,526 @@ void main() {
       expect(promoted.updateChecking, isTrue);
 
       gate.complete(
-        const AndroidUpdateInfo(
+        AndroidUpdateInfo(
           available: false,
-          message: 'You have the latest patcher version.',
+          message: (_) => 'You have the latest patcher version.',
         ),
       );
       await silentFuture;
       expect(promoted.updateInfo?.available, isFalse);
-      expect(promoted.updateInfo?.message, 'You have the latest patcher version.');
+      expect(promoted.updateInfo?.message(const AceStrings(AceLocale.en)), 'You have the latest patcher version.');
+    });
+
+    test('parseUpdateReleaseBody preserves bytes/sha256 and rejects missing or invalid bytes', () async {
+      const en = AceStrings(AceLocale.en);
+      final host = _FakeAndroidHostClient();
+      final controller = AndroidController(host: host);
+      addTearDown(() async {
+        controller.dispose();
+        await host.close();
+      });
+      await controller.initialize(language: AceLocale.en, autoResume: false);
+
+      host.flowResponses['parse_update'] = <String, dynamic>{
+        'outcome': 'available',
+        'available': true,
+        'latest_version': '2.2.0.0',
+        'download_url':
+            'https://github.com/halixm-dev/hok-ace-patch/releases/download/v2.2.0.0/app.apk',
+        'changelog': '- Faster updates',
+        'bytes': 12345678,
+        'sha256': 'a' * 64,
+      };
+      final valid = await controller.parseUpdateReleaseBody('{}');
+      expect(valid.available, isTrue);
+      expect(valid.isError, isFalse);
+      expect(valid.latestVersion, '2.2.0.0');
+      expect(valid.bytes, 12345678);
+      expect(valid.sha256, 'a' * 64);
+
+      host.flowResponses['parse_update'] = <String, dynamic>{
+        'outcome': 'available',
+        'available': true,
+        'latest_version': '2.2.0.0',
+        'download_url':
+            'https://github.com/halixm-dev/hok-ace-patch/releases/download/v2.2.0.0/app.apk',
+        'changelog': '- Missing bytes',
+      };
+      final missingBytes = await controller.parseUpdateReleaseBody('{}');
+      expect(missingBytes.available, isFalse);
+      expect(missingBytes.isError, isTrue);
+      expect(missingBytes.message(en), en.theReleaseInformationCouldNotBe);
+
+      host.flowResponses['parse_update'] = <String, dynamic>{
+        'outcome': 'available',
+        'available': true,
+        'latest_version': '2.2.0.0',
+        'download_url':
+            'https://github.com/halixm-dev/hok-ace-patch/releases/download/v2.2.0.0/app.apk',
+        'bytes': 0,
+      };
+      final zeroBytes = await controller.parseUpdateReleaseBody('{}');
+      expect(zeroBytes.available, isFalse);
+      expect(zeroBytes.isError, isTrue);
+      expect(zeroBytes.message(en), en.theReleaseInformationCouldNotBe);
+    });
+
+    test('in-app update happy path tracks progress, verifies, launches installer, and never calls openUrl', () async {
+      final downloadCompleter = Completer<AndroidUpdateDownloadResult>();
+      final host = _FakeAndroidHostClient()
+        ..canRequestPackageInstallsResult = true
+        ..onDownloadUpdateApk = ({
+          required String url,
+          required String expectedVersion,
+          required int expectedBytes,
+          String? expectedSha256,
+        }) =>
+            downloadCompleter.future;
+      final controller = AndroidController(
+        host: host,
+        onCheckUpdate: (_) async => AndroidUpdateInfo(
+          available: true,
+          latestVersion: '2.2.0.0',
+          changelog: '- In-app updater',
+          downloadUrl:
+              'https://github.com/halixm-dev/hok-ace-patch/releases/download/v2.2.0.0/app.apk',
+          bytes: 4096,
+          sha256: 'deadbeef',
+          message: (_) => 'A newer patcher version is available.',
+        ),
+      );
+      addTearDown(() async {
+        controller.dispose();
+        await host.close();
+      });
+      await controller.initialize(language: AceLocale.en, autoResume: false);
+      await controller.checkForUpdates();
+
+      final downloadFuture = controller.openUpdateDownload();
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.updatePhase, AndroidUpdatePhase.downloading);
+      expect(controller.updateBusy, isTrue);
+      expect(controller.updateDownloadPercent, 0);
+      expect(controller.updateDownloadProgress, 0.0);
+
+      host.eventController.add(
+        const AndroidPlatformEvent(
+          type: AndroidEventType.updateDownloadProgress,
+          phase: 'downloading',
+          percent: 45,
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.updateDownloadPercent, 45);
+      expect(controller.updateDownloadProgress, closeTo(0.45, 0.001));
+
+      host.eventController.add(
+        const AndroidPlatformEvent(
+          type: AndroidEventType.updateDownloadProgress,
+          phase: 'verifying',
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.updatePhase, AndroidUpdatePhase.verifying);
+      expect(controller.updateBusy, isTrue);
+      expect(controller.updateDownloadProgress, isNull);
+      expect(controller.updateDownloadPercent, isNull);
+
+      downloadCompleter.complete(
+        const AndroidUpdateDownloadResult(
+          ok: true,
+          fileName: 'update-2.2.0.0.apk',
+        ),
+      );
+      final launched = await downloadFuture;
+      expect(launched, isTrue);
+      expect(controller.updatePhase, AndroidUpdatePhase.idle);
+      expect(controller.updateBusy, isFalse);
+      expect(host.downloadRequests, hasLength(1));
+      expect(host.downloadRequests.single['expectedVersion'], '2.2.0.0');
+      expect(host.downloadRequests.single['expectedBytes'], 4096);
+      expect(host.downloadRequests.single['expectedSha256'], 'deadbeef');
+      expect(host.updateInstallerFiles, <String>['update-2.2.0.0.apk']);
+      expect(host.openedUrls, isEmpty);
+    });
+
+    test('unknown app sources permission flow waits, opens settings, and auto-launches installer on resume', () async {
+      final host = _FakeAndroidHostClient()
+        ..canRequestPackageInstallsResult = false
+        ..nextDownloadResult = const AndroidUpdateDownloadResult(
+          ok: true,
+          fileName: 'verified-2.2.0.0.apk',
+        );
+      final controller = AndroidController(
+        host: host,
+        onCheckUpdate: (_) async => AndroidUpdateInfo(
+          available: true,
+          latestVersion: '2.2.0.0',
+          changelog: '- Needs install permission',
+          downloadUrl: 'https://example.com/app.apk',
+          bytes: 2048,
+          message: (_) => 'A newer patcher version is available.',
+        ),
+      );
+      addTearDown(() async {
+        controller.dispose();
+        await host.close();
+      });
+      await controller.initialize(language: AceLocale.en, autoResume: false);
+      await controller.checkForUpdates();
+
+      final started = await controller.downloadAndInstallUpdate();
+      expect(started, isFalse);
+      expect(
+        controller.updatePhase,
+        AndroidUpdatePhase.awaitingInstallPermission,
+      );
+      expect(controller.updateInstalling, isTrue);
+      expect(host.updateInstallerFiles, isEmpty);
+
+      final openedSettings = await controller.openUnknownAppSourcesForUpdate();
+      expect(openedSettings, isTrue);
+      expect(host.openUnknownAppSourcesCalls, 1);
+
+      // Permission granted before returning to app -> refreshState auto-launches installer.
+      host.canRequestPackageInstallsResult = true;
+      await controller.refreshState();
+      expect(controller.updatePhase, AndroidUpdatePhase.idle);
+      expect(controller.updateInstalling, isFalse);
+      expect(host.updateInstallerFiles, <String>['verified-2.2.0.0.apk']);
+      expect(host.downloadRequests, hasLength(1));
+    });
+
+    test('cancelling during download and during awaitingInstallPermission cleans up cached APK', () async {
+      final downloadCompleter = Completer<AndroidUpdateDownloadResult>();
+      final host = _FakeAndroidHostClient()
+        ..onDownloadUpdateApk = ({
+          required String url,
+          required String expectedVersion,
+          required int expectedBytes,
+          String? expectedSha256,
+        }) =>
+            downloadCompleter.future;
+      final controller = AndroidController(
+        host: host,
+        onCheckUpdate: (_) async => AndroidUpdateInfo(
+          available: true,
+          latestVersion: '2.2.0.0',
+          changelog: '- Cancel test',
+          downloadUrl: 'https://example.com/app.apk',
+          bytes: 2048,
+          message: (_) => 'A newer patcher version is available.',
+        ),
+      );
+      addTearDown(() async {
+        controller.dispose();
+        await host.close();
+      });
+      await controller.initialize(language: AceLocale.en, autoResume: false);
+      await controller.checkForUpdates();
+
+      // 1. Cancel during active download.
+      final firstRun = controller.downloadAndInstallUpdate();
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.updateBusy, isTrue);
+      await controller.cancelUpdateDownload();
+      expect(host.cancelUpdateDownloadCalls, 1);
+
+      downloadCompleter.complete(
+        const AndroidUpdateDownloadResult(ok: false, errorCode: 'cancelled'),
+      );
+      expect(await firstRun, isFalse);
+      expect(controller.updatePhase, AndroidUpdatePhase.idle);
+      expect(controller.updateInfo?.available, isTrue);
+      expect(controller.updateInfo?.isError, isFalse);
+
+      // 2. Cancel during awaitingInstallPermission deletes cached APK.
+      host.onDownloadUpdateApk = null;
+      host.canRequestPackageInstallsResult = false;
+      host.nextDownloadResult = const AndroidUpdateDownloadResult(
+        ok: true,
+        fileName: 'cached-2.2.0.0.apk',
+      );
+      expect(await controller.downloadAndInstallUpdate(), isFalse);
+      expect(
+        controller.updatePhase,
+        AndroidUpdatePhase.awaitingInstallPermission,
+      );
+
+      await controller.cancelUpdateDownload();
+      expect(controller.updatePhase, AndroidUpdatePhase.idle);
+      expect(host.deletedUpdateApks, <String>['cached-2.2.0.0.apk']);
+      expect(controller.updateInfo?.available, isTrue);
+      expect(controller.updateInfo?.isError, isFalse);
+    });
+
+    test('a second tap or a late Cancel cannot start or finish a competing update', () async {
+      final downloads = <Completer<AndroidUpdateDownloadResult>>[];
+      final host = _FakeAndroidHostClient()
+        ..canRequestPackageInstallsResult = true
+        ..onDownloadUpdateApk = ({
+          required String url,
+          required String expectedVersion,
+          required int expectedBytes,
+          String? expectedSha256,
+        }) {
+          downloads.add(Completer<AndroidUpdateDownloadResult>());
+          return downloads.last.future;
+        };
+      final controller = AndroidController(
+        host: host,
+        onCheckUpdate: (_) async => AndroidUpdateInfo(
+          available: true,
+          latestVersion: '2.2.0.0',
+          downloadUrl: 'https://example.com/app.apk',
+          bytes: 2048,
+          message: (_) => 'A newer patcher version is available.',
+        ),
+      );
+      addTearDown(() async {
+        controller.dispose();
+        await host.close();
+      });
+      await controller.initialize(language: AceLocale.en, autoResume: false);
+      await controller.checkForUpdates();
+
+      // Both taps arrive before the first one shows the download.
+      final first = controller.downloadAndInstallUpdate();
+      expect(await controller.downloadAndInstallUpdate(), isFalse);
+      await Future<void>.delayed(Duration.zero);
+      expect(downloads, hasLength(1));
+      expect(controller.updateBusy, isTrue);
+
+      // The file is verified, then Cancel arrives before the installer opens.
+      downloads.single.complete(
+        const AndroidUpdateDownloadResult(ok: true, fileName: 'late.apk'),
+      );
+      await controller.cancelUpdateDownload();
+      expect(await first, isFalse);
+      expect(host.updateInstallerFiles, isEmpty);
+      expect(host.deletedUpdateApks, <String>['late.apk']);
+      expect(controller.updatePhase, AndroidUpdatePhase.idle);
+      expect(controller.updateInfo?.isError, isFalse);
+
+      // The next attempt is not cancelled.
+      final next = controller.downloadAndInstallUpdate();
+      await Future<void>.delayed(Duration.zero);
+      downloads.last.complete(
+        const AndroidUpdateDownloadResult(ok: true, fileName: 'next.apk'),
+      );
+      expect(await next, isTrue);
+      expect(host.updateInstallerFiles, <String>['next.apk']);
+
+      // Start arrives during the permission check. The installer must not replace the running patcher.
+      host.onCanRequestPackageInstalls = () => unawaited(controller.startTranslate());
+      final blocked = controller.downloadAndInstallUpdate();
+      await Future<void>.delayed(Duration.zero);
+      downloads.last.complete(
+        const AndroidUpdateDownloadResult(ok: true, fileName: 'blocked.apk'),
+      );
+      expect(await blocked, isFalse);
+      expect(host.updateInstallerFiles, <String>['next.apk']);
+      expect(host.deletedUpdateApks, <String>['late.apk', 'blocked.apk']);
+      expect(controller.updateInfo?.isError, isTrue);
+    });
+
+    test('Close during the first check ends the update attempt', () async {
+      final host = _FakeAndroidHostClient();
+      final controller = AndroidController(
+        host: host,
+        onCheckUpdate: (_) async => AndroidUpdateInfo(
+          available: true,
+          latestVersion: '2.2.0.0',
+          downloadUrl: 'https://example.com/app.apk',
+          bytes: 2048,
+          message: (_) => 'A newer patcher version is available.',
+        ),
+      );
+      addTearDown(() async {
+        controller.dispose();
+        await host.close();
+      });
+      await controller.initialize(language: AceLocale.en, autoResume: false);
+      await controller.checkForUpdates();
+
+      final attempt = controller.downloadAndInstallUpdate();
+      controller.clearUpdateInfo();
+      expect(await attempt, isFalse);
+      expect(controller.updateInfo, isNull);
+      expect(controller.updatePhase, AndroidUpdatePhase.idle);
+      expect(host.updateInstallerFiles, isEmpty);
+    });
+
+    test('maps storage, incompatible, download_failed, installer unavailable, and updateInstallResult failures', () async {
+      const en = AceStrings(AceLocale.en);
+      final host = _FakeAndroidHostClient();
+      final controller = AndroidController(
+        host: host,
+        onCheckUpdate: (_) async => AndroidUpdateInfo(
+          available: true,
+          latestVersion: '2.2.0.0',
+          changelog: '- Failure mapping',
+          downloadUrl: 'https://example.com/app.apk',
+          bytes: 2048,
+          message: (_) => 'A newer patcher version is available.',
+        ),
+      );
+      addTearDown(() async {
+        controller.dispose();
+        await host.close();
+      });
+      await controller.initialize(language: AceLocale.en, autoResume: false);
+      await controller.checkForUpdates();
+
+      host.nextDownloadResult = const AndroidUpdateDownloadResult(
+        ok: false,
+        errorCode: 'storage',
+      );
+      expect(await controller.downloadAndInstallUpdate(), isFalse);
+      expect(controller.updateInfo?.isError, isTrue);
+      expect(controller.updateInfo?.message(en), en.selfUpdateStorage);
+
+      host.nextDownloadResult = const AndroidUpdateDownloadResult(
+        ok: false,
+        errorCode: 'incompatible',
+      );
+      expect(await controller.downloadAndInstallUpdate(), isFalse);
+      expect(controller.updateInfo?.isError, isTrue);
+      expect(controller.updateInfo?.message(en), en.selfUpdateIncompatible);
+
+      host.nextDownloadResult = const AndroidUpdateDownloadResult(
+        ok: false,
+        errorCode: 'download_failed',
+      );
+      expect(await controller.downloadAndInstallUpdate(), isFalse);
+      expect(controller.updateInfo?.isError, isTrue);
+      expect(controller.updateInfo?.message(en), en.selfUpdateDownloadFailed);
+
+      // Installer unavailable deletes cached APK and shows installer unavailable error.
+      host.nextDownloadResult = const AndroidUpdateDownloadResult(
+        ok: true,
+        fileName: 'bad-installer.apk',
+      );
+      host.canRequestPackageInstallsResult = true;
+      host.openUpdateApkInstallerResult = false;
+      expect(await controller.downloadAndInstallUpdate(), isFalse);
+      expect(controller.updateInfo?.isError, isTrue);
+      expect(controller.updateInfo?.message(en), en.selfUpdateInstallerUnavailable);
+      expect(host.deletedUpdateApks, contains('bad-installer.apk'));
+
+      // Installer opens, then native ActivityResultListener reports install failure.
+      host.openUpdateApkInstallerResult = true;
+      expect(await controller.downloadAndInstallUpdate(), isTrue);
+      host.eventController.add(
+        const AndroidPlatformEvent(
+          type: AndroidEventType.updateInstallResult,
+          failed: true,
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.updateInfo?.isError, isTrue);
+      expect(controller.updateInfo?.message(en), en.selfUpdateInstallFailed);
+    });
+
+    test('fail-closed guard blocks download and installer launch when busy, pending, recovery, or unreadable', () async {
+      const en = AceStrings(AceLocale.en);
+      final host = _FakeAndroidHostClient()
+        ..reopenPayload = _FakeAndroidHostClient._reopenJson(
+          pendingWork: true,
+          step: 'RECOVER_PATCH',
+        );
+      final controller = AndroidController(
+        host: host,
+        onCheckUpdate: (_) async => AndroidUpdateInfo(
+          available: true,
+          latestVersion: '2.2.0.0',
+          changelog: '- Blocked work',
+          downloadUrl: 'https://example.com/app.apk',
+          bytes: 2048,
+          message: (_) => 'A newer patcher version is available.',
+        ),
+      );
+      addTearDown(() async {
+        controller.dispose();
+        await host.close();
+      });
+      await controller.initialize(language: AceLocale.en, autoResume: false);
+      await controller.checkForUpdates();
+
+      // 1. Blocked before download starts due to pending work.
+      expect(controller.updateBlockedByWork, isTrue);
+      expect(await controller.downloadAndInstallUpdate(), isFalse);
+      expect(controller.updateInfo?.isError, isTrue);
+      expect(
+        controller.updateInfo?.message(en),
+        en.finishPatchingOrRecoveryBefore,
+      );
+      expect(host.downloadRequests, isEmpty);
+
+      // 2. Each kind of unfinished work blocks, but the saved game APK alone does not.
+      for (final (payload, blocked) in [
+        (_FakeAndroidHostClient._reopenJson(recoveryPatch: true), true),
+        (_FakeAndroidHostClient._reopenJson(recoverySetup: true), true),
+        (
+          _FakeAndroidHostClient._reopenJson(
+            pendingWork: true,
+            recoveryApk: true,
+          ),
+          true,
+        ),
+        (
+          _FakeAndroidHostClient._reopenJson(recoveryApk: true, savedBytes: 9),
+          false,
+        ),
+      ]) {
+        host.reopenPayload = payload;
+        await controller.refreshState();
+        expect(controller.updateBlockedByWork, blocked, reason: '$payload');
+      }
+      expect(await controller.downloadAndInstallUpdate(), isTrue);
+      expect(host.updateInstallerFiles, ['update.apk']);
+      host
+        ..downloadRequests.clear()
+        ..updateInstallerFiles.clear();
+      await controller.checkForUpdates();
+
+      // 3. Unreadable reopen state fails closed.
+      host.reopenPayload = _FakeAndroidHostClient._reopenJson();
+      await controller.refreshState();
+      expect(controller.updateBlockedByWork, isFalse);
+      host.flowError = StateError('disk unreadable');
+      expect(await controller.downloadAndInstallUpdate(), isFalse);
+      expect(controller.updateInfo?.isError, isTrue);
+      expect(
+        controller.updateInfo?.message(en),
+        en.finishPatchingOrRecoveryBefore,
+      );
+      expect(host.downloadRequests, isEmpty);
+      host.flowError = null;
+
+      // 4. Work becomes active during download -> installer launch is blocked & cached APK deleted.
+      host.onDownloadUpdateApk = ({
+        required String url,
+        required String expectedVersion,
+        required int expectedBytes,
+        String? expectedSha256,
+      }) async {
+        host.reopenPayload = _FakeAndroidHostClient._reopenJson(
+          recoveryPatch: true,
+        );
+        return const AndroidUpdateDownloadResult(
+          ok: true,
+          fileName: 'blocked-install.apk',
+        );
+      };
+      expect(await controller.downloadAndInstallUpdate(), isFalse);
+      expect(controller.updateInfo?.isError, isTrue);
+      expect(
+        controller.updateInfo?.message(en),
+        en.finishPatchingOrRecoveryBefore,
+      );
+      expect(host.updateInstallerFiles, isEmpty);
+      expect(host.deletedUpdateApks, contains('blocked-install.apk'));
     });
   });
 }

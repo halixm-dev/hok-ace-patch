@@ -9,6 +9,7 @@ import 'package:hokace_patcher/src/generated/strings.g.dart';
 import 'package:hokace_patcher/src/generated/tokens.g.dart';
 import 'package:hokace_patcher/src/platform/windows_host.dart';
 import 'package:hokace_patcher/src/settings/app_settings.dart';
+import 'package:hokace_patcher/src/ui/shared/ace_choice.dart';
 import 'package:hokace_patcher/src/ui/shared/ace_masthead.dart';
 import 'package:hokace_patcher/src/ui/shared/ace_dialogs.dart';
 import 'package:hokace_patcher/src/ui/shared/ace_feedback.dart';
@@ -155,6 +156,17 @@ class _FakeSettingsStore implements AppSettingsStore {
   }) async {}
 }
 
+class _FailedBridgeClient extends FakeBridgeClient {
+  @override
+  Future<BridgeStatus> loadStatus() async => const BridgeStatus(
+    coreVersion: '0.1.0',
+    runningGameProcesses: [],
+    discoveredGames: [],
+    bridgeReady: false,
+    errorDetail: 'bridge detail',
+  );
+}
+
 Widget _buildTestApp() {
   return HokAceApp(
     bridge: FakeBridgeClient(),
@@ -172,18 +184,92 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('COMMUNITY PATCHER · V0.1.0'), findsOneWidget);
-      expect(find.text('Ready when you are'), findsOneWidget);
-      expect(find.text('Patcher version: 0.1.0'), findsOneWidget);
+      expect(find.text('Ready'), findsOneWidget);
+      expect(find.text('Try again'), findsNothing);
 
       await tester.tap(find.text('Bahasa Indonesia'));
       await tester.pumpAndSettle();
 
       expect(find.text('PATCHER KOMUNITAS · V0.1.0'), findsOneWidget);
-      expect(find.text('Siap dimulai'), findsOneWidget);
-      expect(find.text('Versi patcher: 0.1.0'), findsOneWidget);
+      expect(find.text('Siap'), findsOneWidget);
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }
+  });
+
+  testWidgets('says the patcher could not start instead of Ready', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    try {
+      await tester.pumpWidget(
+        HokAceApp(
+          bridge: _FailedBridgeClient(),
+          host: _FakeHostPlatform(),
+          settings: _FakeSettingsStore(),
+          initialTarget: AppTarget.phone,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('The patcher could not start'), findsOneWidget);
+      expect(find.text('bridge detail'), findsOneWidget);
+      expect(find.text('Try again'), findsOneWidget);
+      expect(find.text('Ready'), findsNothing);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
+  testWidgets('keeps the selected language readable while locked', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: aceTheme(),
+        home: Scaffold(
+          body: AceLanguageSelector(
+            locale: AceLocale.en,
+            onLocaleChanged: (_) {},
+            locked: true,
+          ),
+        ),
+      ),
+    );
+    final button = tester.widget<OutlinedButton>(
+      find.widgetWithText(OutlinedButton, 'English'),
+    );
+    const disabled = {WidgetState.disabled};
+    expect(
+      button.style!.backgroundColor!.resolve(disabled),
+      AceColors.disabledFill,
+    );
+    expect(
+      button.style!.foregroundColor!.resolve(disabled),
+      AceColors.disabledText,
+    );
+  });
+
+  testWidgets('masthead keeps the target switch and menu at the right edge', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AceMasthead(
+            strings: const AceStrings(AceLocale.en),
+            coreVersion: '2.1.4.2',
+            showTargetSwitch: true,
+            target: AppTarget.pc,
+            onTargetChanged: (_) {},
+            trailingAction: const SizedBox(key: ValueKey('menu'), width: 48),
+          ),
+        ),
+      ),
+    );
+    final masthead = tester.getRect(find.byType(AceMasthead));
+    final menu = tester.getRect(find.byKey(const ValueKey('menu')));
+    expect(menu.right, closeTo(masthead.right, 0.1));
   });
 
   testWidgets('adapts layout cleanly for narrow width and large text scale', (
@@ -515,9 +601,6 @@ void main() {
   testWidgets(
     'AceProgressBar, AceLogBox, AceActivityCard, AceSurfaceCard, and AceMetric primitives follow Slice 2 defaults',
     (tester) async {
-      final controller = ScrollController();
-      addTearDown(controller.dispose);
-
       await tester.pumpWidget(
         MaterialApp(
           theme: aceTheme(),
@@ -534,15 +617,12 @@ void main() {
                   AceActivityCard(
                     title: 'Activity',
                     text: '',
-                    placeholder: 'Waiting...',
-                    scrollController: controller,
                     maxHeight: 120,
                   ),
                   const SizedBox(height: 12),
                   const AceSurfaceCard(
-                    key: ValueKey<String>('sweep-card'),
-                    sweep: true,
-                    child: Text('Swept'),
+                    key: ValueKey<String>('surface-card'),
+                    child: Text('Card'),
                   ),
                   const SizedBox(height: 12),
                   const AceMetricRow(
@@ -580,18 +660,19 @@ void main() {
       );
       expect(clip.borderRadius, equals(BorderRadius.circular(999)));
 
-      expect(find.byType(Scrollbar), findsOneWidget);
-      expect(find.text('Waiting...'), findsOneWidget);
+      expect(find.byType(Scrollbar), findsNWidgets(2));
 
-      final sweepDecorated = tester.widget<DecoratedBox>(
+      final card = tester.widget<Material>(
         find.descendant(
-          of: find.byKey(const ValueKey<String>('sweep-card')),
-          matching: find.byType(DecoratedBox),
+          of: find.byKey(const ValueKey<String>('surface-card')),
+          matching: find.byType(Material),
         ),
       );
-      final sweepBox = sweepDecorated.decoration as BoxDecoration;
-      expect(sweepBox.gradient, isA<LinearGradient>());
-      expect(sweepBox.border, isNull);
+      expect(card.color, equals(AceColors.card));
+      expect(
+        (card.shape! as RoundedRectangleBorder).side.color,
+        equals(AceColors.cardEdge),
+      );
 
       expect(find.byKey(const ValueKey<String>('metric-row')), findsOneWidget);
       expect(find.text('Files updated'), findsOneWidget);
@@ -707,14 +788,12 @@ void main() {
       await tester.pumpWidget(_buildTestApp());
       await tester.pumpAndSettle();
 
-      expect(find.bySemanticsLabel('Ready when you are'), findsOneWidget);
-      expect(find.bySemanticsLabel('Try again'), findsOneWidget);
+      expect(find.bySemanticsLabel('Ready'), findsOneWidget);
+      expect(find.bySemanticsLabel('Bahasa Indonesia'), findsOneWidget);
       handle.dispose();
 
       const en = AceStrings(AceLocale.en);
       const id = AceStrings(AceLocale.id);
-      expect(en.s01YourTranslation, equals('01  /  YOUR TRANSLATION'));
-      expect(id.s01YourTranslation, equals('01  /  BAHASA PILIHAN'));
       expect(en.continueAction, equals('Continue'));
       expect(id.continueAction, equals('Lanjutkan'));
     } finally {

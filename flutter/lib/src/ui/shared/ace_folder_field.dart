@@ -45,6 +45,8 @@ class AceFolderField extends StatelessWidget {
           vertical: AceSpace.xs,
         ),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        // Desktop's compact density would make the button shorter than the path box.
+        visualDensity: VisualDensity.standard,
       ),
       child: Text(buttonLabel),
     );

@@ -49,7 +49,7 @@ const Map<AceLocale, String> _languageNames = {
   AceLocale.id: 'Bahasa Indonesia',
 };
 
-enum PcStateTone { success, warning, muted, disabled }
+enum PcStateTone { success, warning, disabled }
 
 enum PcResultKind { added, removed, failed }
 
@@ -126,11 +126,9 @@ class PcViewState {
     required this.stateText,
     required this.stateTone,
     required this.resultKind,
-    required this.resultText,
     required this.attentionHeading,
     required this.showHeading,
     required this.showStateLabel,
-    required this.showChecklist,
     required this.showActions,
     required this.showProgress,
     required this.installText,
@@ -154,11 +152,9 @@ class PcViewState {
   final String stateText;
   final PcStateTone stateTone;
   final PcResultKind? resultKind;
-  final String resultText;
   final bool attentionHeading;
   final bool showHeading;
   final bool showStateLabel;
-  final bool showChecklist;
   final bool showActions;
   final bool showProgress;
   final String installText;
@@ -208,13 +204,12 @@ PcViewState projectPcView({
 
   if (state == pcStateInstalled) {
     if (installedLanguage != language.code) {
-      final name = _languageNames[language]!;
       heading = strings.pcSwitch;
-      detail = strings.pcSwitchDetail(language: name);
+      detail = strings.closeGameAndLauncher;
       installText = strings.pcSwitch;
     } else if (installedVersion != appVersion) {
       heading = strings.pcUpdateAvailable;
-      detail = strings.pcUpdateDetail;
+      detail = strings.closeGameAndLauncher;
       installText = strings.pcUpdateTranslation;
     } else {
       heading = strings.pcHeadingInstalled;
@@ -235,13 +230,13 @@ PcViewState projectPcView({
     stateTone = PcStateTone.success;
   } else if (state == pcStateReplaced) {
     heading = strings.pcHeadingReplaced;
-    detail = strings.pcDetailReplaced;
+    detail = strings.closeGameAndLauncher;
     installText = strings.pcReapply;
     stateText = strings.pcStateReplacedByUpdate;
     stateTone = PcStateTone.warning;
   } else if (state == pcStatePartly) {
     heading = strings.pcHeadingPartly;
-    detail = recoverable ? strings.pcResumeDetail : strings.pcDetailPartly;
+    detail = recoverable ? strings.closeGameAndLauncher : strings.pcDetailPartly;
     installText = recoverable ? strings.pcResume : strings.pcInstall;
     stateText = strings.pcStatePartlyInstalled;
     stateTone = PcStateTone.warning;
@@ -265,7 +260,7 @@ PcViewState projectPcView({
     stateTone = PcStateTone.disabled;
   } else {
     heading = strings.pcInstallTranslation;
-    detail = blocker.isNotEmpty ? blocker : strings.pcDetailUnknown;
+    detail = blocker.isNotEmpty ? blocker : strings.pcDetailNotInstalled;
     installText = strings.pcInstall;
     stateText = strings.pcStateUnknown;
     stateTone = PcStateTone.disabled;
@@ -278,13 +273,6 @@ PcViewState projectPcView({
       PcAction.status || null => strings.pcChecking,
     };
     detail = strings.pcBusyNote;
-    stateText = switch (activeAction) {
-      PcAction.install || PcAction.cleanForeign => strings.pcStateInstalling,
-      PcAction.restore => strings.pcStateRemoving,
-      PcAction.status => strings.pcStateChecking,
-      null => strings.pcStateWorking,
-    };
-    stateTone = PcStateTone.muted;
   } else {
     final finished = strings.pcFinishedIn(elapsed: elapsedText(resultDuration));
     if (resultKind == PcResultKind.added) {
@@ -292,10 +280,10 @@ PcViewState projectPcView({
       detail = '${strings.pcResultAdded} $finished';
     } else if (resultKind == PcResultKind.removed) {
       heading = strings.translationRemoved;
-      detail = '${strings.readsChineseAgain} $finished';
+      detail = finished;
     } else if (resultKind == PcResultKind.failed) {
       heading = strings.workStopped;
-      detail = strings.pcFailedStatus;
+      detail = '';
     } else if (gameDir == null) {
       heading = strings.pcHeadingNoGame;
       detail = strings.pcDetailNoGame;
@@ -303,13 +291,6 @@ PcViewState projectPcView({
   }
 
   final visibleResult = busy ? null : resultKind;
-  var resultText = '';
-  if (visibleResult == PcResultKind.failed) {
-    resultText = strings.pcOutcomeFailed;
-  } else if (visibleResult == PcResultKind.added ||
-      visibleResult == PcResultKind.removed) {
-    resultText = strings.pcOutcomeSuccess;
-  }
 
   final effectiveResultForeignBase = resultForeignBase ?? foreignBase;
   if (!busy) {
@@ -353,7 +334,7 @@ PcViewState projectPcView({
   }
 
   final attentionHeading =
-      stateTone == PcStateTone.warning && visibleResult == null;
+      !busy && stateTone == PcStateTone.warning && visibleResult == null;
   final ready = !busy && gameDir != null;
 
   return PcViewState(
@@ -370,17 +351,9 @@ PcViewState projectPcView({
     stateText: stateText,
     stateTone: stateTone,
     resultKind: visibleResult,
-    resultText: resultText,
     attentionHeading: attentionHeading,
     showHeading: true,
-    showStateLabel: visibleResult == null && !attentionHeading,
-    showChecklist:
-        !busy &&
-        (state == null ||
-            state == pcStateNotInstalled ||
-            state == pcStateReplaced) &&
-        gameDir != null &&
-        visibleResult == null,
+    showStateLabel: ready && visibleResult == null && !attentionHeading,
     showActions: !busy,
     showProgress: busy,
     installText: installText,
@@ -461,7 +434,6 @@ class PcController extends ChangeNotifier {
   DateTime? _startedAt;
   Duration _elapsed = Duration.zero;
   Timer? _clockTimer;
-  String _lastOperationLine = '';
 
   final List<String> _logs = <String>[];
   List<String> _lastEngineLogs = <String>[];
@@ -494,7 +466,6 @@ class PcController extends ChangeNotifier {
   Duration get resultDuration => _resultDuration;
   PcErrorInfo? get error => _error;
   Duration get elapsed => _elapsed;
-  String get lastOperationLine => _lastOperationLine;
   List<String> get logs => List.unmodifiable(_logs);
   List<String> get lastEngineLogs => List.unmodifiable(_lastEngineLogs);
   Map<String, dynamic>? get lastReport => _lastReport;
@@ -511,9 +482,10 @@ class PcController extends ChangeNotifier {
     final gb = (free / (1024 * 1024 * 1024)).toStringAsFixed(1);
     final game = _gameDir;
     final sameDrive = game != null && _sameWindowsDrive(_workDir, game);
-    final workShort =
-        free <
-        (sameDrive ? pcMinFreeSameDriveBytes : pcMinFreeWorkCrossDriveBytes);
+    final workNeed = sameDrive
+        ? pcMinFreeSameDriveBytes
+        : pcMinFreeWorkCrossDriveBytes;
+    final workShort = free < workNeed;
     final gameFree = _gameFreeBytes;
     final gameShort =
         !sameDrive &&
@@ -522,7 +494,10 @@ class PcController extends ChangeNotifier {
         gameFree < pcMinFreeGameCrossDriveBytes;
     if (workShort || gameShort) {
       return workShort
-          ? strings.driveFreeNotEnough(free: gb)
+          ? strings.driveFreeNotEnough(
+              free: gb,
+              need: '${workNeed ~/ (1024 * 1024 * 1024)}',
+            )
           : strings.pcDiskFull(folder: game!);
     }
     return '';
@@ -556,18 +531,6 @@ class PcController extends ChangeNotifier {
       blocker: blocker(strings),
       elapsed: _elapsed,
     );
-  }
-
-  String spaceLabel(AceStrings strings) {
-    if (!_spaceLoaded) {
-      return '';
-    }
-    final b = blocker(strings);
-    if (b.isNotEmpty) {
-      return b;
-    }
-    final gb = ((_freeBytes ?? 0) / (1024 * 1024 * 1024)).toStringAsFixed(1);
-    return strings.driveFree(free: gb);
   }
 
   Future<void> open({String? rememberedGame}) async {
@@ -801,7 +764,6 @@ class PcController extends ChangeNotifier {
     _busy = true;
     _startedAt = DateTime.now();
     _elapsed = Duration.zero;
-    _lastOperationLine = '';
     _lastEngineLogs = <String>[];
     _lastReport = null;
 
@@ -853,9 +815,6 @@ class PcController extends ChangeNotifier {
               if (trimmed.isNotEmpty) {
                 _lastEngineLogs.add(trimmed);
                 _appendLog('  $trimmed');
-                _lastOperationLine = trimmed.length <= 110
-                    ? trimmed
-                    : '${trimmed.substring(0, 109)}…';
                 notifyListeners();
               }
             case JobEvent_Completed(:final reportJson):

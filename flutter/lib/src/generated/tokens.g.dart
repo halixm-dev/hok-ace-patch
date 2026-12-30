@@ -11,8 +11,6 @@ abstract final class AceColors {
   static const Color card = Color(0xFFEEF1FF);
   static const Color cardSolid = Color(0xFFEEF1FF);
   static const Color cardEdge = Color(0xFFB8C0EE);
-  static const Color cardSweepLilac = Color(0xFFE6DCFA);
-  static const Color cardSweepBlue = Color(0xFFCFD6FA);
   static const Color surface = Color(0xFFFFFFFF);
   static const Color surfaceSubtle = Color(0xFFE2E6FD);
   static const Color ink = Color(0xFF161B4A);
@@ -85,6 +83,14 @@ abstract final class AceType {
   );
 }
 
+/// A button border that turns into a 2 px [color] ring on keyboard focus.
+WidgetStateProperty<BorderSide?> aceFocusSide(Color color, {BorderSide? rest}) =>
+    WidgetStateProperty.resolveWith(
+      (states) => states.contains(WidgetState.focused)
+          ? BorderSide(color: color, width: 2)
+          : rest,
+    );
+
 ThemeData aceTheme() {
   const scheme = ColorScheme.light(
     primary: AceColors.panelBottom,
@@ -130,17 +136,28 @@ ThemeData aceTheme() {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AceRadius.button),
         ),
-      ),
+      ).copyWith(side: aceFocusSide(AceColors.accentGold)),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AceRadius.button),
+        ),
+      ).copyWith(side: aceFocusSide(AceColors.ink)),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         backgroundColor: AceColors.surface,
         foregroundColor: AceColors.ink,
-        side: const BorderSide(color: AceColors.outline),
         textStyle: AceType.button,
         minimumSize: const Size(0, 48),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AceRadius.button),
+        ),
+      ).copyWith(
+        side: aceFocusSide(
+          AceColors.ink,
+          rest: const BorderSide(color: AceColors.outline),
         ),
       ),
     ),

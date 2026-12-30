@@ -19,11 +19,11 @@ Future<void> showAndroidRemoveConfirmationDialog(
   final isRoot = controller.provider == ShellProviderKind.root;
   final confirmed = await showAceConfirmDialog(
     context,
-    title: strings.removeTranslation,
+    title: strings.removeTheTranslationQuestion,
     message: isRoot
         ? strings.removeConfirmationRoot
         : strings.removeConfirmation,
-    confirmLabel: strings.removeTheTranslation,
+    confirmLabel: strings.removeTranslation,
     cancelLabel: strings.cancel,
     cancelKey: const ValueKey<String>('remove-dialog-cancel'),
     confirmKey: const ValueKey<String>('remove-dialog-confirm'),
@@ -34,24 +34,6 @@ Future<void> showAndroidRemoveConfirmationDialog(
 }
 
 /// White rounded consent checkbox row shared by Android setup cards and dialogs.
-Widget _buildConsentCheckboxRow({required Widget child}) {
-  return Material(
-    color: AceColors.surface,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(AceRadius.field),
-      side: const BorderSide(color: AceColors.cardEdge),
-    ),
-    clipBehavior: Clip.antiAlias,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AceSpace.xs,
-        vertical: AceSpace.xxs,
-      ),
-      child: child,
-    ),
-  );
-}
-
 /// Shows the Free up space confirmation dialog with optional saved APK removal.
 Future<void> showAndroidFreeSpaceConfirmationDialog(
   BuildContext context,
@@ -69,54 +51,39 @@ Future<void> showAndroidFreeSpaceConfirmationDialog(
   final confirmed = await showAceConfirmDialog(
     context,
     title: strings.freeUpSpaceQuestion,
-    confirmLabel: strings.freeSpace,
+    confirmLabel: strings.freeUpSpace,
     cancelLabel: strings.cancel,
     cancelKey: const ValueKey<String>('free-space-dialog-cancel'),
     confirmKey: const ValueKey<String>('free-space-dialog-confirm'),
     content: StatefulBuilder(
       builder: (dialogContext, setDialogState) {
-        return SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                strings.freeUpSpaceConfirmation,
-                style: AceType.body.copyWith(color: AceColors.textMuted),
-              ),
-              if (showRemoveSavedApks) ...[
-                const SizedBox(height: AceSpace.sm),
-                _buildConsentCheckboxRow(
-                  child: CheckboxListTile(
-                    key: const ValueKey<String>(
-                      'free-space-remove-apks-checkbox',
-                    ),
-                    contentPadding: EdgeInsets.zero,
-                    controlAffinity: ListTileControlAffinity.leading,
-                    value: removeSavedApks,
-                    onChanged: (value) {
-                      setDialogState(() {
-                        removeSavedApks = value ?? false;
-                      });
-                    },
-                    title: Text(
-                      strings.removeSavedApks(
-                        saved: formatAndroidFreeSpaceLabel(
-                          recovery!.savedBytes,
-                          nonBreaking: true,
-                        ),
-                        prepare: formatAndroidFreeSpaceLabel(
-                          recovery.prepareBytes,
-                          nonBreaking: true,
-                        ),
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              strings.freeUpSpaceConfirmation,
+              style: AceType.body.copyWith(color: AceColors.textMuted),
+            ),
+            if (showRemoveSavedApks) ...[
+              const SizedBox(height: AceSpace.sm),
+              AceConsentRow(
+                checkboxKey: const ValueKey<String>('free-space-remove-apks-checkbox'),
+                label: strings.removeSavedApks(
+                      saved: formatAndroidFreeSpaceLabel(
+                        recovery!.savedBytes,
+                        nonBreaking: true,
                       ),
-                      style: AceType.body,
+                      prepare: formatAndroidFreeSpaceLabel(
+                        recovery.prepareBytes,
+                        nonBreaking: true,
+                      ),
                     ),
-                  ),
-                ),
-              ],
+                value: removeSavedApks,
+                onChanged: (next) => setDialogState(() => removeSavedApks = next),
+              ),
             ],
-          ),
+          ],
         );
       },
     ),
@@ -169,125 +136,129 @@ class AndroidOverflowMenuButton extends StatelessWidget {
         final tooltip = updateAvailable
             ? strings.overflowMenuUpdateAvailable
             : strings.overflowMenu;
-        return PopupMenuButton<_AndroidOverflowAction>(
-          key: const ValueKey<String>('android-overflow-menu-button'),
-          tooltip: tooltip,
-          color: AceColors.card,
-          surfaceTintColor: Colors.transparent,
-          elevation: 4,
-          position: PopupMenuPosition.under,
-          shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(AceRadius.card)),
-            side: BorderSide(color: AceColors.cardEdge),
-          ),
-          onSelected: (action) {
-            switch (action) {
-              case _AndroidOverflowAction.freeSpace:
-                unawaited(
-                  showAndroidFreeSpaceConfirmationDialog(
-                    context,
-                    controller,
-                    strings,
-                  ),
-                );
-              case _AndroidOverflowAction.checkUpdates:
-                unawaited(controller.checkForUpdates());
-              case _AndroidOverflowAction.remove:
-                unawaited(
-                  showAndroidRemoveConfirmationDialog(
-                    context,
-                    controller,
-                    strings,
-                  ),
-                );
-              case _AndroidOverflowAction.log:
-                unawaited(_showSendLog(context, controller, strings));
-              case _AndroidOverflowAction.reportDiscord:
-                unawaited(controller.openDiscordSupport());
-              case _AndroidOverflowAction.githubSource:
-                unawaited(controller.openGitHubSource());
-            }
-          },
-          itemBuilder: (menuContext) {
-            final isChecking = controller.updateChecking;
-            final isUpdateAvailable = controller.updateInfo?.available ?? false;
-            final updateLabel = isChecking
-                ? strings.checkingForUpdates
-                : isUpdateAvailable
-                ? strings.updateAvailable
-                : strings.checkForUpdates;
-            return <PopupMenuEntry<_AndroidOverflowAction>>[
-              PopupMenuItem<_AndroidOverflowAction>(
-                key: const ValueKey<String>('android-free-space-button'),
-                value: _AndroidOverflowAction.freeSpace,
-                enabled: !controller.busy && !controller.flowActive,
-                child: Text(strings.freeUpSpace),
-              ),
-              PopupMenuItem<_AndroidOverflowAction>(
-                key: const ValueKey<String>('android-check-updates-button'),
-                value: _AndroidOverflowAction.checkUpdates,
-                enabled: !isChecking,
-                child: Text(
-                  updateLabel,
-                  style: isUpdateAvailable && !isChecking
-                      ? const TextStyle(color: AceColors.warning)
-                      : null,
-                ),
-              ),
-              if (controller.pristineDeltaHeld)
+        return AceFocusRing(
+          color: AceColors.accentGold,
+          borderRadius: BorderRadius.circular(AceRadius.button),
+          child: PopupMenuButton<_AndroidOverflowAction>(
+            key: const ValueKey<String>('android-overflow-menu-button'),
+            tooltip: tooltip,
+            color: AceColors.card,
+            surfaceTintColor: Colors.transparent,
+            elevation: 4,
+            position: PopupMenuPosition.under,
+            shape: const RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(AceRadius.card)),
+              side: BorderSide(color: AceColors.cardEdge),
+            ),
+            onSelected: (action) {
+              switch (action) {
+                case _AndroidOverflowAction.freeSpace:
+                  unawaited(
+                    showAndroidFreeSpaceConfirmationDialog(
+                      context,
+                      controller,
+                      strings,
+                    ),
+                  );
+                case _AndroidOverflowAction.checkUpdates:
+                  unawaited(controller.checkForUpdates());
+                case _AndroidOverflowAction.remove:
+                  unawaited(
+                    showAndroidRemoveConfirmationDialog(
+                      context,
+                      controller,
+                      strings,
+                    ),
+                  );
+                case _AndroidOverflowAction.log:
+                  unawaited(_showSendLog(context, controller, strings));
+                case _AndroidOverflowAction.reportDiscord:
+                  unawaited(controller.openDiscordSupport());
+                case _AndroidOverflowAction.githubSource:
+                  unawaited(controller.openGitHubSource());
+              }
+            },
+            itemBuilder: (menuContext) {
+              final isChecking = controller.updateChecking;
+              final isUpdateAvailable = controller.updateInfo?.available ?? false;
+              final updateLabel = isChecking
+                  ? strings.checkingForUpdates
+                  : isUpdateAvailable
+                  ? strings.updateAvailable
+                  : strings.checkForUpdates;
+              return <PopupMenuEntry<_AndroidOverflowAction>>[
                 PopupMenuItem<_AndroidOverflowAction>(
-                  key: const ValueKey<String>('android-remove-button'),
-                  value: _AndroidOverflowAction.remove,
-                  enabled: !controller.choicesLocked,
-                  child: Text(strings.removeTranslation),
+                  key: const ValueKey<String>('android-free-space-button'),
+                  value: _AndroidOverflowAction.freeSpace,
+                  enabled: !controller.busy && !controller.flowActive,
+                  child: Text(strings.freeUpSpace),
                 ),
-              if (controller.canSendLog)
                 PopupMenuItem<_AndroidOverflowAction>(
-                  key: const ValueKey<String>('android-log-button'),
-                  value: _AndroidOverflowAction.log,
-                  enabled: !controller.logBusy,
-                  child: Text(strings.sendLog),
+                  key: const ValueKey<String>('android-check-updates-button'),
+                  value: _AndroidOverflowAction.checkUpdates,
+                  enabled: !isChecking && !controller.updateBusy,
+                  child: Text(
+                    updateLabel,
+                    style: isUpdateAvailable && !isChecking && !controller.updateBusy
+                        ? const TextStyle(color: AceColors.warning)
+                        : null,
+                  ),
                 ),
-              PopupMenuItem<_AndroidOverflowAction>(
-                key: const ValueKey<String>('android-report-discord-button'),
-                value: _AndroidOverflowAction.reportDiscord,
-                child: Text(strings.reportToDiscord),
-              ),
-              PopupMenuItem<_AndroidOverflowAction>(
-                key: const ValueKey<String>('android-github-source-button'),
-                value: _AndroidOverflowAction.githubSource,
-                child: Text(strings.githubSource),
-              ),
-            ];
-          },
-          child: Semantics(
-            button: true,
-            child: SizedBox(
-              width: 48,
-              height: 48,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  const Icon(Icons.more_vert, color: AceColors.onPanel),
-                  if (updateAvailable)
-                    Positioned(
-                      top: 10,
-                      right: 10,
-                      child: ExcludeSemantics(
-                        child: Container(
-                          key: const ValueKey<String>(
-                            'android-overflow-menu-badge',
-                          ),
-                          width: 8,
-                          height: 8,
-                          decoration: const BoxDecoration(
-                            color: AceColors.accentGold,
-                            shape: BoxShape.circle,
+                if (controller.pristineDeltaHeld)
+                  PopupMenuItem<_AndroidOverflowAction>(
+                    key: const ValueKey<String>('android-remove-button'),
+                    value: _AndroidOverflowAction.remove,
+                    enabled: !controller.choicesLocked,
+                    child: Text(strings.removeTranslation),
+                  ),
+                if (controller.canSendLog)
+                  PopupMenuItem<_AndroidOverflowAction>(
+                    key: const ValueKey<String>('android-log-button'),
+                    value: _AndroidOverflowAction.log,
+                    enabled: !controller.logBusy,
+                    child: Text(strings.sendLog),
+                  ),
+                PopupMenuItem<_AndroidOverflowAction>(
+                  key: const ValueKey<String>('android-report-discord-button'),
+                  value: _AndroidOverflowAction.reportDiscord,
+                  child: Text(strings.reportToDiscord),
+                ),
+                PopupMenuItem<_AndroidOverflowAction>(
+                  key: const ValueKey<String>('android-github-source-button'),
+                  value: _AndroidOverflowAction.githubSource,
+                  child: Text(strings.githubSource),
+                ),
+              ];
+            },
+            child: Semantics(
+              button: true,
+              child: SizedBox(
+                width: 48,
+                height: 48,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    const Icon(Icons.more_vert, color: AceColors.onPanel),
+                    if (updateAvailable)
+                      Positioned(
+                        top: 10,
+                        right: 10,
+                        child: ExcludeSemantics(
+                          child: Container(
+                            key: const ValueKey<String>(
+                              'android-overflow-menu-badge',
+                            ),
+                            width: 8,
+                            height: 8,
+                            decoration: const BoxDecoration(
+                              color: AceColors.accentGold,
+                              shape: BoxShape.circle,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -323,7 +294,6 @@ class AndroidWorkspace extends StatefulWidget {
 
 class _AndroidWorkspaceState extends State<AndroidWorkspace>
     with WidgetsBindingObserver {
-  final ScrollController _logScrollController = ScrollController();
   Timer? _pollTimer;
   bool _guideExpanded = false;
   bool _recoveryExpanded = false;
@@ -340,7 +310,6 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
     widget.controller.addListener(_onControllerChanged);
     _syncPollingTimer();
     _schedulePendingShortcut();
-    _scheduleLogScrollToBottom();
   }
 
   @override
@@ -352,15 +321,13 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
       _lastRoute = widget.controller.route;
       _syncPollingTimer();
       _schedulePendingShortcut();
-      _scheduleLogScrollToBottom();
-    }
+      }
   }
 
   @override
   void dispose() {
     _pollTimer?.cancel();
     _pollTimer = null;
-    _logScrollController.dispose();
     widget.controller.removeListener(_onControllerChanged);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -426,20 +393,6 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
     }
     _syncPollingTimer();
     _schedulePendingShortcut();
-    _scheduleLogScrollToBottom();
-  }
-
-  void _scheduleLogScrollToBottom() {
-    if (widget.controller.route != AndroidScreenRoute.running ||
-        widget.controller.liveMessages.isEmpty) {
-      return;
-    }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_logScrollController.hasClients) {
-        return;
-      }
-      _logScrollController.jumpTo(_logScrollController.position.maxScrollExtent);
-    });
   }
 
   @override
@@ -495,14 +448,179 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
     AceStrings strings,
   ) {
     final info = controller.updateInfo!;
+    final hasVersion =
+        info.latestVersion != null && info.latestVersion!.isNotEmpty;
+    final phase = controller.updatePhase;
+    final isBusy = controller.updateBusy;
+    final isAwaitingPermission =
+        phase == AndroidUpdatePhase.awaitingInstallPermission;
+    final blockedByWork = controller.updateBlockedByWork;
+
+    final List<Widget> bodyChildren;
+    if (isBusy) {
+      final progressText = phase == AndroidUpdatePhase.verifying
+          ? strings.verifyingUpdate
+          : (controller.updateDownloadPercent != null
+                ? strings.downloadingUpdateProgress(
+                    percent: '${controller.updateDownloadPercent!}',
+                  )
+                : strings.downloadingUpdate);
+      bodyChildren = <Widget>[
+        if (hasVersion) ...[
+          Text(
+            '${strings.availableVersion}: ${info.latestVersion}',
+            style: AceType.body.copyWith(color: AceColors.ink),
+          ),
+          const SizedBox(height: AceSpace.xs),
+        ],
+        Text(
+          progressText,
+          style: AceType.body.copyWith(color: AceColors.textMuted),
+        ),
+        const SizedBox(height: AceSpace.xs),
+        AceProgressBar(value: controller.updateDownloadProgress),
+        const SizedBox(height: AceSpace.sm),
+        Wrap(
+          spacing: AceSpace.xs,
+          runSpacing: AceSpace.xs,
+          children: [
+            OutlinedButton(
+              key: const ValueKey<String>('android-cancel-update-button'),
+              onPressed: controller.cancelUpdateDownload,
+              child: Text(strings.cancel),
+            ),
+          ],
+        ),
+      ];
+    } else if (isAwaitingPermission) {
+      bodyChildren = <Widget>[
+        if (hasVersion) ...[
+          Text(
+            '${strings.availableVersion}: ${info.latestVersion}',
+            style: AceType.body.copyWith(color: AceColors.ink),
+          ),
+          const SizedBox(height: AceSpace.xs),
+        ],
+        Text(
+          strings.selfUpdateAllowInstall,
+          style: AceType.body.copyWith(color: AceColors.textMuted),
+        ),
+        const SizedBox(height: AceSpace.sm),
+        Wrap(
+          spacing: AceSpace.xs,
+          runSpacing: AceSpace.xs,
+          children: [
+            FilledButton(
+              key: const ValueKey<String>(
+                'android-open-install-settings-button',
+              ),
+              onPressed: controller.openUnknownAppSourcesForUpdate,
+              child: Text(strings.selfUpdateOpenSettings),
+            ),
+            OutlinedButton(
+              key: const ValueKey<String>('android-cancel-update-button'),
+              onPressed: controller.cancelUpdateDownload,
+              child: Text(strings.cancel),
+            ),
+          ],
+        ),
+      ];
+    } else if (info.available) {
+      bodyChildren = <Widget>[
+        if (hasVersion) ...[
+          Text(
+            '${strings.availableVersion}: ${info.latestVersion}',
+            style: AceType.body.copyWith(color: AceColors.ink),
+          ),
+          const SizedBox(height: AceSpace.xs),
+        ],
+        Text(strings.whatsNew, style: AceType.label),
+        const SizedBox(height: AceSpace.xxs),
+        Text(
+          info.changelog.isNotEmpty
+              ? info.changelog
+              : strings.releaseHasNoChangelog,
+          style: AceType.body.copyWith(color: AceColors.textMuted),
+        ),
+        if (info.isError) ...[
+          const SizedBox(height: AceSpace.xs),
+          Semantics(
+            container: true,
+            liveRegion: true,
+            child: Text(
+              info.message(strings),
+              style: AceType.body.copyWith(color: AceColors.error),
+            ),
+          ),
+        ],
+        if (blockedByWork) ...[
+          const SizedBox(height: AceSpace.xs),
+          Text(
+            strings.finishPatchingOrRecoveryBefore,
+            style: AceType.body.copyWith(color: AceColors.warning),
+          ),
+        ],
+        const SizedBox(height: AceSpace.sm),
+        Wrap(
+          spacing: AceSpace.xs,
+          runSpacing: AceSpace.xs,
+          children: [
+            OutlinedButton(
+              key: const ValueKey<String>('android-download-update-button'),
+              onPressed: blockedByWork ? null : controller.openUpdateDownload,
+              child: Text(
+                info.isError ? strings.tryAgain : strings.downloadUpdate,
+              ),
+            ),
+            if (info.isError && !blockedByWork && info.downloadUrl != null)
+              OutlinedButton(
+                key: const ValueKey<String>('android-browser-update-button'),
+                onPressed: controller.openUpdateInBrowser,
+                child: Text(strings.downloadInBrowser),
+              ),
+            OutlinedButton(
+              key: const ValueKey<String>('android-dismiss-update-button'),
+              onPressed: controller.clearUpdateInfo,
+              child: Text(strings.close),
+            ),
+          ],
+        ),
+      ];
+    } else {
+      bodyChildren = <Widget>[
+        Semantics(
+          container: true,
+          liveRegion: true,
+          child: Text(
+            info.message(strings),
+            style: AceType.body.copyWith(
+              color: info.isError ? AceColors.error : AceColors.ink,
+            ),
+          ),
+        ),
+        const SizedBox(height: AceSpace.sm),
+        Wrap(
+          spacing: AceSpace.xs,
+          runSpacing: AceSpace.xs,
+          children: [
+            OutlinedButton(
+              key: const ValueKey<String>('android-dismiss-update-button'),
+              onPressed: controller.clearUpdateInfo,
+              child: Text(strings.close),
+            ),
+          ],
+        ),
+      ];
+    }
+
     return AceSurfaceCard(
       key: const ValueKey<String>('android-update-card'),
-      background: info.isError
+      background: info.isError && !isBusy && !isAwaitingPermission
           ? AceColors.errorSurface
           : info.available
           ? AceColors.warningSurface
           : AceColors.card,
-      borderColor: info.isError
+      borderColor: info.isError && !isBusy && !isAwaitingPermission
           ? AceColors.error
           : info.available
           ? AceColors.warning
@@ -510,43 +628,9 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(strings.patcherUpdates, style: AceType.heading),
+          AceHeading(strings.patcherUpdates),
           const SizedBox(height: AceSpace.xs),
-          Text(
-            info.latestVersion != null && info.latestVersion!.isNotEmpty
-                ? '${strings.availableVersion}: ${info.latestVersion}'
-                : info.message,
-            style: AceType.body.copyWith(
-              color: info.isError ? AceColors.error : AceColors.ink,
-            ),
-          ),
-          if (info.available && info.changelog.isNotEmpty) ...[
-            const SizedBox(height: AceSpace.xs),
-            Text(strings.whatsNew, style: AceType.label),
-            const SizedBox(height: AceSpace.xxs),
-            Text(
-              info.changelog,
-              style: AceType.body.copyWith(color: AceColors.textMuted),
-            ),
-          ],
-          const SizedBox(height: AceSpace.sm),
-          Wrap(
-            spacing: AceSpace.xs,
-            runSpacing: AceSpace.xs,
-            children: [
-              if (info.available)
-                FilledButton(
-                  key: const ValueKey<String>('android-download-update-button'),
-                  onPressed: controller.openUpdateDownload,
-                  child: Text(strings.downloadUpdate),
-                ),
-              OutlinedButton(
-                key: const ValueKey<String>('android-dismiss-update-button'),
-                onPressed: controller.clearUpdateInfo,
-                child: Text(strings.close),
-              ),
-            ],
-          ),
+          ...bodyChildren,
         ],
       ),
     );
@@ -591,14 +675,16 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
       provider: controller.provider,
       strings: strings,
     ).split('\n');
-    final detail = completionLines.first;
     final metricLines = completionLines.length > 1
         ? completionLines.sublist(1)
         : const <String>[];
     final finished = strings.pcFinishedIn(
       elapsed: elapsedText(controller.resultDuration),
     );
-    final detailWithElapsed = '$detail $finished';
+    // The heading already states a counted or removed result.
+    final detail = metricLines.isEmpty && !isRemove
+        ? '${completionLines.first} $finished'
+        : finished;
     final baseNote = isRemove ? strings.removedLoginNote : strings.addedLoginNote;
     final foreignNote = record?.foreignBase == true
         ? (isRemove
@@ -612,20 +698,13 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
 
     return AceSurfaceCard(
       key: const ValueKey<String>('android-result-card'),
-      sweep: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AceStatusPill(
-            label: strings.statusDone,
-            background: AceColors.successSurface,
-            foreground: AceColors.success,
-          ),
-          const SizedBox(height: AceSpace.sm),
-          Text(heading, style: AceType.heading),
+          AceHeading(heading, color: AceColors.success, liveRegion: true),
           const SizedBox(height: AceSpace.xs),
           Text(
-            detailWithElapsed,
+            detail,
             style: AceType.body.copyWith(color: AceColors.textMuted),
           ),
           if (metricLines.isNotEmpty) ...[
@@ -643,6 +722,10 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
             bordered: false,
             foregroundColor: AceColors.ink,
           ),
+          if (controller.lastError != null) ...[
+            const SizedBox(height: AceSpace.sm),
+            AceNoticeBanner(text: controller.lastError!, tone: AceTone.error),
+          ],
           const SizedBox(height: AceSpace.md),
           if (gameReady) ...[
             FilledButton(
@@ -664,9 +747,6 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
 
   Widget _buildSpaceFreedCard(AndroidController controller, AceStrings strings) {
     final record = controller.workerRecord;
-    final summary = record?.removedSavedApks == true
-        ? strings.freedRemovedApks
-        : strings.freedKept;
     final amounts = strings
         .freedAmounts(
           freed: formatAndroidFreeSpaceLabel(record?.freedBytes ?? 0),
@@ -676,28 +756,31 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
 
     return AceSurfaceCard(
       key: const ValueKey<String>('android-result-card'),
-      sweep: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AceStatusPill(
-            label: strings.statusDone,
-            background: AceColors.successSurface,
-            foreground: AceColors.success,
+          AceHeading(
+            strings.spaceFreed,
+            color: AceColors.success,
+            liveRegion: true,
           ),
-          const SizedBox(height: AceSpace.sm),
-          Text(strings.spaceFreed, style: AceType.heading),
-          const SizedBox(height: AceSpace.xs),
-          Text(
-            summary,
-            style: AceType.body.copyWith(color: AceColors.textMuted),
-          ),
+          if (record?.removedSavedApks == true) ...[
+            const SizedBox(height: AceSpace.xs),
+            Text(
+              strings.freedRemovedApks,
+              style: AceType.body.copyWith(color: AceColors.textMuted),
+            ),
+          ],
           const SizedBox(height: AceSpace.sm),
           for (final line in amounts)
             AceMetricRow.fromLine(
               line,
               margin: const EdgeInsets.only(bottom: AceSpace.xxs),
             ),
+          if (controller.lastError != null) ...[
+            const SizedBox(height: AceSpace.sm),
+            AceNoticeBanner(text: controller.lastError!, tone: AceTone.error),
+          ],
           const SizedBox(height: AceSpace.md),
           FilledButton(
             key: const ValueKey<String>('android-result-start-button'),
@@ -717,7 +800,7 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
         : strings.finishYourGameSafely;
     final detail = isManual
         ? strings.keepTheGameClosedSaveALogForHelp
-        : strings.weWillCheckUnfinishedWorkAnd;
+        : strings.keepTheGameClosed;
 
     return AceSurfaceCard(
       key: const ValueKey<String>('android-stop-card'),
@@ -726,14 +809,7 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AceStatusPill(
-            label: strings.statusNeedsAttention,
-            background: AceColors.surface,
-            foreground: AceColors.warning,
-            borderColor: AceColors.warning,
-          ),
-          const SizedBox(height: AceSpace.sm),
-          Text(heading, style: AceType.heading),
+          AceHeading(heading, liveRegion: true),
           const SizedBox(height: AceSpace.xs),
           Text(detail, style: AceType.body.copyWith(color: AceColors.ink)),
           if (controller.lastError != null) ...[
@@ -749,25 +825,19 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
             ),
             const SizedBox(height: AceSpace.xs),
           ],
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton(
-              key: const ValueKey<String>('android-stop-card-stop-button'),
-              onPressed: controller.stopping ? null : controller.requestStop,
-              child: Text(strings.stopSafely),
-            ),
+          TextButton(
+            key: const ValueKey<String>('android-stop-card-stop-button'),
+            onPressed: controller.stopping ? null : controller.requestStop,
+            child: Text(strings.stopSafely),
           ),
           if (controller.canSendLog) ...[
             const SizedBox(height: AceSpace.xs),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton(
-                key: const ValueKey<String>('android-stop-card-log-button'),
-                onPressed: controller.logBusy
-                    ? null
-                    : () => _showSendLog(context, controller, strings),
-                child: Text(strings.sendLog),
-              ),
+            TextButton(
+              key: const ValueKey<String>('android-stop-card-log-button'),
+              onPressed: controller.logBusy
+                  ? null
+                  : () => _showSendLog(context, controller, strings),
+              child: Text(strings.sendLog),
             ),
           ],
         ],
@@ -796,26 +866,23 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AceStatusPill(
-            label: strings.statusNeedsAttention,
-            background: AceColors.surface,
-            foreground: AceColors.warning,
-            borderColor: AceColors.warning,
-          ),
-          const SizedBox(height: AceSpace.sm),
-          Text(strings.freeUpSpace, style: AceType.heading),
+          AceHeading(strings.freeUpSpace, liveRegion: true),
           const SizedBox(height: AceSpace.xs),
           Text(
             detail,
             style: AceType.body.copyWith(color: AceColors.ink),
           ),
+          if (controller.lastError != null) ...[
+            const SizedBox(height: AceSpace.sm),
+            AceNoticeBanner(text: controller.lastError!, tone: AceTone.error),
+          ],
           const SizedBox(height: AceSpace.md),
           FilledButton(
             key: const ValueKey<String>('android-storage-free-button'),
             onPressed: controller.busy
                 ? null
                 : () => controller.launchFreeSpace(),
-            child: Text(strings.freeSpace),
+            child: Text(strings.freeUpSpace),
           ),
           const SizedBox(height: AceSpace.xs),
           OutlinedButton(
@@ -824,13 +891,10 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
             child: Text(strings.tryAgain),
           ),
           const SizedBox(height: AceSpace.xs),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton(
-              key: const ValueKey<String>('android-storage-stop-button'),
-              onPressed: controller.stopping ? null : controller.requestStop,
-              child: Text(strings.stopSafely),
-            ),
+          TextButton(
+            key: const ValueKey<String>('android-storage-stop-button'),
+            onPressed: controller.stopping ? null : controller.requestStop,
+            child: Text(strings.stopSafely),
           ),
         ],
       ),
@@ -843,17 +907,14 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
   ) {
     return AceSurfaceCard(
       key: const ValueKey<String>('android-source-downloads-card'),
-      sweep: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AceStatusPill(
-            label: strings.statusNeedsAttention,
-            background: AceColors.warningSurface,
-            foreground: AceColors.warning,
+          AceHeading(
+            strings.finishTheGameUpdate,
+            color: AceColors.warning,
+            liveRegion: true,
           ),
-          const SizedBox(height: AceSpace.sm),
-          Text(strings.finishTheGameUpdate, style: AceType.heading),
           const SizedBox(height: AceSpace.xs),
           Text(
             strings.openTheGameFinishUpdateThenStart,
@@ -882,13 +943,10 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
             child: Text(strings.downloadsFinished),
           ),
           const SizedBox(height: AceSpace.xs),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton(
-              key: const ValueKey<String>('android-source-downloads-stop-button'),
-              onPressed: controller.stopping ? null : controller.requestStop,
-              child: Text(strings.stopSafely),
-            ),
+          TextButton(
+            key: const ValueKey<String>('android-source-downloads-stop-button'),
+            onPressed: controller.stopping ? null : controller.requestStop,
+            child: Text(strings.stopSafely),
           ),
         ],
       ),
@@ -901,22 +959,23 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
   ) {
     return AceSurfaceCard(
       key: const ValueKey<String>('android-redownload-wait-card'),
-      sweep: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AceStatusPill(
-            label: strings.statusNeedsAttention,
-            background: AceColors.warningSurface,
-            foreground: AceColors.warning,
+          AceHeading(
+            strings.redownloadDownloadTitle,
+            color: AceColors.warning,
+            liveRegion: true,
           ),
-          const SizedBox(height: AceSpace.sm),
-          Text(strings.redownloadDownloadTitle, style: AceType.heading),
           const SizedBox(height: AceSpace.xs),
           Text(
             strings.redownloadDownloadBody,
             style: AceType.body.copyWith(color: AceColors.textMuted),
           ),
+          if (controller.lastError != null) ...[
+            const SizedBox(height: AceSpace.sm),
+            AceNoticeBanner(text: controller.lastError!, tone: AceTone.error),
+          ],
           const SizedBox(height: AceSpace.md),
           OutlinedButton(
             key: const ValueKey<String>('android-redownload-open-game-button'),
@@ -932,13 +991,10 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
             child: Text(strings.downloadsFinished),
           ),
           const SizedBox(height: AceSpace.xs),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton(
-              key: const ValueKey<String>('android-redownload-not-yet-button'),
-              onPressed: controller.busy ? null : controller.refreshState,
-              child: Text(strings.notYet),
-            ),
+          TextButton(
+            key: const ValueKey<String>('android-redownload-not-yet-button'),
+            onPressed: controller.busy ? null : controller.refreshState,
+            child: Text(strings.notYet),
           ),
         ],
       ),
@@ -957,14 +1013,7 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AceStatusPill(
-            label: strings.statusNeedsAttention,
-            background: AceColors.surface,
-            foreground: AceColors.error,
-            borderColor: AceColors.error,
-          ),
-          const SizedBox(height: AceSpace.sm),
-          Text(strings.restoreNormalGameApk, style: AceType.heading),
+          AceHeading(strings.restoreNormalGameApk, liveRegion: true),
           const SizedBox(height: AceSpace.xs),
           Text(
             strings.afterReinstallingCheckTheGameApp,
@@ -992,15 +1041,12 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
           ),
           if (controller.canSendLog) ...[
             const SizedBox(height: AceSpace.xs),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton(
-                key: const ValueKey<String>('android-emergency-log-button'),
-                onPressed: controller.logBusy
-                    ? null
-                    : () => _showSendLog(context, controller, strings),
-                child: Text(strings.sendLog),
-              ),
+            TextButton(
+              key: const ValueKey<String>('android-emergency-log-button'),
+              onPressed: controller.logBusy
+                  ? null
+                  : () => _showSendLog(context, controller, strings),
+              child: Text(strings.sendLog),
             ),
           ],
         ],
@@ -1015,35 +1061,31 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
     final recoveryId = controller.recoveryApkId ?? '';
     return AceSurfaceCard(
       key: const ValueKey<String>('android-recovery-card'),
-      background: AceColors.warningSurface,
-      borderColor: AceColors.warning,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(strings.gameWontOpen, style: AceType.heading),
+          AceHeading(strings.gameWontOpen),
           const SizedBox(height: AceSpace.xxs),
           Text(
-            strings.keepTheGameClosedUseRecoveryFirst,
+            strings.keepTheGameClosed,
             style: AceType.body.copyWith(color: AceColors.ink),
           ),
-          const SizedBox(height: AceSpace.sm),
-          OutlinedButton(
+          _DisclosureButton(
             key: const ValueKey<String>('android-recovery-toggle-button'),
+            expanded: _recoveryExpanded,
             onPressed: () {
               setState(() {
                 _recoveryExpanded = !_recoveryExpanded;
               });
             },
-            child: Text(
-              _recoveryExpanded
-                  ? strings.hideRecoveryOptions
-                  : strings.showRecoveryOptions,
-            ),
+            label: _recoveryExpanded
+                ? strings.hideRecoveryOptions
+                : strings.showRecoveryOptions,
           ),
           if (_recoveryExpanded) ...[
-            const SizedBox(height: AceSpace.sm),
+            const SizedBox(height: AceSpace.xs),
             if (material.patch) ...[
-              FilledButton(
+              OutlinedButton(
                 key: const ValueKey<String>('android-recovery-patch-button'),
                 onPressed: controller.busy ? null : controller.startRecover,
                 child: Text(strings.restoreInterruptedPatch),
@@ -1084,22 +1126,16 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
 
   Widget _buildRunningCard(AndroidController controller, AceStrings strings) {
     final liveMessages = controller.liveMessages;
+    final stepLine = androidStepLine(strings, controller.runningRecord);
     return AceSurfaceCard(
       key: const ValueKey<String>('android-status-card'),
-      sweep: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AceStatusPill(
-            label: strings.statusWorking,
-            background: AceColors.surfaceSubtle,
-            foreground: AceColors.ink,
-          ),
-          const SizedBox(height: AceSpace.sm),
-          Text(strings.workingOnYourGame, style: AceType.heading),
+          AceHeading(strings.workingOnYourGame, liveRegion: true),
           const SizedBox(height: AceSpace.xs),
           Text(
-            strings.checkingAndPreparingFiles,
+            strings.keepTheGameClosed,
             style: AceType.body.copyWith(color: AceColors.textMuted),
           ),
           const SizedBox(height: AceSpace.md),
@@ -1109,22 +1145,28 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
             color: AceColors.panelBottom,
           ),
           const SizedBox(height: AceSpace.xs),
+          if (stepLine != null) ...[
+            Semantics(
+              key: const ValueKey<String>('android-step'),
+              container: true,
+              liveRegion: true,
+              child: Text(stepLine, style: AceType.button),
+            ),
+            const SizedBox(height: AceSpace.xxs),
+          ],
           Text(
             strings.pcElapsed(elapsed: elapsedText(controller.elapsed)),
             key: const ValueKey<String>('android-elapsed'),
-            style: AceType.button,
+            style: stepLine == null
+                ? AceType.button
+                : AceType.body.copyWith(color: AceColors.textMuted),
           ),
           if (liveMessages.isNotEmpty) ...[
             const SizedBox(height: AceSpace.md),
-            Text(strings.patchingActivity, style: AceType.label),
-            const SizedBox(height: AceSpace.xs),
             AceLogBox(
               text: liveMessages.join('\n'),
               height: 180,
-              scrollController: _logScrollController,
-              showScrollbar: true,
               selectable: false,
-              bordered: true,
             ),
           ],
           const SizedBox(height: AceSpace.md),
@@ -1161,51 +1203,25 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AceStatusPill(
-            label: strings.statusNeedsAttention,
-            background: AceColors.surface,
-            foreground: AceColors.error,
-            borderColor: AceColors.error,
-          ),
-          const SizedBox(height: AceSpace.sm),
-          Text(strings.firstSetupDeletesLocalGameData, style: AceType.heading),
+          AceHeading(strings.firstSetupDeletesLocalGameData, liveRegion: true),
           const SizedBox(height: AceSpace.xs),
           Text(
             strings.firstSetupConsent,
             style: AceType.body.copyWith(color: AceColors.ink),
           ),
           const SizedBox(height: AceSpace.sm),
-          _buildConsentCheckboxRow(
-            child: CheckboxListTile(
-              key: const ValueKey<String>('setup-data-loss-checkbox'),
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-              value: _setupDataLossAccepted,
-              onChanged: (value) {
-                setState(() {
-                  _setupDataLossAccepted = value ?? false;
-                });
-              },
-              title: Text(
-                strings.iAcceptDeletionOfTheGamesLocal,
-                style: AceType.body,
-              ),
-            ),
+          AceConsentRow(
+            checkboxKey: const ValueKey<String>('setup-data-loss-checkbox'),
+            label: strings.iAcceptDeletionOfTheGamesLocal,
+            value: _setupDataLossAccepted,
+            onChanged: (next) => setState(() => _setupDataLossAccepted = next),
           ),
           const SizedBox(height: AceSpace.xs),
-          _buildConsentCheckboxRow(
-            child: CheckboxListTile(
-              key: const ValueKey<String>('setup-scan-login-checkbox'),
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-              value: _setupScanLoginAccepted,
-              onChanged: (value) {
-                setState(() {
-                  _setupScanLoginAccepted = value ?? false;
-                });
-              },
-              title: Text(strings.iWillUseScanToLogin, style: AceType.body),
-            ),
+          AceConsentRow(
+            checkboxKey: const ValueKey<String>('setup-scan-login-checkbox'),
+            label: strings.iWillUseScanToLogin,
+            value: _setupScanLoginAccepted,
+            onChanged: (next) => setState(() => _setupScanLoginAccepted = next),
           ),
           if (controller.lastError != null) ...[
             const SizedBox(height: AceSpace.xs),
@@ -1227,13 +1243,10 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
             child: Text(strings.deleteDataAndSetUp),
           ),
           const SizedBox(height: AceSpace.xs),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton(
-              key: const ValueKey<String>('setup-cancel-button'),
-              onPressed: controller.busy ? null : controller.requestStop,
-              child: Text(strings.cancel),
-            ),
+          TextButton(
+            key: const ValueKey<String>('setup-cancel-button'),
+            onPressed: controller.busy ? null : controller.requestStop,
+            child: Text(strings.cancel),
           ),
         ],
       ),
@@ -1253,17 +1266,14 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
 
     return AceSurfaceCard(
       key: const ValueKey<String>('android-setup-update-card'),
-      sweep: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AceStatusPill(
-            label: strings.statusNeedsAttention,
-            background: AceColors.warningSurface,
-            foreground: AceColors.warning,
+          AceHeading(
+            strings.finishGameSetup,
+            color: AceColors.warning,
+            liveRegion: true,
           ),
-          const SizedBox(height: AceSpace.sm),
-          Text(strings.finishGameSetup, style: AceType.heading),
           const SizedBox(height: AceSpace.xs),
           Text(
             strings.setupUpdate,
@@ -1276,22 +1286,11 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
             child: Text(strings.openGame),
           ),
           const SizedBox(height: AceSpace.sm),
-          _buildConsentCheckboxRow(
-            child: CheckboxListTile(
-              key: const ValueKey<String>('setup-update-checkbox'),
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-              value: _setupUpdatesFinished,
-              onChanged: (value) {
-                setState(() {
-                  _setupUpdatesFinished = value ?? false;
-                });
-              },
-              title: Text(
-                strings.everyFreshGameUpdateFinishedAndI,
-                style: AceType.body,
-              ),
-            ),
+          AceConsentRow(
+            checkboxKey: const ValueKey<String>('setup-update-checkbox'),
+            label: strings.everyFreshGameUpdateFinishedAndI,
+            value: _setupUpdatesFinished,
+            onChanged: (next) => setState(() => _setupUpdatesFinished = next),
           ),
           if (controller.lastError != null) ...[
             const SizedBox(height: AceSpace.xs),
@@ -1306,13 +1305,10 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
             child: Text(strings.confirmUpdates),
           ),
           const SizedBox(height: AceSpace.xs),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton(
-              key: const ValueKey<String>('setup-update-cancel-button'),
-              onPressed: controller.busy ? null : controller.requestStop,
-              child: Text(strings.cancel),
-            ),
+          TextButton(
+            key: const ValueKey<String>('setup-update-cancel-button'),
+            onPressed: controller.busy ? null : controller.requestStop,
+            child: Text(strings.cancel),
           ),
         ],
       ),
@@ -1336,15 +1332,13 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
 
     return AceSurfaceCard(
       key: const ValueKey<String>('android-status-card'),
-      sweep: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
+          AceHeading(
             readiness.heading,
-            style: AceType.heading.copyWith(
-              color: readiness.needsAccess ? AceColors.warning : AceColors.ink,
-            ),
+            color: readiness.needsAccess ? AceColors.warning : AceColors.ink,
+            liveRegion: true,
           ),
           const SizedBox(height: AceSpace.xs),
           Text(
@@ -1371,21 +1365,18 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
 
     return AceSurfaceCard(
       key: const ValueKey<String>('android-setup-card'),
-      sweep: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(strings.translationLanguage, style: AceType.heading),
-          const SizedBox(height: AceSpace.xxs),
-          Text(
-            locked
-                ? strings.choicesLocked
-                : controller.pristineDeltaHeld
-                ? strings.languageNoteNoClear
-                : strings.languageNoteClearFirst,
-            key: const ValueKey<String>('android-language-note'),
-            style: AceType.body.copyWith(color: AceColors.textMuted),
-          ),
+          AceHeading(strings.translationLanguage),
+          if (locked) ...[
+            const SizedBox(height: AceSpace.xxs),
+            Text(
+              strings.choicesLocked,
+              key: const ValueKey<String>('android-language-note'),
+              style: AceType.body.copyWith(color: AceColors.textMuted),
+            ),
+          ],
           const SizedBox(height: AceSpace.sm),
           AceLanguageSelector(
             locale: widget.locale,
@@ -1395,7 +1386,7 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
             itemKeyPrefix: 'android-language',
           ),
           const Divider(color: AceColors.cardEdge, height: AceSpace.lg),
-          Text(strings.connectionMethod, style: AceType.heading),
+          AceHeading(strings.connectionMethod),
           const SizedBox(height: AceSpace.sm),
           for (final provider in controller.availableProviders) ...[
             AceChoiceTile(
@@ -1408,22 +1399,17 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
             ),
             const SizedBox(height: AceSpace.xs),
           ],
-          const SizedBox(height: AceSpace.xs),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton(
-              key: const ValueKey<String>('android-guide-toggle'),
-              onPressed: () {
-                setState(() {
-                  _guideExpanded = !_guideExpanded;
-                });
-              },
-              child: Text(
-                _guideExpanded
-                    ? strings.hideConnectionGuide
-                    : strings.showConnectionGuide,
-              ),
-            ),
+          _DisclosureButton(
+            key: const ValueKey<String>('android-guide-toggle'),
+            expanded: _guideExpanded,
+            onPressed: () {
+              setState(() {
+                _guideExpanded = !_guideExpanded;
+              });
+            },
+            label: _guideExpanded
+                ? strings.hideConnectionGuide
+                : strings.showConnectionGuide,
           ),
           if (_guideExpanded) ...[
             const SizedBox(height: AceSpace.xs),
@@ -1454,6 +1440,38 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
         ],
       ),
     );
-  }
+  }}
 
+/// Text toggle for optional content, lined up with the card's text edge.
+class _DisclosureButton extends StatelessWidget {
+  const _DisclosureButton({
+    super.key,
+    required this.label,
+    required this.expanded,
+    required this.onPressed,
+  });
+
+  final String label;
+  final bool expanded;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      expanded: expanded,
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: TextButton.icon(
+          onPressed: onPressed,
+          style: TextButton.styleFrom(
+            padding: EdgeInsets.zero,
+            minimumSize: const Size(0, 48),
+          ),
+          iconAlignment: IconAlignment.end,
+          icon: Icon(expanded ? Icons.expand_less : Icons.expand_more),
+          label: Text(label),
+        ),
+      ),
+    );
+  }
 }

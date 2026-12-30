@@ -244,24 +244,24 @@ void main() {
         (_) async => const DesktopHttpResponse(statusCode: 403, body: ''),
       );
       expect(rateLimited?.isError, isTrue);
-      expect(rateLimited?.message, strings.githubIsLimitingUpdateChecksTry);
+      expect(rateLimited?.message(strings), strings.githubIsLimitingUpdateChecksTry);
 
       final notFound = await runCheck(
         (_) async => const DesktopHttpResponse(statusCode: 404, body: ''),
       );
-      expect(notFound?.message, strings.noPublishedPatcherReleaseWasFound);
+      expect(notFound?.message(strings), strings.noPublishedPatcherReleaseWasFound);
 
       final timedOut = await runCheck(
         (_) => Future<DesktopHttpResponse>.error(TimeoutException('slow')),
       );
-      expect(timedOut?.message, strings.updateCheckTimedOutTryAgain);
+      expect(timedOut?.message(strings), strings.updateCheckTimedOutTryAgain);
 
       final offline = await runCheck(
         (_) => Future<DesktopHttpResponse>.error(
           const SocketException('offline'),
         ),
       );
-      expect(offline?.message, strings.cannotReachGithubCheckYourInternet);
+      expect(offline?.message(strings), strings.cannotReachGithubCheckYourInternet);
 
       final missingAsset = await runCheck(
         (_) async => const DesktopHttpResponse(statusCode: 200, body: '{}'),
@@ -273,7 +273,7 @@ void main() {
       );
       expect(missingAsset?.isError, isTrue);
       expect(
-        missingAsset?.message,
+        missingAsset?.message(strings),
         strings.aNewerReleaseHasNoDownloadableWindows,
       );
     });
@@ -307,6 +307,11 @@ void main() {
       expect(
         controller.linkError,
         const AceStrings(AceLocale.en).finishPatchingOrRecoveryBefore,
+      );
+      controller.syncLocale(AceLocale.id);
+      expect(
+        controller.linkError,
+        const AceStrings(AceLocale.id).finishPatchingOrRecoveryBefore,
       );
       expect(host.openedUrls, isEmpty);
       expect(host.closedWindow, isFalse);
@@ -463,7 +468,7 @@ void main() {
       expect(host.closedWindow, isFalse);
       expect(controller.updateInfo?.isError, isTrue);
       expect(
-        controller.updateInfo?.message,
+        controller.updateInfo?.message(const AceStrings(AceLocale.en)),
         const AceStrings(AceLocale.en).windowsUpdateVerifyFailed,
       );
     });
@@ -600,7 +605,7 @@ void main() {
 
       completer.complete(const DesktopHttpResponse(statusCode: 200, body: '{}'));
       await silentFuture;
-      expect(promoted.updateInfo?.message, strings.youHaveTheLatestPatcherVersion);
+      expect(promoted.updateInfo?.message(strings), strings.youHaveTheLatestPatcherVersion);
       expect(promoted.hasVisibleCard, isTrue);
 
       // Silent check skips re-fetching once an update is already available.

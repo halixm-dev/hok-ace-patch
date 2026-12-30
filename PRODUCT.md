@@ -20,16 +20,15 @@ patcher gives them and rarely read logs.
 
 ## Product Purpose
 
-Install an English or Indonesian translation into the game on an Android phone, without root, by
-rewriting the game's own data packages. Success is a phone that opens the game with the translation
-in place and the game still working, plus an honest report of what was applied and what stayed
-Chinese.
+Install an English or Indonesian translation into the game, on an Android phone or a Windows PC, by
+rewriting the game's own data packages. A phone does not need root. The job is done when the game opens
+and works with the translation in place, and the patcher has reported what it applied and what it
+skipped.
 
 ## Positioning
 
-A free community tool that translates the game's own data on the player's phone, with no root and no
-modified game client beyond a re-signed copy of the game's own APK. It is unofficial and not
-affiliated with Tencent.
+A free community tool. On a phone it changes the game's data and, unless the player uses Root,
+installs a re-signed copy of the game's own APK. On a PC it changes the game's data only.
 
 ## Operating Context
 
@@ -62,7 +61,7 @@ affiliated with Tencent.
   Start card, before Start: finish every in-game download and close the game. No routine checkbox
   or dialog follows Start; *Remove translation* asks once, at the tap. During a run the game must
   stay closed.
-- Re-download is automatic (the user's decision, 2026-11-13): when Start finds damaged game files,
+- Re-download is automatic. When Start finds damaged game files,
   the run deletes exactly those package files, without a review, so the game downloads them again.
   Then **Open game**, finish the downloads, close the game, return and tap **Downloads finished** to
   continue the saved translation. A package still damaged after its own download, or a deletion
@@ -71,9 +70,9 @@ affiliated with Tencent.
 - A run can be stopped safely and continued. Saved work is continued or recovered before anything
   new: on Windows, opening the patcher shows saved USB work and waits for the player. The Start button
   becomes its recovery action (*Continue saved work*, *Finish
-  stopping safely*, *Restore interrupted patch* …), and the screen names the state (*Working*,
-  *Continuing*, *Stopping safely*, *Restoring*, *Waiting for you*, *Recovery needs attention*).
-  Only a verified run reads as complete. Afterwards the player logs in with *Scan to login*, because re-signing breaks direct
+  stopping safely*, *Restore interrupted patch* …), and the heading names the state (*Working on your game*,
+  *Continuing saved work*, *Stopping safely*, *Restoring your game*, *Waiting for you*, *Recovery
+  needs attention*). Only a verified run reads as complete. Afterwards the player logs in with *Scan to login*, because re-signing breaks direct
   WeChat/QQ login. Root installs no APK, so a game app that was never re-signed keeps direct login.
 - Releases are published on GitHub (`halixm-dev/hok-ace-patch`). The Android patcher checks
   for updates on launch and on request. A menu badge signals a newer version. The player can
@@ -106,9 +105,9 @@ affiliated with Tencent.
 ## Brand Commitments
 
 - Name: **HOK ACE Language Patcher**. Self-description: a community patcher.
-- Unofficial and not affiliated with Tencent. The supplied Android mark and wordmark appear with
-  the community patcher label. Avoid additional Tencent artwork or typefaces.
-- Honest about coverage: always says some game text stays Chinese, and reports counts as *applied*.
+- Unofficial and not affiliated with Tencent. The supplied mark and wordmark always appear with the
+  words `COMMUNITY PATCHER`. Avoid additional Tencent artwork or typefaces.
+- Always say that some game text stays Chinese, and report counts as *applied*.
 - Voice: plain, calm instructions that put the game's safety first ("Keep the game closed"). Warnings
   state the consequence and the next step; they never alarm or blame.
 - Use [ASD-STE100 Simplified Technical English, Issue 9](https://www.asd-ste100.org/about_STE.html)
@@ -126,13 +125,13 @@ affiliated with Tencent.
 
 1. **The game's safety comes first.** Every flow protects the player's game and data; anything
    destructive needs explicit, informed consent.
-2. **Honest about what it did.** Report what was applied and what was skipped; never promise a
-   complete translation.
+2. **Report what happened.** Say what was applied and what was skipped. Never promise a complete
+   translation.
 3. **One product on two platforms.** Same steps, same words, same look, wherever the platforms allow.
-4. **Clear, guided steps.** Players follow instructions, so each screen says what to do next in
-   plain language, in their language.
+4. **One next step.** Each screen says what to do next, in the player's language, and leaves out text
+   that does not help the player act.
 
 ## Accessibility & Inclusion
 
 Interface text in English and Indonesian. Text scales with the Android system font size and with
-Windows display scaling.
+Windows display scaling. Color never carries a status without words that say the same thing.

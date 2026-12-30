@@ -36,95 +36,99 @@ class DesktopOverflowMenuButton extends StatelessWidget {
         final tooltip = updateAvailable
             ? strings.overflowMenuUpdateAvailable
             : strings.overflowMenu;
-        return PopupMenuButton<_DesktopOverflowAction>(
-          key: const ValueKey<String>('desktop-overflow-menu-button'),
-          tooltip: tooltip,
-          color: AceColors.card,
-          surfaceTintColor: Colors.transparent,
-          elevation: 4,
-          position: PopupMenuPosition.under,
-          shape: const RoundedRectangleBorder(
-            borderRadius: BorderRadius.all(Radius.circular(AceRadius.card)),
-            side: BorderSide(color: AceColors.cardEdge),
-          ),
-          onSelected: (action) {
-            switch (action) {
-              case _DesktopOverflowAction.checkUpdates:
-                unawaited(controller.checkForUpdates());
-              case _DesktopOverflowAction.sendLog:
-                onSendLog?.call();
-              case _DesktopOverflowAction.reportDiscord:
-                unawaited(controller.openDiscordSupport());
-              case _DesktopOverflowAction.githubSource:
-                unawaited(controller.openGitHubSource());
-            }
-          },
-          itemBuilder: (menuContext) {
-            final isChecking = controller.checking;
-            final isUpdateAvailable = controller.updateAvailable;
-            final updateLabel = isChecking
-                ? strings.checkingForUpdates
-                : isUpdateAvailable
-                ? strings.updateAvailable
-                : strings.checkForUpdates;
-            return <PopupMenuEntry<_DesktopOverflowAction>>[
-              PopupMenuItem<_DesktopOverflowAction>(
-                key: const ValueKey<String>('desktop-check-updates-button'),
-                value: _DesktopOverflowAction.checkUpdates,
-                enabled: !controller.installing && !isChecking,
-                child: Text(
-                  updateLabel,
-                  style: isUpdateAvailable && !isChecking
-                      ? const TextStyle(color: AceColors.warning)
-                      : null,
-                ),
-              ),
-              if (onSendLog != null)
+        return AceFocusRing(
+          color: AceColors.accentGold,
+          borderRadius: BorderRadius.circular(AceRadius.button),
+          child: PopupMenuButton<_DesktopOverflowAction>(
+            key: const ValueKey<String>('desktop-overflow-menu-button'),
+            tooltip: tooltip,
+            color: AceColors.card,
+            surfaceTintColor: Colors.transparent,
+            elevation: 4,
+            position: PopupMenuPosition.under,
+            shape: const RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(AceRadius.card)),
+              side: BorderSide(color: AceColors.cardEdge),
+            ),
+            onSelected: (action) {
+              switch (action) {
+                case _DesktopOverflowAction.checkUpdates:
+                  unawaited(controller.checkForUpdates());
+                case _DesktopOverflowAction.sendLog:
+                  onSendLog?.call();
+                case _DesktopOverflowAction.reportDiscord:
+                  unawaited(controller.openDiscordSupport());
+                case _DesktopOverflowAction.githubSource:
+                  unawaited(controller.openGitHubSource());
+              }
+            },
+            itemBuilder: (menuContext) {
+              final isChecking = controller.checking;
+              final isUpdateAvailable = controller.updateAvailable;
+              final updateLabel = isChecking
+                  ? strings.checkingForUpdates
+                  : isUpdateAvailable
+                  ? strings.updateAvailable
+                  : strings.checkForUpdates;
+              return <PopupMenuEntry<_DesktopOverflowAction>>[
                 PopupMenuItem<_DesktopOverflowAction>(
-                  key: const ValueKey<String>('desktop-log-button'),
-                  value: _DesktopOverflowAction.sendLog,
-                  child: Text(strings.sendLog),
+                  key: const ValueKey<String>('desktop-check-updates-button'),
+                  value: _DesktopOverflowAction.checkUpdates,
+                  enabled: !controller.installing && !isChecking,
+                  child: Text(
+                    updateLabel,
+                    style: isUpdateAvailable && !isChecking
+                        ? const TextStyle(color: AceColors.warning)
+                        : null,
+                  ),
                 ),
-              PopupMenuItem<_DesktopOverflowAction>(
-                key: const ValueKey<String>('desktop-report-discord-button'),
-                value: _DesktopOverflowAction.reportDiscord,
-                child: Text(strings.reportToDiscord),
-              ),
-              PopupMenuItem<_DesktopOverflowAction>(
-                key: const ValueKey<String>('desktop-github-source-button'),
-                value: _DesktopOverflowAction.githubSource,
-                child: Text(strings.githubSource),
-              ),
-            ];
-          },
-          child: Semantics(
-            button: true,
-            child: SizedBox(
-              width: 48,
-              height: 48,
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  const Icon(Icons.more_vert, color: AceColors.onPanel),
-                  if (updateAvailable)
-                    Positioned(
-                      top: 10,
-                      right: 10,
-                      child: ExcludeSemantics(
-                        child: Container(
-                          key: const ValueKey<String>(
-                            'desktop-overflow-menu-badge',
-                          ),
-                          width: 8,
-                          height: 8,
-                          decoration: const BoxDecoration(
-                            color: AceColors.accentGold,
-                            shape: BoxShape.circle,
+                if (onSendLog != null)
+                  PopupMenuItem<_DesktopOverflowAction>(
+                    key: const ValueKey<String>('desktop-log-button'),
+                    value: _DesktopOverflowAction.sendLog,
+                    child: Text(strings.sendLog),
+                  ),
+                PopupMenuItem<_DesktopOverflowAction>(
+                  key: const ValueKey<String>('desktop-report-discord-button'),
+                  value: _DesktopOverflowAction.reportDiscord,
+                  child: Text(strings.reportToDiscord),
+                ),
+                PopupMenuItem<_DesktopOverflowAction>(
+                  key: const ValueKey<String>('desktop-github-source-button'),
+                  value: _DesktopOverflowAction.githubSource,
+                  child: Text(strings.githubSource),
+                ),
+              ];
+            },
+            child: Semantics(
+              button: true,
+              child: SizedBox(
+                width: 48,
+                height: 48,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    const Icon(Icons.more_vert, color: AceColors.onPanel),
+                    if (updateAvailable)
+                      Positioned(
+                        top: 10,
+                        right: 10,
+                        child: ExcludeSemantics(
+                          child: Container(
+                            key: const ValueKey<String>(
+                              'desktop-overflow-menu-badge',
+                            ),
+                            width: 8,
+                            height: 8,
+                            decoration: const BoxDecoration(
+                              color: AceColors.accentGold,
+                              shape: BoxShape.circle,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -220,7 +224,7 @@ class DesktopUpdateSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(strings.patcherUpdates, style: AceType.heading),
+          AceHeading(strings.patcherUpdates),
           const SizedBox(height: AceSpace.xs),
           if (isChecking)
             Row(
@@ -245,14 +249,14 @@ class DesktopUpdateSection extends StatelessWidget {
               style: AceType.body,
             ),
             const SizedBox(height: AceSpace.xs),
-            LinearProgressIndicator(value: controller.downloadProgress),
+            AceProgressBar(value: controller.downloadProgress),
           ] else if (info != null) ...[
             Text(
               !info.isError &&
                       info.latestVersion != null &&
                       info.latestVersion!.isNotEmpty
                   ? '${strings.availableVersion}: ${info.latestVersion}'
-                  : info.message,
+                  : info.message(strings),
               style: AceType.body.copyWith(
                 color: info.isError ? AceColors.error : AceColors.ink,
               ),
@@ -291,7 +295,7 @@ class DesktopUpdateSection extends StatelessWidget {
               runSpacing: AceSpace.xs,
               children: [
                 if (info.available)
-                  FilledButton(
+                  OutlinedButton(
                     key: const ValueKey<String>(
                       'desktop-download-update-button',
                     ),

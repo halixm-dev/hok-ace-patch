@@ -15,3 +15,5 @@ The offline comparison decoded all 32 named PC card faces from the built-in pack
 The revised comparison follows the user's title change for `Image_1012260797` (`命运馈赠`): FATE'S FAVOR. At size 36, its Bold title sprite is 188 px wide.
 
 The patch now uses Bold at 36 for the collection atlas and the 32 captured Android hand faces. The November 25 offline `clean-game` snapshot had all 32 original package `15` faces, but its package `19` atlas was already translated. The new atlas layout preserves the recorded pristine geometry and repacks the Bold sprites. All new hand edits were applied to verified source hashes and decoded for visual review.
+
+Live in-game verification of the Bold size-36 zoomed preview and in-match hand on S2 data remains **Unverified** — check both screens in-game during a live [device cycle](../../../../runbooks/device-cycle.md#steps) or [PC cycle](../../../../runbooks/pc-cycle.md#steps) (prior in-game Secret Technique verification in [ADR 0009](../../../../adr/0009-re-lay-the-secret-technique-title-sprites.md) was on 1.9.2.4 ExtraBold).

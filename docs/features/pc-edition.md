@@ -37,9 +37,12 @@ result, the UI shows its exit code. The job log is kept beside the expected resu
 
 ## Report
 
-The PC status card uses the shared small status pill for state and result labels, showing **SUCCESS** or **FAILED**
-(**SUKSES** or **GAGAL** in Indonesian) for a finished translation job with the heading (**Work stopped** on failure) and details below. While work runs, the pill shows action-specific progress (**Installing…**, **Removing…**, or **Checking…**). When an automatic Check runs, it finishes before the result pill appears.
-A standalone Check reports the measured installation state (such as **Installed: English**) or shows **FAILED** if Check itself fails.
+The heading of the PC status card states the result: **Translation added** or **Translation removed** in green,
+and **Work stopped** in amber, with details below. While work runs, the heading names the action, such as
+**Installing the translation**. When an automatic Check runs, it finishes before the result appears.
+A standalone Check shows the measured installation state in a pill (such as **Installed: English**). A state
+that needs the player's attention, such as a game update over the translation, is the card heading instead,
+with no pill. A failed Check shows **Work stopped**.
 The Windows UI was checked with simulated install, remove, failure, running and idle states in both languages.
 The desktop masthead also includes a three-dot overflow menu (`Check for updates`, `Send log`, `Report to Discord`, and `GitHub source`) shared across the Windows PC and Android USB targets. Checking for updates queries the repository's latest `android-v<VERSION>` GitHub release for `hok-ace-patch-windows-x64.exe`, verifies the download byte count and SHA-256 digest, and restarts through the bootstrap's `--hokace-apply-update` self-replacement helper (or opens the verified GitHub download link when running outside the single-file bootstrap).
 

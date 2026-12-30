@@ -12,7 +12,6 @@ class AceSurfaceCard extends StatelessWidget {
     this.background,
     this.borderColor,
     this.padding = const EdgeInsets.all(AceSpace.lg),
-    this.sweep = false,
   });
 
   final Widget child;
@@ -20,34 +19,9 @@ class AceSurfaceCard extends StatelessWidget {
   final Color? background;
   final Color? borderColor;
   final EdgeInsetsGeometry padding;
-  final bool sweep;
 
   @override
   Widget build(BuildContext context) {
-    final useSweep = sweep && tone == AceTone.neutral && background == null;
-    if (useSweep) {
-      return Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(AceRadius.card),
-        clipBehavior: Clip.antiAlias,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                AceColors.surface,
-                AceColors.cardSweepLilac,
-                AceColors.cardSweepBlue,
-              ],
-            ),
-            borderRadius: BorderRadius.circular(AceRadius.card),
-            border: borderColor != null ? Border.all(color: borderColor!) : null,
-          ),
-          child: Padding(padding: padding, child: child),
-        ),
-      );
-    }
     return Material(
       color: background ?? tone.background,
       shape: RoundedRectangleBorder(

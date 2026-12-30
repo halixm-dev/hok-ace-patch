@@ -1,57 +1,18 @@
 import 'package:flutter/material.dart';
 
 import '../../generated/tokens.g.dart';
+import 'ace_heading.dart';
 import 'ace_surface_card.dart';
-import 'ace_tone.dart';
-
-/// Shared error details card with an optional Send log action.
-class AceErrorCard extends StatelessWidget {
-  const AceErrorCard({
-    super.key,
-    required this.title,
-    required this.errorText,
-    required this.sendLogLabel,
-    this.onSendLog,
-    this.showSendLog = true,
-  });
-
-  final String title;
-  final String errorText;
-  final String sendLogLabel;
-
-  /// Null in a build that cannot send logs, which then shows no button.
-  final VoidCallback? onSendLog;
-  final bool showSendLog;
-
-  @override
-  Widget build(BuildContext context) {
-    return AceSurfaceCard(
-      tone: AceTone.error,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: AceType.heading),
-          const SizedBox(height: AceSpace.xxs),
-          Text(errorText, style: AceType.body),
-          if (showSendLog && onSendLog != null) ...[
-            const SizedBox(height: AceSpace.md),
-            OutlinedButton(onPressed: onSendLog, child: Text(sendLogLabel)),
-          ],
-        ],
-      ),
-    );
-  }
-}
 
 /// Monospace log/activity box shared by PC, USB, and Android running cards.
-class AceLogBox extends StatelessWidget {
+///
+/// A box with a height follows new lines, and stops while the player reads earlier ones.
+class AceLogBox extends StatefulWidget {
   const AceLogBox({
     super.key,
     required this.text,
-    this.isPlaceholder = false,
     this.height,
     this.maxHeight,
-    this.scrollController,
     this.showScrollbar = true,
     this.selectable = true,
     this.bordered = true,
@@ -59,34 +20,79 @@ class AceLogBox extends StatelessWidget {
   });
 
   final String text;
-  final bool isPlaceholder;
   final double? height;
   final double? maxHeight;
-  final ScrollController? scrollController;
   final bool showScrollbar;
   final bool selectable;
   final bool bordered;
   final double borderRadius;
 
   @override
+  State<AceLogBox> createState() => _AceLogBoxState();
+}
+
+class _AceLogBoxState extends State<AceLogBox> {
+  final ScrollController _controller = ScrollController();
+
+  /// False while the player reads earlier lines.
+  bool _follow = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollToEnd();
+  }
+
+  @override
+  void didUpdateWidget(covariant AceLogBox oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.text != widget.text && _follow) {
+      _scrollToEnd();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _scrollToEnd() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _controller.hasClients) {
+        _controller.jumpTo(_controller.position.maxScrollExtent);
+      }
+    });
+  }
+
+  /// Only a scroll changes [_follow]; a resize moves the end of the log without one.
+  bool _onScrolled(ScrollNotification notification) {
+    // Selectable text scrolls inside the box and reports here too.
+    if (notification.depth == 0) {
+      _follow = notification.metrics.extentAfter <= 1;
+    }
+    return false;
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final style = AceType.log.copyWith(
-      color: isPlaceholder ? AceColors.textMuted : AceColors.ink,
-    );
-    Widget content = selectable
-        ? SelectableText(text, style: style)
-        : Text(text, style: style);
+    final style = AceType.log.copyWith(color: AceColors.ink);
+    final height = widget.height;
+    final maxHeight = widget.maxHeight;
+    Widget content = widget.selectable
+        ? SelectableText(widget.text, style: style)
+        : Text(widget.text, style: style);
     if (height != null || maxHeight != null) {
-      Widget scrollable = SingleChildScrollView(
-        controller: scrollController,
-        primary: false,
-        child: content,
+      Widget scrollable = NotificationListener<ScrollNotification>(
+        onNotification: _onScrolled,
+        child: SingleChildScrollView(
+          controller: _controller,
+          primary: false,
+          child: content,
+        ),
       );
-      if (showScrollbar && scrollController != null) {
-        scrollable = Scrollbar(
-          controller: scrollController,
-          child: scrollable,
-        );
+      if (widget.showScrollbar) {
+        scrollable = Scrollbar(controller: _controller, child: scrollable);
       }
       content = height != null
           ? SizedBox(height: height, child: scrollable)
@@ -99,8 +105,8 @@ class AceLogBox extends StatelessWidget {
       padding: const EdgeInsets.all(AceSpace.sm),
       decoration: BoxDecoration(
         color: AceColors.surface,
-        borderRadius: BorderRadius.circular(borderRadius),
-        border: bordered ? Border.all(color: AceColors.cardEdge) : null,
+        borderRadius: BorderRadius.circular(widget.borderRadius),
+        border: widget.bordered ? Border.all(color: AceColors.cardEdge) : null,
       ),
       child: content,
     );
@@ -113,11 +119,9 @@ class AceActivityCard extends StatelessWidget {
     super.key,
     required this.title,
     required this.text,
-    this.placeholder,
     this.showSendLog = false,
     this.sendLogLabel = '',
     this.onSendLog,
-    this.scrollController,
     this.showScrollbar = true,
     this.logBorderRadius = AceRadius.field,
     this.maxHeight,
@@ -125,19 +129,15 @@ class AceActivityCard extends StatelessWidget {
 
   final String title;
   final String text;
-  final String? placeholder;
   final bool showSendLog;
   final String sendLogLabel;
   final VoidCallback? onSendLog;
-  final ScrollController? scrollController;
   final bool showScrollbar;
   final double logBorderRadius;
   final double? maxHeight;
 
   @override
   Widget build(BuildContext context) {
-    final empty = text.isEmpty;
-    final shownText = empty && placeholder != null ? placeholder! : text;
     return AceSurfaceCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -148,18 +148,16 @@ class AceActivityCard extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             alignment: WrapAlignment.spaceBetween,
             children: [
-              Text(title, style: AceType.heading),
+              AceHeading(title),
               if (showSendLog && onSendLog != null)
                 OutlinedButton(onPressed: onSendLog, child: Text(sendLogLabel)),
             ],
           ),
           const SizedBox(height: AceSpace.xs),
           AceLogBox(
-            text: shownText,
-            isPlaceholder: empty && placeholder != null,
+            text: text,
             height: maxHeight == null ? 170 : null,
             maxHeight: maxHeight,
-            scrollController: scrollController,
             showScrollbar: showScrollbar,
             borderRadius: logBorderRadius,
           ),

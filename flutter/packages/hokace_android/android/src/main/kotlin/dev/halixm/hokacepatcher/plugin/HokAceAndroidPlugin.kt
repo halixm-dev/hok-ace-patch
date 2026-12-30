@@ -11,6 +11,11 @@ import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicReference
+import dev.halixm.hokacepatcher.AppUpdateDownloader
+import dev.halixm.hokacepatcher.UpdateDownloadControl
+import dev.halixm.hokacepatcher.UpdateDownloadErrorCode
+import dev.halixm.hokacepatcher.UpdateDownloadResult
 import dev.halixm.hokacepatcher.DiagnosticReport
 import dev.halixm.hokacepatcher.DiagnosticTrace
 import dev.halixm.hokacepatcher.LauncherShortcuts
@@ -52,6 +57,7 @@ class HokAceAndroidPlugin :
         const val METHOD_CHANNEL = "dev.halixm.hokacepatcher/android"
         const val EVENT_CHANNEL = "dev.halixm.hokacepatcher/android_events"
         const val REQUEST_SHIZUKU_PERMISSION = 1401
+        const val REQUEST_INSTALL_UPDATE = 1407
         const val GAME_PACKAGE = "com.tencent.tmgp.osgame"
     }
 
@@ -59,6 +65,12 @@ class HokAceAndroidPlugin :
     private lateinit var methodChannel: MethodChannel
     private lateinit var eventChannel: EventChannel
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val updateExecutor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "hokace-update-io")
+    }
+    private val updateDownloader = AppUpdateDownloader()
+    private val activeUpdateDownload = AtomicReference<UpdateDownloadControl?>(null)
+    private var activeUpdateInstallApkName: String? = null
     private val flowExecutor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "hokace-flow-call")
     }
@@ -124,6 +136,8 @@ class HokAceAndroidPlugin :
         methodChannel.setMethodCallHandler(null)
         eventChannel.setStreamHandler(null)
         RustWorkerBridge.setEventListeners(null, null, null, null, null)
+        activeUpdateDownload.getAndSet(null)?.cancel()
+        updateExecutor.shutdownNow()
         flowExecutor.shutdown()
         runCatching {
             Shizuku.removeRequestPermissionResultListener(shizukuPermissionListener)
@@ -324,6 +338,25 @@ class HokAceAndroidPlugin :
             "openApkInstaller" -> {
                 val kind = call.argument<String>("kind") ?: "recovery"
                 val idOrName = call.argument<String>("idOrName") ?: ""
+                if (kind == "update") {
+                    val activity = activityBinding?.activity
+                    if (activity == null) {
+                        result.success(false)
+                        return
+                    }
+                    val ok = runCatching {
+                        RecoveryInstaller.openUpdateApkInstallerForResult(
+                            activity,
+                            idOrName,
+                            REQUEST_INSTALL_UPDATE,
+                        )
+                    }.getOrDefault(false)
+                    if (ok) {
+                        activeUpdateInstallApkName = idOrName
+                    }
+                    result.success(ok)
+                    return
+                }
                 val host: Context = activityBinding?.activity ?: appContext
                 val ok = runCatching {
                     val uri = when (kind) {
@@ -333,6 +366,84 @@ class HokAceAndroidPlugin :
                     RecoveryInstaller.openApkInstaller(host, uri)
                 }.getOrDefault(false)
                 result.success(ok)
+            }
+            "downloadAndVerifyUpdateApk" -> {
+                val url = call.argument<String>("url") ?: ""
+                val expectedVersion = call.argument<String>("expectedVersion") ?: ""
+                val expectedBytes = call.argument<Number>("expectedBytes")?.toLong() ?: -1L
+                val expectedSha256 = call.argument<String>("expectedSha256")
+                val control = UpdateDownloadControl()
+                if (!activeUpdateDownload.compareAndSet(null, control)) {
+                    result.success(
+                        mapOf(
+                            "ok" to false,
+                            "code" to UpdateDownloadErrorCode.DOWNLOAD_FAILED.wire,
+                            "detail" to "Download already in progress",
+                        ),
+                    )
+                    return
+                }
+                updateExecutor.execute {
+                    val outcome = try {
+                        updateDownloader.downloadAndVerify(
+                            context = appContext,
+                            url = url,
+                            expectedVersion = expectedVersion,
+                            expectedBytes = expectedBytes,
+                            expectedSha256 = expectedSha256,
+                            control = control,
+                            onProgress = { received, total, percent ->
+                                emitEvent(
+                                    mapOf(
+                                        "type" to "update_download_progress",
+                                        "phase" to "downloading",
+                                        "received" to received,
+                                        "total" to total,
+                                        "percent" to percent,
+                                    ),
+                                )
+                            },
+                            onVerifying = {
+                                emitEvent(
+                                    mapOf(
+                                        "type" to "update_download_progress",
+                                        "phase" to "verifying",
+                                        "received" to expectedBytes,
+                                        "total" to expectedBytes,
+                                        "percent" to 100,
+                                    ),
+                                )
+                            },
+                        )
+                    } finally {
+                        activeUpdateDownload.compareAndSet(control, null)
+                    }
+                    val payload = when (outcome) {
+                        is UpdateDownloadResult.Verified -> mapOf(
+                            "ok" to true,
+                            "fileName" to outcome.fileName,
+                        )
+                        is UpdateDownloadResult.Failed -> mapOf(
+                            "ok" to false,
+                            "code" to outcome.code.wire,
+                            "detail" to outcome.detail,
+                        )
+                    }
+                    mainHandler.post { result.success(payload) }
+                }
+            }
+            "cancelUpdateDownload" -> {
+                val active = activeUpdateDownload.get()
+                if (active != null) {
+                    active.cancel()
+                    result.success(true)
+                } else {
+                    result.success(false)
+                }
+            }
+            "deleteUpdateApk" -> {
+                val fileName = call.argument<String>("fileName") ?: ""
+                result.success(RecoveryInstaller.deleteUpdateApk(appContext, fileName))
             }
             "openGame" -> {
                 val host: Context = activityBinding?.activity ?: appContext
@@ -498,6 +609,20 @@ class HokAceAndroidPlugin :
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
+        if (requestCode == REQUEST_INSTALL_UPDATE) {
+            val name = activeUpdateInstallApkName
+            activeUpdateInstallApkName = null
+            if (name != null) {
+                RecoveryInstaller.deleteUpdateApk(appContext, name)
+            }
+            emitEvent(
+                mapOf(
+                    "type" to "update_install_result",
+                    "failed" to (resultCode == Activity.RESULT_FIRST_USER),
+                ),
+            )
+            return true
+        }
         return false
     }
 

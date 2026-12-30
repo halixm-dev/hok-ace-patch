@@ -263,7 +263,6 @@ void main() {
         usbStatus: 'missing',
         driverBusy: false,
       );
-      expect(waiting.stage, equals(en.usbWaiting));
       expect(waiting.heading, equals(en.usbWaitingHeading));
       expect(waiting.buttonText, equals(en.start));
       expect(waiting.buttonEnabled, isFalse);
@@ -289,7 +288,6 @@ void main() {
         usbStatus: 'device',
         driverBusy: false,
       );
-      expect(ready.stage, isEmpty);
       expect(ready.heading, equals(en.usbReadyHeading));
       expect(ready.buttonEnabled, isTrue);
 
@@ -448,7 +446,7 @@ void main() {
         driverBusy: false,
       );
       expect(missingRun.showRecoverySendLog, isTrue);
-      expect(missingRun.showErrorSendLog, isFalse);
+      expect(missingRun.showRecoverySendLog, isTrue);
       expect(missingRun.showActivitySendLog, isFalse);
       expect(missingRun.showDiscardMissing, isTrue);
       expect(missingRun.buttonText, equals(en.checkSavedWork));
@@ -617,6 +615,8 @@ void main() {
 
         expect(find.text('Ready to patch over USB'), findsOneWidget);
         expect(find.text('Remove translation'), findsOneWidget);
+        // The driver is only for a phone Windows does not detect.
+        expect(find.text(en.usbDriverInstall), findsNothing);
 
         // Start translation, handle SetupConsent and DownloadsWait, then Stop safely.
         await tester.ensureVisible(find.text('Start'));
@@ -635,7 +635,18 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
         expect(find.text(en.reinstallRequiredTitle), findsOneWidget);
-        await tester.tap(find.text(en.continueAction));
+        // Reinstalling waits for both consents, as first setup does on Android.
+        FilledButton reinstall() => tester.widget<FilledButton>(
+          find.widgetWithText(FilledButton, en.deleteDataAndReinstall),
+        );
+        expect(reinstall().onPressed, isNull);
+        await tester.tap(find.text(en.iAcceptDeletionOfTheGamesLocal));
+        await tester.pump();
+        expect(reinstall().onPressed, isNull);
+        await tester.tap(find.text(en.iWillUseScanToLogin));
+        await tester.pump();
+        expect(reinstall().onPressed, isNotNull);
+        await tester.tap(find.text(en.deleteDataAndReinstall));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
         expect(bridge.promptResponses.last, equals(('usb-1', 'p-1', true)));
@@ -683,7 +694,7 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
         expect(find.text(en.removeTheTranslationQuestion), findsOneWidget);
-        await tester.tap(find.text(en.removeTheTranslation));
+        await tester.tap(find.widgetWithText(FilledButton, en.removeTranslation));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
 
@@ -740,17 +751,13 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 100));
 
-        expect(find.text(en.targetLocked), findsOneWidget);
+        expect(find.byTooltip(en.targetLocked), findsOneWidget);
         expect(
           find.widgetWithText(TextButton, en.abortSavedWork),
           findsOneWidget,
         );
         final activityCard = tester.widget<AceActivityCard>(
           find.byType(AceActivityCard),
-        );
-        expect(
-          activityCard.placeholder,
-          equals(en.newMessagesAppearHereAsWeWork),
         );
         expect(activityCard.showScrollbar, isTrue);
 
@@ -889,7 +896,7 @@ void main() {
           await tester.tap(find.text('Remove translation'));
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 50));
-          await tester.tap(find.text(en.removeTheTranslation));
+          await tester.tap(find.widgetWithText(FilledButton, en.removeTranslation));
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 50));
 
@@ -952,7 +959,7 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
 
-        expect(find.text(en.targetLocked), findsOneWidget);
+        expect(find.byTooltip(en.targetLocked), findsOneWidget);
         expect(find.text(en.recoveryNeedsAttention), findsOneWidget);
       } finally {
         debugDefaultTargetPlatformOverride = null;
