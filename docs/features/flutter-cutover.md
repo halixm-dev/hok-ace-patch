@@ -35,10 +35,18 @@ One Flutter app (`flutter/`) on the shared Rust core (`rust/hokace/`) is now the
 - **Release build pipeline and offline parity (Tickets 11–12):** Added `build_flutter_windows.ps1`, `build_flutter_android.ps1`, and CI workflows; caught and fixed a 2-file S2 card-dictionary chunk-layout divergence (`1/1.db`, `1/1_0.db`) so release `hokace-cli.exe` matched Python byte-for-byte on 2.1.0.1 in both languages.
 - **Live acceptance and UI polish (Ticket 13):** Fixed Root shared-symlink canonicalization (`RustWorkerBridge.privateRoot` and `patch_coordinator/mod.rs`), refactored shared desktop/Android UI widgets, fixed `space_freed` terminal handling in `automatic_flow.rs` and `route.rs`, and passed all PC, Android (Shizuku/Root/Wireless), and Kotlin-to-Flutter upgrade live gates.
 - **Release lift (Ticket 14):** Promoted Flutter workflows into `.github/workflows/release.yml`, added the `hokace-bootstrap` single-file portable Windows exe, kept legacy Kotlin/PyInstaller builds as first-release fallback downloads while the legacy Android in-app updater still fetches the primary Flutter APK, updated `tools/ci/release_notes.sh` and contributor/release documentation, and promoted this record.
+- **Force closes after 2.1.4.2 (2026-12-30):** Users reported the patcher closing in the middle of a patch on
+  every Flutter release. Reading the code against the Kotlin app found three connections the port had lost:
+  the next step was started from the background, where Android 12 and later refuse it; a destroyed service no
+  longer told Rust to stop; and the log (then *Save log for help*, now *Send log*) no longer held Android's exit reasons or memory readings.
+  All three are restored. See the [memory event](../agents/memory/01-capture/events/2026-12-30-patcher-force-close.md).
 
 ### Still owed
 
-- None. The first Flutter releases shipped, the final legacy fallback release (`2.1.4.8`) closed out the sunset window, and legacy fallback downloads, workflows, and trees were retired in [Retire legacy apps](retire-legacy-apps.md) (archived at git tag `legacy-final`).
+- A phone run of the 2026-12-30 fixes: leave the app during Prepare on Android 12 or later, return, and check
+  that Patch starts; then send a log and check its exit list.
+  *Send log* reached Discord from the Redmi Note 9 Pro (Android 15) on 2026-12-30.
+- Nothing from the cutover itself. The first Flutter releases shipped, the final legacy fallback release (`2.1.4.8`) closed out the sunset window, and legacy fallback downloads, workflows, and trees were retired in [Retire legacy apps](retire-legacy-apps.md) (archived at git tag `legacy-final`).
 
 ## [S1] Problem
 

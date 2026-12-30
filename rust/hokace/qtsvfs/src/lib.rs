@@ -2,7 +2,8 @@
 //! `QtskDB.dll` and `QtsVFS.dll` as `wxq_patch.installer._load_qtsvfs` does, and its [`Dll`]
 //! calls them with the argument types the runtime gives ctypes.
 //!
-//! The workspace's one crate with `unsafe`: every call into the DLLs is here, and nothing else.
+//! The workspace's one desktop crate with `unsafe`: every call into the DLLs is here, with the
+//! Restart Manager calls that name the program holding a game file (`holders`), and nothing else.
 //! `hokace-core` holds the logic (`package_metadata::query_package_hash`,
 //! `native_verify::verify_staged_package`) over the [`QtsVfs`] trait.
 //!
@@ -11,6 +12,17 @@
 //! The port's own: a DLL that will not load raises `OSError` with the loader's text.
 
 pub use hokace_core::package_metadata::{Loader, QtsVfs};
+
+#[cfg(windows)]
+mod holders;
+#[cfg(windows)]
+pub use holders::{file_holders, name_holders};
+
+/// Only Windows can say which programs hold a file.
+#[cfg(not(windows))]
+pub fn name_holders(error: hokace_core::pc_edition::job::Error) -> hokace_core::pc_edition::job::Error {
+    error
+}
 
 #[cfg(windows)]
 mod windows;

@@ -71,7 +71,16 @@ impl BridgeError {
                 vec!["pc_no_receipt".to_owned(), "pc_repair_advice".to_owned()],
                 Vec::new(),
             ),
-            Refusal::FileInUse { .. } => (vec!["pc_file_in_use".to_owned()], Vec::new()),
+            Refusal::FileInUse { paths, .. } => (
+                vec!["pc_file_in_use".to_owned()],
+                vec![StringPair {
+                    key: "file".to_owned(),
+                    value: paths
+                        .first()
+                        .map(|path| path.display().to_string())
+                        .unwrap_or_default(),
+                }],
+            ),
             Refusal::DiskFull { .. } => (vec!["pc_disk_full".to_owned()], Vec::new()),
             Refusal::SessionState { key, message } => {
                 let detail = message

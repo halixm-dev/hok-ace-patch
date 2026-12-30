@@ -14,6 +14,7 @@ The translation pipeline now lives in [`rust/hokace/core/`](../rust/hokace/core/
 | `tools/ci/check_bridge_codegen.ps1` | Verifies `flutter_rust_bridge` generated bindings are current |
 | `tools/ci/check_line_endings.py` | Verifies LF/CRLF line-ending hygiene in CI |
 | `tools/ci/release_notes.sh` | Seeds draft release notes from commits since the previous `android-v*` tag |
+| `tools/log_relay/` | Cloudflare Worker that passes a log from the app's *Send log* (Android and Windows) to a Discord channel; see its [README](log_relay/README.md) |
 | `tools/research/` | Decoupled Lua 5.4 VM hook check (`check_s2_lua.py`) and Career-atlas authoring assets (`career_atlas/`); see [Research](research/CONTEXT.md) |
 
 ## Pipeline rules (owned by `rust/hokace/core/`)

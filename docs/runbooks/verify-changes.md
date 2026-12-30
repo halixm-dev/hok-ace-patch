@@ -29,6 +29,7 @@ repository root after [setting up from source](build-from-source.md).
 | Re-download over a real update | `cargo run --release --manifest-path rust/hokace/Cargo.toml -p hokace-core --bin check_update_redownload -- --cycle <cycle> --work <dir>` | Capture set on the same drive as `<dir>` |
 | S2 Lua hooks (Rust + optional Lupa VM) | `cargo run --release --manifest-path rust/hokace/Cargo.toml -p hokace-core --bin check_s2_lua` and `python tools/research/check_s2_lua.py <pkg10-dir>` | Package 10 dump (Lupa optional for VM mocks) |
 | PC edition workflow | `cargo run --release --manifest-path rust/hokace/Cargo.toml -p hokace-qtsvfs --example check_pc_install -- --game <game-copy> --work <dir>` | A copy of the PC edition's folder, never the installed game; about 8 GB free under `--work` |
+| Log relay | `node --test tools/log_relay/worker.test.mjs` | Repository only |
 | Line endings | `python tools/ci/check_line_endings.py` | Repository only |
 | Flutter UI screenshots | `.\tools\capture_ui_screenshots.ps1` | Repository only; writes `flutter/build/ui_screenshots/index.html` |
 | Anything you must see on the phone's screen | [Device cycle](device-cycle.md) | Phone and matching game data |

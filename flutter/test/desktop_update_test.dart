@@ -123,11 +123,7 @@ class _TestHost implements HostPlatform {
   }) async => null;
 
   @override
-  Future<String?> saveFile({
-    required String title,
-    required String initialFile,
-    required String defaultExt,
-  }) async => null;
+  Future<SystemStatus?> systemStatus() async => null;
 
   @override
   Future<int?> freeSpaceBytes(String path) async => 20 * 1024 * 1024 * 1024;

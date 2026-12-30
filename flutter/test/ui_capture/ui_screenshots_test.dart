@@ -10,6 +10,8 @@ import 'package:hokace_patcher/src/android/android_controller.dart';
 import 'package:hokace_patcher/src/android/android_models.dart';
 import 'package:hokace_patcher/src/generated/strings.g.dart';
 import 'package:hokace_patcher/src/settings/app_settings.dart';
+import 'package:hokace_patcher/src/support/desktop_log.dart';
+import 'package:hokace_patcher/src/support/patcher_log.dart';
 
 import 'capture_fakes.dart';
 import 'capture_harness.dart';
@@ -399,6 +401,210 @@ void main() {
           await t.pump(const Duration(milliseconds: 150));
         },
         onCleanup: bridge.dispose,
+      );
+    });
+
+    testWidgets('pc_error_file_in_use_en', (tester) async {
+      final bridge = CaptureBridgeClient()
+        ..installError = const BridgeError(
+          code: 'pc_file_in_use_by',
+          keys: ['pc_file_in_use_by'],
+          values: [
+            StringPair(
+              key: 'programs',
+              value: 'Microsoft OneDrive (OneDrive.exe), WXQ Helper (WXQHelper.exe)',
+            ),
+            StringPair(
+              key: 'file',
+              value: r'D:\Games\WXQ\WXQ_Data\Package\builtin\19\19.db',
+            ),
+          ],
+          detail: 'file in use',
+        );
+      final host = CaptureHostPlatform();
+      final settings = CaptureSettingsStore();
+      await captureScenario(
+        tester: tester,
+        id: 'pc_error_file_in_use_en',
+        folder: 'pc',
+        title: 'PC — Error (File in use)',
+        description: 'Names the apps that hold a game file open.',
+        platform: TargetPlatform.windows,
+        locale: AceLocale.en,
+        routeState: 'error_file_in_use',
+        logicalSize: _kDesktopSize,
+        dpr: _kDpr,
+        builder: () => buildCaptureHokAceApp(
+          bridge: bridge,
+          host: host,
+          settings: settings,
+          environment: _desktopEnv(),
+          initialTarget: AppTarget.pc,
+          initialLocale: AceLocale.en,
+        ),
+        act: (t) async {
+          const strings = AceStrings(AceLocale.en);
+          await t.tap(find.text(strings.pcCheck));
+          await t.pump();
+          await t.pump(const Duration(milliseconds: 100));
+          await t.tap(find.widgetWithText(FilledButton, strings.pcInstall));
+          await t.pump();
+          await t.pump(const Duration(milliseconds: 200));
+        },
+        onCleanup: bridge.dispose,
+      );
+    });
+
+    testWidgets('pc_log_dialog_en', (tester) async {
+      final bridge = CaptureBridgeClient();
+      final host = CaptureHostPlatform();
+      final settings = CaptureSettingsStore();
+      final temp = _createTempWorkDir();
+      await captureScenario(
+        tester: tester,
+        id: 'pc_log_dialog_en',
+        folder: 'pc',
+        title: 'PC — Send log dialog',
+        description: 'Dialog that says who can read the log before it is sent.',
+        platform: TargetPlatform.windows,
+        locale: AceLocale.en,
+        routeState: 'log_dialog',
+        logicalSize: _kDesktopSize,
+        dpr: _kDpr,
+        builder: () => buildCaptureHokAceApp(
+          bridge: bridge,
+          host: host,
+          settings: settings,
+          environment: _desktopEnv(),
+          initialTarget: AppTarget.pc,
+          initialLocale: AceLocale.en,
+          desktopLog: DesktopLog(
+            stateDir: temp.path,
+            appVersion: '2.1.4.2',
+            relay: const LogRelay(address: 'https://relay.test/'),
+          ),
+        ),
+        act: (t) async {
+          await t.tap(
+            find.byKey(const ValueKey<String>('desktop-overflow-menu-button')),
+          );
+          await t.pump();
+          await t.pump(const Duration(milliseconds: 250));
+          await t.tap(find.byKey(const ValueKey<String>('desktop-log-button')));
+          await t.pump();
+          await t.pump(const Duration(milliseconds: 400));
+        },
+        onCleanup: () async {
+          await bridge.dispose();
+          await _deleteTempDir(temp);
+        },
+      );
+    });
+
+    testWidgets('pc_error_file_in_use_id', (tester) async {
+      final bridge = CaptureBridgeClient()
+        ..installError = const BridgeError(
+          code: 'pc_file_in_use_by',
+          keys: ['pc_file_in_use_by'],
+          values: [
+            StringPair(
+              key: 'programs',
+              value: 'Microsoft OneDrive (OneDrive.exe), WXQ Helper (WXQHelper.exe)',
+            ),
+            StringPair(
+              key: 'file',
+              value: r'D:\Games\WXQ\WXQ_Data\Package\builtin\19\19.db',
+            ),
+          ],
+          detail: 'file in use',
+        );
+      final host = CaptureHostPlatform();
+      final settings = CaptureSettingsStore(
+        snapshot: const AppSettingsSnapshot(
+          target: AppTarget.pc,
+          language: AceLocale.id,
+        ),
+      );
+      await captureScenario(
+        tester: tester,
+        id: 'pc_error_file_in_use_id',
+        folder: 'pc',
+        title: 'PC — Error (File in use)',
+        description: 'Names the apps that hold a game file open.',
+        platform: TargetPlatform.windows,
+        locale: AceLocale.id,
+        routeState: 'error_file_in_use',
+        logicalSize: _kDesktopSize,
+        dpr: _kDpr,
+        builder: () => buildCaptureHokAceApp(
+          bridge: bridge,
+          host: host,
+          settings: settings,
+          environment: _desktopEnv(),
+          initialTarget: AppTarget.pc,
+          initialLocale: AceLocale.id,
+        ),
+        act: (t) async {
+          const strings = AceStrings(AceLocale.id);
+          await t.tap(find.text(strings.pcCheck));
+          await t.pump();
+          await t.pump(const Duration(milliseconds: 100));
+          await t.tap(find.widgetWithText(FilledButton, strings.pcInstall));
+          await t.pump();
+          await t.pump(const Duration(milliseconds: 200));
+        },
+        onCleanup: bridge.dispose,
+      );
+    });
+
+    testWidgets('pc_log_dialog_id', (tester) async {
+      final bridge = CaptureBridgeClient();
+      final host = CaptureHostPlatform();
+      final settings = CaptureSettingsStore(
+        snapshot: const AppSettingsSnapshot(
+          target: AppTarget.pc,
+          language: AceLocale.id,
+        ),
+      );
+      final temp = _createTempWorkDir();
+      await captureScenario(
+        tester: tester,
+        id: 'pc_log_dialog_id',
+        folder: 'pc',
+        title: 'PC — Send log dialog',
+        description: 'Dialog that says who can read the log before it is sent.',
+        platform: TargetPlatform.windows,
+        locale: AceLocale.id,
+        routeState: 'log_dialog',
+        logicalSize: _kDesktopSize,
+        dpr: _kDpr,
+        builder: () => buildCaptureHokAceApp(
+          bridge: bridge,
+          host: host,
+          settings: settings,
+          environment: _desktopEnv(),
+          initialTarget: AppTarget.pc,
+          initialLocale: AceLocale.id,
+          desktopLog: DesktopLog(
+            stateDir: temp.path,
+            appVersion: '2.1.4.2',
+            relay: const LogRelay(address: 'https://relay.test/'),
+          ),
+        ),
+        act: (t) async {
+          await t.tap(
+            find.byKey(const ValueKey<String>('desktop-overflow-menu-button')),
+          );
+          await t.pump();
+          await t.pump(const Duration(milliseconds: 250));
+          await t.tap(find.byKey(const ValueKey<String>('desktop-log-button')));
+          await t.pump();
+          await t.pump(const Duration(milliseconds: 400));
+        },
+        onCleanup: () async {
+          await bridge.dispose();
+          await _deleteTempDir(temp);
+        },
       );
     });
 
@@ -1033,7 +1239,12 @@ void main() {
       Future<void> Function(WidgetTester t)? act,
       bool captureFullPage = true,
     }) async {
-      final controller = controllerOverride ?? AndroidController(host: host);
+      final controller =
+          controllerOverride ??
+          AndroidController(
+            host: host,
+            logRelay: const LogRelay(address: 'https://relay.test/'),
+          );
       if (beforePump != null) {
         await beforePump(controller);
       }
@@ -1576,6 +1787,71 @@ void main() {
           );
           await t.pump();
           await t.pump(const Duration(milliseconds: 250));
+        },
+      );
+    });
+
+    testWidgets('android_log_dialog_en', (tester) async {
+      final host = CaptureAndroidHost()
+        ..reopenPayload = CaptureAndroidHost.reopenJson(
+          pristineDeltaHeld: true,
+        );
+      await runAndroidScenario(
+        tester,
+        id: 'android_log_dialog_en',
+        title: 'Android — Send log dialog',
+        description: 'Dialog that says who can read the log before it is sent.',
+        locale: AceLocale.en,
+        routeState: 'log_dialog',
+        host: host,
+        controllerOverride: AndroidController(
+          host: host,
+          logRelay: const LogRelay(address: 'https://relay.test/'),
+        ),
+        captureFullPage: false,
+        beforePump: (c) => c.initialize(language: AceLocale.en, autoResume: false),
+        act: (t) async {
+          await t.tap(
+            find.byKey(const ValueKey<String>('android-overflow-menu-button')),
+          );
+          await t.pump();
+          await t.pump(const Duration(milliseconds: 250));
+          await t.tap(find.byKey(const ValueKey<String>('android-log-button')));
+          await t.pump();
+          await t.pump(const Duration(milliseconds: 400));
+        },
+      );
+    });
+
+    testWidgets('android_log_dialog_id', (tester) async {
+      final host = CaptureAndroidHost()
+        ..savedLanguage = 'id'
+        ..reopenPayload = CaptureAndroidHost.reopenJson(
+          pristineDeltaHeld: true,
+        );
+      await runAndroidScenario(
+        tester,
+        id: 'android_log_dialog_id',
+        title: 'Android — Send log dialog',
+        description: 'Dialog that says who can read the log before it is sent.',
+        locale: AceLocale.id,
+        routeState: 'log_dialog',
+        host: host,
+        controllerOverride: AndroidController(
+          host: host,
+          logRelay: const LogRelay(address: 'https://relay.test/'),
+        ),
+        captureFullPage: false,
+        beforePump: (c) => c.initialize(language: AceLocale.id, autoResume: false),
+        act: (t) async {
+          await t.tap(
+            find.byKey(const ValueKey<String>('android-overflow-menu-button')),
+          );
+          await t.pump();
+          await t.pump(const Duration(milliseconds: 250));
+          await t.tap(find.byKey(const ValueKey<String>('android-log-button')));
+          await t.pump();
+          await t.pump(const Duration(milliseconds: 400));
         },
       );
     });

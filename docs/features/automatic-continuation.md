@@ -145,7 +145,7 @@ Design confirmed by the user on 2026-11-11 (grilling Q1–Q10); `AGENTS.md` and 
 | Recovery needs attention | Safe recovery cannot be completed/proven | Patch button becomes the required recovery action |
 
 In Recovery needs attention the main patch button changes its label and handler to the specific
-required recovery action; Save log stays a separate secondary action, and the button cannot start a
+required recovery action; Send log stays a separate secondary action, and the button cannot start a
 fresh patch while recovery is unresolved. Both patchers. `recovered_unconfirmed` is not Verified
 complete and produces no success receipt. Open game is withheld while file consistency or normal APK
 restoration is unresolved; a safe download-wait screen may offer Open game to finish downloads once
@@ -265,7 +265,8 @@ identical-write skips included.
 | Uninstall uncertainty | No automatic second uninstall; fresh explicit approval |
 | Stop safely | Durable `continuation=false`, `stop_requested=true` first; immediate Stopping safely, repeated Stop disabled; restore files/APK and stay cancelled |
 | Windows Close | Record close-preserves-continuation, finish or abort the current indivisible work, clean up and restore the normal APK, then close; ADB is not killed |
-| Android leaving the screen | Not a Stop; the foreground service continues and a force-stop is recovered on reopen |
+| Android leaving the screen | Not a Stop; the foreground service continues and a force-stop is recovered on reopen. Each step is its own service start, and Android 12 and later refuse one from the background: the Flutter app holds the refused step, posts a notification, and starts it when the player returns |
+| Android ending the service under a running action | Rust gets the timeout signal and stops at its checkpoint; the app stays busy until the action has ended, so no second one starts |
 
 ### Retention and migration
 

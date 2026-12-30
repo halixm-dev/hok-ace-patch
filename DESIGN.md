@@ -197,8 +197,9 @@ status, setup, and activity surfaces with the spacing scale.
   one column at smaller widths or larger font sizes. The fixed masthead's three-dot menu has a
   48 dp touch target, tooltip, and spoken label. A gold badge, the menu label, and warning-colored
   menu text indicate a newer app version. On Flutter Android, the menu includes Free up space,
-  Check for updates, Remove translation (when original files are backed up), Report to Discord,
-  and GitHub source.
+  Check for updates, Remove translation (when original files are backed up), Send log
+  (left out, like every Send log button, of a build without the log relay), Report to Discord, and GitHub source. Send log's dialog says
+  who can read the log before it is sent, on Android and Windows.
 
 - **Windows.** Put the target switch next to the masthead. Center desktop workspace content at
   `maxWidth: 1200` logical px (filling the default `1040 × 660` window edge-to-edge with 16 logical
@@ -207,7 +208,7 @@ status, setup, and activity surfaces with the spacing scale.
   gaps; at smaller widths, stack status and setup. Both PC and USB language selectors use 40 px
   minimum button height and switch to two columns from 320 logical px so English and Bahasa
   Indonesia sit side by side at `1040 × 660`. Activity sits below the workspace at both widths,
-  with a single Save log for help action visible.
+  with a single Send log action visible.
 
 ## Elevation & Depth
 
@@ -230,7 +231,7 @@ fields. Status labels are compact and rounded. Let controls grow with wrapped te
   2. **Secondary (`OutlinedButton`):** White (`surface`) fill with `ink` text and a fine `outline`
      border.
   3. **Tertiary / utility / destructive escape (`TextButton`):** Transparent fill for `Cancel`,
-     `Not yet`, `Stop safely` on non-running cards, `Save log for help` on stop/emergency cards,
+     `Not yet`, `Stop safely` on non-running cards, `Send log` on stop/emergency cards,
      and `Abort saved work` (in `error` foreground) so secondary and escape actions never compete
      visually with the primary CTA.
 - The masthead target switch on Windows is a dark translucent segmented pill (`panel-bottom`
@@ -265,7 +266,7 @@ fields. Status labels are compact and rounded. Let controls grow with wrapped te
   USB ready heading carries the ready state.
 
 - On Windows, the Android USB target pairs live connection status with the working folder and
-  language. Put Save log for help beside the recovery action while saved work waits, in an
+  language. Put Send log beside the recovery action while saved work waits, in an
   error card when one is visible, and beside Activity otherwise.
   PC setup shows game and working folders, available space, and language. PC status
   presents Install, Check, and Remove translation for the measured state. Running work locks

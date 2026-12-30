@@ -73,14 +73,30 @@ while running), and side-by-side `AceResponsiveTwoColumn` cards share the talles
 while their bottom actions stay aligned.
 
 The Flutter Android masthead three-dot overflow menu has Free up space, Check for updates, Remove
-translation (only while a pristine delta is held, matching the legacy Kotlin menu), Report to Discord
+translation (only while a pristine delta is held, matching the legacy Kotlin menu), Send log,
+Report to Discord
 (`https://discord.gg/GczA2RfVg`), and GitHub source
 (`https://github.com/halixm-dev/hok-ace-patch`). The Android language note also switches between the
 kept-delta and clear-data-first copy from the same `pristine_delta_held` reopen state. The Windows
-desktop masthead shares the same three-dot overflow menu pattern (Check for updates, Report to Discord, GitHub source), gold update
+desktop masthead shares the same three-dot overflow menu pattern (Check for updates, Send log, Report to Discord, GitHub source), gold update
 dot badge, and update prompt card below the masthead across both Windows PC and Android USB targets.
-Save log for help stays on the contextual stop and
-emergency cards rather than in the kebab menu. A gold dot badge, updated accessibility label, and
+The same Send log is on Android's stop and emergency cards and its launcher shortcut, and on the error, saved
+work and activity cards on Windows. It replaced *Save log for help*: no build writes the log to a file any
+more. It is one shared dialog
+(`ace_send_log.dart`): it says what the log holds and that other people can read it, posts the log to the
+patcher's Discord server through the [log relay](../../tools/log_relay/README.md) only after the player taps
+Send, and shows the code that names it there. A build that does not know the relay leaves every Send log out. The
+channel is not private, so the player's Android ID is masked on a phone, and the Windows user name, the PC's
+name and a phone's serial number in adb's errors are masked on Windows. The Android log
+leads with `DiagnosticReport.kt`: the phone and its memory, why Android ended the app before, and the app's own
+logcat. The latest runs' journals and metrics, the trace and the last worker state follow.
+The Windows log (`desktop_log.dart`) has the same layout: the PC and its memory, Windows' own records of the
+patcher or the game crashing or hanging, the game folder's version and packages, the latest runs' records, and
+`logs/patcher.log` from the patcher's state folder. That file is written line by line and kept to about 2 MB, so
+it still holds what happened before a patcher that closed by itself: each step, error keys, a memory reading
+every 15 seconds of work, and `Opened` and `Closed`. An `Opened` with no `Closed` before the next one suggests that
+the patcher did not close normally; [Read a crash](../runbooks/read-a-crash.md) says how to check. Both platforms build sections, read run records and post to the relay with
+`patcher_log.dart`. A gold dot badge, updated accessibility label, and
 warning-colored `Update available` menu text mark an available update (avoiding `accentGold` for text
 on light surfaces), and the Check for updates item updates its label dynamically while checking or
 when an update is available. Visible Android stage pills use clean unnumbered sentence-case strings
@@ -194,7 +210,7 @@ CustomTkinter's scaling rather than Windows display settings.
   stacks the three text buttons when a label's longest word does not fit; the brief and `DESIGN.md`
   were amended to allow it.
 - **The critique's P2s**: ②'s eyebrow now follows the state (READY TO PLAY, IN PROGRESS, DONE, NEEDS
-  ATTENTION), the recovery toggle reads *Hide* while open, and each screen offers one *Save log for help*.
+  ATTENTION), the recovery toggle reads *Hide* while open, and each screen offers one *Save log for help* (now *Send log*).
 - **The Indonesian patch** found that step 3 also covers keeping the previous run's session delta when
   recovery finished that run. It stays one step. The activity log now carries steps 1 and 2 across the
   confirmation.
@@ -262,7 +278,7 @@ Each patcher keeps its toolkit: CustomTkinter on Windows, its own views on Andro
    - On Windows, the card also holds the checklist, the device status and the working folder above
      Start.
 4. **Warning or error card,** directly under ②. On Android the warning card is "Game won't open?"
-   with its recovery options folded. The error card holds the cause and *Save log for help*, plus
+   with its recovery options folded. The error card holds the cause and *Send log*, plus
    *Copy error details* on Android.
 5. **Log.**
 6. **Footer.** The version, then a row of text buttons.

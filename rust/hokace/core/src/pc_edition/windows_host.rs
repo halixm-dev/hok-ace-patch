@@ -11,12 +11,17 @@ use winsafe::{HKEY, HPROCESSLIST, RegistryValue, co};
 
 /// Read executable names from the same Toolhelp snapshot used by the reference.
 pub fn running_processes() -> io::Result<Vec<String>> {
+    Ok(process_names()?.into_iter().map(|(_, name)| name).collect())
+}
+
+/// Every running process's ID and executable name.
+pub fn process_names() -> io::Result<Vec<(u32, String)>> {
     let mut snapshot = HPROCESSLIST::CreateToolhelp32Snapshot(co::TH32CS::SNAPPROCESS, None)
         .map_err(|error| io::Error::from_raw_os_error(error.raw() as i32))?;
     Ok(snapshot
         .iter_processes()
         .map_while(Result::ok)
-        .map(|entry| entry.szExeFile())
+        .map(|entry| (entry.th32ProcessID, entry.szExeFile()))
         .collect())
 }
 

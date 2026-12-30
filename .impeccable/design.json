@@ -406,7 +406,7 @@
       "kind": "button",
       "refersTo": "button-secondary",
       "description": "An outlined supporting action.",
-      "html": "<button class=\"ds-secondary\">Save log for help</button>",
+      "html": "<button class=\"ds-secondary\">Send log</button>",
       "css": ".ds-secondary { font:600 14px Commissioner,sans-serif; border-radius:12px; min-height:36px; padding:0 12px; background:#fff; color:#161B4A; border:2px solid #6E74A3; } .ds-secondary:hover { background:#E2E6FD; } .ds-primary:focus-visible,.ds-target-selected:focus-visible { border-color:#BFC6FF; } .ds-secondary:focus-visible,.ds-target:focus-visible { border-color:#343B8E; }"
     },
     {

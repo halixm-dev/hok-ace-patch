@@ -42,8 +42,8 @@ void main() {
           return true;
         case 'openApkInstaller':
           return true;
-        case 'exportLogDocument':
-          return true;
+        case 'getDeviceId':
+          return 'abc123';
         case 'publishShortcuts':
           return true;
         case 'consumeLaunchShortcutAction':
@@ -110,14 +110,14 @@ void main() {
     expect(env.wirelessPaired, isFalse);
   });
 
-  test('foreground service, installer, SAF log export, and shortcuts invoke expected methods', () async {
+  test('foreground service, installer, device ID, and shortcuts invoke expected methods', () async {
     await plugin.startPatchService(title: 'Patching', text: 'Step 1');
     await plugin.updatePatchNotification(title: 'Patching', text: 'Stopping', stopping: true);
     await plugin.stopPatchService();
 
     expect(await plugin.canRequestPackageInstalls(), isTrue);
     expect(await plugin.openRecoveryApkInstaller('a' * 64), isTrue);
-    expect(await plugin.exportLogDocument(fileName: 'trace.log', content: 'ok'), isTrue);
+    expect(await plugin.getDeviceId(), 'abc123');
     expect(await plugin.publishShortcuts(labels: <String, String>{'start': 'Start'}), isTrue);
     expect(await plugin.consumeLaunchShortcutAction(), 'start');
 
@@ -129,11 +129,28 @@ void main() {
         'stopPatchService',
         'canRequestPackageInstalls',
         'openApkInstaller',
-        'exportLogDocument',
+        'getDeviceId',
         'publishShortcuts',
         'consumeLaunchShortcutAction',
       ],
     );
+  });
+
+  test('a refused service start is its own exception, and the crash report is read', () async {
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    var code = 'WORKER_START_REFUSED';
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'readDiagnosticReport') return 'report';
+      throw PlatformException(code: code, message: 'background');
+    });
+    Future<bool> start() => plugin.startWorkerAction(
+          requestJson: '{}',
+          provider: ShellProviderKind.shizuku,
+        );
+    await expectLater(start(), throwsA(isA<WorkerStartRefusedException>()));
+    code = 'INVALID_WORKER_REQUEST';
+    await expectLater(start(), throwsA(isA<PlatformException>()));
+    expect(await plugin.readDiagnosticReport(), 'report');
   });
 
   test('parses AndroidPlatformEvent payloads', () {

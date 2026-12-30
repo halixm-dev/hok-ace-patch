@@ -13,8 +13,10 @@ class PcWorkspace extends StatefulWidget {
     required this.strings,
     required this.locale,
     required this.onLocaleChanged,
+    this.onSendLog,
   });
 
+  final VoidCallback? onSendLog;
   final PcController controller;
   final AceStrings strings;
   final AceLocale locale;
@@ -225,8 +227,8 @@ class _PcWorkspaceState extends State<PcWorkspace> {
               AceErrorCard(
                 title: strings.errorDetails,
                 errorText: view.errorText!,
-                saveLogLabel: strings.saveLogForHelp,
-                onSaveLog: () => ctrl.saveLog(strings),
+                sendLogLabel: strings.sendLog,
+                onSendLog: widget.onSendLog,
               ),
             ],
             const SizedBox(height: AceSpace.md),
@@ -234,11 +236,11 @@ class _PcWorkspaceState extends State<PcWorkspace> {
               title: strings.patchingActivity,
               text: ctrl.logs.join('\n'),
               placeholder: strings.newMessagesAppearHereAsWeWork,
-              showSaveLog: view.showActivitySaveLog,
-              saveLogLabel: strings.saveLogForHelp,
+              showSendLog: view.showActivitySendLog,
+              sendLogLabel: strings.sendLog,
               scrollController: _logScrollController,
               showScrollbar: true,
-              onSaveLog: () => ctrl.saveLog(strings),
+              onSendLog: widget.onSendLog,
             ),
           ],
         );

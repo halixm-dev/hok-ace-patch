@@ -116,11 +116,7 @@ class _StubHost implements HostPlatform {
   }) async => null;
 
   @override
-  Future<String?> saveFile({
-    required String title,
-    required String initialFile,
-    required String defaultExt,
-  }) async => null;
+  Future<SystemStatus?> systemStatus() async => null;
 
   @override
   Future<bool> openUrl(String url) async => true;

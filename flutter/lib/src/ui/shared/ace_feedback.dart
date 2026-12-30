@@ -4,22 +4,24 @@ import '../../generated/tokens.g.dart';
 import 'ace_surface_card.dart';
 import 'ace_tone.dart';
 
-/// Shared error details card with an optional Save log action.
+/// Shared error details card with an optional Send log action.
 class AceErrorCard extends StatelessWidget {
   const AceErrorCard({
     super.key,
     required this.title,
     required this.errorText,
-    required this.saveLogLabel,
-    required this.onSaveLog,
-    this.showSaveLog = true,
+    required this.sendLogLabel,
+    this.onSendLog,
+    this.showSendLog = true,
   });
 
   final String title;
   final String errorText;
-  final String saveLogLabel;
-  final VoidCallback onSaveLog;
-  final bool showSaveLog;
+  final String sendLogLabel;
+
+  /// Null in a build that cannot send logs, which then shows no button.
+  final VoidCallback? onSendLog;
+  final bool showSendLog;
 
   @override
   Widget build(BuildContext context) {
@@ -31,9 +33,9 @@ class AceErrorCard extends StatelessWidget {
           Text(title, style: AceType.heading),
           const SizedBox(height: AceSpace.xxs),
           Text(errorText, style: AceType.body),
-          if (showSaveLog) ...[
+          if (showSendLog && onSendLog != null) ...[
             const SizedBox(height: AceSpace.md),
-            OutlinedButton(onPressed: onSaveLog, child: Text(saveLogLabel)),
+            OutlinedButton(onPressed: onSendLog, child: Text(sendLogLabel)),
           ],
         ],
       ),
@@ -112,9 +114,9 @@ class AceActivityCard extends StatelessWidget {
     required this.title,
     required this.text,
     this.placeholder,
-    this.showSaveLog = false,
-    this.saveLogLabel = '',
-    this.onSaveLog,
+    this.showSendLog = false,
+    this.sendLogLabel = '',
+    this.onSendLog,
     this.scrollController,
     this.showScrollbar = true,
     this.logBorderRadius = AceRadius.field,
@@ -124,9 +126,9 @@ class AceActivityCard extends StatelessWidget {
   final String title;
   final String text;
   final String? placeholder;
-  final bool showSaveLog;
-  final String saveLogLabel;
-  final VoidCallback? onSaveLog;
+  final bool showSendLog;
+  final String sendLogLabel;
+  final VoidCallback? onSendLog;
   final ScrollController? scrollController;
   final bool showScrollbar;
   final double logBorderRadius;
@@ -147,8 +149,8 @@ class AceActivityCard extends StatelessWidget {
             alignment: WrapAlignment.spaceBetween,
             children: [
               Text(title, style: AceType.heading),
-              if (showSaveLog)
-                OutlinedButton(onPressed: onSaveLog, child: Text(saveLogLabel)),
+              if (showSendLog && onSendLog != null)
+                OutlinedButton(onPressed: onSendLog, child: Text(sendLogLabel)),
             ],
           ),
           const SizedBox(height: AceSpace.xs),

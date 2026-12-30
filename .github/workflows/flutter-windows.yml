@@ -18,6 +18,9 @@ jobs:
   verify-and-build:
     runs-on: windows-2022
     timeout-minutes: 45
+    env:
+      # Public address of tools/log_relay. Without it the app does not offer Send log.
+      HOKACE_LOG_RELAY: ${{ vars.HOKACE_LOG_RELAY }}
     defaults:
       run:
         shell: pwsh

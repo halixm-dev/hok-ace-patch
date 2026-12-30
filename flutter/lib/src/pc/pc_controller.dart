@@ -141,7 +141,7 @@ class PcViewState {
     required this.folderEnabled,
     required this.elapsedLine,
     required this.errorText,
-    required this.showActivitySaveLog,
+    required this.showActivitySendLog,
   });
 
   final String heading;
@@ -169,7 +169,7 @@ class PcViewState {
   final bool folderEnabled;
   final String elapsedLine;
   final String? errorText;
-  final bool showActivitySaveLog;
+  final bool showActivitySendLog;
 }
 
 PcViewState projectPcView({
@@ -396,7 +396,7 @@ PcViewState projectPcView({
     folderEnabled: !busy,
     elapsedLine: busy ? strings.pcElapsed(elapsed: elapsedText(elapsed)) : '',
     errorText: !busy && error != null ? error.format(strings) : null,
-    showActivitySaveLog: busy || error == null,
+    showActivitySendLog: busy || error == null,
   );
 }
 
@@ -408,12 +408,16 @@ class PcController extends ChangeNotifier {
     required AppEnvironment environment,
     String? initialWorkDir,
     String? initialGameDir,
+    this.onLog,
   }) : _bridge = bridge,
        _host = host,
        _settings = settings,
        _environment = environment,
        _workDir = initialWorkDir ?? environment.defaultWorkDir,
        _gameDir = initialGameDir;
+
+  /// Each log line, for the log kept on disk.
+  final ValueChanged<String>? onLog;
 
   final BridgeClient _bridge;
   final HostPlatform _host;
@@ -891,9 +895,11 @@ class PcController extends ChangeNotifier {
         ? DateTime.now().difference(_startedAt!)
         : Duration.zero;
     _lastReport = completedReport;
+    onLog?.call('${action.name} ended after ${duration.inSeconds} s');
 
     if (jobError != null) {
       _appendLog('\nFAILED: ${jobError.detail}');
+      onLog?.call('failed with ${jobError.keys.join(', ')}');
     }
 
     var shouldRunFollowUp = false;
@@ -1037,24 +1043,6 @@ class PcController extends ChangeNotifier {
     }
   }
 
-  Future<void> saveLog(AceStrings strings) async {
-    final chosen = await _host.saveFile(
-      title: strings.saveLogForHelp,
-      initialFile: 'hok-ace-patcher-log.txt',
-      defaultExt: 'txt',
-    );
-    if (chosen == null || chosen.isEmpty) {
-      return;
-    }
-    try {
-      await File(chosen).writeAsString('${_logs.join('\n')}\n');
-      _appendLog(strings.logSaved(path: chosen));
-    } catch (err) {
-      _appendLog(err.toString());
-    }
-    notifyListeners();
-  }
-
   void _resetMeasuredState() {
     _state = null;
     _installedLanguage = null;
@@ -1078,6 +1066,7 @@ class PcController extends ChangeNotifier {
 
   void _appendLog(String line) {
     _logs.add(line);
+    onLog?.call(line);
   }
 
   @override

@@ -12,6 +12,8 @@ import 'package:hokace_patcher/src/generated/strings.g.dart';
 import 'package:hokace_patcher/src/generated/tokens.g.dart';
 import 'package:hokace_patcher/src/platform/windows_host.dart';
 import 'package:hokace_patcher/src/settings/app_settings.dart';
+import 'package:hokace_patcher/src/support/desktop_log.dart';
+import 'package:hokace_patcher/src/support/patcher_log.dart';
 import 'package:hokace_patcher/src/ui/shared/ace_widgets.dart';
 import 'package:hokace_patcher/src/ui/shared/ace_surface_card.dart';
 
@@ -235,12 +237,7 @@ class _MockHost implements HostPlatform {
       nextPickedDir;
 
   @override
-  Future<String?> saveFile({
-    required String title,
-    required String initialFile,
-    required String defaultExt,
-  }) async =>
-      null;
+  Future<SystemStatus?> systemStatus() async => null;
 
   @override
   Future<bool> openUrl(String url) async => true;
@@ -289,8 +286,14 @@ Widget _buildPcApp({
   required _MockPcBridge bridge,
   required _MockHost host,
   required _MemorySettings settings,
+  String relay = 'https://relay.test/',
 }) {
   return HokAceApp(
+    desktopLog: DesktopLog(
+      stateDir: r'\\?\none', // Nothing is written by these tests.
+      appVersion: '2.1.4.1',
+      relay: LogRelay(address: relay),
+    ),
     bridge: bridge,
     host: host,
     settings: settings,
@@ -603,7 +606,7 @@ void main() {
 
     expect(find.text(r'D:\Games\WXQ'), findsOneWidget);
     expect(find.text('Not checked yet'), findsOneWidget);
-    expect(find.text('Save log for help'), findsOneWidget);
+    expect(find.text('Send log'), findsOneWidget);
     expect(find.text('Remove translation'), findsNothing);
 
     // Language selector sits side-by-side at 1040px wide
@@ -730,7 +733,7 @@ void main() {
 
     expect(find.text('No PC game found on this computer.'), findsOneWidget);
 
-    // Invalid picked folder surfaces localized BridgeError + single Save log button
+    // Invalid picked folder surfaces localized BridgeError + single Send log button
     bridge.resolveError = const BridgeError(
       code: 'pc_game_folder_invalid',
       keys: ['pc_game_folder_invalid'],
@@ -741,7 +744,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Error details'), findsOneWidget);
     expect(find.textContaining(r'D:\Empty'), findsOneWidget);
-    expect(find.text('Save log for help'), findsOneWidget);
+    await tester.ensureVisible(find.text('Send log'));
+    await tester.tap(find.text('Send log'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text(const AceStrings(AceLocale.en).sendLogDetailPc),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey<String>('log-dialog-cancel')));
+    await tester.pumpAndSettle();
+
+    // A build that does not know the relay offers no button.
+    await tester.pumpWidget(
+      _buildPcApp(bridge: bridge, host: host, settings: settings, relay: ''),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Error details'), findsOneWidget);
+    expect(find.text('Send log'), findsNothing);
 
     // Valid picked folder + blocked by running game process
     bridge.resolveError = null;

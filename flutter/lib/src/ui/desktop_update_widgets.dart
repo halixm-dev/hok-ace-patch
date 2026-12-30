@@ -9,6 +9,7 @@ import 'shared/ace_widgets.dart';
 
 enum _DesktopOverflowAction {
   checkUpdates,
+  sendLog,
   reportDiscord,
   githubSource,
 }
@@ -19,10 +20,12 @@ class DesktopOverflowMenuButton extends StatelessWidget {
     super.key,
     required this.controller,
     required this.strings,
+    this.onSendLog,
   });
 
   final DesktopUpdateController controller;
   final AceStrings strings;
+  final VoidCallback? onSendLog;
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +51,8 @@ class DesktopOverflowMenuButton extends StatelessWidget {
             switch (action) {
               case _DesktopOverflowAction.checkUpdates:
                 unawaited(controller.checkForUpdates());
+              case _DesktopOverflowAction.sendLog:
+                onSendLog?.call();
               case _DesktopOverflowAction.reportDiscord:
                 unawaited(controller.openDiscordSupport());
               case _DesktopOverflowAction.githubSource:
@@ -74,6 +79,12 @@ class DesktopOverflowMenuButton extends StatelessWidget {
                       : null,
                 ),
               ),
+              if (onSendLog != null)
+                PopupMenuItem<_DesktopOverflowAction>(
+                  key: const ValueKey<String>('desktop-log-button'),
+                  value: _DesktopOverflowAction.sendLog,
+                  child: Text(strings.sendLog),
+                ),
               PopupMenuItem<_DesktopOverflowAction>(
                 key: const ValueKey<String>('desktop-report-discord-button'),
                 value: _DesktopOverflowAction.reportDiscord,

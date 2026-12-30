@@ -344,7 +344,8 @@ fn pc_job(args: &[String]) -> i32 {
             log.line(line);
             Ok(())
         })
-    })();
+    })()
+    .map_err(hokace_qtsvfs::name_holders);
 
     let (ok, payload) = match outcome {
         Ok(result) => (true, json!({ "ok": true, "result": result })),

@@ -66,6 +66,11 @@ if ($VersionName -match '^(\d+\.\d+\.\d+)\.(\d+)$') {
 } elseif ($VersionName -match '^\d+\.\d+\.\d+$') {
     $buildArgs += @('--build-name', $VersionName)
 }
+# HOKACE_LOG_RELAY is the public address of tools/log_relay; without it the app does not offer to send the log.
+$logRelay = "$env:HOKACE_LOG_RELAY".Trim()
+if ($logRelay -and $logRelay -notmatch '^https://[^\s"]+$') { throw 'HOKACE_LOG_RELAY must be an https:// address' }
+if (-not $logRelay) { Write-Host 'HOKACE_LOG_RELAY is not set; the app will not offer Send log.' }
+$buildArgs += "--dart-define=HOKACE_LOG_RELAY=$logRelay"
 Push-Location 'flutter'
 try {
     Invoke-Checked 'flutter' $buildArgs

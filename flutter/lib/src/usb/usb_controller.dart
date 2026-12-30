@@ -93,9 +93,9 @@ class UsbViewState {
     required this.errorText,
     required this.buttonText,
     required this.buttonEnabled,
-    required this.showRecoverySave,
-    required this.showErrorSave,
-    required this.showActivitySaveLog,
+    required this.showRecoverySendLog,
+    required this.showErrorSendLog,
+    required this.showActivitySendLog,
     required this.showActions,
     required this.showProgress,
     required this.showDiscardMissing,
@@ -110,9 +110,9 @@ class UsbViewState {
   final String? errorText;
   final String buttonText;
   final bool buttonEnabled;
-  final bool showRecoverySave;
-  final bool showErrorSave;
-  final bool showActivitySaveLog;
+  final bool showRecoverySendLog;
+  final bool showErrorSendLog;
+  final bool showActivitySendLog;
   final bool showActions;
   final bool showProgress;
   final bool showDiscardMissing;
@@ -298,9 +298,9 @@ UsbViewState projectUsbView({
     errorText: errorText,
     buttonText: buttonText,
     buttonEnabled: !driverBusy && (pendingWork || ready),
-    showRecoverySave: recoveryExport,
-    showErrorSave: !recoveryExport,
-    showActivitySaveLog: !recoveryExport && errorText == null,
+    showRecoverySendLog: recoveryExport,
+    showErrorSendLog: !recoveryExport,
+    showActivitySendLog: !recoveryExport && errorText == null,
     showActions: !busy,
     showProgress: busy,
     showDiscardMissing: showDiscardMissing,
@@ -321,6 +321,7 @@ class UsbController extends ChangeNotifier {
     this.freeSpaceOverrideBytes,
     this.producerJsonOverride,
     this.adbPathOverride,
+    this.onLog,
   })  : _bridge = bridge,
         _host = host,
         _settings = settings,
@@ -335,6 +336,8 @@ class UsbController extends ChangeNotifier {
   final AppEnvironment _environment;
   final AdbDriverInstaller _driverInstaller;
 
+  /// Each log line, for the log kept on disk.
+  final ValueChanged<String>? onLog;
   final VoidCallback? onForcePhone;
   final ValueChanged<String>? onSyncWorkDir;
   final ValueChanged<AceLocale>? onSyncLocale;
@@ -496,8 +499,27 @@ class UsbController extends ChangeNotifier {
     );
   }
 
+  /// The log on disk also says which step ran, which the screen shows in other ways.
+  void _logStep(JobEvent event) {
+    final step = switch (event) {
+      JobEvent_Step(:final key, :final state, :final detail) =>
+        'step $key $state $detail',
+      JobEvent_Phase(:final state, :final nextAction) =>
+        'phase $state, next $nextAction',
+      JobEvent_Device(:final name, :final release, :final connected) =>
+        'phone $name, Android $release, connected $connected',
+      JobEvent_Prompt(:final kind) => 'asked $kind',
+      JobEvent_Status(:final status) => 'status $status',
+      _ => null,
+    };
+    if (step != null) {
+      onLog?.call(step);
+    }
+  }
+
   void _appendLog(String line) {
     _logs.add(line);
+    onLog?.call(line);
   }
 
   Future<void> initialize({
@@ -690,24 +712,6 @@ class UsbController extends ChangeNotifier {
     await refreshWorkDir();
   }
 
-  Future<void> saveLog(AceStrings strings) async {
-    final chosen = await _host.saveFile(
-      title: strings.saveLogForHelp,
-      initialFile: 'hok-ace-patcher-log.txt',
-      defaultExt: 'txt',
-    );
-    if (chosen == null || chosen.isEmpty) {
-      return;
-    }
-    try {
-      await File(chosen).writeAsString(logText);
-      _appendLog(strings.logSaved(path: chosen));
-    } catch (err) {
-      _appendLog(err.toString());
-    }
-    notifyListeners();
-  }
-
   Future<void> installDriver() async {
     if (_busy || _driverBusy || _closing || _externalBusy) {
       return;
@@ -845,6 +849,7 @@ class UsbController extends ChangeNotifier {
         jobId: jobId,
         request: request,
       )) {
+        _logStep(event);
         switch (event) {
           case JobEvent_Log(:final message):
             _appendLog(message);
@@ -1035,6 +1040,7 @@ class UsbController extends ChangeNotifier {
     _resultKind = UsbResultKind.failed;
     _error = PcErrorInfo.fromBridgeError(error);
     _appendLog('\nFAILED: ${error.detail}');
+    onLog?.call('failed with ${error.keys.join(', ')}');
   }
 
   Future<void> _reconcileAfterRun() async {

@@ -13,8 +13,10 @@ class UsbWorkspace extends StatefulWidget {
     required this.strings,
     required this.locale,
     required this.onLocaleChanged,
+    this.onSendLog,
   });
 
+  final VoidCallback? onSendLog;
   final UsbController controller;
   final AceStrings strings;
   final AceLocale locale;
@@ -183,7 +185,7 @@ class _UsbWorkspaceState extends State<UsbWorkspace> {
           stopEnabled: ctrl.busy && !ctrl.stopping && !ctrl.closing,
           driverBusy: ctrl.driverBusy,
           onMainAction: () => ctrl.mainAction(strings),
-          onSaveLog: () => ctrl.saveLog(strings),
+          onSendLog: widget.onSendLog,
           onDiscardMissing: () => _confirmDiscardMissing(context),
           onStop: () => ctrl.stopSafely(strings),
         );
@@ -210,9 +212,9 @@ class _UsbWorkspaceState extends State<UsbWorkspace> {
               AceErrorCard(
                 title: strings.errorDetails,
                 errorText: view.errorText!,
-                showSaveLog: view.showErrorSave,
-                saveLogLabel: strings.saveLogForHelp,
-                onSaveLog: () => ctrl.saveLog(strings),
+                showSendLog: view.showErrorSendLog,
+                sendLogLabel: strings.sendLog,
+                onSendLog: widget.onSendLog,
               ),
             ],
             const SizedBox(height: AceSpace.md),
@@ -220,11 +222,11 @@ class _UsbWorkspaceState extends State<UsbWorkspace> {
               title: strings.patchingActivity,
               text: ctrl.logText,
               placeholder: strings.newMessagesAppearHereAsWeWork,
-              showSaveLog: view.showActivitySaveLog,
-              saveLogLabel: strings.saveLogForHelp,
+              showSendLog: view.showActivitySendLog,
+              sendLogLabel: strings.sendLog,
               scrollController: _logScrollController,
               showScrollbar: true,
-              onSaveLog: () => ctrl.saveLog(strings),
+              onSendLog: widget.onSendLog,
             ),
           ],
         );
@@ -244,7 +246,7 @@ class _UsbStatusCard extends StatelessWidget {
     required this.stopEnabled,
     required this.driverBusy,
     required this.onMainAction,
-    required this.onSaveLog,
+    required this.onSendLog,
     required this.onDiscardMissing,
     required this.onStop,
   });
@@ -258,7 +260,7 @@ class _UsbStatusCard extends StatelessWidget {
   final bool stopEnabled;
   final bool driverBusy;
   final VoidCallback onMainAction;
-  final VoidCallback onSaveLog;
+  final VoidCallback? onSendLog;
   final VoidCallback onDiscardMissing;
   final VoidCallback onStop;
 
@@ -335,10 +337,10 @@ class _UsbStatusCard extends StatelessWidget {
                         onPressed: view.buttonEnabled ? onMainAction : null,
                         child: Text(view.buttonText),
                       ),
-                      if (view.showRecoverySave)
+                      if (view.showRecoverySendLog && onSendLog != null)
                         OutlinedButton(
-                          onPressed: onSaveLog,
-                          child: Text(strings.saveLogForHelp),
+                          onPressed: onSendLog,
+                          child: Text(strings.sendLog),
                         ),
                       if (view.showDiscardMissing)
                         TextButton(

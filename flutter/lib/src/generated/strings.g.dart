@@ -52,6 +52,13 @@ class AceStrings {
   String get downloadUpdate => lookup('download_update');
   String get overflowMenu => lookup('overflow_menu');
   String get overflowMenuUpdateAvailable => lookup('overflow_menu_update_available');
+  String get sendLog => lookup('send_log');
+  String get sendLogDetail => lookup('send_log_detail');
+  String get sendLogDetailPc => lookup('send_log_detail_pc');
+  String get sendLogNow => lookup('send_log_now');
+  String get sendingLog => lookup('sending_log');
+  String get logSent => lookup('log_sent');
+  String get logNotSent => lookup('log_not_sent');
   String get reportToDiscord => lookup('report_to_discord');
   String get helpLinkUnavailable => lookup('help_link_unavailable');
   String get githubSource => lookup('github_source');
@@ -114,7 +121,6 @@ class AceStrings {
   String get reinstallSavedGameApp => lookup('reinstall_saved_game_app');
   String get afterReinstallingCheckTheGameApp => lookup('after_reinstalling_check_the_game_app');
   String get checkRestoredGameApp => lookup('check_restored_game_app');
-  String get saveLogForHelp => lookup('save_log_for_help');
   String get s01YourTranslation => lookup('01_your_translation');
   String get language => lookup('language');
   String get languageNoteNoClear => lookup('language_note_no_clear');
@@ -380,7 +386,6 @@ class AceStrings {
   String get deviceOnePhoneOnly => lookup('device_one_phone_only');
   String get deviceAllowUsbDebugging => lookup('device_allow_usb_debugging');
   String get deviceConnectUsb => lookup('device_connect_usb');
-  String logSaved({required String path}) => lookup('log_saved', {'path': path});
   String appliedCounts({required String appliedTextures, required String skippedTables, required String skippedTextures, required String textTables}) => lookup('applied_counts', {'applied_textures': appliedTextures, 'skipped_tables': skippedTables, 'skipped_textures': skippedTextures, 'text_tables': textTables});
   String get clearGameData => lookup('clear_game_data');
   String get useOtherPatcher => lookup('use_other_patcher');
@@ -473,7 +478,9 @@ class AceStrings {
   String get readyBeforeStartRoot => lookup('ready_before_start_root');
   String pcGameFolderInvalid({required String path}) => lookup('pc_game_folder_invalid', {'path': path});
   String pcCloseGame({required String processes}) => lookup('pc_close_game', {'processes': processes});
-  String get pcFileInUse => lookup('pc_file_in_use');
+  String pcFileInUse({required String file}) => lookup('pc_file_in_use', {'file': file});
+  String pcFileInUseBy({required String file, required String programs}) => lookup('pc_file_in_use_by', {'file': file, 'programs': programs});
+  String pcFileRefused({required String file}) => lookup('pc_file_refused', {'file': file});
   String pcEngineFailed({required String detail}) => lookup('pc_engine_failed', {'detail': detail});
   String pcJobExited({required String code}) => lookup('pc_job_exited', {'code': code});
   String get pcNoReceipt => lookup('pc_no_receipt');
@@ -601,6 +608,13 @@ class AceStrings {
     'download_update': {AceLocale.en: 'Download and install', AceLocale.id: 'Unduh dan instal'},
     'overflow_menu': {AceLocale.en: 'More options', AceLocale.id: 'Opsi lainnya'},
     'overflow_menu_update_available': {AceLocale.en: 'More options, update available', AceLocale.id: 'Opsi lainnya, pembaruan tersedia'},
+    'send_log': {AceLocale.en: 'Send log', AceLocale.id: 'Kirim log'},
+    'send_log_detail': {AceLocale.en: 'The log lists the patcher\'s steps, its errors, and your phone\'s model and settings. It goes to the patcher\'s Discord server, where other people can read it.', AceLocale.id: 'Log berisi langkah patcher, error, serta model dan pengaturan ponsel. Log dikirim ke server Discord patcher, jadi orang lain bisa membacanya.'},
+    'send_log_detail_pc': {AceLocale.en: 'The log lists the patcher\'s steps, its errors, your PC\'s hardware and Windows version, the folders you use, and Windows\' crash records for the patcher and the game. Your Windows user name is hidden. It goes to the patcher\'s Discord server, where other people can read it.', AceLocale.id: 'Log berisi langkah patcher, error, perangkat keras dan versi Windows, folder yang dipakai, serta catatan crash Windows untuk patcher dan game. Nama pengguna Windows disembunyikan. Log dikirim ke server Discord patcher, jadi orang lain bisa membacanya.'},
+    'send_log_now': {AceLocale.en: 'Send', AceLocale.id: 'Kirim'},
+    'sending_log': {AceLocale.en: 'Sending the log…', AceLocale.id: 'Mengirim log…'},
+    'log_sent': {AceLocale.en: 'Log sent. Mention this code when you ask for help in Discord:', AceLocale.id: 'Log terkirim. Sebutkan kode ini saat meminta bantuan di Discord:'},
+    'log_not_sent': {AceLocale.en: 'The log was not sent. Check your internet connection. Then, try again.', AceLocale.id: 'Log tidak terkirim. Periksa koneksi internet. Lalu, coba lagi.'},
     'report_to_discord': {AceLocale.en: 'Report to Discord', AceLocale.id: 'Laporkan ke Discord'},
     'help_link_unavailable': {AceLocale.en: 'Install a browser or Discord to open the help link.', AceLocale.id: 'Instal browser atau Discord untuk membuka tautan bantuan.'},
     'github_source': {AceLocale.en: 'GitHub source', AceLocale.id: 'Sumber GitHub'},
@@ -663,7 +677,6 @@ class AceStrings {
     'reinstall_saved_game_app': {AceLocale.en: 'Reinstall saved game app', AceLocale.id: 'Pasang ulang aplikasi game tersimpan'},
     'after_reinstalling_check_the_game_app': {AceLocale.en: 'After reinstalling, check the game app below. Unfinished file changes still need recovery.', AceLocale.id: 'Setelah memasang ulang, periksa aplikasi game di bawah. Perubahan file yang belum selesai tetap perlu dipulihkan.'},
     'check_restored_game_app': {AceLocale.en: 'Check restored game app', AceLocale.id: 'Periksa aplikasi game yang dipulihkan'},
-    'save_log_for_help': {AceLocale.en: 'Save log for help', AceLocale.id: 'Simpan log untuk bantuan'},
     '01_your_translation': {AceLocale.en: '01  /  YOUR TRANSLATION', AceLocale.id: '01  /  BAHASA PILIHAN'},
     'language': {AceLocale.en: 'Language', AceLocale.id: 'Bahasa'},
     'language_note_no_clear': {AceLocale.en: 'The patcher keeps the original files so that you can switch languages.', AceLocale.id: 'File original tetap disimpan sehingga bisa mengganti kapan saja.'},
@@ -699,7 +712,7 @@ class AceStrings {
     'wireless_requires_android_11': {AceLocale.en: 'Wireless debugging requires Android 11 or later.', AceLocale.id: 'Debugging nirkabel memerlukan Android 11 atau yang lebih baru.'},
     'choose_a_shell_provider': {AceLocale.en: 'Choose a shell provider', AceLocale.id: 'Pilih penyedia shell'},
     'shizuku_as_root': {AceLocale.en: 'Shizuku is running with root access. Select Root.', AceLocale.id: 'Shizuku berjalan dengan root. Pilih penyedia Root sebagai gantinya.'},
-    'helper_did_not_start': {AceLocale.en: 'The patcher helper did not start. Keep the game closed. Tap Try again. If the problem continues, save the log for help.', AceLocale.id: 'Layanan pendukung patcher tidak berjalan. Jangan buka game. Ketuk Coba lagi. Jika masalah berlanjut, simpan log untuk bantuan.'},
+    'helper_did_not_start': {AceLocale.en: 'The patcher helper did not start. Keep the game closed. Tap Try again. If the problem continues, send the log.', AceLocale.id: 'Layanan pendukung patcher tidak berjalan. Jangan buka game. Ketuk Coba lagi. Jika masalah berlanjut, kirim log.'},
     'wireless_guide_wifi': {AceLocale.en: '1. Connect this phone to Wi-Fi.', AceLocale.id: '1. Hubungkan ponsel ini ke Wi-Fi.'},
     'wireless_guide_developer': {AceLocale.en: '2. In About phone, tap Build number seven times to enable Developer options.', AceLocale.id: '2. Di Tentang ponsel, ketuk Nomor build tujuh kali untuk mengaktifkan Opsi pengembang.'},
     'wireless_guide_switch': {AceLocale.en: '3. In Developer options, enable Wireless debugging.', AceLocale.id: '3. Di Opsi pengembang, aktifkan Debugging nirkabel.'},
@@ -754,7 +767,7 @@ class AceStrings {
     'the_game_is_not_installed_install_it': {AceLocale.en: 'The game is not installed. Install it before preparing files.', AceLocale.id: 'Game belum terpasang. Pasang game sebelum menyiapkan file.'},
     'cannot_open_shizuku_or_google_play': {AceLocale.en: 'The patcher cannot open Shizuku or Google Play. Install Shizuku from play.google.com. Start Shizuku. Then, return to the patcher.', AceLocale.id: 'Patcher tidak bisa membuka Shizuku atau Google Play. Pasang Shizuku dari play.google.com. Jalankan Shizuku. Kembali ke patcher.'},
     'more_than_one_unfinished_run_was_found': {AceLocale.en: 'More than one unfinished run was found. Choose the correct run in recovery options.', AceLocale.id: 'Ada lebih dari satu proses yang belum selesai. Pilih proses yang sesuai di pilihan pemulihan.'},
-    'saved_progress_cannot_be_read_keep_the': {AceLocale.en: 'The patcher cannot read the saved progress. Keep the game closed. Save the log for help.', AceLocale.id: 'Patcher tidak bisa membaca progres tersimpan. Jangan buka game. Simpan log untuk bantuan.'},
+    'saved_progress_cannot_be_read_keep_the': {AceLocale.en: 'The patcher cannot read the saved progress. Keep the game closed. Send the log.', AceLocale.id: 'Patcher tidak bisa membaca progres tersimpan. Jangan buka game. Kirim log.'},
     'work_could_not_start_check_provider': {AceLocale.en: 'The patcher could not start. Check {provider}. Then, tap Start again.', AceLocale.id: 'Patcher tidak bisa memulai proses. Periksa {provider}. Ketuk Mulai lagi.'},
     'work_was_interrupted_tap_start_to_check': {AceLocale.en: 'Work was interrupted. Tap Start to check and restore unfinished work.', AceLocale.id: 'Proses terhenti. Ketuk Mulai untuk memeriksa dan memulihkan proses yang belum selesai.'},
     'update_shizuku_before_starting': {AceLocale.en: 'Update Shizuku before starting.', AceLocale.id: 'Perbarui Shizuku sebelum memulai.'},
@@ -764,7 +777,7 @@ class AceStrings {
     'checking_game_files': {AceLocale.en: 'Checking game files', AceLocale.id: 'Memeriksa file game'},
     'please_wait_we_are_checking_the_saved': {AceLocale.en: 'The patcher is checking the saved game app and recovery files.', AceLocale.id: 'Mohon tunggu. Aplikasi game tersimpan dan file pemulihan sedang diperiksa.'},
     'recovery_needs_attention': {AceLocale.en: 'Recovery needs attention', AceLocale.id: 'Pemulihan perlu ditangani'},
-    'keep_the_game_closed_save_a_log_for_help': {AceLocale.en: 'Keep the game closed. Save a log for help.', AceLocale.id: 'Jangan buka game. Simpan log untuk bantuan.'},
+    'keep_the_game_closed_save_a_log_for_help': {AceLocale.en: 'Keep the game closed. Send the log.', AceLocale.id: 'Jangan buka game. Kirim log.'},
     'start_shizuku': {AceLocale.en: 'Start Shizuku', AceLocale.id: 'Jalankan Shizuku'},
     'shizuku_must_be_running_start_it_then': {AceLocale.en: 'Start Shizuku. Then, return to the patcher. The patcher continues automatically.', AceLocale.id: 'Jalankan Shizuku. Kembali ke patcher. Patcher akan melanjutkan proses secara otomatis.'},
     'open_shizuku': {AceLocale.en: 'Open Shizuku', AceLocale.id: 'Buka Shizuku'},
@@ -783,16 +796,16 @@ class AceStrings {
     'we_will_check_unfinished_work_and': {AceLocale.en: 'The patcher checks for unfinished work. It completes recovery before it starts a new patch.', AceLocale.id: 'Proses yang belum selesai akan diperiksa dan dipulihkan sebelum memasang patch.'},
     'continue': {AceLocale.en: 'Continue', AceLocale.id: 'Lanjutkan'},
     'ready_when_you_are': {AceLocale.en: 'Ready when you are', AceLocale.id: 'Siap dimulai'},
-    'shizuku_is_running_but_the_patchers': {AceLocale.en: 'Shizuku is running, but the patcher helper did not start.\n\n1. Keep the game closed.\n2. Open Shizuku.\n3. Stop Shizuku.\n4. Start Shizuku again.\n5. Return to the patcher.\n6. Tap Try again.\n\nIf the problem continues, save the log for help.', AceLocale.id: 'Shizuku berjalan, tetapi layanan pendukung patcher tidak berjalan.\n\n1. Jangan buka game.\n2. Buka Shizuku.\n3. Hentikan Shizuku.\n4. Jalankan Shizuku lagi.\n5. Kembali ke patcher.\n6. Ketuk Coba lagi.\n\nJika masalah berlanjut, simpan log untuk bantuan.'},
+    'shizuku_is_running_but_the_patchers': {AceLocale.en: 'Shizuku is running, but the patcher helper did not start.\n\n1. Keep the game closed.\n2. Open Shizuku.\n3. Stop Shizuku.\n4. Start Shizuku again.\n5. Return to the patcher.\n6. Tap Try again.\n\nIf the problem continues, send the log.', AceLocale.id: 'Shizuku berjalan, tetapi layanan pendukung patcher tidak berjalan.\n\n1. Jangan buka game.\n2. Buka Shizuku.\n3. Hentikan Shizuku.\n4. Jalankan Shizuku lagi.\n5. Kembali ke patcher.\n6. Ketuk Coba lagi.\n\nJika masalah berlanjut, kirim log.'},
     'open_shizuku_start_it_and_allow_hok_ace': {AceLocale.en: '1. Keep the game closed.\n2. Open Shizuku.\n3. Start Shizuku.\n4. Allow access for HOK ACE.\n5. Return to the patcher.\n6. Tap Try again.', AceLocale.id: '1. Jangan buka game.\n2. Buka Shizuku.\n3. Jalankan Shizuku.\n4. Izinkan akses untuk HOK ACE.\n5. Kembali ke patcher.\n6. Ketuk Coba lagi.'},
     'the_game_is_also_installed_in_another': {AceLocale.en: 'The game is also installed in another Android profile, such as Dual App or a work profile.\n\n1. Keep the game closed.\n2. Remove the game from that profile.\n3. Tap Try again.', AceLocale.id: 'Game juga terpasang di profil Android lain, seperti Aplikasi Ganda (Dual App) atau profil kerja.\n\n1. Jangan buka game.\n2. Hapus game dari profil tersebut.\n3. Ketuk Coba lagi.'},
-    'this_phone_has_another_android_profile': {AceLocale.en: 'The patcher could not check another Android profile for the game.\n\n1. Keep the game closed.\n2. Remove the game from Dual App.\n3. Tap Try again.\n\nIf the problem continues, save the log for help.', AceLocale.id: 'Patcher tidak bisa memeriksa apakah game terpasang di profil Android lain.\n\n1. Jangan buka game.\n2. Hapus game dari Aplikasi Ganda.\n3. Ketuk Coba lagi.\n\nJika masalah berlanjut, simpan log untuk bantuan.'},
-    'the_installed_game_app_is_not_the_saved': {AceLocale.en: 'The installed game app is different from the saved app. Keep the game closed.\n\n• If you did not start a patch, tap Try again.\n• If you started a patch, check the recovery options below. You can also save the log for help.', AceLocale.id: 'Aplikasi game yang terpasang berbeda dari salinan yang tersimpan. Jangan buka game.\n\n• Jika Anda belum mulai memasang terjemahan, ketuk Coba lagi.\n• Jika Anda sudah mulai memasang terjemahan, periksa pilihan pemulihan di bawah. Anda juga dapat menyimpan log untuk bantuan.'},
-    'phone_refused_step_check_recovery': {AceLocale.en: 'The phone refused a step, although {provider} is working. Keep the game closed. Check recovery options below, or save a log for help.', AceLocale.id: 'Ponsel menolak satu langkah, meskipun {provider} berjalan. Jangan buka game. Periksa pilihan pemulihan di bawah atau simpan log untuk bantuan.'},
-    'phone_refused_step_try_again': {AceLocale.en: 'The phone refused a step, although {provider} is working. Keep the game closed. Tap Try again, or save a log for help.', AceLocale.id: 'Ponsel menolak satu langkah, meskipun {provider} berjalan. Jangan buka game. Ketuk Coba lagi atau simpan log untuk bantuan.'},
-    'work_stopped_keep_the_game_closed_try_again': {AceLocale.en: 'Work stopped. Keep the game closed. Tap Try again, or save a log for help.', AceLocale.id: 'Proses terhenti. Jangan buka game. Ketuk Coba lagi atau simpan log untuk bantuan.'},
+    'this_phone_has_another_android_profile': {AceLocale.en: 'The patcher could not check another Android profile for the game.\n\n1. Keep the game closed.\n2. Remove the game from Dual App.\n3. Tap Try again.\n\nIf the problem continues, send the log.', AceLocale.id: 'Patcher tidak bisa memeriksa apakah game terpasang di profil Android lain.\n\n1. Jangan buka game.\n2. Hapus game dari Aplikasi Ganda.\n3. Ketuk Coba lagi.\n\nJika masalah berlanjut, kirim log.'},
+    'the_installed_game_app_is_not_the_saved': {AceLocale.en: 'The installed game app is different from the saved app. Keep the game closed.\n\n• If you did not start a patch, tap Try again.\n• If you started a patch, check the recovery options below. You can also send the log.', AceLocale.id: 'Aplikasi game yang terpasang berbeda dari salinan yang tersimpan. Jangan buka game.\n\n• Jika Anda belum mulai memasang terjemahan, ketuk Coba lagi.\n• Jika Anda sudah mulai memasang terjemahan, periksa pilihan pemulihan di bawah. Anda juga dapat mengirim log.'},
+    'phone_refused_step_check_recovery': {AceLocale.en: 'The phone refused a step, although {provider} is working. Keep the game closed. Check recovery options below, or send the log.', AceLocale.id: 'Ponsel menolak satu langkah, meskipun {provider} berjalan. Jangan buka game. Periksa pilihan pemulihan di bawah atau kirim log.'},
+    'phone_refused_step_try_again': {AceLocale.en: 'The phone refused a step, although {provider} is working. Keep the game closed. Tap Try again, or send the log.', AceLocale.id: 'Ponsel menolak satu langkah, meskipun {provider} berjalan. Jangan buka game. Ketuk Coba lagi atau kirim log.'},
+    'work_stopped_keep_the_game_closed_try_again': {AceLocale.en: 'Work stopped. Keep the game closed. Tap Try again, or send the log.', AceLocale.id: 'Proses terhenti. Jangan buka game. Ketuk Coba lagi atau kirim log.'},
     'the_phone_blocked_installation_unlock_it': {AceLocale.en: 'The phone blocked installation. Unlock the phone. Accept the installation request. For details, open Technical tools.', AceLocale.id: 'Ponsel memblokir pemasangan. Buka kunci ponsel. Setujui permintaan pemasangan. Untuk melihat rinciannya, buka Alat teknis.'},
-    'work_stopped_keep_the_game_closed_check': {AceLocale.en: 'Work stopped. Keep the game closed. Check recovery options below, or save a log for help.', AceLocale.id: 'Proses terhenti. Jangan buka game. Periksa pilihan pemulihan di bawah atau simpan log untuk bantuan.'},
+    'work_stopped_keep_the_game_closed_check': {AceLocale.en: 'Work stopped. Keep the game closed. Check recovery options below, or send the log.', AceLocale.id: 'Proses terhenti. Jangan buka game. Periksa pilihan pemulihan di bawah atau kirim log.'},
     'the_phone_did_not_report_how_much_more': {AceLocale.en: 'The phone did not report how much free space is necessary. Keep the saved recovery files. Make more space available elsewhere on the phone. Then, try again.', AceLocale.id: 'Ponsel tidak menampilkan jumlah ruang kosong yang diperlukan. Simpan file pemulihan. Kosongkan lebih banyak ruang di ponsel. Ketuk Coba lagi.'},
     'choose_prepared_game_files': {AceLocale.en: 'Choose prepared game files', AceLocale.id: 'Pilih file game yang sudah disiapkan'},
     'choose_game_files_for_first_setup': {AceLocale.en: 'Choose game files for first setup', AceLocale.id: 'Pilih file game untuk penyiapan awal'},
@@ -883,7 +896,7 @@ class AceStrings {
     'run_again': {AceLocale.en: 'Run again', AceLocale.id: 'Jalankan lagi'},
     'already_untranslated': {AceLocale.en: 'The game files were already untranslated.', AceLocale.id: 'File game memang belum diterjemahkan.'},
     'reads_chinese_again': {AceLocale.en: 'The game reads in Chinese again.', AceLocale.id: 'Game kembali berbahasa Tionghoa.'},
-    'failed_status': {AceLocale.en: 'Read the error below. Correct the problem. Then, click Try again. If you need help, save the log.', AceLocale.id: 'Baca pesan kesalahan di bawah. Atasi masalahnya. Klik Coba lagi. Jika perlu bantuan, simpan log.'},
+    'failed_status': {AceLocale.en: 'Read the error below. Correct the problem. Then, click Try again. If you need help, send the log.', AceLocale.id: 'Baca pesan kesalahan di bawah. Atasi masalahnya. Klik Coba lagi. Jika perlu bantuan, kirim log.'},
     'result_open_game': {AceLocale.en: '1. Open the game on the phone.\n2. Use Scan to login. Direct WeChat or QQ login does not work.\n\nIf you have one phone, do these steps.\n1. Take a screenshot of the QR code.\n2. Open WeChat in split screen.\n3. Scan the QR code from the gallery.', AceLocale.id: '1. Buka game di ponsel.\n2. Gunakan Scan to login. Login langsung melalui WeChat atau QQ tidak berfungsi.\n\nJika Anda hanya memiliki satu ponsel, lakukan langkah berikut.\n1. Ambil tangkapan layar kode QR.\n2. Buka WeChat dalam mode layar terbagi.\n3. Pindai kode QR dari galeri.'},
     'unexpected_error': {AceLocale.en: 'An unexpected error occurred. See the log in this window.', AceLocale.id: 'Terjadi galat tak terduga. Lihat log di jendela ini.'},
     'close_while_busy_title': {AceLocale.en: 'Patch in progress', AceLocale.id: 'Patch sedang berjalan'},
@@ -929,7 +942,6 @@ class AceStrings {
     'device_one_phone_only': {AceLocale.en: 'More than one phone or emulator is connected. Disconnect all devices except the one you want to use.', AceLocale.id: 'Lebih dari satu ponsel atau emulator terhubung. Sisakan satu saja.'},
     'device_allow_usb_debugging': {AceLocale.en: 'When the phone shows Allow USB debugging, tap Allow.', AceLocale.id: 'Di ponsel, ketuk \'Izinkan\' pada permintaan \'Izinkan debugging USB\'.'},
     'device_connect_usb': {AceLocale.en: 'Connect the phone with a USB cable. In Settings, open Developer options. Enable USB debugging.', AceLocale.id: 'Sambungkan ponsel dengan kabel USB. Di Setelan, buka Opsi pengembang. Aktifkan Debugging USB.'},
-    'log_saved': {AceLocale.en: 'Log saved: {path}', AceLocale.id: 'Log disimpan: {path}'},
     'applied_counts': {AceLocale.en: 'Text tables applied: {text_tables}\nImages applied: {applied_textures}\nText tables skipped: {skipped_tables}\nImages skipped: {skipped_textures}', AceLocale.id: 'Tabel teks diterapkan: {text_tables}\nGambar diterapkan: {applied_textures}\nTabel teks dilewati: {skipped_tables}\nGambar dilewati: {skipped_textures}'},
     'clear_game_data': {AceLocale.en: '1. In Settings, go to Apps > the game > Storage.\n2. Tap Clear data.\n3. Open the game.\n4. Wait for the downloads to finish and the login screen to appear.\n5. Close the game.\n6. Run the patcher again.', AceLocale.id: '1. Di Setelan, buka Aplikasi > game > Penyimpanan.\n2. Ketuk Hapus data.\n3. Buka game.\n4. Tunggu sampai unduhan selesai dan layar login muncul.\n5. Tutup game.\n6. Jalankan patcher lagi.'},
     'use_other_patcher': {AceLocale.en: 'If you last used the Android patcher on this phone, use the Android patcher again.', AceLocale.id: 'Jika patcher Android yang terakhir mem-patch ponsel ini, gunakan patcher itu untuk mem-patch-nya.'},
@@ -970,13 +982,13 @@ class AceStrings {
     'progress_check_originals': {AceLocale.en: 'Checking the original game files', AceLocale.id: 'Memeriksa file game asli'},
     'progress_restore_originals': {AceLocale.en: 'Restoring the original game files', AceLocale.id: 'Memulihkan file game asli'},
     'remove_confirmation_root': {AceLocale.en: 'The patcher restores the original game files. The game shows Chinese text again. The patcher keeps the game data and the installed game app. No download is necessary.', AceLocale.id: 'Patcher memulihkan file game asli. Teks game kembali berbahasa Tionghoa. Patcher tidak menghapus data game atau mengganti aplikasi game. Anda tidak perlu mengunduh ulang.'},
-    'error_run_state': {AceLocale.en: 'The patcher cannot read or save recovery information. Keep the working folder. Save the log for help. {detail}', AceLocale.id: 'Patcher tidak bisa membaca atau menyimpan informasi pemulihan. Simpan folder kerja. Simpan log untuk bantuan. {detail}'},
+    'error_run_state': {AceLocale.en: 'The patcher cannot read or save recovery information. Keep the working folder. Send the log. {detail}', AceLocale.id: 'Patcher tidak bisa membaca atau menyimpan informasi pemulihan. Simpan folder kerja. Kirim log. {detail}'},
     'error_run_busy': {AceLocale.en: 'Another patcher is using the phone or working folder. Close the other patcher safely. Then, try again. {detail}', AceLocale.id: 'Patcher lain sedang memakai ponsel atau folder kerja. Tutup patcher tersebut dengan aman. Coba lagi. {detail}'},
     'error_run_missing': {AceLocale.en: 'Reconnect the drive that contains the saved working folder. Then, try again. {detail}', AceLocale.id: 'Sambungkan kembali drive yang berisi folder kerja tersimpan. Coba lagi. {detail}'},
     'abort_saved_work': {AceLocale.en: 'Abort saved work', AceLocale.id: 'Batalkan proses tersimpan'},
     'abort_saved_work_question': {AceLocale.en: 'Abort the missing saved work?', AceLocale.id: 'Batalkan proses tersimpan yang hilang?'},
     'abort_saved_work_confirmation': {AceLocale.en: 'This removes the saved record for the missing working folder. The patcher will unlock. If the phone still has an unfinished patch, reconnect the original folder instead.', AceLocale.id: 'Tindakan ini menghapus catatan untuk folder kerja yang hilang. Patcher akan terbuka kembali. Jika ponsel masih memiliki patch yang belum selesai, sambungkan kembali folder aslinya.'},
-    'error_run_ambiguous': {AceLocale.en: 'More than one saved action needs recovery. Keep all working folders. Save the log for help. {detail}', AceLocale.id: 'Lebih dari satu proses tersimpan memerlukan pemulihan. Simpan semua folder kerja. Simpan log untuk bantuan. {detail}'},
+    'error_run_ambiguous': {AceLocale.en: 'More than one saved action needs recovery. Keep all working folders. Send the log. {detail}', AceLocale.id: 'Lebih dari satu proses tersimpan memerlukan pemulihan. Simpan semua folder kerja. Kirim log. {detail}'},
     'error_run_target': {AceLocale.en: 'Reconnect the same phone and owner profile used for this action. {detail}', AceLocale.id: 'Sambungkan kembali ponsel dan profil pemilik yang dipakai untuk tindakan ini. {detail}'},
     'error_run_pending': {AceLocale.en: 'Finish recovery before you change the settings or start a new patch. Keep this working folder ({detail}).', AceLocale.id: 'Tindakan yang belum selesai harus dipulihkan sebelum mengubah pengaturan atau memulai lagi. Simpan folder kerja ini: {detail}'},
     'error_run_retry': {AceLocale.en: 'Automatic retry stopped. Correct the problem. Then, select Retry for this action. {detail}', AceLocale.id: 'Percobaan ulang otomatis berhenti. Atasi penyebabnya. Pilih Coba lagi untuk proses ini. {detail}'},
@@ -994,7 +1006,7 @@ class AceStrings {
     'stopped_safely_note': {AceLocale.en: 'Stopped safely. Start when you want to patch again.', AceLocale.id: 'Berhenti dengan aman. Mulai saat Anda ingin memasang terjemahan lagi.'},
     'progress_bytes': {AceLocale.en: '{done} of {total}', AceLocale.id: '{done} dari {total}'},
     'connect_saved_phone': {AceLocale.en: 'Reconnect the same phone. Allow USB debugging.', AceLocale.id: 'Hubungkan kembali ponsel yang sama dan izinkan debugging USB.'},
-    'control_save_failed': {AceLocale.en: 'The patcher could not save the request. Keep this window open. Save the log for help.', AceLocale.id: 'Permintaan tidak dapat disimpan. Biarkan jendela ini terbuka dan simpan log untuk bantuan.'},
+    'control_save_failed': {AceLocale.en: 'The patcher could not save the request. Keep this window open. Send the log.', AceLocale.id: 'Permintaan tidak dapat disimpan. Biarkan jendela ini terbuka dan kirim log.'},
     'waiting_operation_boundary': {AceLocale.en: 'Waiting for the current operation, then restoring the game safely.', AceLocale.id: 'Patcher menunggu proses saat ini selesai. Patcher akan memulihkan game dengan aman.'},
     'error_close_preserved': {AceLocale.en: 'Work saved. Reopen the patcher to continue.', AceLocale.id: 'Proses tersimpan. Buka kembali patcher untuk melanjutkan.'},
     'progress_items': {AceLocale.en: '{done} of {total} APK files prepared', AceLocale.id: '{done} dari {total} file APK disiapkan'},
@@ -1012,7 +1024,7 @@ class AceStrings {
     'attention_saved_action': {AceLocale.en: 'Saved work is incomplete. Keep the game closed. Use the button below to complete the saved work safely.', AceLocale.id: 'Proses yang tersimpan belum selesai. Jangan buka game. Gunakan tombol di bawah untuk menyelesaikan proses dengan aman.'},
     'attention_stop_saved': {AceLocale.en: 'The patcher saved the stop request. Game recovery is incomplete. Keep the game closed. Use the button below to complete recovery. The saved action stays stopped.', AceLocale.id: 'Patcher sudah menyimpan permintaan untuk berhenti. Pemulihan game belum selesai. Jangan buka game. Gunakan tombol di bawah untuk menyelesaikan pemulihan. Proses yang dihentikan tidak akan berlanjut.'},
     'attention_restore_normal': {AceLocale.en: 'The patcher has not verified the normal APK. Keep the game closed. Reconnect the same phone. Then, click Restore the game app.', AceLocale.id: 'Patcher belum memverifikasi APK normal. Jangan buka game. Sambungkan kembali ponsel yang sama. Klik Pulihkan aplikasi game.'},
-    'attention_check_saved_work': {AceLocale.en: 'The patcher cannot continue the saved work automatically. Keep the game closed. Keep the working folder. Click Check saved work or save the log for help.', AceLocale.id: 'Patcher tidak bisa melanjutkan proses tersimpan secara otomatis. Jangan buka game. Simpan folder kerja. Klik Periksa proses tersimpan. Jika perlu bantuan, simpan log.'},
+    'attention_check_saved_work': {AceLocale.en: 'The patcher cannot continue the saved work automatically. Keep the game closed. Keep the working folder. Click Check saved work or send the log.', AceLocale.id: 'Patcher tidak bisa melanjutkan proses tersimpan secara otomatis. Jangan buka game. Simpan folder kerja. Klik Periksa proses tersimpan. Jika perlu bantuan, kirim log.'},
     'choices_locked': {AceLocale.en: 'Locked while saved work is unfinished. Finish it, or stop it safely, to change these choices.', AceLocale.id: 'Terkunci selama proses tersimpan belum selesai. Selesaikan, atau hentikan dengan aman, untuk mengubah pilihan ini.'},
     'waiting_downloads_detail': {AceLocale.en: 'Wait for the game downloads to finish. Close the game. Then, click Downloads finished.', AceLocale.id: 'Tunggu sampai unduhan game selesai. Tutup game. Klik Unduhan selesai.'},
     'waiting_setup_consent': {AceLocale.en: 'Answer the first setup question. Nothing is deleted until you approve.', AceLocale.id: 'Jawab pertanyaan penyiapan awal. Tidak ada yang dihapus sebelum Anda menyetujui.'},
@@ -1021,8 +1033,10 @@ class AceStrings {
     'ready_before_start': {AceLocale.en: '1. Wait for all in-game downloads to finish and the login screen to appear.\n2. Close the game.\n3. Tap Start patching.\n\nKeep the game closed until the patcher stops.\n\nThe patcher changes the game files and temporarily replaces the game app. The installation has not passed all phone tests.', AceLocale.id: '1. Tunggu sampai semua unduhan dalam game selesai dan layar login muncul.\n2. Tutup game.\n3. Ketuk Mulai terjemahkan.\n\nJangan buka game sampai patcher selesai.\n\nPatcher mengubah file game dan mengganti aplikasi game untuk sementara. Pemasangan terjemahan belum lulus semua pengujian ponsel.'},
     'ready_before_start_root': {AceLocale.en: '1. Wait for all in-game downloads to finish and the login screen to appear.\n2. Close the game.\n3. Tap Start patching.\n\nKeep the game closed until the patcher stops.\n\nThe patcher uses root access to change the game files. It keeps the installed game app. The installation has not passed all phone tests.', AceLocale.id: '1. Tunggu sampai semua unduhan dalam game selesai dan layar login muncul.\n2. Tutup game.\n3. Ketuk Mulai terjemahkan.\n\nJangan buka game sampai patcher selesai.\n\nPatcher memakai akses root untuk mengubah file game. Aplikasi game yang terpasang tetap sama. Pemasangan terjemahan belum lulus semua pengujian ponsel.'},
     'pc_game_folder_invalid': {AceLocale.en: 'The folder {path} does not contain the PC edition. Select the folder that contains WXQ.exe.', AceLocale.id: '{path} bukan folder game PC. Pilih folder yang berisi WXQ.exe.'},
-    'pc_close_game': {AceLocale.en: 'Close the game and its launcher ({processes}). If the launcher is in the system tray, select Exit in its tray menu. Then, try again.', AceLocale.id: 'Tutup game dan launcher ({processes}). Jika launcher ada di baki sistem, pilih Keluar di menu ikonnya. Coba lagi.'},
-    'pc_file_in_use': {AceLocale.en: 'Another program is using a game file. Close the game. Close the launcher. Then, try again.', AceLocale.id: 'Program lain sedang memakai file game. Tutup game. Tutup launcher. Coba lagi.'},
+    'pc_close_game': {AceLocale.en: 'Close the game and its launcher ({processes}). If the launcher is in the system tray, select Exit in its tray menu. If you cannot see it, open Task Manager, select it, and click End task. Then, try again.', AceLocale.id: 'Tutup game dan launcher ({processes}). Jika launcher ada di baki sistem, pilih Keluar di menu ikonnya. Jika tidak terlihat, buka Task Manager, pilih aplikasinya, lalu klik End task. Coba lagi.'},
+    'pc_file_in_use': {AceLocale.en: 'Another program was using a file. Close the game. Close the launcher. Then, try again.\n\nFile: {file}', AceLocale.id: 'Program lain tadi memakai sebuah file. Tutup game. Tutup launcher. Coba lagi.\n\nFile: {file}'},
+    'pc_file_in_use_by': {AceLocale.en: 'These apps are using a game file: {programs}\n\nClose them. If you cannot see an app, open Task Manager, select it, and click End task. Then, try again.\n\nFile: {file}', AceLocale.id: 'Aplikasi ini sedang memakai file game: {programs}\n\nTutup aplikasi tersebut. Jika tidak terlihat, buka Task Manager, pilih aplikasinya, lalu klik End task. Coba lagi.\n\nFile: {file}'},
+    'pc_file_refused': {AceLocale.en: 'Windows does not let the patcher change a game file. The patcher could not find an app that is using it.\n\n1. Close the patcher. Right-click it, and select Run as administrator. Then, try again.\n2. If this continues, allow the patcher in your antivirus or in Windows Security > Ransomware protection.\n\nFile: {file}', AceLocale.id: 'Windows tidak mengizinkan patcher mengubah file game. Patcher tidak menemukan aplikasi yang memakainya.\n\n1. Tutup patcher. Klik kanan patcher, lalu pilih Run as administrator. Coba lagi.\n2. Jika masih gagal, izinkan patcher di antivirus atau di Windows Security > Ransomware protection.\n\nFile: {file}'},
     'pc_engine_failed': {AceLocale.en: 'The translation could not be written: {detail}', AceLocale.id: 'Terjemahan tidak dapat ditulis: {detail}'},
     'pc_job_exited': {AceLocale.en: 'The PC patching process stopped unexpectedly (code {code}).', AceLocale.id: 'Proses patch PC berhenti tiba-tiba (kode {code}).'},
     'pc_no_receipt': {AceLocale.en: 'The patcher has no saved originals for these game files.', AceLocale.id: 'Tidak ada file asli tersimpan untuk dikembalikan ke file game ini.'},
@@ -1089,7 +1103,7 @@ class AceStrings {
     'pc_install': {AceLocale.en: 'Install', AceLocale.id: 'Pasang'},
     'pc_check': {AceLocale.en: 'Check', AceLocale.id: 'Periksa'},
     'pc_remove_confirmation': {AceLocale.en: 'The patcher restores the original game files. The game shows Chinese text again. The patcher keeps the game data. No download is necessary.', AceLocale.id: 'Patcher memulihkan file game asli. Teks game kembali berbahasa Tionghoa. Data game tetap ada. Anda tidak perlu mengunduh ulang.'},
-    'pc_failed_status': {AceLocale.en: 'Read the error below. Correct the problem. Then, try again. If you need help, save the log.', AceLocale.id: 'Baca pesan kesalahan di bawah. Atasi masalahnya. Coba lagi. Jika perlu bantuan, simpan log.'},
+    'pc_failed_status': {AceLocale.en: 'Read the error below. Correct the problem. Then, try again. If you need help, send the log.', AceLocale.id: 'Baca pesan kesalahan di bawah. Atasi masalahnya. Coba lagi. Jika perlu bantuan, kirim log.'},
     'pc_close_wait_title': {AceLocale.en: 'Please wait', AceLocale.id: 'Mohon tunggu'},
     'pc_close_wait': {AceLocale.en: 'The patcher is changing the game files. Wait for the operation to finish. Then, close the window.', AceLocale.id: 'Patcher sedang mengubah file game. Tunggu sampai proses selesai. Tutup jendela.'},
     'community_patcher': {AceLocale.en: 'Community patcher', AceLocale.id: 'Patcher komunitas'},
@@ -1111,7 +1125,7 @@ class AceStrings {
     'usb_driver_installed': {AceLocale.en: 'Driver installed. If the patcher cannot find the phone, reconnect the phone.', AceLocale.id: 'Driver terpasang. Jika ponsel masih belum terdeteksi, sambungkan ulang.'},
     'usb_driver_restart': {AceLocale.en: 'Restart Windows to finish installing the driver.', AceLocale.id: 'Mulai ulang Windows untuk menyelesaikan pemasangan driver.'},
     'usb_driver_cancelled': {AceLocale.en: 'Driver installation canceled. You can try again.', AceLocale.id: 'Pemasangan driver dibatalkan. Anda bisa mencoba lagi.'},
-    'usb_driver_failed': {AceLocale.en: 'The patcher could not install the driver. Check your internet connection. Then, try again. If the problem continues, save the log for help.', AceLocale.id: 'Patcher tidak bisa memasang driver. Periksa koneksi internet. Coba lagi. Jika masalah berlanjut, simpan log untuk bantuan.'},
+    'usb_driver_failed': {AceLocale.en: 'The patcher could not install the driver. Check your internet connection. Then, try again. If the problem continues, send the log.', AceLocale.id: 'Patcher tidak bisa memasang driver. Periksa koneksi internet. Coba lagi. Jika masalah berlanjut, kirim log.'},
     'usb_waiting_hint': {AceLocale.en: 'Connect the phone with a USB cable. Enable USB debugging. Then, tap Allow on the phone.', AceLocale.id: 'Sambungkan ponsel dengan kabel USB. Aktifkan Debugging USB. Ketuk Izinkan di ponsel.'},
     'usb_ready_hint': {AceLocale.en: 'Wait for all in-game downloads to finish. Close the game before you start. Keep the USB cable connected.', AceLocale.id: 'Tunggu sampai semua unduhan dalam game selesai. Tutup game sebelum memulai. Biarkan kabel USB tetap tersambung.'},
     'usb_waiting_heading': {AceLocale.en: 'Connect your phone over USB', AceLocale.id: 'Sambungkan ponsel lewat USB'},

@@ -385,7 +385,7 @@ object RustWorkerBridge {
         return runCatching { file.readText(Charsets.UTF_8) }.getOrNull()
     }
 
-    /** Read rotated + active diagnostic trace logs (`trace.log.1` + `trace.log`) for log export. */
+    /** Read rotated + active diagnostic trace logs (`trace.log.1` + `trace.log`) for *Send log*. */
     @JvmStatic
     fun readDiagnosticTrace(): String {
         val dir = checkContext().filesDir

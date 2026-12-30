@@ -5,19 +5,29 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.app.ServiceStartNotAllowedException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.os.Build
 import android.os.IBinder
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
+ * Android refused to start the foreground service, as Android 12 and later do while the patcher is in the
+ * background. Nothing ran: the same request may be sent again when the player returns.
+ */
+class WorkerStartRefused(cause: Throwable? = null) :
+    IllegalStateException("Android refused to start the patch service in the background", cause)
+
+/**
  * Shrunk foreground-service lifecycle for active Rust jobs (`dataSync`).
  *
  * Manages start/stop, progress notification updates pushed from Rust/Dart, the cancel notification action,
- * and `onTimeout` (trap T11) which signals Rust to save its checkpoint and stops promptly.
+ * and `onTimeout` (trap T11) which signals Rust to save its checkpoint and stops promptly. `onDestroy` sends
+ * the same signal when Android ends the service under a running action.
  */
 class PatchWorkerService : Service() {
     companion object {
@@ -71,6 +81,13 @@ class PatchWorkerService : Service() {
 
         internal val workerBusy = AtomicBoolean(false)
         internal val workerEnqueued = AtomicBoolean(false)
+
+        /**
+         * Whether an action is queued or still running. It outlives [isWorking] when Android ends the service
+         * first: Rust needs a moment to reach its checkpoint, and a second action must not start before then.
+         */
+        val workerActive: Boolean
+            get() = isWorking || workerBusy.get()
 
         /**
          * Run a worker task and clear busy/working flags BEFORE notifying [RustWorkerBridge.onWorkerFinished]
@@ -167,7 +184,8 @@ class PatchWorkerService : Service() {
         /**
          * Start the foreground service and execute [RustWorkerBridge.runWorker] on the service's
          * own background thread so work survives Flutter UI teardown (trap T10).
-         * Returns `false` if a worker request is already active or the request is blank.
+         * Returns `false` if a worker request is already active or the request is blank. Throws
+         * [WorkerStartRefused] when Android does not allow the start now.
          */
         fun runWorker(
             context: Context,
@@ -179,10 +197,6 @@ class PatchWorkerService : Service() {
             channelName: String = "Game patch progress",
         ): Boolean {
             if (request.isBlank() || providerKey.isBlank()) return false
-            if (!workerBusy.compareAndSet(false, true)) return false
-            workerEnqueued.set(true)
-            lastProgressUpdateMs = 0L
-            lastNotifiedStopping = false
             val intent = Intent(context, PatchWorkerService::class.java)
                 .setAction(ACTION_RUN_WORKER)
                 .putExtra(EXTRA_REQUEST, request)
@@ -191,13 +205,24 @@ class PatchWorkerService : Service() {
                 .putExtra(EXTRA_TEXT, text)
                 .putExtra(EXTRA_CANCEL_LABEL, cancelLabel)
                 .putExtra(EXTRA_CHANNEL_NAME, channelName)
-            return try {
-                context.startForegroundService(intent)
-                true
+            return enqueueWorker { context.startForegroundService(intent) != null }
+        }
+
+        /** Mark a worker as queued, then [start] its service. A failed start leaves nothing queued. */
+        internal fun enqueueWorker(start: () -> Boolean): Boolean {
+            if (!workerBusy.compareAndSet(false, true)) return false
+            workerEnqueued.set(true)
+            lastProgressUpdateMs = 0L
+            lastNotifiedStopping = false
+            try {
+                if (!start()) throw WorkerStartRefused()
+                return true
             } catch (error: Throwable) {
                 workerEnqueued.set(false)
                 workerBusy.set(false)
-                throw error
+                val refused = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                    error is ServiceStartNotAllowedException
+                throw if (refused) WorkerStartRefused(error) else error
             }
         }
 
@@ -367,20 +392,36 @@ class PatchWorkerService : Service() {
                 activeTitle = title
                 activeCancelLabel = cancelLabel
                 activeChannelName = channelName
-                showForeground(
-                    title = activeTitle,
-                    text = text,
-                    cancelLabel = activeCancelLabel,
-                    channelName = activeChannelName,
-                )
+                try {
+                    showForeground(
+                        title = activeTitle,
+                        text = text,
+                        cancelLabel = activeCancelLabel,
+                        channelName = activeChannelName,
+                    )
+                } catch (error: IllegalStateException) {
+                    // Android may accept the service and still refuse the foreground state, for example when the
+                    // daily dataSync time is used up. Uncaught, that closes the whole app.
+                    executeWorkerTask(
+                        task = { throw error },
+                        onCleanup = {
+                            hasActiveTask = false
+                            stopSelf(startId)
+                        },
+                    )
+                    return START_NOT_STICKY
+                }
                 val executor = workerExecutor ?: Executors.newSingleThreadExecutor().also { workerExecutor = it }
                 executor.execute {
+                    val memory = RunMemory(applicationContext)
                     executeWorkerTask(
                         task = {
+                            memory.start()
                             RustWorkerBridge.init(applicationContext)
                             RustWorkerBridge.runWorker(request, providerKey)
                         },
                         onCleanup = {
+                            memory.stop()
                             hasActiveTask = false
                             stopping = false
                             inForeground = false
@@ -464,18 +505,22 @@ class PatchWorkerService : Service() {
 
     override fun onDestroy() {
         inForeground = false
-        if (hasActiveTask) {
-            hasActiveTask = false
-            isWorking = false
-            activeStopping = false
-            if (!workerEnqueued.get()) {
-                workerBusy.set(false)
-            }
+        DiagnosticTrace.event("worker", "PatchWorkerService destroyed; action running $hasActiveTask")
+        // Android ended the service under a running action: Rust must reach its checkpoint, as after a timeout.
+        // [executeWorkerTask] clears the busy flags when the action has really ended.
+        if (hasActiveTask && !stopping) {
+            stopping = true
+            activeStopping = true
+            RustWorkerBridge.onServiceTimeout()
         }
         workerExecutor?.shutdown()
         workerExecutor = null
-        DiagnosticTrace.event("worker", "PatchWorkerService destroyed")
         super.onDestroy()
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        DiagnosticTrace.event("memory", "Android asked for memory back (level $level)")
     }
 
     private fun showForeground(

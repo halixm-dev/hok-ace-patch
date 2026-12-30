@@ -103,7 +103,8 @@ jobs:
             @("$binDir/check_windows_file_transaction.exe", '--self-check'),
             @("$binDir/check_windows_recovery.exe", '--self-check'),
             @("$binDir/check_windows_signing.exe", '--self-check'),
-            @('python', 'tools/ci/check_line_endings.py')
+            @('python', 'tools/ci/check_line_endings.py'),
+            @('node', '--test', 'tools/log_relay/worker.test.mjs')
           )
           $failed = @()
           foreach ($check in $checks) {

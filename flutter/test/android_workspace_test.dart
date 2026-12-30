@@ -12,6 +12,7 @@ import 'package:hokace_patcher/src/android/android_models.dart';
 import 'package:hokace_patcher/src/bridge/bridge_client.dart';
 import 'package:hokace_patcher/src/generated/strings.g.dart';
 import 'package:hokace_patcher/src/generated/tokens.g.dart';
+import 'package:hokace_patcher/src/support/patcher_log.dart';
 import 'package:hokace_patcher/src/ui/shared/ace_widgets.dart';
 import 'package:hokace_patcher/src/ui/status_shell_screen.dart';
 
@@ -49,6 +50,8 @@ class _FakeAndroidHost implements AndroidHostClient {
   bool openUrlResult = true;
 
   Map<String, dynamic> reopenPayload = _reopenJson();
+  bool refuseWorkerStart = false;
+  int workerStarts = 0;
   final Map<String, Map<String, dynamic>> flowResponses =
       <String, Map<String, dynamic>>{};
 
@@ -56,7 +59,6 @@ class _FakeAndroidHost implements AndroidHostClient {
   final List<String> pairedCodes = <String>[];
   final List<String> recoveryInstallerIds = <String>[];
   final List<String> openedUrls = <String>[];
-  final List<Map<String, String>> exportedLogs = <Map<String, String>>[];
   String diagnosticTrace = '2026-12-17 trace line';
   String? workerStateJson = '{"status":"ok","action":"patch"}';
   int openShizukuCalls = 0;
@@ -179,6 +181,10 @@ class _FakeAndroidHost implements AndroidHostClient {
     String cancelLabel = '',
     String channelName = '',
   }) async {
+    if (refuseWorkerStart) {
+      throw const WorkerStartRefusedException();
+    }
+    workerStarts += 1;
     serviceWorking = true;
     return true;
   }
@@ -208,6 +214,9 @@ class _FakeAndroidHost implements AndroidHostClient {
 
   @override
   Future<String> readDiagnosticTrace() async => diagnosticTrace;
+
+  @override
+  Future<String> readDiagnosticReport() async => '';
 
   @override
   Future<int> getElapsedRealtimeMs() async => 1000;
@@ -311,17 +320,13 @@ class _FakeAndroidHost implements AndroidHostClient {
     return true;
   }
 
+  String filesDir = '/none';
+
   @override
-  Future<bool> exportLogDocument({
-    required String fileName,
-    required String content,
-  }) async {
-    exportedLogs.add(<String, String>{
-      'fileName': fileName,
-      'content': content,
-    });
-    return true;
-  }
+  Future<String?> getDeviceId() async => 'abc123';
+
+  @override
+  Future<String> getFilesDir() async => filesDir;
 
   Future<void> dispose() => eventController.close();
 }
@@ -1062,7 +1067,7 @@ void main() {
     );
   });
 
-  _testAndroidWidgets('handles emergency restore, SAF log export, free space dialog, and update prompt', (
+  _testAndroidWidgets('handles emergency restore, Send log, free space dialog, and update prompt', (
     tester,
   ) async {
     final recoverySha = 'a' * 64;
@@ -1077,8 +1082,16 @@ void main() {
         recoveryApkId: recoverySha,
       );
     addTearDown(host.dispose);
+    final sentLogs = <String>[];
     final controller = AndroidController(
       host: host,
+      logRelay: LogRelay(
+        address: 'https://relay.test/',
+        post: (_, content) async {
+          sentLogs.add(content);
+          return 'K7Q2MX';
+        },
+      ),
       onCheckUpdate: (_) async => const AndroidUpdateInfo(
         available: true,
         latestVersion: '1.12.0.0',
@@ -1143,14 +1156,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(host.flowCalls.any((c) => c['op'] == 'recover'), isTrue);
 
-    // Export diagnostic log via SAF from the contextual emergency card.
+    // Send the log from the contextual emergency card.
     await tester.tap(
-      find.byKey(const ValueKey<String>('android-emergency-export-button')),
+      find.byKey(const ValueKey<String>('android-emergency-log-button')),
     );
     await tester.pumpAndSettle();
-    expect(host.exportedLogs, hasLength(1));
-    expect(host.exportedLogs.single['content'], contains('2026-12-17 trace line'));
-    expect(host.exportedLogs.single['content'], contains('worker-state.json'));
+    expect(find.text(en.sendLogDetail), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey<String>('log-dialog-send')));
+    await tester.pumpAndSettle();
+    expect(find.text('K7Q2MX'), findsOneWidget);
+    expect(sentLogs.single, contains('2026-12-17 trace line'));
+    expect(sentLogs.single, contains('== Worker state =='));
+    await tester.tap(find.text(en.close));
+    await tester.pumpAndSettle();
 
     // Check for updates via overflow menu and trigger download URL.
     await _openOverflowMenu(tester);
@@ -1200,6 +1218,7 @@ void main() {
       ..reopenPayload = _FakeAndroidHost._reopenJson(pristineDeltaHeld: true);
     addTearDown(host.dispose);
     final controller = AndroidController(
+      logRelay: const LogRelay(address: 'https://relay.test/'),
       host: host,
       onCheckUpdate: (_) => updateCompleter.future,
     );
@@ -1222,14 +1241,15 @@ void main() {
     expect(find.byTooltip(en.overflowMenu), findsOneWidget);
     expect(find.text(en.languageNoteNoClear), findsOneWidget);
 
-    // Open menu and verify EN labels (5 entries, no Save log for help, normal update color).
+    // Open menu and verify EN labels (6 entries, normal update color).
     await _openOverflowMenu(tester);
     expect(find.text(en.freeUpSpace), findsOneWidget);
     expect(find.text(en.checkForUpdates), findsOneWidget);
     expect(find.text(en.removeTranslation), findsOneWidget);
+    expect(find.text(en.sendLog), findsOneWidget);
     expect(find.text(en.reportToDiscord), findsOneWidget);
     expect(find.text(en.githubSource), findsOneWidget);
-    expect(find.text(en.saveLogForHelp), findsNothing);
+    expect(find.text('Save log for help'), findsNothing);
     expect(find.byKey(const ValueKey<String>('android-export-log-button')), findsNothing);
 
     // Check normal update text color, then tap Report to Discord and GitHub source.
@@ -1288,11 +1308,12 @@ void main() {
     expect(find.text(id.freeUpSpace), findsOneWidget);
     expect(find.text(id.updateAvailable), findsOneWidget);
     expect(find.text(id.removeTranslation), findsOneWidget);
+    expect(find.text(id.sendLog), findsOneWidget);
     expect(find.text(id.reportToDiscord), findsOneWidget);
     expect(find.text(id.githubSource), findsOneWidget);
     final availableIdText = tester.widget<Text>(find.text(id.updateAvailable));
     expect(availableIdText.style?.color, AceColors.warning);
-    expect(find.text(id.saveLogForHelp), findsNothing);
+    expect(find.text('Simpan log untuk bantuan'), findsNothing);
     // Keep failure assertions below after closing the menu.
     expect(find.byKey(const ValueKey<String>('android-export-log-button')), findsNothing);
     await tester.tapAt(Offset.zero);
@@ -1545,6 +1566,101 @@ void main() {
     expect(find.text(id.sourceLinkUnavailable), findsOneWidget);
   });
 
+  _testAndroidWidgets('sends the log to the relay and shows its code, or says it was not sent', (
+    tester,
+  ) async {
+    const en = AceStrings(AceLocale.en);
+    final host = _FakeAndroidHost();
+    addTearDown(host.dispose);
+    Completer<String>? sending;
+    String? sentLog;
+    final controller = AndroidController(
+      host: host,
+      logRelay: LogRelay(
+        address: 'https://relay.test/',
+        post: (_, content) {
+          sentLog = content;
+          return (sending = Completer<String>()).future;
+        },
+      ),
+    );
+    addTearDown(controller.dispose);
+    await controller.initialize(language: AceLocale.en, autoResume: false);
+    await tester.pumpWidget(_Harness(controller: controller));
+    await tester.pumpAndSettle();
+
+    Future<void> openDialog() async {
+      await _openOverflowMenu(tester);
+      await tester.tap(find.byKey(const ValueKey<String>('android-log-button')));
+      await tester.pumpAndSettle();
+      expect(find.text(en.sendLogDetail), findsOneWidget);
+    }
+
+    await openDialog();
+    await tester.tap(find.byKey(const ValueKey<String>('log-dialog-cancel')));
+    await tester.pumpAndSettle();
+    expect(sentLog, isNull);
+
+    Future<void> send() async {
+      await openDialog();
+      expect(sentLog, isNull);
+      await tester.tap(find.byKey(const ValueKey<String>('log-dialog-send')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text(en.sendingLog), findsOneWidget);
+      expect(controller.logBusy, isTrue);
+    }
+
+    await send();
+    expect(sentLog, contains('2026-12-17 trace line'));
+    sending!.complete('K7Q2MX');
+    await tester.pumpAndSettle();
+    expect(find.text(en.logSent), findsOneWidget);
+    expect(find.text('K7Q2MX'), findsOneWidget);
+    await tester.tap(find.text(en.close));
+    await tester.pumpAndSettle();
+
+    sentLog = null;
+    await send();
+    sending!.completeError(StateError('offline'));
+    await tester.pumpAndSettle();
+    expect(find.text(en.logNotSent), findsOneWidget);
+    expect(controller.logBusy, isFalse);
+  });
+
+  _testAndroidWidgets('the Send log launcher shortcut asks before it sends', (tester) async {
+    const en = AceStrings(AceLocale.en);
+    final host = _FakeAndroidHost();
+    addTearDown(host.dispose);
+    var sent = 0;
+    final controller = AndroidController(
+      host: host,
+      logRelay: LogRelay(
+        address: 'https://relay.test/',
+        post: (_, _) async {
+          sent++;
+          return 'K7Q2MX';
+        },
+      ),
+    );
+    addTearDown(controller.dispose);
+    await controller.initialize(language: AceLocale.en, autoResume: false);
+    await tester.pumpWidget(_Harness(controller: controller));
+    await tester.pumpAndSettle();
+    host.eventController.add(
+      const AndroidPlatformEvent(
+        type: AndroidEventType.launchShortcut,
+        action: 'export',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(en.sendLogDetail), findsOneWidget);
+    expect(sent, 0);
+    await tester.tap(find.byKey(const ValueKey<String>('log-dialog-cancel')));
+    await tester.pumpAndSettle();
+    expect((sent, controller.pendingShortcut), (0, null));
+  });
+
   _testAndroidWidgets('hides Remove translation in overflow menu when no pristine delta is held', (
     tester,
   ) async {
@@ -1563,6 +1679,38 @@ void main() {
     expect(find.text(en.removeTranslation), findsNothing);
     expect(find.byKey(const ValueKey<String>('android-remove-button')), findsNothing);
     expect(find.text(en.freeUpSpace), findsOneWidget);
+  });
+
+  _testAndroidWidgets('returning to the screen starts the step Android refused in the background', (
+    tester,
+  ) async {
+    final host = _FakeAndroidHost()
+      ..reopenPayload = _FakeAndroidHost._reopenJson(active: true)
+      ..flowResponses['advance'] = <String, dynamic>{
+        'step': 'start',
+        'request': <String, dynamic>{'action': 'patch', 'request': 'run-1', 'flow': 'flow-2'},
+      };
+    addTearDown(host.dispose);
+    final controller = AndroidController(host: host);
+    addTearDown(controller.dispose);
+    await controller.initialize(language: AceLocale.en, autoResume: false);
+    await tester.pumpWidget(_Harness(controller: controller));
+    await tester.pump();
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    host.refuseWorkerStart = true;
+    await controller.advanceFlow();
+    await tester.pump(const Duration(seconds: 5));
+    expect(host.workerStarts, 0);
+
+    host.refuseWorkerStart = false;
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    await tester.pump();
+    expect(host.workerStarts, 1);
+    expect(controller.serviceWorking, isTrue);
+
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   _testAndroidWidgets('hides overflow menu on fallback shell when rust is not ready', (
