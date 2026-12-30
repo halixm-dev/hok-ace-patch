@@ -14,7 +14,7 @@
 | An operating procedure | [Runbooks](runbooks/) |
 | A measurement or verdict | [Lab notebook](lab-notebook.md) for dated evidence |
 | A translation count | [Coverage ledger](translation-progress.md) for versioned results |
-| A reusable lesson or handoff | [Agent memory](agents/memory/CONTEXT.md) for where to save it |
+| A reusable lesson or handoff | [Agent memory](agents/memory/CONTEXT.md) for where to save it; [two-agent handoff](agents/handoff.md) for shell tests run by another session |
 | Issue tracker and domain conventions | [Issue tracker](agents/issue-tracker.md), [triage labels](agents/triage-labels.md), [domain docs](agents/domain.md) |
 | A player-facing step or top-level command | [README.md](../README.md) in the same change |
 | A developer command, check, or release step | [Build from source](runbooks/build-from-source.md), [Verify changes](runbooks/verify-changes.md), or [Release](runbooks/release.md) |
