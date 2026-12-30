@@ -178,7 +178,7 @@ player what the patcher verified.
 
 Ace Heading is a static Hubot Sans instance with a separate font name. Barlow Condensed is the
 bundled display face for Windows. The Android wordmark ships as a PNG drawn from the supplied
-[title source font](.scratch/design-sources/CONTEXT.md). The four UI font families ship with their licenses. The
+[title source font](resources/ui/branding/source/honor-of-kings-ace-title.otf). The four UI font families ship with their licenses. The
 numbers are scaled text units on Android and logical pixels on Windows. Follow Android font
 settings and Windows display scaling.
 
@@ -290,7 +290,7 @@ before the destructive action, and Escape closes the dialog.
 - **Do** keep shared English and Indonesian text in `resources/ui/strings.json`. The selected
   translation sets the interface language. Technical logs keep their original wording.
 - **Do** describe translation coverage in the results. Label counts as applied or skipped.
-- **Do** use the 208 dp white mark from the Android frames in `new-ui.figcraft` as a
+- **Do** use the 208 dp white mark (`resources/ui/branding/hok_ace_logo_white.png`) as a
   15% opacity watermark in the upper-right background. The first card can cover its lower edge.
 
 `resources/ui/theme.json` supplies the runtime tokens. Flutter consumes generated `tokens.g.dart`

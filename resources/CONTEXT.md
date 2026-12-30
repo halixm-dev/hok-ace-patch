@@ -29,7 +29,7 @@
 | `resources/catalog_fixes/` | Sanctioned upstream catalog fix tables (`catalog_additions.json`, `catalog_rewrites.json`, `catalog_english_fixes.json`) |
 | `resources/catalog_supplement/` | Strings that game data updates added after the catalog was built, in English and Indonesian, merged as the catalog loads |
 | `resources/sprites/` | Hand-finished atlas labels, per-language label textures and pristine restore crops |
-| `resources/ui/` | Shared theme tokens (`theme.json`), English/Indonesian strings (`strings.json`), and branding PNGs (`branding/`) |
+| `resources/ui/` | Shared theme tokens (`theme.json`), English/Indonesian strings (`strings.json`), and branding PNGs (`branding/`). `branding/source/` holds the title font and vector logo behind them; it is not shipped |
 | `resources/notices/` | Shared GPL-3.0, Apache-2.0, MIT, wireless-debugging notices, and Flutter/Rust `THIRD_PARTY.md` |
 | `resources/fonts/` | Bundled interface fonts and their OFL licenses |
 | `resources/adb/` | Bundled Android Debug Bridge |

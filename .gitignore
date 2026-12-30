@@ -49,6 +49,6 @@ rust/*/TASK.md
 # Comparison copy of the game's HYQiHei font: keep it out of the shipped resources
 resources/fonts/sub.ttf
 
-# Test and run logs at the repo root (tracked stage logs live under .scratch/)
+# Test and run logs at the repo root
 /*.log
 .tools/
