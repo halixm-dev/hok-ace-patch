@@ -23,10 +23,10 @@ Read `docs/agents/handoff.md` first and execute the commands under `Pending Runn
 ```
 
 ## Current Handoff Queue
-- **Active Branch:** `master` @ `46ec264` (code-simplification commits dfcc2f4..46ec264 on top of 3d1aeec; pre-existing dirty docs/scratch/Flutter files left as is)
-- **Last commit:** `3d1aeec` - `chore(ci): add line-ending guard script for local hooks`
+- **Active Branch:** none
+- **Last commit:** none
 - **Pending Runner Commands:** none.
-- **Status:** Idle (2026-12-20 retro cleanup done). No queued runner work. The covers-bin cycle closed PASS in `12a5652`; device cleanup finished; mixed-EOL docs fixed and a local pre-commit guard added.
+- **Status:** Idle.
 - **Out-of-Bounds Files (Do Not Touch) for Runner Agent:** Never edit source files. Only execute the commands queued here, log exact commands/exit codes/counts/skipped fixtures under `## Test Results` in `docs/agents/handoff.md`, and stage/commit only the exact paths listed in the active queue. Never stage `.mcp-trash/` or `.gemlatch/`. Stage `docs/agents/handoff.md` only when the protocol itself changes, not for queue or result updates.
 
 ### Verified build / device commands (use these verbatim next time)
@@ -46,15 +46,13 @@ Read `docs/agents/handoff.md` first and execute the commands under `Pending Runn
 ### Commit splitting / cleanup checklist
 1. Before editing, save `git status --short > .gemlatch/status-before.json` so the final split can be done by path list.
 2. Stage one concern at a time; run `git diff --cached --stat` and check it contains no unrelated path before committing. Do not stage queue or result updates in `docs/agents/handoff.md`, `.mcp-trash/`, `.gemlatch/`, or pre-existing dirty generated Flutter files.
-3. Cleanup when a device/session task is done (all verified absent as of 2026-12-20): phone `/data/local/tmp/{run9bd,br,dps,am,psm}.json`, `out1.db`, `out1_0.db`, `out1.info`, `/sdcard/s.png`; local `.gemlatch/probe_*.py`, `.gemlatch/staged-out-1/`, `.gemlatch/psmcheck.py`, `.gemlatch/dif.py`, `.gemlatch/chk.py`, task files. Leave pre-existing `/data/local/tmp/*.json` from 2026-12-17 alone.
+3. When a device or session task is done, remove its temporary files from the phone (`/data/local/tmp/`, `/sdcard/`) and from `.gemlatch/`. Leave files other sessions made.
 4. Run the cleanup as an explicit handoff step before declaring done; do not leave it as "still owed".
 
 ## Test Results
 
-### 2026-12-20 03:48 +07:00 - Retro follow-ups (cleanup + line-ending guard)
+None.
 
-- Device cleanup on `ebad528e`: removed `/data/local/tmp/{run9bd,br,dps,am,psm}.json`, `out1.db`, `out1_0.db`, `out1.info`, `/sdcard/s.png` (verified: no temp left).
-- Host cleanup: removed `.gemlatch/probe_*.py` (9 covers probes + `probe_entry.py`, `probe_left.py`, `probe_staged*.py`), `psmcheck.py`, `dif.py`, `chk.py`, `staged-out-1/`, `task-fresh-build-covers.md`, `phase2-*.md`.
-- Mixed line endings fixed in `docs/features/card-pack-covers-cycle.md`, `docs/features/extra-text-cycles.md`, `docs/features/flutter-cutover.md` (now uniform CRLF) and `docs/agents/memory/...-card-pack-covers.md` (LF); `docs/features/standalone-patcher-app.md`, `update-stuck-redownload.md`, `docs/lab-notebook.md` restored after an accidental normalization (no diff).
-- Added `tools/ci/check_line_endings.py` (staged-path mixed-ending check) and local `.git/hooks/pre-commit` running it on `git diff --cached --name-only`; committed `3d1aeec` and pushed to `origin/master`. Note: 45 pre-existing tracked files are mixed from earlier `core.autocrlf` history - left untouched; the hook only guards new staged paths.
+## Next Session Prompts
 
+None.
