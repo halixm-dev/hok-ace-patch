@@ -21,10 +21,10 @@ Installs English or Indonesian for 王者万象棋 on Windows or Android. The so
 
 ## Repo-wide rules
 
-- Use Python **3.12** only for the remaining narrow scripts (`rust/generators/*.py`, `tools/ci/check_line_endings.py`, `tools/research/check_s2_lua.py`, and `tools/research/career_atlas/validate_assets.py`). See [setup and commands](README.md).
+- Write repository tools in Rust: `rust/hokace/devtools/` for generators and checks that need no game code, `rust/hokace/luacheck/` for the S2 Lua hooks, and `hokace-core` binaries for the rest. The repo has no Python. See [setup and commands](README.md).
 - Before editing the pipeline, read the `build_patch` doc comment in [`rust/hokace/core/src/build_device_patch.rs`](rust/hokace/core/src/build_device_patch.rs). Update the doc comment with the code when the staging contract changes.
 - Use [GLOSSARY.md](GLOSSARY.md) when naming a concept. Read [PRODUCT.md](PRODUCT.md) for UI or copy changes and [DESIGN.md](DESIGN.md) for UI changes.
 - Read the relevant ADR and feature record before changing a pass. Update the record with the change. For doc moves or renames, run the checks in [project docs](docs/CONTEXT.md).
 - Follow this file and the task's folder guide when an older record disagrees. Use a run's own summary for its counts.
 - Use conventional commits (`feat:`, `fix:`, `chore:`, `docs:`). Update [README.md](README.md) when commands or layout change.
-- Follow the two-agent handoff protocol in [.scratch/HANDOFF.md](.scratch/HANDOFF.md) when delegating shell tests to another agent/session and reporting results back here.
+- Follow the two-agent handoff protocol in [docs/agents/handoff.md](docs/agents/handoff.md) when delegating shell tests to another agent/session and reporting results back here.

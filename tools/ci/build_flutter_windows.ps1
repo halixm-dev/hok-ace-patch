@@ -17,16 +17,12 @@ function Invoke-Checked([string]$Program, [string[]]$Arguments) {
     if ($LASTEXITCODE -ne 0) { throw "$Program failed with exit code $LASTEXITCODE" }
 }
 
-$python = if (Test-Path '.venv/Scripts/python.exe') {
-    (Resolve-Path '.venv/Scripts/python.exe').Path
-} else {
-    (Get-Command python).Source
-}
-
 New-Item -ItemType Directory -Force artifacts | Out-Null
 
 # 1. Verify generated Flutter UI tokens/strings/fonts are up to date.
-Invoke-Checked $python @('rust/generators/flutter_ui.py', '--check')
+Invoke-Checked 'cargo' @(
+    'run', '--locked', '--manifest-path', 'rust/hokace/Cargo.toml', '-p', 'hokace-devtools', '--bin', 'flutter_ui', '--', '--check'
+)
 
 # 1.5. Ensure MSVC toolchain (link.exe) is on PATH when running outside a VS Developer Prompt.
 if (-not (Get-Command link.exe -ErrorAction SilentlyContinue)) {

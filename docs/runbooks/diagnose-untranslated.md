@@ -41,7 +41,10 @@ well as the override layer. The design behind the passes it names is in
 5. **Rule out the causes that are not a missing translation.** No catalog table covers the asset (the
    extra-text pass, or nothing); it is a prefab or a definition table, where a rewrite is unsafe; it comes
    from the launcher (the login title, `正在初始化游戏`) and is not in game data at all; or the translation
-   exists and is **too long** for the mobile layout, which is a text-length problem.
+   exists and is **too long** for the mobile layout, which is a text-length problem. The captions under the
+   in-match HUD buttons (设置, 阵容, 全局, 统计, 天赋, 聊天) were blank on the test
+   phone with the pristine Chinese files too (2026-10-29), so the patch did not cause that. The user puts it
+   down to screen resolution, which was not tested. If a new report differs, repeat the pristine-files check.
 
 ## Done when
 

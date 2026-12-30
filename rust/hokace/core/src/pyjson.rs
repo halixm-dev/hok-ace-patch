@@ -4,7 +4,7 @@
 //! after serde has refused it.
 //!
 //! Positions count characters, not bytes, as Python's do. Checked against messages Python gave
-//! (`rust/generators/json_errors.py`, `tests/json_errors.rs`).
+//! (CPython 3.12; `tests/json_errors.rs`).
 
 /// `json.loads(text)`'s `JSONDecodeError` message, or `None` where Python would accept the text.
 pub fn decode_error(text: &str) -> Option<String> {

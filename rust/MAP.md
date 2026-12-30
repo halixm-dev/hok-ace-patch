@@ -99,7 +99,7 @@ bridge it (as `tools/block_scan` did).
 | Unit | State |
 |---|---|
 | Cargo workspace under `rust/` (ADR-012) | done: `rust/hokace/`, member `core` (2026-11-27) |
-| Pinyin table generator (ADR-014) | done: `rust/generators/pinyin_table.py` -> `core/data/pinyin.tsv.gz` (2026-11-27) |
+| Pinyin table generator (ADR-014) | done: `core/data/pinyin.tsv.gz` (2026-11-27); generator deleted 2026-12-30 |
 | App case: offline pipeline on the 2026-11-25 dump, both languages (`rust/harness/pipeline_case.py`) | done: `rust/app-cases/pipeline/en.json`, `id.json`; two runs each identical (2026-11-27) |
 | App cases: `--smoketest`, `--pc-selftest` | Frozen smoke passed in Wave 1. The PC selftest passed for both languages in Wave 7. The release lift checks its own packaged builds. |
 | Android ARM64 wheel build for unit crates (ADR-019) | done: `android/native/build_rust_wheels.py`, `stale_blocks_rs` and `hok_astc` wheels 16 KiB aligned; both installed in the app, `hok_astc` since 2026-12-02 with the `astc_encoder` wheel kept as its fallback; `hok_astc`'s device cycle passed on the Mi 10T Pro (2026-12-02) |
@@ -219,7 +219,7 @@ with launcher `26111.0.4.30004` and game data `1.12.0.3`. The Wave 2 checkpoint 
 | Flutter app on the core (Windows and Android) | Done (2026-12-18): bridge, shared Flutter shell, PC edition, Windows USB, and Android workflows shipped; see [Flutter cutover](../docs/features/flutter-cutover.md). |
 | Android coordinator and stores into the core | Done (2026-12-18): saved-state fixtures, stores, journals, and the run state machine (`hokace-core::android_host`) are live in the Flutter Android app and verified across Shizuku, Root, Wireless, and Kotlin-to-Flutter upgrade cycles; see [Flutter cutover](../docs/features/flutter-cutover.md). |
 | Kotlin plugin: Shizuku, Binder user service, package installer | Done (2026-12-18): `flutter/packages/hokace_android/` plus Rust pairing (`hokace-adb-jni`). |
-| Theme, fonts and strings generated from `resources/ui` | Done (2026-12-18): generated via `rust/generators/flutter_ui.py` and checked in CI. |
+| Theme, fonts and strings generated from `resources/ui` | Done (2026-12-18): generated via `hokace-devtools` `flutter_ui` and checked in CI. |
 | Lift: make Python-free builds primary; same `applicationId` and key | Done (2026-12-18): release builds, offline parity, live acceptance, and release lift (`release.yml`) complete; both legacy apps ship as fallback downloads for the first Flutter release. |
 | Remaining Rust consolidation after Flutter cutover (ADR-029) | Done (2026-12-19): Flutter stays the UI. Wireless `adbd` shell connections, key checks, and mDNS TLS probing now run through `hokace-adb`/`hokace-adb-jni`, replacing Kotlin `AdbClient`/`AdbKey`/`AdbProtocol` and Conscrypt; dead `WorkerStatus.kt` deleted. Kotlin keeps platform glue and mDNS NSD discovery. |
 
@@ -230,7 +230,7 @@ with launcher `26111.0.4.30004` and game data `1.12.0.3`. The Wave 2 checkpoint 
 | Flutter/Dart UI (`flutter/lib/`) | Core app UI for Windows and Android; intentional, not being ported. |
 | Android Kotlin plugin (`flutter/packages/hokace_android/`) | Thin platform glue: Shizuku/Root user service (`PrivilegedDeviceService.kt` and policies/starters), worker binding, foreground service, package installer, notifications, mDNS NSD discovery. Wireless ADB pairing, key, TLS probe, and shell stream are Rust (`hokace-adb-jni`, `libhokace_adb_rs.so`). |
 | Windows runner C++ (`flutter/windows/`) | Flutter platform runner; stays C++. |
-| Narrow Python scripts | `rust/generators/` (`flutter_ui.py` with `--check` in CI, `pinyin_table.py`, `casefold_table.py`, `json_errors.py`), `tools/ci/check_line_endings.py`, `tools/research/check_s2_lua.py` (decoupled Lupa Lua 5.4 hook compilation/VM execution), and standalone `tools/research/career_atlas/validate_assets.py`. |
+| Python scripts | None since 2026-12-30: `flutter_ui` and `check_line_endings` moved to `hokace-devtools`, `check_s2_lua` to `hokace-luacheck`, and the generators of frozen data were deleted (ADR-030). |
 | Retired legacy trees | Deleted in Ticket 11 (`14549b2`) and archived at git tag `legacy-final` (`d153a7d`). See [Retire legacy apps](../docs/features/retire-legacy-apps.md). |
 
 ### Wave 9: research checks (ADR-011)

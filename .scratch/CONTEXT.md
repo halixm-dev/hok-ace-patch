@@ -3,7 +3,6 @@
 ## Inputs
 
 - Start in `.scratch/<feature>/` for the affected ticket or spec. Read the [issue tracker](../docs/agents/issue-tracker.md), [triage labels](../docs/agents/triage-labels.md), and [domain docs](../docs/agents/domain.md) when the workflow calls for them.
-- Open [design sources](design-sources/CONTEXT.md) for editable comps and original art or fonts.
 
 ## Process
 
@@ -13,7 +12,7 @@
 ## Outputs
 
 - Keep open work with its ticket. Once it closes, record the result in the owning feature, coverage or evidence doc and remove the finished scratch.
-- The versioned `data-*` folders hold snapshots of check results cited by the coverage and evidence docs.
+- Do not keep check-result snapshots here once a data update closes. The docs cite the old `data-*` folders by commit, as `<commit>:<path>`; read one with `git show`.
 
 | Closed work | Maintained record |
 |---|---|
@@ -29,6 +28,7 @@
 | Shell providers (Wireless debugging, Root) | [Android shell providers](../docs/features/android-shell-providers.md), [ADR 0007](../docs/adr/0007-on-a-rooted-phone-write-the-override-layer-directly.md); Shizuku kept for now (2026-12-20) |
 | Chessplayer detail-panel LordAtlas labels | [Texture translation](../docs/features/texture-translation.md#the-chessplayer-detail-panels-lordatlas-labels-2026-12-20), [S2 evidence](../docs/evidence/2026-12-10-s2-apk.md#chessplayer-detail-panel-2026-12-10) |
 | Retire legacy apps and Python pipeline | [Retire legacy apps](../docs/features/retire-legacy-apps.md) |
+| Blank in-match HUD button captions | Not caused by the patch; see step 5 of [Diagnose untranslated text](../docs/runbooks/diagnose-untranslated.md) |
 | Remaining Rust research checks | [Wave 9](../rust/MAP.md#wave-9-research-checks-adr-011) |
 
 ## Check

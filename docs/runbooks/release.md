@@ -6,7 +6,7 @@ How CI builds the patchers, how to cut a release, and how patch versions are num
 
 | Trigger | Result |
 |---|---|
-| Push to `master`, pull request, or **Actions → Repository Checks → Run workflow** | [Checks workflow](../../.github/workflows/checks.yml) runs `cargo test`, the `hokace-core` check binaries, `python rust/generators/flutter_ui.py --check`, and `python tools/ci/check_line_endings.py` |
+| Push to `master`, pull request, or **Actions → Repository Checks → Run workflow** | [Checks workflow](../../.github/workflows/checks.yml) runs `cargo test`, the `hokace-core` check binaries, and the `hokace-devtools` checks `flutter_ui --check` and `check_line_endings` |
 | Push to `master`, pull request, or **Actions → Flutter Android APK → Run workflow** | [Flutter Android workflow](../../.github/workflows/flutter-android.yml) builds the arm64 APK (16 KiB aligned, zero Python), runs Flutter analyze/test, and checks FRB/UI codegen |
 | Push to `master`, pull request, or **Actions → Flutter Windows Release → Run workflow** | [Flutter Windows workflow](../../.github/workflows/flutter-windows.yml) builds the single-file portable exe (`hok-ace-patch-windows-x64.exe`, plus its portable zip), runs `hokace-cli` and bootstrap smoke tests, and runs Flutter analyze/test |
 | Push a tag matching `VERSION`, such as `android-v2.1.4.8` | [Release workflow](../../.github/workflows/release.yml) runs `checks.yml`, `flutter-android.yml`, and `flutter-windows.yml` in parallel, gates on `checks`, and drafts one GitHub release with `hok-ace-patch.apk`, `hok-ace-patch-windows-x64.exe`, and `SHA256SUMS` |

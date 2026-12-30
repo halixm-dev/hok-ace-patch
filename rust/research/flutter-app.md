@@ -243,7 +243,7 @@ For the Flutter app's `android/app/build.gradle.kts`:
   English texts that repeat.
 - `resources/fonts/`: Barlow Regular/Medium/SemiBold/Bold, BarlowCondensed ExtraBold, Commissioner Regular
   and SemiBold, FragmentMono Regular, AceHeading Bold, and four OFL licence files. The Android wordmark is
-  a PNG drawn from the [title source font](../../.scratch/design-sources/CONTEXT.md).
+  a PNG drawn from the [title source font](../../resources/ui/branding/source/honor-of-kings-ace-title.otf).
 
 ### Generator
 

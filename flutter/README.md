@@ -22,7 +22,7 @@ icon artwork lives under `flutter/android/app/src/main/res/drawable-nodpi/`. Reg
 outputs from the repository root with:
 
 ```powershell
-python rust\generators\flutter_ui.py
+cargo run --locked --manifest-path rust/hokace/Cargo.toml -p hokace-devtools --bin flutter_ui
 ```
 
 ## Release builds and signing
@@ -31,7 +31,7 @@ Run these from the repository root in PowerShell:
 
 ```powershell
 .\tools\ci\check_bridge_codegen.ps1
-python rust\generators\flutter_ui.py --check
+cargo run --locked --manifest-path rust/hokace/Cargo.toml -p hokace-devtools --bin flutter_ui -- --check
 .\tools\ci\build_flutter_windows.ps1
 .\tools\ci\build_flutter_android.ps1
 ```

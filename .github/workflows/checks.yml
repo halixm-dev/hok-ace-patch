@@ -28,9 +28,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.12'
       - name: Install the pinned Rust toolchain
         working-directory: rust/hokace
         run: |
@@ -56,6 +53,8 @@ jobs:
             --bin check_windows_recovery `
             --bin check_windows_signing
           if ($LASTEXITCODE -ne 0) { throw 'Failed to build hokace-core check binaries' }
+          cargo build --locked --manifest-path rust/hokace/Cargo.toml -p hokace-devtools
+          if ($LASTEXITCODE -ne 0) { throw 'Failed to build hokace-devtools' }
           # check_graphics exercises BC7/ASTC encoding across all 398 catalog textures (~48s release vs ~58m debug).
           cargo build --release --locked --manifest-path rust/hokace/Cargo.toml -p hokace-core --bin check_graphics `
             --config 'profile.release.lto="off"' `
@@ -63,10 +62,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Failed to build release check_graphics binary' }
       - name: Check generated Flutter UI
         run: |
-          python rust/generators/flutter_ui.py
-          if ($LASTEXITCODE -ne 0) { throw 'flutter_ui.py failed' }
-          python rust/generators/flutter_ui.py --check
-          if ($LASTEXITCODE -ne 0) { throw 'flutter_ui.py --check failed' }
+          rust/hokace/target/debug/flutter_ui.exe
+          if ($LASTEXITCODE -ne 0) { throw 'flutter_ui failed' }
+          rust/hokace/target/debug/flutter_ui.exe --check
+          if ($LASTEXITCODE -ne 0) { throw 'flutter_ui --check failed' }
           git diff --exit-code -- flutter/lib/src/generated flutter/assets
           if ($LASTEXITCODE -ne 0) { throw 'Tracked Flutter generated UI files are out of date' }
       - name: Run repository checks
@@ -103,7 +102,7 @@ jobs:
             @("$binDir/check_windows_file_transaction.exe", '--self-check'),
             @("$binDir/check_windows_recovery.exe", '--self-check'),
             @("$binDir/check_windows_signing.exe", '--self-check'),
-            @('python', 'tools/ci/check_line_endings.py'),
+            @("$binDir/check_line_endings.exe"),
             @('node', '--test', 'tools/log_relay/worker.test.mjs')
           )
           $failed = @()

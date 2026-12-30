@@ -26,7 +26,7 @@ $sourceFontsDir = Join-Path $repoRoot 'resources\fonts'
 $destFontsDir = Join-Path $flutterDir 'assets\fonts'
 
 function Test-GeneratedFonts {
-    # Keep in sync with SKIP_FONTS in rust/generators/flutter_ui.py.
+    # Keep in sync with SKIP_FONTS in rust/hokace/devtools/src/bin/flutter_ui.rs.
     $skipFonts = @('sub.ttf')
     $expectedFonts = Get-ChildItem -Path $sourceFontsDir -Filter '*.ttf' -File -ErrorAction Stop |
         Where-Object { $skipFonts -notcontains $_.Name }
@@ -40,14 +40,8 @@ function Test-GeneratedFonts {
 }
 
 if (-not (Test-GeneratedFonts)) {
-    Write-Host 'Generated fonts missing in flutter/assets/fonts; running rust/generators/flutter_ui.py...'
-    $venvPython = Join-Path $repoRoot '.venv\Scripts\python.exe'
-    $generator = Join-Path $repoRoot 'rust\generators\flutter_ui.py'
-    if (Test-Path -LiteralPath $venvPython) {
-        & $venvPython $generator
-    } else {
-        & python $generator
-    }
+    Write-Host 'Generated fonts missing in flutter/assets/fonts; running flutter_ui...'
+    & cargo run --locked --manifest-path (Join-Path $repoRoot 'rust\hokace\Cargo.toml') -p hokace-devtools --bin flutter_ui
     if ($LASTEXITCODE -ne 0) {
         throw "Font generation failed with exit code $LASTEXITCODE."
     }

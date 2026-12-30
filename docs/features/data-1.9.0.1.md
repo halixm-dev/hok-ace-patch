@@ -6,7 +6,7 @@ The 2026-11-05 pristine snapshot reports data `1.9.0.1`, revision `0`. Both data
 101 readable catalogued tables in the override layer and 397 prime-only tables. Before this change,
 213 distinct Chinese strings (640 rows) had no translation in either language. The supplement now
 supplies all 213 in English and Indonesian. The measured sources and row locations are retained in
-[the census](../../.scratch/data-1.9.0.1/leftovers.json).
+the census in git history (`bfff6c04:.scratch/data-1.9.0.1/leftovers.json`).
 
 Every supplement entry passes `adaptive.validate_translation` and the markup check. All 213 new
 catalog-table entries also preserve their numeric bracket expressions. Offline builds with the cached

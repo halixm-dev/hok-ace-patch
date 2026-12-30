@@ -24,12 +24,6 @@ function Invoke-Checked([string]$Program, [string[]]$Arguments) {
     if ($LASTEXITCODE -ne 0) { throw "$Program failed with exit code $LASTEXITCODE" }
 }
 
-$python = if (Test-Path '.venv/Scripts/python.exe') {
-    (Resolve-Path '.venv/Scripts/python.exe').Path
-} else {
-    (Get-Command python).Source
-}
-
 $sdk = $env:ANDROID_HOME
 if (-not $sdk) { throw 'ANDROID_HOME is required' }
 $ndk = Join-Path $sdk 'ndk/28.2.13676358'
@@ -38,7 +32,12 @@ if (-not (Test-Path $ndk)) { throw "Pinned NDK 28.2.13676358 not found at $ndk" 
 New-Item -ItemType Directory -Force artifacts | Out-Null
 
 # 1. Verify generated Flutter UI tokens/strings/fonts are up to date.
-Invoke-Checked $python @('rust/generators/flutter_ui.py', '--check')
+Push-Location (Join-Path $root 'rust/hokace')
+try {
+    Invoke-Checked 'cargo' @('run', '--locked', '-p', 'hokace-devtools', '--bin', 'flutter_ui', '--', '--check')
+} finally {
+    Pop-Location
+}
 
 # 2. Cross-compile hokace-bridge and hokace-adb-jni for aarch64-linux-android with NDK r28 (16 KiB aligned via
 #    rust/hokace/.cargo/config.toml, running from rust/hokace so rustup uses its pinned toolchain) and stage

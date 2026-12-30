@@ -86,7 +86,7 @@ stages the translation, then reinstalls the normal APK. See the
 
 ## Develop
 
-Both the Windows and Android apps are built with **Flutter** (`flutter/`) and the **Rust** core (`rust/hokace/`). Python 3.12 is used only for narrow offline generators and checks (`rust/generators/`, `tools/ci/check_line_endings.py`, `tools/research/check_s2_lua.py`, and `tools/research/career_atlas/validate_assets.py`). From the repository root:
+Both the Windows and Android apps are built with **Flutter** (`flutter/`) and the **Rust** core (`rust/hokace/`). Generators and checks are Rust binaries in the same workspace. From the repository root:
 
 | Command | Does |
 |---|---|
@@ -94,7 +94,7 @@ Both the Windows and Android apps are built with **Flutter** (`flutter/`) and th
 | `tools\ci\build_flutter_android.ps1` | Builds, aligns, and verifies the Flutter Android APK (`artifacts/hok-ace-patch.apk`) |
 | `flutter run` / `flutter test` | Runs or tests the Flutter UI shell from `flutter/` |
 | `cargo test --locked --manifest-path rust/hokace/Cargo.toml` | Runs the Rust workspace test suite |
-| `python rust/generators/flutter_ui.py --check` | Verifies generated Flutter theme, strings, and branding assets |
+| `cargo run --locked --manifest-path rust/hokace/Cargo.toml -p hokace-devtools --bin flutter_ui -- --check` | Verifies generated Flutter theme, strings, and branding assets |
 | `tools\ci\check_bridge_codegen.ps1` | Verifies `flutter_rust_bridge` generated bindings are current |
 
 | To | Read |

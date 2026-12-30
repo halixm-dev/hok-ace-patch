@@ -1,8 +1,8 @@
 # Career atlas art brief: the new English labels and the optional badges (image-generation agent)
 
 > **Status 2026-10-10: labels done.** The user polished MY SKINS and TOTAL PROFIT by hand in `edit/`;
-> they passed `validate_assets.py` and now ship in `resources/sprites/13C19E4E4486B31C/labels/`. Only
-> the optional badges remain open, tracked as `.scratch/career-atlas-badges/issues/01-win-loss-badges.md`.
+> they passed the art validator (a Python script deleted on 2026-12-30; see git history) and now ship in `resources/sprites/13C19E4E4486B31C/labels/`. The
+> optional badges were tracked separately and later dropped.
 > `delivered/` holds just an earlier agent's NOTES.md: its PNGs were overwritten and lost. This brief was
 > the T15 handoff under the retired `tasks` folder (moved here 2026-10-16).
 
@@ -98,20 +98,11 @@ apply to them.
 3. Reduce to the exact size with an area (box) filter, then set RGB to white and keep the coverage as
    alpha (labels). Clean the result at 1x by hand if needed. At this size, pixel cleanup usually matters
    more than the generation.
-4. Run the validator (Pillow only):
-
-   ```bash
-   python tools/research/career_atlas/validate_assets.py --delivered tools/research/career_atlas/delivered
-   ```
-
-   It prints PASS/FAIL per rule and writes `preview_sheet.png` (original | yours | current | style
-   reference | after an ASTC round trip, when the `astc-encoder-py` and `texture2ddecoder` packages are
-   installed) and `preview_in_context.png` (your files pasted into the shipping atlas). Iterate until it
-   passes **and** the previews look right at 4x and at 1x.
+4. Compare the result with the current render and the style reference on the game's navy, at 4x and at 1x.
 
 ## Acceptance
 
-- `validate_assets.py` passes for every delivered file.
+- The rules above hold for every delivered file.
 - At 1x on navy, a reader cannot pick out the new labels from the catalog's own labels in
   `preview_in_context.png` by style alone.
 - Spelling is exact; MY is unchanged from MY CHESSPLAYERS.
@@ -146,8 +137,6 @@ Not part of the art task; recorded so the handoff is complete.
 | `reference_english/` | the catalog's English labels: the style authority |
 | `originals/` | the Chinese sprites being replaced, from the unpatched 2026-10-03 game data |
 | `current/` | the shipping glyph-assembled renders of MY SKINS and TOTAL PROFIT |
-| `validate_assets.py` | the checker and preview renderer |
-| `build_reference_pack.py` | regenerates everything above from the repo and the game dumps (coding agent only) |
 | `edit/` | the user's hand-finished labels as shipped, the optional badge starting copies, and `.start_sha256.json` (the starting hashes) |
 | `delivered/NOTES.md` | provenance notes from an earlier image-agent delivery whose PNGs were lost |
 | `final_in_atlas_after_astc.png` | the atlas with the new labels after an ASTC round trip |

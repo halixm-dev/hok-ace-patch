@@ -1,0 +1,13 @@
+[package]
+name = "hokace-devtools"
+version = "0.1.0"
+description = "Repository generators and checks that need no game code (flutter_ui, check_line_endings)"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde_json = { version = "1.0.154", features = ["preserve_order"] }
+
+[lints]
+workspace = true
