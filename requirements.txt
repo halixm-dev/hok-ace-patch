@@ -1,5 +1,0 @@
-# Optional local authoring and research dependencies (Python 3.12).
-# Flutter CI and Rust verification require only the Python 3.12 standard library (zero pip install).
-pillow==13.0.0
-lupa==2.8
-pypinyin==0.55.0

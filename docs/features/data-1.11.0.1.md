@@ -43,7 +43,7 @@ Sources, row locations, source hashes, reviewed pairs and read-back results are 
 [the evidence folder](../../.scratch/data-1.11.0.1/). Large inputs and outputs are under
 `D:/scratch/hok-data-1.11.0.1`.
 
-Verification (Python 3.12, project root):
+Verification as run at the time (these Python scripts have since been deleted; see git history):
 
 ```bat
 .venv\Scripts\python.exe tools\research\census_catalog.py --game D:\scratch\hok-data-1.11.0.1\game --apk "dist\HOK ACE Patcher Data\installed.apk" --work <scratch-dir> --output <census.json>

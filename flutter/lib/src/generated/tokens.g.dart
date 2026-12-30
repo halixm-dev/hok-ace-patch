@@ -1,6 +1,6 @@
 // GENERATED CODE - DO NOT MODIFY BY HAND.
 // Source: resources/ui/theme.json (ADR-018)
-// Regenerate: .venv\Scripts\python.exe rust\generators\flutter_ui.py
+// Regenerate: cargo run --locked --manifest-path rust/hokace/Cargo.toml -p hokace-devtools --bin flutter_ui
 
 import 'package:flutter/material.dart';
 

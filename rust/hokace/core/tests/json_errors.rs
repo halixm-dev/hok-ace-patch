@@ -1,5 +1,5 @@
 //! `pyjson::decode_error` against the messages CPython 3.12's `json.loads` gave
-//! (`rust/generators/json_errors.py`).
+//! (`json_errors.jsonl`, a fixed record: newer Pythons word some errors differently).
 
 use hokace_core::pyjson::decode_error;
 

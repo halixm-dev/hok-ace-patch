@@ -115,7 +115,7 @@ Both Windows (PC/USB/fallback) and Android share `AceShellBackdrop` (the indigo 
 anchor, single quiet 12 px gold community/version subtitle, plus the dark translucent
 segmented target switch on Windows with a white selected tab + `ink` text and muted unselected tab).
 The previous Windows icon (`resources/icon.ico`) and Android adaptive launcher icon XML/artwork are
-restored, and `rust/generators/flutter_ui.py` syncs and `--check`s the two UI branding PNGs into
+restored, and `flutter_ui` (`hokace-devtools`) syncs and `--check`s the two UI branding PNGs into
 `flutter/assets/branding/` (tracked in git for clean checkouts). The Android adaptive launcher icon
 artwork lives under `flutter/android/app/src/main/res/drawable-nodpi/` (copied from the old app).
 Neutral Android `AceSurfaceCard`s use the borderless white→lilac→blue tonal sweep (`sweep: true`),

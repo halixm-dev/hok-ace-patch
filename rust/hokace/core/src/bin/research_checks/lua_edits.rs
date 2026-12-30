@@ -1,7 +1,4 @@
-//! Counterpart to the runtime behavior checks in `tools/research/check_lua_edits.py`.
-//!
-//! Python-only module-split guards (`lupa` Lua 5.4 hook compilation, AST scraping of
-//! `check_s2_lua.py`, and `hasattr(extra_text, ...)` checks) remain in Python.
+//! Runtime behavior checks for the extra-text Lua edits. The S2 hooks are checked in `hokace-luacheck`.
 
 use hokace_core::card_titles;
 use hokace_core::catalog::CatalogData;
@@ -71,7 +68,7 @@ pub fn run() -> CheckResult<u8> {
     test_unity_text_serialized_file_intact_for_card_titles()?;
     test_rewrite_script_labels_edits_and_translations()?;
     println!(
-        "check_lua_edits: 2/2 runtime checks passed (3 Python module/Lupa guards stay in Python)"
+        "check_lua_edits: 2/2 runtime checks passed"
     );
     Ok(0)
 }

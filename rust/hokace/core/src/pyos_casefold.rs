@@ -1,5 +1,5 @@
 // Generated from CPython 3.12 (Unicode 15.0.0): every character whose `str.casefold()` differs from
-// `str.lower()`, sorted, by `rust/generators/casefold_table.py`.
+// `str.lower()`, sorted. Frozen: receipt folder names depend on it, and the generator is gone.
 
 const CASEFOLD: &[(char, &str)] = &[
     ('\u{00B5}', "\u{03BC}"),

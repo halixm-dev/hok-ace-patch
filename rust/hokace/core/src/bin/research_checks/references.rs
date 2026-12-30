@@ -159,6 +159,7 @@ fn is_retired_legacy_target(target: &str) -> bool {
         "android/",
         "crates/",
         "resources/runtime/",
+        "rust/generators/",
         "rust/harness/",
         "rust/app-cases/",
         "rust/stale-blocks-rs/",
@@ -170,13 +171,7 @@ fn is_retired_legacy_target(target: &str) -> bool {
     .iter()
     .any(|prefix| target == prefix.trim_end_matches('/') || target.starts_with(prefix))
         || (target.starts_with("tools/")
-            && target.ends_with(".py")
-            && !matches!(
-                target,
-                "tools/ci/check_line_endings.py"
-                    | "tools/research/check_s2_lua.py"
-                    | "tools/research/career_atlas/validate_assets.py"
-            ))
+            && target.ends_with(".py"))
 }
 
 fn suffix(path: &str) -> Option<String> {

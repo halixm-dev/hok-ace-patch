@@ -7,7 +7,7 @@ repository root after [setting up from source](build-from-source.md).
 |---|---|---|
 | Rust workspace unit and integration tests | `cargo test --locked --manifest-path rust/hokace/Cargo.toml` | Repository only |
 | Flutter/Rust bridge bindings | `.\tools\ci\check_bridge_codegen.ps1` | Repository only (pinned `flutter_rust_bridge_codegen`) |
-| Generated Flutter theme, strings, and branding | `python rust/generators/flutter_ui.py --check` | Repository only |
+| Generated Flutter theme, strings, and branding | `cargo run --locked --manifest-path rust/hokace/Cargo.toml -p hokace-devtools --bin flutter_ui -- --check` | Repository only |
 | Flutter UI and view models | `flutter analyze --no-fatal-infos` and `flutter test` (in `flutter/`) | Repository only |
 | Flutter Windows CLI unit tests and smoke | `cargo test --manifest-path rust/hokace/Cargo.toml -p hokace-cli` and `hokace-cli.exe --smoketest <out-dir>` | Repository only |
 | Flutter Windows offline selftests | `hokace-cli.exe --selftest <game-dir> <out-dir>` or `--pc-selftest <game-copy> <out-dir>` | Game dump or PC game copy |
@@ -27,10 +27,10 @@ repository root after [setting up from source](build-from-source.md).
 | Baseline/change output controls | `cargo run --locked --manifest-path rust/hokace/Cargo.toml -p hokace-core --bin compare_continuation_controls -- self-check` | Repository only (`capture` / `compare` for staged fixtures) |
 | Changed engine or game against saved work | `cargo run --release --manifest-path rust/hokace/Cargo.toml -p hokace-core --bin check_changed_input_controls -- --game-a <older> --game-b <newer> --work <dir> [--engine-assets <dir>] [--apk <path>]` | Two pristine dumps with their APKs; about 40 GB free under `--work` |
 | Re-download over a real update | `cargo run --release --manifest-path rust/hokace/Cargo.toml -p hokace-core --bin check_update_redownload -- --cycle <cycle> --work <dir>` | Capture set on the same drive as `<dir>` |
-| S2 Lua hooks (Rust + optional Lupa VM) | `cargo run --release --manifest-path rust/hokace/Cargo.toml -p hokace-core --bin check_s2_lua` and `python tools/research/check_s2_lua.py <pkg10-dir>` | Package 10 dump (Lupa optional for VM mocks) |
+| S2 Lua hooks | `cargo run --locked --manifest-path rust/hokace/Cargo.toml -p hokace-luacheck --bin check_s2_lua -- <pkg10-dir>` | Pristine package 10 of the newest measured build. The test suite already checks the stored hooks against their sources; `-- --write-extra-text` stores changed ones |
 | PC edition workflow | `cargo run --release --manifest-path rust/hokace/Cargo.toml -p hokace-qtsvfs --example check_pc_install -- --game <game-copy> --work <dir>` | A copy of the PC edition's folder, never the installed game; about 8 GB free under `--work` |
 | Log relay | `node --test tools/log_relay/worker.test.mjs` | Repository only |
-| Line endings | `python tools/ci/check_line_endings.py` | Repository only |
+| Line endings | `cargo run --locked --manifest-path rust/hokace/Cargo.toml -p hokace-devtools --bin check_line_endings` | Repository only |
 | Flutter UI screenshots | `.\tools\capture_ui_screenshots.ps1` | Repository only; writes `flutter/build/ui_screenshots/index.html` |
 | Anything you must see on the phone's screen | [Device cycle](device-cycle.md) | Phone and matching game data |
 | Anything you must see in the PC edition | [PC cycle](pc-cycle.md) | The PC edition and its launcher |

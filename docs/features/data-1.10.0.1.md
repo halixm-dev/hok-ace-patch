@@ -30,7 +30,7 @@ Sources, row locations, source hashes, reviewed pairs and read-back results are 
 `D:/scratch/hok-data-1.10.0.1`; the phone source was the saved snapshot of patcher session
 `63ff0ad4-1b7e-44a8-9ed1-bbbe1dcb63fb` on `f15a72e`.
 
-Verification (Python 3.12, project root):
+Verification as run at the time (these Python scripts have since been deleted; see git history):
 
 ```bat
 .venv\Scripts\python.exe tools\research\census_catalog.py --game D:\scratch\hok-data-1.10.0.1\game --apk "dist\HOK ACE Patcher Data\installed.apk" --work <scratch-dir> --output <census.json>

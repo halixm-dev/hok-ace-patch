@@ -10,7 +10,6 @@ Install:
 - **Rust** ([rustup](https://rustup.rs)), plus the `aarch64-linux-android` target for Android builds
 - **Visual Studio C++ Build Tools** (for Windows builds)
 - **Android SDK platform 35 / NDK `28.2.13676358` / JDK 17** (for Android builds)
-- **Python 3.12** (stdlib only for CI checks `rust/generators/flutter_ui.py --check` and `tools/ci/check_line_endings.py`; optional `requirements.txt` for local authoring helpers `rust/generators/{pinyin_table,casefold_table,json_errors}.py`, `tools/research/check_s2_lua.py`, and `tools/research/career_atlas/validate_assets.py`)
 
 ## Build and run
 
@@ -24,7 +23,7 @@ Run these from the repository root in PowerShell:
 | Analyze and test Flutter UI | `flutter analyze --no-fatal-infos` and `flutter test` (in `flutter/`) | Runs static analysis and Dart/widget tests |
 | Build `hokace-cli` | `cargo build --release --manifest-path rust/hokace/Cargo.toml -p hokace-cli` | Builds the standalone Rust CLI (`rust/hokace/target/release/hokace-cli.exe`) |
 | Test Rust workspace | `cargo test --locked --manifest-path rust/hokace/Cargo.toml` | Runs Rust unit and integration tests |
-| Check generated Flutter UI assets | `python rust/generators/flutter_ui.py --check` | Verifies generated theme, strings, and branding assets match `resources/` |
+| Check generated Flutter UI assets | `cargo run --locked --manifest-path rust/hokace/Cargo.toml -p hokace-devtools --bin flutter_ui -- --check` | Verifies generated theme, strings, and branding assets match `resources/` |
 | Check FRB bindings | `.\tools\ci\check_bridge_codegen.ps1` | Verifies `flutter_rust_bridge` generated Dart/Rust code is current |
 
 To smoke-test the packaged Flutter Windows release without a phone or game dump, run the extracted `hokace-cli.exe` (after launching `hok-ace-patch-windows-x64.exe` once, or from the portable zip):
@@ -37,7 +36,7 @@ The Leviathan decoder's source and license are in its [notice](../../rust/hokace
 
 ## Rust tools and checks
 
-The Cargo workspace in `rust/hokace/` holds the core, CLI, codecs (`hokace-codecs`, `hokace-astcenc`, `hokace-oodle`), PC QtsVFS wrapper (`hokace-qtsvfs`), ADB client (`hokace-adb`, `hokace-adb-jni`), FRB bridge (`hokace-bridge`), and Windows bootstrap (`hokace-bootstrap`).
+The Cargo workspace in `rust/hokace/` holds the core, CLI, codecs (`hokace-codecs`, `hokace-astcenc`, `hokace-oodle`), PC QtsVFS wrapper (`hokace-qtsvfs`), ADB client (`hokace-adb`, `hokace-adb-jni`), FRB bridge (`hokace-bridge`), Windows bootstrap (`hokace-bootstrap`), repository generators and checks (`hokace-devtools`), and the S2 Lua check (`hokace-luacheck`, which compiles a vendored Lua 5.4).
 
 Invoke `hokace-core` binaries via `cargo run --release --manifest-path rust/hokace/Cargo.toml -p hokace-core --bin <name> -- ...`:
 

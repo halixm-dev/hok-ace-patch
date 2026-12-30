@@ -1,11 +1,15 @@
-//! Rust counterpart to the package-10 S2 Lua 5.4 rewrite checks in `tools/research/check_s2_lua.py`.
+//! Check the S2 Lua hooks and the game scripts they go into.
 //!
-//! Covers rewriting all 22 S2 Lua 5.4 scripts from pristine package 10 via `extra_text::rewrite_script`,
-//! idempotency and digest-guard checks, `FILTER` locale/empty-catalog behavior, and structural Lua 5.4
-//! bytecode prototype walking with `-1` opcode translation.
+//! With a pristine package 10, rewrites its 22 S2 Lua 5.4 scripts via `extra_text::rewrite_script`, checks
+//! that the rewrite is idempotent and refuses other builds, and walks the result's prototypes. Each changed
+//! method then runs in a stock Lua 5.4 VM against a mock of the game APIs it reaches (`lua/mocks/`); the
+//! game's opcodes are one above stock, so test bytecode is translated by `-1`.
 //!
-//! Lupa Lua 5.4 hook compilation (`--emit-hooks`, `hooks == s2_lua._HOOKS`) and Lua VM mock execution
-//! (`_ATLAS_MOCK`, `_MOCKS`) remain in `tools/research/check_s2_lua.py`.
+//! `--emit-hooks` prints the hook entries after checking them against their sources (`hooks.rs`), and
+//! `--write-extra-text` stores freshly compiled hooks. `cargo test` checks the stored hooks too.
+
+mod hooks;
+mod vm;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::error::Error;
@@ -19,6 +23,9 @@ use hokace_core::extra_text;
 use hokace_core::qts_relocate::read_raw;
 use hokace_core::scan::{self, Package};
 use serde_json::{Map, Value, json};
+
+use crate::hooks::Hooks;
+use crate::vm::Vm;
 
 type Check<T> = Result<T, Box<dyn Error>>;
 
@@ -47,104 +54,135 @@ const ATLAS_CARD_INFO: u64 = 0x5471_D39F_4D90_63ED;
 
 const ATLAS_ITEMS: [u64; 4] = [ATLAS_EFFECT, ATLAS_HERO, ATLAS_EQUIPMENT, ATLAS_TALENT];
 
+/// A mock's file name and source.
+type Mock = (&'static str, &'static str);
+
+macro_rules! mock {
+    ($name:literal) => {
+        ($name, include_str!(concat!("../lua/mocks/", $name)))
+    };
+}
+
 struct MethodSpec {
     asset: u64,
     paths: &'static [&'static [usize]],
+    mock: Mock,
 }
 
 const METHODS: &[MethodSpec] = &[
     MethodSpec {
         asset: CAMP_ITEM,
         paths: &[&[5]],
+        mock: mock!("camp_item.lua"),
     },
     MethodSpec {
         asset: CAMP_BAR,
         paths: &[&[1, 0]],
+        mock: mock!("camp_bar.lua"),
     },
     MethodSpec {
         asset: TOP_CAMP_ITEM,
         paths: &[&[5]],
+        mock: mock!("top_camp_item.lua"),
     },
     MethodSpec {
         asset: PREFAB,
         paths: &[&[8]],
+        mock: mock!("prefab.lua"),
     },
     MethodSpec {
         asset: FILTER,
         paths: &[&[2]],
+        mock: mock!("filter.lua"),
     },
     MethodSpec {
         asset: RANK,
         paths: &[&[32], &[34]],
+        mock: mock!("rank.lua"),
     },
     MethodSpec {
         asset: ATLAS_EFFECT,
         paths: &[&[6]],
+        mock: mock!("atlas_items.lua"),
     },
     MethodSpec {
         asset: ATLAS_HERO,
         paths: &[&[5]],
+        mock: mock!("atlas_items.lua"),
     },
     MethodSpec {
         asset: ATLAS_EQUIPMENT,
         paths: &[&[6]],
+        mock: mock!("atlas_items.lua"),
     },
     MethodSpec {
         asset: ATLAS_TALENT,
         paths: &[&[5]],
+        mock: mock!("atlas_items.lua"),
     },
     MethodSpec {
         asset: LOBBY_BTN,
         paths: &[&[6]],
+        mock: mock!("lobby_btn.lua"),
     },
     MethodSpec {
         asset: LORD_LIST,
         paths: &[&[1]],
+        mock: mock!("lord_list.lua"),
     },
     MethodSpec {
         asset: MAIN_MENU,
         paths: &[&[6]],
+        mock: mock!("main_menu.lua"),
     },
     MethodSpec {
         asset: CAREER,
         paths: &[&[63]],
+        mock: mock!("career.lua"),
     },
     MethodSpec {
         asset: CAREER_STAT,
         paths: &[&[5]],
+        mock: mock!("career_stat.lua"),
     },
     MethodSpec {
         asset: CAREER_RANK,
         paths: &[&[8], &[26]],
+        mock: mock!("career_rank.lua"),
     },
     MethodSpec {
         asset: PRIVILEGE,
         paths: &[&[6]],
+        mock: mock!("privilege.lua"),
     },
     MethodSpec {
         asset: LORD_DETAIL,
         paths: &[&[9]],
+        mock: mock!("lord_detail.lua"),
     },
     MethodSpec {
         asset: HERO_DETAIL,
         paths: &[&[5]],
+        mock: mock!("hero_role.lua"),
     },
     MethodSpec {
         asset: HERO_DETAIL_PAGE,
         paths: &[&[9]],
+        mock: mock!("hero_role.lua"),
     },
     MethodSpec {
         asset: ATLAS_TABS,
         paths: &[&[15]],
+        mock: mock!("atlas_tabs.lua"),
     },
     MethodSpec {
         asset: ATLAS_CARD_INFO,
         paths: &[&[5]],
+        mock: mock!("atlas_card_info.lua"),
     },
 ];
 
-/// Port of `_Reader` from `tools/research/check_s2_lua.py`: walks Lua 5.4 prototype boundaries
-/// and validates opcode translation to stock Lua 5.4 opcodes.
+/// Walks Lua 5.4 prototype boundaries and translates opcodes between the game's build and stock.
 struct LuaReader {
     raw: Vec<u8>,
     pos: usize,
@@ -280,6 +318,18 @@ impl LuaReader {
             .insert(path.to_vec(), (start, self.pos, upvalues, descriptors));
         Ok(())
     }
+
+    /// One method as a chunk of its own.
+    fn method(&self, path: &[usize]) -> Check<Vec<u8>> {
+        let &(start, end, upvalues, _) = self
+            .ranges
+            .get(path)
+            .ok_or_else(|| format!("missing expected prototype path {path:?}"))?;
+        let mut chunk = self.raw[..31].to_vec();
+        chunk.push(u8::try_from(upvalues)?);
+        chunk.extend_from_slice(&self.raw[start..end]);
+        Ok(chunk)
+    }
 }
 
 fn catalog_with(general: Option<&str>) -> CatalogData {
@@ -307,8 +357,8 @@ fn parse_hashes(spec: &str) -> Check<Vec<u64>> {
             .strip_prefix("0x")
             .or_else(|| token.strip_prefix("0X"))
             .unwrap_or(token);
-        let value = u64::from_str_radix(hex, 16)
-            .map_err(|_| format!("invalid hex asset hash: {token}"))?;
+        let value =
+            u64::from_str_radix(hex, 16).map_err(|_| format!("invalid hex asset hash: {token}"))?;
         hashes.insert(value);
     }
     if hashes.is_empty() {
@@ -350,7 +400,8 @@ fn dump_scripts(package_dir: &Path, out_dir: &Path, hashes: &[u64]) -> Check<usi
 }
 
 fn run_dump(args: &[OsString]) -> Check<()> {
-    let usage = "Usage: check_s2_lua --dump-scripts <pkg10-dir> --out <dir> [--hashes <hex1,hex2,...>]";
+    let usage =
+        "Usage: check_s2_lua --dump-scripts <pkg10-dir> --out <dir> [--hashes <hex1,hex2,...>]";
     let Some(package_dir) = args.first() else {
         return Err(usage.into());
     };
@@ -372,7 +423,9 @@ fn run_dump(args: &[OsString]) -> Check<()> {
                 let value = args.get(i).and_then(|v| v.to_str()).ok_or(usage)?;
                 hashes_spec = Some(value.to_owned());
             }
-            _ => return Err(format!("unknown argument for --dump-scripts: {flag}\n{usage}").into()),
+            _ => {
+                return Err(format!("unknown argument for --dump-scripts: {flag}\n{usage}").into());
+            }
         }
         i += 1;
     }
@@ -387,74 +440,107 @@ fn run_dump(args: &[OsString]) -> Check<()> {
     Ok(())
 }
 
-fn run() -> Check<()> {
-    let args: Vec<_> = std::env::args_os().skip(1).collect();
-    if args.first().and_then(|arg| arg.to_str()) == Some("--dump-scripts") {
-        return run_dump(&args[1..]);
+/// Rewrite one pristine script, then load it and exercise its changed methods.
+fn check_script(vm: &Vm, spec: &MethodSpec, raw: &[u8]) -> Check<()> {
+    let asset = spec.asset;
+    let rewrite =
+        |raw: &[u8], general| extra_text::rewrite_script(asset, raw, &catalog_with(general));
+    let new = rewrite(raw, Some("General")).ok_or("rewrite_script returned None")?;
+    if new == raw {
+        return Err("rewrite_script returned unchanged bytes".into());
     }
-    let [package_dir] = args.as_slice() else {
-        return Err(
-            "Usage: check_s2_lua <pristine-package-10-dir>\n       check_s2_lua --dump-scripts <pkg10-dir> --out <dir> [--hashes <hex1,hex2,...>]"
-                .into(),
-        );
-    };
-    let package_dir = PathBuf::from(package_dir);
-    let package = Package::open(&package_dir)?;
-    let slots = scan::build_slot_map(&package, &mut Vec::new())?;
+    if rewrite(&new, Some("General")).is_some() {
+        return Err("rewrite_script is not idempotent".into());
+    }
+    let mut tampered = raw.to_vec();
+    tampered.push(0);
+    if rewrite(&tampered, Some("General")).is_some() {
+        return Err("rewrite_script accepted mismatched digest".into());
+    }
+    if asset == FILTER {
+        let umum = rewrite(raw, Some("Umum")).ok_or("rewrite_script returned None for Umum")?;
+        if umum == raw || umum == new {
+            return Err("Umum rewrite did not differ from raw/General".into());
+        }
+        if rewrite(raw, None).is_some() {
+            return Err("rewrite_script should return None for empty catalog".into());
+        }
+    }
 
-    let en_catalog = catalog_with(Some("General"));
-    let id_catalog = catalog_with(Some("Umum"));
-    let empty_catalog = catalog_with(None);
+    let reader = LuaReader::read(&new, -1)?;
+    vm.load(&reader.raw)?; // Lua loads the whole chunk without running game initialization.
+    let mut functions = Vec::new();
+    for path in spec.paths {
+        let mut path = path.to_vec();
+        if ATLAS_ITEMS.contains(&asset) {
+            path.push(0); // the inserted hook itself
+        }
+        functions.push(vm.load(&reader.method(&path)?)?);
+    }
+    let (name, source) = spec.mock;
+    vm.run(name, source, functions)
+}
 
+/// Check every script, so one that fails does not hide the rest.
+fn check_scripts(vm: &Vm, read: impl Fn(u64) -> Check<Option<Vec<u8>>>) -> Check<()> {
+    let mut failed = 0;
     for spec in METHODS {
-        let asset = spec.asset;
-        let raw = read_raw(&package, &slots, asset)?
-            .ok_or_else(|| format!("{asset:016X}: missing from package"))?;
-        let new = extra_text::rewrite_script(asset, &raw, &en_catalog)
-            .ok_or_else(|| format!("{asset:016X}: rewrite_script returned None"))?;
-        if new == raw {
-            return Err(format!("{asset:016X}: rewrite_script returned unchanged bytes").into());
-        }
-        if extra_text::rewrite_script(asset, &new, &en_catalog).is_some() {
-            return Err(format!("{asset:016X}: rewrite_script is not idempotent").into());
-        }
-        let mut tampered = raw.clone();
-        tampered.push(0);
-        if extra_text::rewrite_script(asset, &tampered, &en_catalog).is_some() {
-            return Err(format!("{asset:016X}: rewrite_script accepted mismatched digest").into());
-        }
-        if asset == FILTER {
-            let umum = extra_text::rewrite_script(asset, &raw, &id_catalog)
-                .ok_or("FILTER: rewrite_script returned None for Umum")?;
-            if umum == raw || umum == new {
-                return Err("FILTER: Umum rewrite did not differ from raw/General".into());
-            }
-            if extra_text::rewrite_script(asset, &raw, &empty_catalog).is_some() {
-                return Err("FILTER: rewrite_script should return None for empty catalog".into());
+        let result = read(spec.asset)
+            .and_then(|raw| raw.ok_or_else(|| "missing script".into()))
+            .and_then(|raw| check_script(vm, spec, &raw));
+        match result {
+            Ok(()) => println!("{:016X} passed", spec.asset),
+            Err(error) => {
+                eprintln!("{:016X} FAILED: {error}", spec.asset);
+                failed += 1;
             }
         }
-        let reader = LuaReader::read(&new, -1)?;
-        for path in spec.paths {
-            let key = path.to_vec();
-            if !reader.ranges.contains_key(&key) {
-                return Err(
-                    format!("{asset:016X}: missing expected prototype path {path:?}").into(),
-                );
-            }
-            if ATLAS_ITEMS.contains(&asset) {
-                let mut hook_path = key;
-                hook_path.push(0);
-                if !reader.ranges.contains_key(&hook_path) {
-                    return Err(format!(
-                        "{asset:016X}: missing inserted atlas hook prototype {hook_path:?}"
-                    )
-                    .into());
-                }
-            }
-        }
-        println!("{asset:016X} passed");
+    }
+    if failed > 0 {
+        return Err(format!("{failed} of {} scripts failed", METHODS.len()).into());
     }
     Ok(())
+}
+
+const USAGE: &str = "Usage: check_s2_lua <pristine-package-10-dir>
+       check_s2_lua --scripts-dir <dir of <HEX>.luac files>
+       check_s2_lua --emit-hooks | --write-extra-text
+       check_s2_lua --dump-scripts <pkg10-dir> --out <dir> [--hashes <hex1,hex2,...>]";
+
+fn run() -> Check<()> {
+    let args: Vec<_> = std::env::args_os().skip(1).collect();
+    let flag = args.first().and_then(|arg| arg.to_str()).unwrap_or("");
+    if flag == "--dump-scripts" {
+        return run_dump(&args[1..]);
+    }
+
+    let extra_text_path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../core/data/extra_text.json");
+    let mut extra_text: Value = serde_json::from_slice(&fs::read(&extra_text_path)?)?;
+    let vm = Vm::new();
+    let hooks = Hooks::compile(&vm, &extra_text)?;
+    match (flag, &args[..]) {
+        ("--write-extra-text", [_]) => hooks.write(&mut extra_text, &extra_text_path),
+        ("--emit-hooks", [_]) => {
+            print!("{}", hooks::to_json(&hooks.verify(&extra_text)?)?);
+            Ok(())
+        }
+        ("--scripts-dir", [_, dir]) => {
+            hooks.verify(&extra_text)?;
+            check_scripts(&vm, |asset| {
+                Ok(Some(fs::read(
+                    Path::new(dir).join(format!("{asset:016X}.luac")),
+                )?))
+            })
+        }
+        (_, [dir]) if !flag.starts_with("--") => {
+            hooks.verify(&extra_text)?;
+            let package = Package::open(Path::new(dir))?;
+            let slots = scan::build_slot_map(&package, &mut Vec::new())?;
+            check_scripts(&vm, |asset| Ok(read_raw(&package, &slots, asset)?))
+        }
+        _ => Err(USAGE.into()),
+    }
 }
 
 fn main() -> ExitCode {

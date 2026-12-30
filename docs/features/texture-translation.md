@@ -553,7 +553,7 @@ S2 redrew the lobby and room buttons and re-packed three atlases of package 19. 
 
 - **English art** is the catalog's own 372x102 renders scaled by 120/102 into 445x120
   (`.scratch/s2-artwork/make_labels.py`). The Career words reuse the catalog's Career glyphs
-  (`.scratch/s2-artwork/career_labels.py`).
+  (`.scratch/s2-artwork/career_labels.py`). The scripts named in this section have since been deleted; see git history.
 - **Indonesian art** uses the maintainer's wording (2026-12-10): KONFIRMASI, BATALKAN MATCH, MENUNGGU MULAI,
   MULAI GAME, MENUNGGU PEMAIN, MULAI LATIHAN, LATIHAN BATTLE, SIAP, MULAI MATCH, LANJUTKAN GAME, BATAL SIAP,
   RANK TAK COCOK, MENCARI. SUPER WEEKEND keeps the English art. Each is Barlow Condensed Bold at the

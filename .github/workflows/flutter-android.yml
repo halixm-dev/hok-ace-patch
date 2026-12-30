@@ -28,9 +28,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: '3.12'
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -58,8 +55,13 @@ jobs:
       - name: Check FRB codegen and generated Flutter UI
         run: |
           ./tools/ci/check_bridge_codegen.ps1
-          python rust/generators/flutter_ui.py
-          python rust/generators/flutter_ui.py --check
+          Push-Location rust/hokace
+          try {
+            cargo run --locked -p hokace-devtools --bin flutter_ui
+            if ($LASTEXITCODE -ne 0) { throw 'flutter_ui failed' }
+          } finally {
+            Pop-Location
+          }
           git diff --exit-code -- flutter/lib/src/generated flutter/assets
       - name: Analyze and test Flutter app
         working-directory: flutter

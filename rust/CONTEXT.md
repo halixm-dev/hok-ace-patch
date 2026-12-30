@@ -1,4 +1,4 @@
-# Rust workspace and generators
+# Rust workspace
 
 The `rust/hokace/` Cargo workspace is the sole implementation of the patcher core, codecs, Android/Windows hosts, CLI, and offline verification checks (ADR-030).
 
@@ -6,8 +6,9 @@ The `rust/hokace/` Cargo workspace is the sole implementation of the patcher cor
 
 | Path | Role |
 |---|---|
-| [`rust/hokace/`](hokace/README.md) | Cargo workspace (`core`, `cli`, `bridge`, `bootstrap`, `codecs`, `astcenc`, `oodle`, `qtsvfs`, `adb`, `adb-jni`) |
-| `rust/generators/` | Offline Python 3.12 generators (`flutter_ui.py`, `pinyin_table.py`, `casefold_table.py`, `json_errors.py`); `flutter_ui.py --check` runs in CI |
+| [`rust/hokace/`](hokace/README.md) | Cargo workspace (`core`, `cli`, `bridge`, `bootstrap`, `codecs`, `astcenc`, `oodle`, `qtsvfs`, `adb`, `adb-jni`, `devtools`, `luacheck`) |
+| `rust/hokace/devtools/` | Generators and checks that need no game code: `flutter_ui` (Flutter theme, strings, fonts, branding) and `check_line_endings`; both run in CI |
+| `rust/hokace/luacheck/` | `check_s2_lua`: S2 hook sources and game API mocks (`lua/`), compiled and run in a vendored Lua 5.4 |
 | [`rust/DECISIONS.md`](DECISIONS.md) | Architecture Decision Records (ADR-001 to ADR-030) |
 | [`rust/MAP.md`](MAP.md) | Historical migration ledger and Wave 9 check closure |
 | [`rust/GLOSSARY.md`](GLOSSARY.md), [`rust/HANDOFF.md`](HANDOFF.md), `rust/research/` | Historical migration notes and codec/architecture research |
