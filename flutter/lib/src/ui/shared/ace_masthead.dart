@@ -55,7 +55,7 @@ class AceShellBackdrop extends StatelessWidget {
 }
 
 /// Shared masthead with wordmark, localized subtitle/version, optional target
-/// switch (Windows PC/USB), optional locked note, and optional trailing action
+/// switch (Windows PC/USB), and optional trailing action
 /// (Android overflow menu).
 class AceMasthead extends StatelessWidget {
   const AceMasthead({
@@ -65,7 +65,6 @@ class AceMasthead extends StatelessWidget {
     this.showTargetSwitch = false,
     this.target = AppTarget.phone,
     this.targetLocked = false,
-    this.showTargetLockedNote = false,
     this.onTargetChanged,
     this.trailingAction,
   });
@@ -75,7 +74,6 @@ class AceMasthead extends StatelessWidget {
   final bool showTargetSwitch;
   final AppTarget target;
   final bool targetLocked;
-  final bool showTargetLockedNote;
   final ValueChanged<AppTarget>? onTargetChanged;
   final Widget? trailingAction;
 
@@ -90,7 +88,7 @@ class AceMasthead extends StatelessWidget {
               showTargetSwitch &&
               (constraints.maxWidth < 460 || textScale > 1.15);
           final segmentMinHeight = stackTargetSwitch ? 44.0 : 36.0;
-          final targetSwitch = showTargetSwitch
+          Widget? targetSwitch = showTargetSwitch
               ? DecoratedBox(
                   decoration: BoxDecoration(
                     color: AceColors.panelBottom.withValues(alpha: 0.55),
@@ -125,6 +123,13 @@ class AceMasthead extends StatelessWidget {
                 )
               : null;
 
+          if (targetSwitch != null && targetLocked) {
+            targetSwitch = Tooltip(
+              message: strings.targetLocked,
+              child: targetSwitch,
+            );
+          }
+
           final brand = Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -155,7 +160,7 @@ class AceMasthead extends StatelessWidget {
                   Expanded(child: brand),
                   if (targetSwitch != null && !stackTargetSwitch) ...[
                     const SizedBox(width: AceSpace.sm),
-                    Flexible(child: targetSwitch),
+                    targetSwitch,
                   ],
                   if (trailingAction != null) ...[
                     const SizedBox(width: AceSpace.xs),
@@ -166,13 +171,6 @@ class AceMasthead extends StatelessWidget {
               if (targetSwitch != null && stackTargetSwitch) ...[
                 const SizedBox(height: AceSpace.xs),
                 Align(alignment: Alignment.centerLeft, child: targetSwitch),
-              ],
-              if (showTargetLockedNote) ...[
-                const SizedBox(height: AceSpace.xs),
-                Text(
-                  strings.targetLocked,
-                  style: AceType.body.copyWith(color: AceColors.onPanelMuted),
-                ),
               ],
             ],
           );

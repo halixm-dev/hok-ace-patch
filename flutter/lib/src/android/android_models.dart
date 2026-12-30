@@ -510,6 +510,15 @@ class AndroidFlowStep {
   final bool? stopSaved;
 }
 
+/// Lifecycle phase of the Android in-app patcher updater.
+enum AndroidUpdatePhase {
+  idle,
+  checking,
+  downloading,
+  verifying,
+  awaitingInstallPermission,
+}
+
 /// Outcome of checking for a newer Android patcher release.
 class AndroidUpdateInfo {
   const AndroidUpdateInfo({
@@ -518,6 +527,8 @@ class AndroidUpdateInfo {
     this.latestVersion,
     this.changelog = '',
     this.downloadUrl,
+    this.bytes,
+    this.sha256,
     this.apkFileName,
     this.isError = false,
   });
@@ -527,6 +538,47 @@ class AndroidUpdateInfo {
   final String? latestVersion;
   final String changelog;
   final String? downloadUrl;
+  final int? bytes;
+  final String? sha256;
   final String? apkFileName;
   final bool isError;
+
+  AndroidUpdateInfo copyWith({
+    bool? available,
+    String? message,
+    String? latestVersion,
+    String? changelog,
+    String? downloadUrl,
+    int? bytes,
+    String? sha256,
+    String? apkFileName,
+    bool clearApkFileName = false,
+    bool? isError,
+  }) {
+    return AndroidUpdateInfo(
+      available: available ?? this.available,
+      message: message ?? this.message,
+      latestVersion: latestVersion ?? this.latestVersion,
+      changelog: changelog ?? this.changelog,
+      downloadUrl: downloadUrl ?? this.downloadUrl,
+      bytes: bytes ?? this.bytes,
+      sha256: sha256 ?? this.sha256,
+      apkFileName: clearApkFileName ? null : (apkFileName ?? this.apkFileName),
+      isError: isError ?? this.isError,
+    );
+  }
+
+  AndroidUpdateInfo withError(String nextMessage) {
+    return AndroidUpdateInfo(
+      available: available,
+      message: nextMessage,
+      latestVersion: latestVersion,
+      changelog: changelog,
+      downloadUrl: downloadUrl,
+      bytes: bytes,
+      sha256: sha256,
+      apkFileName: null,
+      isError: true,
+    );
+  }
 }

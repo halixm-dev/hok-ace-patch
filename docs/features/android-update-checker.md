@@ -30,6 +30,17 @@ block the download and installer, including when a recovery record cannot be rea
 The debug APK built, the UI string check passed, and unit tests reported 178 passes
 and two skips. No device was connected for the signed upgrade check.
 
+**2026-12-24 — Flutter Android in-app download, verification, and installer launch.**
+Wired the Flutter Android app to stream `hok-ace-patch.apk` into private cache on a dedicated
+`updateExecutor` (`AppUpdateDownloader.kt`), enforce GitHub download-host redirects, published size,
+optional SHA-256, package name, release version, strictly higher `longVersionCode`, and compatible
+`SigningInfo` history, check `canRequestPackageInstalls()` with resume-after-settings continuation,
+and hand off verified `update-<uuid>.apk` files to the pinned system package installer
+(`ACTION_INSTALL_PACKAGE` + `MATCH_SYSTEM_ONLY` + `EXTRA_RETURN_RESULT` with post-result cache
+cleanup) instead of opening the GitHub URL in an external browser. Verified with
+`:hokace_android:testDebugUnitTest`, `flutter test`, and `flutter analyze lib test`; a signed
+in-app upgrade on a physical device remains to be verified.
+
 ## [S1] Problem
 
 Android users need to find newer patcher releases from inside the app without interrupting
@@ -47,7 +58,7 @@ would incorrectly rank revision 10 below revision 9.
 | Download | Stream the exact HTTPS release asset into private cache. Accept redirects only to GitHub release hosts. Verify the byte count and SHA-256 when GitHub supplies one. |
 | Changelog | Show the release notes as plain text under **What's new** before download. Keep the published language and cap the text at 4,000 characters. Show a fallback when the release has no notes. |
 | Installation | Verify package name, release version, a higher Android version code and compatible signing history before opening the system installer. Android prompts for approval and checks the APK again. |
-| Busy patcher | Require patching or recovery to finish before downloading or opening the installer |
+| Busy patcher | Require an unfinished patch, setup or emergency restore to finish before downloading or opening the installer. The saved normal game APK alone does not block, because it stays after every patch without root |
 | Failures | Explain offline, timeout, rate limit, missing release/APK or invalid response; allow retry |
 | Limits | 10-second metadata connect/read timeouts and 1 MiB metadata cap. Downloads use a 15-second read timeout and stop at the published APK size, up to 1 GiB. |
 

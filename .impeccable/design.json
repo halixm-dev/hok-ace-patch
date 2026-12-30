@@ -422,7 +422,7 @@
       "kind": "button",
       "refersTo": "button-danger",
       "description": "The action that follows destructive consent.",
-      "html": "<button class=\"ds-danger\">Continue</button>",
+      "html": "<button class=\"ds-danger\">Delete data and reinstall</button>",
       "css": ".ds-danger { font:600 14px Commissioner,sans-serif; border-radius:12px; min-height:36px; padding:0 12px; min-height:44px; background:#BA1A1A; color:#fff; border:1px solid #BA1A1A; } .ds-danger:hover { background:#A41D27; }"
     },
     {
@@ -437,17 +437,17 @@
       "name": "Status Label",
       "kind": "chip",
       "refersTo": "status",
-      "description": "Read-only text marks progress, attention, or a verified result.",
-      "html": "<div class=\"ds-state-card\"><span class=\"ds-state\">In progress</span> <span class=\"ds-state ds-state-verified\">Verified complete</span> <span class=\"ds-state ds-state-attention\">Needs attention</span></div>",
-      "css": ".ds-state-card { background:#EEF1FF; color:#161B4A; border:1px solid #B8C0EE; border-radius:20px; padding:20px; } .ds-state { font:600 12px Commissioner,sans-serif; background:#E2E6FD; color:#161B4A; border-radius:12px; padding:4px 12px; display:inline-block; } .ds-state-verified { background:#D6F5E3; color:#1B6B45; } .ds-state-attention { background:#FFEDCC; color:#7A5400; }"
+      "description": "A measured fact that the card heading leaves out.",
+      "html": "<div class=\"ds-state-card\"><span class=\"ds-state\">Not installed</span> <span class=\"ds-state ds-state-verified\">Installed: English</span></div>",
+      "css": ".ds-state-card { background:#EEF1FF; color:#161B4A; border:1px solid #B8C0EE; border-radius:20px; padding:20px; } .ds-state { font:600 12px Commissioner,sans-serif; background:#E2E6FD; color:#161B4A; border-radius:12px; padding:4px 12px; display:inline-block; } .ds-state-verified { background:#D6F5E3; color:#1B6B45; }"
     },
     {
       "name": "Setup Card",
       "kind": "card",
       "refersTo": "card",
-      "description": "The Android setup card uses a borderless lilac and periwinkle gradient.",
+      "description": "A flat card with a fine border, the same on every platform.",
       "html": "<section class=\"ds-card\"><h3 class=\"ds-card-title\">Patch setup</h3><div class=\"ds-card-copy\">Choose the translation language.</div></section>",
-      "css": ".ds-card { background:linear-gradient(90deg,#fff 20%,#E6DCFA 48%,#CFD6FA 76%,#E2E6FD); color:#161B4A; border-radius:20px; padding:20px; } .ds-card-title { font:700 20px \"Ace Heading\",sans-serif; margin:0 0 8px; } .ds-card-copy { font:400 14px Commissioner,sans-serif; color:#434978; }"
+      "css": ".ds-card { background:#EEF1FF; border:1px solid #B8C0EE; color:#161B4A; border-radius:20px; padding:20px; } .ds-card-title { font:700 20px \"Ace Heading\",sans-serif; margin:0 0 8px; } .ds-card-copy { font:400 14px Commissioner,sans-serif; color:#434978; }"
     },
     {
       "name": "Android Radio Choice",
@@ -455,7 +455,7 @@
       "refersTo": "choice",
       "description": "An Android connection choice with a short prerequisite and a filled selected row.",
       "html": "<label class=\"ds-choice\"><input type=\"radio\" checked><span>Shizuku<span class=\"ds-choice-hint\">Requires the Shizuku app to be running.</span></span></label>",
-      "css": ".ds-choice { font:600 14px Commissioner,sans-serif; display:flex; align-items:center; gap:8px; background:transparent; min-height:48px; padding:0 12px; color:#161B4A; border-radius:12px; } .ds-choice:has(:checked) { background:#E2E6FD; } .ds-choice input { accent-color:#161B4A; } .ds-choice:active { background:#d6daf0; } .ds-choice-hint { display:block; font-size:.88em; font-weight:400; }"
+      "css": ".ds-choice { font:600 14px Commissioner,sans-serif; display:flex; align-items:center; gap:8px; background:transparent; min-height:48px; padding:0 12px; color:#161B4A; border-radius:12px; } .ds-choice:has(:checked) { background:#BFC6FF; } .ds-choice input { accent-color:#161B4A; } .ds-choice:active { background:#d6daf0; } .ds-choice-hint { display:block; font-size:.88em; font-weight:400; }"
     },
     {
       "name": "Target Switch",
@@ -463,29 +463,32 @@
       "refersTo": "target-selected",
       "description": "Windows switches between the PC and Android USB workspaces.",
       "html": "<nav class=\"ds-targets\"><button class=\"ds-target ds-target-selected\" aria-pressed=\"true\">PC</button><button class=\"ds-target\" aria-pressed=\"false\">Android USB</button></nav>",
-      "css": ".ds-targets { display:flex; gap:8px; background:#3F459A; padding:16px; } .ds-target { font:600 14px Commissioner,sans-serif; border-radius:12px; min-height:36px; padding:0 12px; background:#fff; color:#161B4A; border:2px solid #6E74A3; } .ds-target-selected { background:#262B73; color:#fff; border:2px solid #262B73; } .ds-target:hover { background:#E2E6FD; } .ds-target-selected:hover { background:#343B8E; } .ds-primary:focus-visible,.ds-target-selected:focus-visible { border-color:#BFC6FF; } .ds-secondary:focus-visible,.ds-target:focus-visible { border-color:#343B8E; }"
+      "css": ".ds-targets { display:flex; gap:3px; background:#313687; padding:3px; border-radius:12px; width:max-content; } .ds-target { font:600 14px Commissioner,sans-serif; border-radius:12px; min-height:36px; padding:0 12px; background:transparent; color:#EEF1FF; border:2px solid transparent; } .ds-target-selected { background:#fff; color:#161B4A; border:2px solid transparent; } .ds-primary:focus-visible,.ds-target-selected:focus-visible { border-color:#BFC6FF; } .ds-secondary:focus-visible,.ds-target:focus-visible { border-color:#343B8E; }"
     }
   ],
   "narrative": {
-    "northStar": "Status first",
-    "overview": "The Android patcher and both Windows targets share the Stitch workspace. The masthead identifies the community patcher and its installed version. Android adds the supplied white mark, gradient wordmark, and a Check for updates icon beside the version. Light cards give the current state, its next action, and setup clear places in the workspace.\n\nKeep the interface calm while the patcher works and specific when the player needs to act. Show the worker's current step and use the run's own counts for results.",
+    "northStar": "Current state first",
+    "overview": "The Android patcher and both Windows targets share one Flutter design. Light cards on an indigo page show the current state, its next action, and setup, in that order. The interface stays calm while the patcher works and is specific when the player must act.\n\nThe page gradient, the wordmark, and the white mark behind them carry the brand. Everything else is plain: flat cards, one filled button, and color only for meaning.",
     "keyCharacteristics": [
-      "Indigo shell with light periwinkle cards and white inset surfaces.",
-      "Current status before setup, with the next action within reach.",
-      "Gold metadata in the masthead and explicit labels for verified results and attention."
+      "Indigo page with flat periwinkle cards and white inset surfaces.",
+      "Current state before setup, with the next action within reach.",
+      "The card heading states the status: green when verified, amber when the player must act."
     ],
     "rules": [
       {
-        "name": "The Verified Success Rule",
-        "body": "Show a verified result in green. The status label tells the player what the patcher verified.",
+        "name": "Verified results",
+        "body": "Use green only for a result that the patcher verified.",
         "section": "colors"
       }
     ],
     "dos": [
       "Do keep shared English and Indonesian text in `resources/ui/strings.json`. The selected translation sets the interface language. Technical logs keep their original wording.",
       "Do say that some game text stays Chinese. Label counts as applied or skipped.",
-      "Do pair the supplied Android masthead artwork with the community patcher label."
+      "Do pair the supplied masthead artwork with the `COMMUNITY PATCHER` subtitle."
     ],
-    "donts": []
+    "donts": [
+      "Don't add a pill that repeats the heading.",
+      "Don't use all capitals, numbered labels, or separator characters between words. The masthead subtitle is the one exception."
+    ]
   }
 }

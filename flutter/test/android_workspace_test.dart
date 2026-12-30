@@ -48,6 +48,22 @@ class _FakeAndroidHost implements AndroidHostClient {
   bool askNotificationResult = true;
   bool openWirelessSettingsResult = true;
   bool openUrlResult = true;
+  bool canRequestPackageInstallsResult = true;
+  bool openUnknownAppSourcesResult = true;
+  bool openUpdateApkInstallerResult = true;
+  AndroidUpdateDownloadResult nextDownloadResult =
+      const AndroidUpdateDownloadResult(ok: true, fileName: 'update.apk');
+  Future<AndroidUpdateDownloadResult> Function({
+    required String url,
+    required String expectedVersion,
+    required int expectedBytes,
+    String? expectedSha256,
+  })? onDownloadUpdateApk;
+  int openUnknownAppSourcesCalls = 0;
+  int cancelUpdateDownloadCalls = 0;
+  final List<String> updateInstallerFiles = <String>[];
+  final List<String> deletedUpdateApks = <String>[];
+  final List<Map<String, Object?>> downloadRequests = <Map<String, Object?>>[];
 
   Map<String, dynamic> reopenPayload = _reopenJson();
   bool refuseWorkerStart = false;
@@ -303,7 +319,56 @@ class _FakeAndroidHost implements AndroidHostClient {
   }
 
   @override
-  Future<bool> openUpdateApkInstaller(String fileName) async => true;
+  Future<bool> openUpdateApkInstaller(String fileName) async {
+    updateInstallerFiles.add(fileName);
+    return openUpdateApkInstallerResult;
+  }
+
+  @override
+  Future<bool> canRequestPackageInstalls() async =>
+      canRequestPackageInstallsResult;
+
+  @override
+  Future<bool> openUnknownAppSourcesSettings() async {
+    openUnknownAppSourcesCalls += 1;
+    return openUnknownAppSourcesResult;
+  }
+
+  @override
+  Future<AndroidUpdateDownloadResult> downloadAndVerifyUpdateApk({
+    required String url,
+    required String expectedVersion,
+    required int expectedBytes,
+    String? expectedSha256,
+  }) async {
+    downloadRequests.add(<String, Object?>{
+      'url': url,
+      'expectedVersion': expectedVersion,
+      'expectedBytes': expectedBytes,
+      'expectedSha256': expectedSha256,
+    });
+    if (onDownloadUpdateApk != null) {
+      return onDownloadUpdateApk!(
+        url: url,
+        expectedVersion: expectedVersion,
+        expectedBytes: expectedBytes,
+        expectedSha256: expectedSha256,
+      );
+    }
+    return nextDownloadResult;
+  }
+
+  @override
+  Future<bool> cancelUpdateDownload() async {
+    cancelUpdateDownloadCalls += 1;
+    return true;
+  }
+
+  @override
+  Future<bool> deleteUpdateApk(String fileName) async {
+    deletedUpdateApks.add(fileName);
+    return true;
+  }
 
   @override
   Future<bool> openGame() async {
@@ -920,7 +985,6 @@ void main() {
     expect(controller.needsPolling, isFalse);
     expect(find.byKey(const ValueKey<String>('android-result-card')), findsOneWidget);
     expect(find.text(en.spaceFreed), findsOneWidget);
-    expect(find.text(en.freedKept), findsOneWidget);
     expect(find.text('Freed'), findsOneWidget);
     expect(find.text('2.5 GB'), findsOneWidget);
     expect(find.text('Free now'), findsOneWidget);
@@ -1097,6 +1161,7 @@ void main() {
         latestVersion: '1.12.0.0',
         changelog: '- Faster Android patching',
         downloadUrl: 'https://github.com/halixm-dev/hok-ace-patch/releases/download/v1.12.0.0/app.apk',
+        bytes: 1024,
         message: 'A newer patcher version is available.',
       ),
     );
@@ -1192,16 +1257,18 @@ void main() {
     await tester.tapAt(Offset.zero);
     await tester.pumpAndSettle();
 
+    // Clear pending recovery work so the in-app update button is enabled.
+    host.reopenPayload = _FakeAndroidHost._reopenJson();
+    await controller.refreshState();
+    await tester.pumpAndSettle();
+
     await tester.tap(
       find.byKey(const ValueKey<String>('android-download-update-button')),
     );
     await tester.pumpAndSettle();
-    expect(
-      host.openedUrls,
-      <String>[
-        'https://github.com/halixm-dev/hok-ace-patch/releases/download/v1.12.0.0/app.apk',
-      ],
-    );
+    expect(host.downloadRequests, hasLength(1));
+    expect(host.updateInstallerFiles, <String>['update.apk']);
+    expect(host.openedUrls, isEmpty);
 
     await tester.tap(
       find.byKey(const ValueKey<String>('android-dismiss-update-button')),
@@ -1239,7 +1306,10 @@ void main() {
     expect(find.byKey(const ValueKey<String>('android-export-log-button')), findsNothing);
     expect(find.byKey(const ValueKey<String>('android-overflow-menu-badge')), findsNothing);
     expect(find.byTooltip(en.overflowMenu), findsOneWidget);
-    expect(find.text(en.languageNoteNoClear), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('android-language-note')),
+      findsNothing,
+    );
 
     // Open menu and verify EN labels (6 entries, normal update color).
     await _openOverflowMenu(tester);
@@ -1429,7 +1499,7 @@ void main() {
     },
   );
 
-  _testAndroidWidgets('stage pills omit numbered prefixes and hide on READY and NEEDS ACCESS', (
+  _testAndroidWidgets('ready, access, and working cards state their status in the heading', (
     tester,
   ) async {
     const en = AceStrings(AceLocale.en);
@@ -1439,14 +1509,12 @@ void main() {
     addTearDown(controller.dispose);
     await controller.initialize(language: AceLocale.en, autoResume: false);
 
-    // READY state: no stage pill.
+    // Ready.
     await tester.pumpWidget(_Harness(controller: controller));
     await tester.pumpAndSettle();
-    expect(find.text(en.s03ReadyToPlay), findsNothing);
-    expect(find.text(en.statusReady), findsNothing);
     expect(find.text(en.readyWhenYouAre), findsOneWidget);
 
-    // NEEDS ACCESS state: no stage pill, amber heading.
+    // Needs access: amber heading.
     host.environment = const ProviderEnvironment(
       sdkInt: 35,
       release: '15',
@@ -1462,12 +1530,10 @@ void main() {
     );
     await controller.refreshState();
     await tester.pumpAndSettle();
-    expect(find.text(en.s03NeedsAccess), findsNothing);
-    expect(find.text(en.statusNeedsAccess), findsNothing);
     final accessHeading = tester.widget<Text>(find.text(en.installShizuku));
     expect(accessHeading.style?.color, AceColors.warning);
 
-    // WORKING state: unnumbered IN PROGRESS pill.
+    // Working.
     host.environment = const ProviderEnvironment(
       sdkInt: 35,
       release: '15',
@@ -1492,11 +1558,11 @@ void main() {
     await controller.refreshState();
     await controller.launchFreeSpace();
     await tester.pump();
-    expect(find.text(en.s03Working), findsNothing);
-    expect(find.text(en.statusWorking), findsOneWidget);
+    expect(find.text(en.workingOnYourGame), findsOneWidget);
+    expect(find.byType(AceStatusPill), findsNothing);
   });
 
-  _testAndroidWidgets('DONE and NEEDS ATTENTION cards show unnumbered stage pills', (
+  _testAndroidWidgets('verified results use a green heading and saved work an amber card', (
     tester,
   ) async {
     const en = AceStrings(AceLocale.en);
@@ -1518,8 +1584,8 @@ void main() {
     expect(controller.route, AndroidScreenRoute.completed);
     await tester.pumpWidget(_Harness(controller: controller));
     await tester.pumpAndSettle();
-    expect(find.text(en.s03Done), findsNothing);
-    expect(find.text(en.statusDone), findsOneWidget);
+    final doneHeading = tester.widget<Text>(find.text(en.translationRemoved));
+    expect(doneHeading.style?.color, AceColors.success);
 
     final stopHost = _FakeAndroidHost()
       ..reopenPayload = _FakeAndroidHost._reopenJson(pendingWork: true);
@@ -1530,18 +1596,11 @@ void main() {
     expect(stopController.route, AndroidScreenRoute.stopCard);
     await tester.pumpWidget(_Harness(controller: stopController));
     await tester.pumpAndSettle();
-    expect(find.text(en.s03NeedsAttention), findsNothing);
-    expect(find.text(en.statusNeedsAttention), findsOneWidget);
-    final stopPill = tester.widget<AceStatusPill>(
-      find.descendant(
-        of: find.byKey(const ValueKey<String>('android-stop-card')),
-        matching: find.byType(AceStatusPill),
-      ),
+    final stopCard = tester.widget<AceSurfaceCard>(
+      find.byKey(const ValueKey<String>('android-stop-card')),
     );
-    expect(stopPill.background, AceColors.surface);
-    expect(stopPill.foreground, AceColors.warning);
-    expect(stopPill.borderColor, AceColors.warning);
-    expect(stopPill.background, isNot(AceColors.errorSurface));
+    expect(stopCard.background, AceColors.warningSurface);
+    expect(find.byType(AceStatusPill), findsNothing);
   });
 
   _testAndroidWidgets('overflow menu surfaces localized link-unavailable errors', (
@@ -1674,7 +1733,10 @@ void main() {
     await tester.pumpAndSettle();
 
     const en = AceStrings(AceLocale.en);
-    expect(find.text(en.languageNoteClearFirst), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('android-language-note')),
+      findsNothing,
+    );
     await _openOverflowMenu(tester);
     expect(find.text(en.removeTranslation), findsNothing);
     expect(find.byKey(const ValueKey<String>('android-remove-button')), findsNothing);
@@ -1990,7 +2052,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(
-      find.text('${en.removalVerified} ${en.pcFinishedIn(elapsed: '1:15')}'),
+      find.text(en.pcFinishedIn(elapsed: '1:15')),
       findsOneWidget,
     );
 
@@ -2116,18 +2178,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final enSummary = en
-        .completedCounts(
-          textTables: '120',
-          appliedTextures: '34',
-          skippedTables: '5',
-          skippedTextures: '2',
-        )
-        .split('\n')
-        .first;
     expect(find.byKey(const ValueKey<String>('android-result-card')), findsOneWidget);
     expect(
-      find.text('$enSummary ${en.pcFinishedIn(elapsed: '0:45')}'),
+      find.text(en.pcFinishedIn(elapsed: '0:45')),
       findsOneWidget,
     );
     expect(find.textContaining(en.completedNoCounts), findsNothing);
@@ -2149,17 +2202,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final idSummary = id
-        .completedCounts(
-          textTables: '120',
-          appliedTextures: '34',
-          skippedTables: '5',
-          skippedTextures: '2',
-        )
-        .split('\n')
-        .first;
     expect(
-      find.text('$idSummary ${id.pcFinishedIn(elapsed: '0:45')}'),
+      find.text(id.pcFinishedIn(elapsed: '0:45')),
       findsOneWidget,
     );
     expect(find.text('Tabel teks diterapkan'), findsOneWidget);
@@ -2222,17 +2266,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final rootSummary = en
-        .completedCountsRoot(
-          textTables: '88',
-          appliedTextures: '19',
-          skippedTables: '0',
-          skippedTextures: '1',
-        )
-        .split('\n')
-        .first;
     expect(
-      find.text('$rootSummary ${en.pcFinishedIn(elapsed: '0:18')}'),
+      find.text(en.pcFinishedIn(elapsed: '0:18')),
       findsOneWidget,
     );
     expect(find.text('Text tables applied'), findsOneWidget);
@@ -2482,6 +2517,147 @@ void main() {
           .where((c) => c['op'] == 'launch')
           .length;
       expect(launchesAfter, launchesBefore);
+    },
+  );
+
+  _testAndroidWidgets(
+    'update card renders empty changelog fallback, download/verifying progress, install permission, error retry, and work-blocked states',
+    (tester) async {
+      const en = AceStrings(AceLocale.en);
+      final downloadCompleter = Completer<AndroidUpdateDownloadResult>();
+      final host = _FakeAndroidHost()
+        ..onDownloadUpdateApk = ({
+          required String url,
+          required String expectedVersion,
+          required int expectedBytes,
+          String? expectedSha256,
+        }) =>
+            downloadCompleter.future;
+      addTearDown(host.dispose);
+      final controller = AndroidController(
+        host: host,
+        onCheckUpdate: (_) async => const AndroidUpdateInfo(
+          available: true,
+          latestVersion: '2.3.0.0',
+          changelog: '',
+          downloadUrl: 'https://example.com/hok-ace-2.3.0.0.apk',
+          bytes: 4096,
+          message: 'A newer patcher version is available.',
+        ),
+      );
+      addTearDown(controller.dispose);
+      await controller.initialize(language: AceLocale.en, autoResume: false);
+      await controller.checkForUpdates();
+
+      await tester.pumpWidget(_Harness(controller: controller));
+      await tester.pumpAndSettle();
+
+      // 1. Empty changelog shows releaseHasNoChangelog.
+      expect(find.text(en.whatsNew), findsOneWidget);
+      expect(find.text(en.releaseHasNoChangelog), findsOneWidget);
+
+      // 2. Downloading & verifying states show progress text, LinearProgressIndicator, and Cancel button.
+      await tester.tap(
+        find.byKey(const ValueKey<String>('android-download-update-button')),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(
+        find.text(en.downloadingUpdateProgress(percent: '0')),
+        findsOneWidget,
+      );
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('android-cancel-update-button')),
+        findsOneWidget,
+      );
+
+      host.eventController.add(
+        const AndroidPlatformEvent(
+          type: AndroidEventType.updateDownloadProgress,
+          phase: 'downloading',
+          percent: 62,
+        ),
+      );
+      await tester.pump(Duration.zero);
+      await tester.pump();
+      expect(
+        find.text(en.downloadingUpdateProgress(percent: '62')),
+        findsOneWidget,
+      );
+
+      host.eventController.add(
+        const AndroidPlatformEvent(
+          type: AndroidEventType.updateDownloadProgress,
+          phase: 'verifying',
+        ),
+      );
+      await tester.pump(Duration.zero);
+      await tester.pump();
+      expect(controller.updatePhase, AndroidUpdatePhase.verifying);
+      expect(find.text(en.verifyingUpdate), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('android-cancel-update-button')),
+        findsOneWidget,
+      );
+
+      // 3. awaitingInstallPermission shows selfUpdateAllowInstall and Open settings button.
+      host.canRequestPackageInstallsResult = false;
+      downloadCompleter.complete(
+        const AndroidUpdateDownloadResult(
+          ok: true,
+          fileName: 'update-2.3.0.0.apk',
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(en.selfUpdateAllowInstall), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey<String>('android-open-install-settings-button')),
+        findsOneWidget,
+      );
+      expect(find.text(en.selfUpdateOpenSettings), findsOneWidget);
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('android-open-install-settings-button')),
+      );
+      await tester.pumpAndSettle();
+      expect(host.openUnknownAppSourcesCalls, 1);
+
+      // Cancel permission wait -> back to available card.
+      await tester.tap(
+        find.byKey(const ValueKey<String>('android-cancel-update-button')),
+      );
+      await tester.pumpAndSettle();
+      expect(host.deletedUpdateApks, contains('update-2.3.0.0.apk'));
+
+      // 4. Failed download error displays error message + Try again button alongside version/changelog.
+      host.onDownloadUpdateApk = null;
+      host.nextDownloadResult = const AndroidUpdateDownloadResult(
+        ok: false,
+        errorCode: 'storage',
+      );
+      await tester.tap(
+        find.byKey(const ValueKey<String>('android-download-update-button')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('2.3.0.0'), findsOneWidget);
+      expect(find.text(en.releaseHasNoChangelog), findsOneWidget);
+      expect(find.text(en.selfUpdateStorage), findsOneWidget);
+      expect(find.text(en.tryAgain), findsOneWidget);
+
+      // 5. Busy/pending work shows finishPatchingOrRecoveryBefore and disables download button.
+      host.reopenPayload = _FakeAndroidHost._reopenJson(
+        pendingWork: true,
+        step: 'RECOVER_PATCH',
+      );
+      await controller.refreshState();
+      await tester.pumpAndSettle();
+      expect(find.text(en.finishPatchingOrRecoveryBefore), findsOneWidget);
+      final downloadButton = tester.widget<OutlinedButton>(
+        find.byKey(const ValueKey<String>('android-download-update-button')),
+      );
+      expect(downloadButton.onPressed, isNull);
     },
   );
 }

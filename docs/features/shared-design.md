@@ -1,7 +1,7 @@
 ---
 feature: shared-design
 status: built; Android phone-checked, Windows checked from source; Flutter cutover shared UI phone- and PC-install-checked; Remove translation menu visibility and language note parity checked in Flutter tests 2026-12-18
-updated: 2026-12-18
+updated: 2026-12-30
 branch: master
 ---
 
@@ -76,8 +76,7 @@ The Flutter Android masthead three-dot overflow menu has Free up space, Check fo
 translation (only while a pristine delta is held, matching the legacy Kotlin menu), Send log,
 Report to Discord
 (`https://discord.gg/GczA2RfVg`), and GitHub source
-(`https://github.com/halixm-dev/hok-ace-patch`). The Android language note also switches between the
-kept-delta and clear-data-first copy from the same `pristine_delta_held` reopen state. The Windows
+(`https://github.com/halixm-dev/hok-ace-patch`). The Windows
 desktop masthead shares the same three-dot overflow menu pattern (Check for updates, Send log, Report to Discord, GitHub source), gold update
 dot badge, and update prompt card below the masthead across both Windows PC and Android USB targets.
 The same Send log is on Android's stop and emergency cards and its launcher shortcut, and on the error, saved
@@ -99,11 +98,7 @@ the patcher did not close normally; [Read a crash](../runbooks/read-a-crash.md) 
 `patcher_log.dart`. A gold dot badge, updated accessibility label, and
 warning-colored `Update available` menu text mark an available update (avoiding `accentGold` for text
 on light surfaces), and the Check for updates item updates its label dynamically while checking or
-when an update is available. Visible Android stage pills use clean unnumbered sentence-case strings
-(`Ready`, `Needs access`, `In progress`, `Done`, `Needs attention`) from the `status_*` keys in
-`resources/ui/strings.json` (while legacy `03_*` keys remain for legacy Android/Kotlin). Warning and
-attention cards on amber `warningSurface` pair with white `surface` pills using `warning` or `error`
-text and a crisp matching border—never pink `errorSurface` on amber.
+when an update is available. Card headings state the status; there are no stage pills (2026-12-30).
 
 The Flutter Android Space freed result card uses the pre-cutover heading, kept/removed summary,
 decimal Freed and Free now amounts rendered in shared `AceMetricRow` white tiles (matching USB
@@ -118,23 +113,21 @@ The previous Windows icon (`resources/icon.ico`) and Android adaptive launcher i
 restored, and `flutter_ui` (`hokace-devtools`) syncs and `--check`s the two UI branding PNGs into
 `flutter/assets/branding/` (tracked in git for clean checkouts). The Android adaptive launcher icon
 artwork lives under `flutter/android/app/src/main/res/drawable-nodpi/` (copied from the old app).
-Neutral Android `AceSurfaceCard`s use the borderless white→lilac→blue tonal sweep (`sweep: true`),
-while Windows cards keep the fine `cardEdge` border. PC and USB `AceLanguageSelector` controls share
+Neutral `AceSurfaceCard`s are flat `card` with a fine `cardEdge` border on both platforms. PC and USB `AceLanguageSelector` controls share
 `minButtonHeight: 40` and `twoColumnBreakpoint: 320` (sitting side-by-side at `1040 × 660`), while
 Android uses radio `AceChoiceTile` styling (preserving `android-language-en` and
 `android-language-id`). `AceFolderField` places the muted label above a single aligned row of white
 path box + `Choose`/`Change` button; `AceProgressBar` uses 8 px pill-rounded `panelBottom` on
-`surfaceSubtle`; `AceActivityCard` and `AceLogBox` share a fine `cardEdge` border, scrollbar, and
-empty-state placeholder across PC and USB (with a bounded ~180 px running log on Android); dialogs
+`surfaceSubtle`; `AceActivityCard` and `AceLogBox` share a fine `cardEdge` border, scrollbar
+across PC and USB (with a bounded ~180 px running log on Android); dialogs
 are capped at `maxWidth: 440` with normalized padding and `Cancel` before the destructive action;
 consent checkboxes sit in white `surface` rounded rows; and completed/space-freed result notes use
-`AceNoticeBanner`. PC status and result pills also use the shared default `AceStatusPill` label
-style (with action-specific progress labels such as `Installing…` and `Removing…`, and the
-`Work stopped` heading kept visible on failure).
+`AceNoticeBanner`. `AceStatusPill` shows only the measured PC state, such as `Installed: English`.
 
 #### UI/UX tidiness pass (2026-12-18)
 
-A cross-platform Flutter UI/UX polish pass aligned Android, PC, and USB around one calm hierarchy:
+A cross-platform Flutter UI/UX polish pass aligned Android, PC, and USB around one calm hierarchy. The
+2026-12-30 pass below replaced its status pills, tonal sweep, and log placeholder.
 
 - **Masthead & navigation:** Combined masthead community and version metadata into one 12 px gold
   `label` subtitle (`COMMUNITY PATCHER · V{version}`) beneath the 34 px wordmark anchor (removing
@@ -157,6 +150,39 @@ A cross-platform Flutter UI/UX polish pass aligned Android, PC, and USB around o
   `cargo run --locked --manifest-path rust/hokace/Cargo.toml -p hokace-core --bin research_checks -- check_ui_strings`,
   `flutter analyze`, `flutter test`, and regenerate screenshots via `tools/capture_ui_screenshots.ps1` for visual
   review.
+
+#### Deslop pass (2026-12-30)
+
+The rendered gallery was checked against `DESIGN.md` and the `deslop-ui` skill. Widget tests and the
+gallery cover the result; it has not run on a phone or a real Windows install.
+
+- **Defects:** the selected language is readable while locked, the target switch and menu sit at the
+  masthead's right edge, folder buttons match their path box, and a failed start no longer reads *Ready*.
+- **Android ready card:** it had shown only the word *Setup*. It now gives the before-Start instruction
+  (`ready_before_start`): finish the downloads and close the game. The running card says to keep it
+  closed. The unused
+  `ready_before_start_root` is gone.
+- **Emphasis:** one filled button per view (the update card's download action is now outlined),
+  *Remove translation* is neutral and sits beside the primary action on USB as on PC, and *Game does not
+  open?* is a neutral card because it shows whenever recovery files exist.
+- **Copy:** each fact shows once, labels and USB stages use sentence case, and *Delete data and
+  reinstall* replaces *Continue* on the USB reinstall dialog. Low free space on a drive now says how
+  much the patcher needs.
+- **Hidden when not needed:** *Install Universal ADB Driver* shows only while no phone is connected.
+- **Design rules changed:** `DESIGN.md` had required several patterns the pass set out to remove. Android
+  cards lost their white→lilac→blue gradient and now match the Windows cards. The status pills that
+  repeated the heading (`Done`, `In progress`, `Needs attention`, `SUCCESS`, `FAILED`) are gone; the
+  heading carries the state, green when verified and amber when the player must act. The Android
+  notification title is `HOK ACE Language Patcher`. The page gradient, wordmark, white mark, and the
+  `COMMUNITY PATCHER · V{version}` subtitle stay as the brand (the user's choice).
+- **Removed strings:** 25 unused keys, including the numbered `01_*`–`03_*` labels that only the
+  retired Kotlin app used.
+- **Extra text removed:** the language notes, the empty-log placeholder, *Read the error below*, the
+  free-space line when space is sufficient, the engine line under the PC progress bar, and the summary
+  line that repeated a counted result are gone. Most card details are now one or two sentences. The
+  target switch gives its locked reason in a tooltip. A game that another patcher translated still gets
+  the clear-data steps from the error that stops the run. Consent, data-loss, login, and privacy
+  text was shortened, but every fact in it stays.
 
 ## Original design report (2026-10-23)
 

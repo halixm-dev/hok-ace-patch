@@ -11,8 +11,6 @@ abstract final class AceColors {
   static const Color card = Color(0xFFEEF1FF);
   static const Color cardSolid = Color(0xFFEEF1FF);
   static const Color cardEdge = Color(0xFFB8C0EE);
-  static const Color cardSweepLilac = Color(0xFFE6DCFA);
-  static const Color cardSweepBlue = Color(0xFFCFD6FA);
   static const Color surface = Color(0xFFFFFFFF);
   static const Color surfaceSubtle = Color(0xFFE2E6FD);
   static const Color ink = Color(0xFF161B4A);

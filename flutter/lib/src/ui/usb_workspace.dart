@@ -110,7 +110,7 @@ class _UsbWorkspaceState extends State<UsbWorkspace> {
         ? strings.reinstallRequired
         : strings.downloadGameData;
     final confirmLabel = isConsent
-        ? strings.continueAction
+        ? strings.deleteDataAndReinstall
         : strings.downloadsFinished;
 
     final result = await showAceConfirmDialog(
@@ -138,7 +138,7 @@ class _UsbWorkspaceState extends State<UsbWorkspace> {
       context,
       title: widget.strings.removeTheTranslationQuestion,
       message: widget.strings.removeConfirmation,
-      confirmLabel: widget.strings.removeTheTranslation,
+      confirmLabel: widget.strings.removeTranslation,
       cancelLabel: widget.strings.cancel,
     );
     if (confirmed == true) {
@@ -188,6 +188,9 @@ class _UsbWorkspaceState extends State<UsbWorkspace> {
           onSendLog: widget.onSendLog,
           onDiscardMissing: () => _confirmDiscardMissing(context),
           onStop: () => ctrl.stopSafely(strings),
+          onRemove: ctrl.holdsDelta && !ctrl.pendingWork
+              ? () => _confirmRemove(context)
+              : null,
         );
 
         final setupCard = _UsbSetupCard(
@@ -196,8 +199,10 @@ class _UsbWorkspaceState extends State<UsbWorkspace> {
           locale: widget.locale,
           onInstallDriver: ctrl.installDriver,
           onPickWorkDir: () => ctrl.chooseWorkDir(strings),
+          spaceWarning: view.detail == ctrl.blockerText(strings)
+              ? ''
+              : ctrl.blockerText(strings),
           onLocaleChanged: widget.onLocaleChanged,
-          onRemove: () => _confirmRemove(context),
         );
 
         return Column(
@@ -221,7 +226,6 @@ class _UsbWorkspaceState extends State<UsbWorkspace> {
             AceActivityCard(
               title: strings.patchingActivity,
               text: ctrl.logText,
-              placeholder: strings.newMessagesAppearHereAsWeWork,
               showSendLog: view.showActivitySendLog,
               sendLogLabel: strings.sendLog,
               scrollController: _logScrollController,
@@ -249,6 +253,7 @@ class _UsbStatusCard extends StatelessWidget {
     required this.onSendLog,
     required this.onDiscardMissing,
     required this.onStop,
+    required this.onRemove,
   });
 
   final AceStrings strings;
@@ -263,6 +268,9 @@ class _UsbStatusCard extends StatelessWidget {
   final VoidCallback? onSendLog;
   final VoidCallback onDiscardMissing;
   final VoidCallback onStop;
+
+  /// Null while there is no translation to remove or saved work must finish first.
+  final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -282,15 +290,13 @@ class _UsbStatusCard extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (view.stage.isNotEmpty) ...[
-                AceStatusPill(
-                  label: view.stage,
-                  tone: tone,
-                  alignment: Alignment.centerLeft,
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  view.heading,
+                  style: AceType.heading.copyWith(color: tone.foreground),
                 ),
-                const SizedBox(height: AceSpace.sm),
-              ],
-              Text(view.heading, style: AceType.heading),
+              ),
               if (view.detail.isNotEmpty) ...[
                 const SizedBox(height: AceSpace.xs),
                 Text(
@@ -350,6 +356,11 @@ class _UsbStatusCard extends StatelessWidget {
                           ),
                           child: Text(strings.abortSavedWork),
                         ),
+                      if (onRemove != null)
+                        TextButton(
+                          onPressed: driverBusy ? null : onRemove,
+                          child: Text(strings.removeTranslation),
+                        ),
                     ],
                   ),
                 ],
@@ -378,7 +389,7 @@ class _UsbSetupCard extends StatelessWidget {
     required this.onInstallDriver,
     required this.onPickWorkDir,
     required this.onLocaleChanged,
-    required this.onRemove,
+    required this.spaceWarning,
   });
 
   final AceStrings strings;
@@ -387,18 +398,12 @@ class _UsbSetupCard extends StatelessWidget {
   final VoidCallback onInstallDriver;
   final VoidCallback onPickWorkDir;
   final ValueChanged<AceLocale> onLocaleChanged;
-  final VoidCallback onRemove;
+  final String spaceWarning;
 
   @override
   Widget build(BuildContext context) {
     final locked = ctrl.busy || ctrl.pendingWork || ctrl.driverBusy;
     final driverText = ctrl.driverStatusText(strings);
-    final blocker = ctrl.blockerText(strings);
-    final languageNote = (ctrl.pendingWork && !ctrl.busy)
-        ? strings.choicesLocked
-        : (ctrl.holdsDelta
-              ? strings.languageNoteNoClear
-              : strings.languageNoteClearFirst);
 
     return AceSurfaceCard(
       child: Column(
@@ -417,16 +422,18 @@ class _UsbSetupCard extends StatelessWidget {
               color: ctrl.connected ? AceColors.success : AceColors.textMuted,
             ),
           ),
-          const SizedBox(height: AceSpace.xs),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: OutlinedButton(
-              onPressed: (ctrl.busy || ctrl.driverBusy)
-                  ? null
-                  : onInstallDriver,
-              child: Text(strings.usbDriverInstall),
+          if (!ctrl.connected) ...[
+            const SizedBox(height: AceSpace.xs),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton(
+                onPressed: (ctrl.busy || ctrl.driverBusy)
+                    ? null
+                    : onInstallDriver,
+                child: Text(strings.usbDriverInstall),
+              ),
             ),
-          ),
+          ],
           if (driverText != null && !ctrl.busy) ...[
             const SizedBox(height: AceSpace.xxs),
             Text(
@@ -446,13 +453,13 @@ class _UsbSetupCard extends StatelessWidget {
             enabled: !locked,
             onPressed: onPickWorkDir,
           ),
-          const SizedBox(height: AceSpace.xxs),
-          Text(
-            ctrl.spaceLabelText(strings),
-            style: AceType.body.copyWith(
-              color: blocker.isNotEmpty ? AceColors.error : AceColors.textMuted,
+          if (spaceWarning.isNotEmpty) ...[
+            const SizedBox(height: AceSpace.xxs),
+            Text(
+              spaceWarning,
+              style: AceType.body.copyWith(color: AceColors.error),
             ),
-          ),
+          ],
           const SizedBox(height: AceSpace.sm),
           Text(
             strings.language,
@@ -466,16 +473,11 @@ class _UsbSetupCard extends StatelessWidget {
             minButtonHeight: 40,
             twoColumnBreakpoint: 320,
           ),
-          const SizedBox(height: AceSpace.xxs),
-          Text(
-            languageNote,
-            style: AceType.body.copyWith(color: AceColors.textMuted),
-          ),
-          if (ctrl.holdsDelta) ...[
-            const SizedBox(height: AceSpace.sm),
-            OutlinedButton(
-              onPressed: locked ? null : onRemove,
-              child: Text(strings.removeTranslation),
+          if (ctrl.pendingWork && !ctrl.busy) ...[
+            const SizedBox(height: AceSpace.xxs),
+            Text(
+              strings.choicesLocked,
+              style: AceType.body.copyWith(color: AceColors.textMuted),
             ),
           ],
         ],

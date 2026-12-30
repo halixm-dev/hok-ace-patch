@@ -208,8 +208,8 @@ source runs (the frozen exe gets it via PyInstaller `--paths`), and `resources/r
 
 ### Universal ADB Driver installer (2026-11-26, unverified on a phone)
 
-In **Android USB** mode, **Setup** offers **Install Universal ADB Driver** for a phone Windows
-does not detect. The exe ships no driver: `app/adb_driver.py` downloads ClockworkMod's
+In **Android USB** mode, **Setup** offers **Install Universal ADB Driver** while no phone is
+connected, for a phone Windows does not detect. The exe ships no driver: `app/adb_driver.py` downloads ClockworkMod's
 `UniversalAdbDriverSetup.msi` from its GitHub release at click time, refuses anything over
 20 MiB or off the SHA-256 pinned from Microsoft's WinGet manifest (version 1.0.4), and runs
 `msiexec /i <msi> /norestart` interactively from a temporary folder. A click does nothing while a

@@ -34,7 +34,7 @@ AndroidProviderReadiness projectAndroidProviderReadiness({
   final ready = AndroidProviderReadiness(
     needsAccess: false,
     heading: strings.readyWhenYouAre,
-    detail: strings.letsGetStarted,
+    detail: strings.readyBeforeStart,
     primaryLabel: strings.startPatching,
     onPrimaryPressed: onStartPatching,
   );
@@ -62,7 +62,7 @@ AndroidProviderReadiness projectAndroidProviderReadiness({
         return AndroidProviderReadiness(
           needsAccess: true,
           heading: strings.authorizeShizuku,
-          detail: strings.openShizukuStartItAndAllowHokAce,
+          detail: strings.allowHokAceInShizuku,
           primaryLabel: strings.authorizeShizuku,
           onPrimaryPressed: onRequestShizukuPermission,
         );
@@ -175,12 +175,6 @@ List<String> androidGuideLines({
         strings.shizukuGuideAllow,
       ];
   }
-}
-
-/// Strips the numbered stage prefix ("03  /  ") from a shared status stage label.
-String androidStagePillLabel(String raw) {
-  final slash = raw.indexOf('/');
-  return (slash >= 0 ? raw.substring(slash + 1) : raw).trim();
 }
 
 /// Decimal size label matching Rust `storage_budget::free_space_label`.

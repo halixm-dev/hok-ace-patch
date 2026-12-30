@@ -84,7 +84,6 @@ class UsbPromptRequest {
 @immutable
 class UsbViewState {
   const UsbViewState({
-    required this.stage,
     required this.tone,
     required this.heading,
     required this.detail,
@@ -101,7 +100,6 @@ class UsbViewState {
     required this.showDiscardMissing,
   });
 
-  final String stage;
   final UsbStageTone tone;
   final String heading;
   final String detail;
@@ -171,7 +169,6 @@ UsbViewState projectUsbView({
   required bool driverBusy,
   bool foreignBase = false,
 }) {
-  var stage = '';
   var tone = UsbStageTone.subtle;
   var heading = '';
   var detail = '';
@@ -181,7 +178,6 @@ UsbViewState projectUsbView({
   String? errorText;
 
   if (busy) {
-    stage = strings.s02Working;
     if (closing) {
       heading = strings.closingSafely;
     } else if (stopping) {
@@ -201,7 +197,6 @@ UsbViewState projectUsbView({
       resultKind != UsbResultKind.added &&
       resultKind != UsbResultKind.removed) {
     tone = UsbStageTone.warning;
-    stage = strings.s02NeedsAttention;
     heading = strings.recoveryNeedsAttention;
     final (recAction, recDetail) = projectRecoveryAction(
       strings: strings,
@@ -215,12 +210,9 @@ UsbViewState projectUsbView({
       errorText = error != null ? error.format(strings) : strings.unexpectedError;
     }
   } else if (resultKind == UsbResultKind.cancelled) {
-    stage = strings.s02ReadyToPlay;
     heading = strings.workStopped;
-    detail = strings.stoppedSafelyNote;
   } else if (resultKind == UsbResultKind.added) {
     tone = UsbStageTone.success;
-    stage = strings.s02Done;
     heading = strings.translationAdded;
     final counts = addedCounts ??
         const UsbAddedCounts(
@@ -242,9 +234,7 @@ UsbViewState projectUsbView({
         : strings.resultOpenGame;
   } else if (resultKind == UsbResultKind.removed) {
     tone = UsbStageTone.success;
-    stage = strings.s02Done;
     heading = strings.translationRemoved;
-    detail = strings.readsChineseAgain;
     items = [
       if (removedCount > 0)
         strings.originalFilesRestored(count: '$removedCount')
@@ -256,21 +246,14 @@ UsbViewState projectUsbView({
         : strings.removedLoginNote;
   } else if (resultKind == UsbResultKind.failed) {
     tone = UsbStageTone.warning;
-    stage = strings.s02NeedsAttention;
     heading = strings.workStopped;
-    detail = strings.failedStatus;
     errorText = error != null ? error.format(strings) : strings.unexpectedError;
   } else {
-    stage = connected ? '' : strings.usbWaiting;
     heading = connected ? strings.usbReadyHeading : strings.usbWaitingHeading;
     detail = blocker.isNotEmpty
         ? blocker
         : (connected ? strings.usbReadyHint : strings.usbWaitingHint);
   }
-
-  final slashIndex = stage.indexOf('/');
-  final stageLabel =
-      slashIndex >= 0 ? stage.substring(slashIndex + 1).trim() : stage;
 
   final againText = switch (resultKind) {
     UsbResultKind.added || UsbResultKind.removed => strings.runAgain,
@@ -289,7 +272,6 @@ UsbViewState projectUsbView({
       error.keys[0] == 'error_run_missing';
 
   return UsbViewState(
-    stage: stageLabel,
     tone: tone,
     heading: heading,
     detail: detail,
@@ -440,18 +422,12 @@ class UsbController extends ChangeNotifier {
     }
     if (_freeBytes! < minFreeBytes) {
       final gb = (_freeBytes! / (1024 * 1024 * 1024)).toStringAsFixed(1);
-      return strings.driveFreeNotEnough(free: gb);
+      return strings.driveFreeNotEnough(
+        free: gb,
+        need: '${minFreeBytes ~/ (1024 * 1024 * 1024)}',
+      );
     }
     return '';
-  }
-
-  String spaceLabelText(AceStrings strings) {
-    final blocker = blockerText(strings);
-    if (blocker.isNotEmpty) {
-      return blocker;
-    }
-    final gb = ((_freeBytes ?? 0) / (1024 * 1024 * 1024)).toStringAsFixed(1);
-    return strings.driveFree(free: gb);
   }
 
   String? driverStatusText(AceStrings strings) {

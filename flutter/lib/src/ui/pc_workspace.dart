@@ -164,7 +164,7 @@ class _PcWorkspaceState extends State<PcWorkspace> {
       context,
       title: widget.strings.removeTheTranslationQuestion,
       message: widget.strings.pcRemoveConfirmation,
-      confirmLabel: widget.strings.removeTheTranslation,
+      confirmLabel: widget.strings.removeTranslation,
       cancelLabel: widget.strings.cancel,
     );
     if (confirmed == true) {
@@ -188,7 +188,6 @@ class _PcWorkspaceState extends State<PcWorkspace> {
         final statusCard = _PcStatusCard(
           strings: strings,
           view: view,
-          lastOperationLine: ctrl.lastOperationLine,
           onInstall: () =>
               ctrl.runAction(PcAction.install, language: widget.locale),
           onCheck: () => ctrl.runAction(
@@ -207,8 +206,8 @@ class _PcWorkspaceState extends State<PcWorkspace> {
           strings: strings,
           view: view,
           workDir: ctrl.workDir,
-          spaceText: ctrl.spaceLabel(strings),
-          hasSpaceBlocker: blocker.isNotEmpty,
+          spaceWarning: view.detail == blocker ? '' : blocker,
+          hasGame: ctrl.gameDir != null,
           locale: widget.locale,
           onPickGame: () => ctrl.pickGameFolder(strings),
           onPickWorkDir: () => ctrl.pickWorkDir(strings),
@@ -235,7 +234,6 @@ class _PcWorkspaceState extends State<PcWorkspace> {
             AceActivityCard(
               title: strings.patchingActivity,
               text: ctrl.logs.join('\n'),
-              placeholder: strings.newMessagesAppearHereAsWeWork,
               showSendLog: view.showActivitySendLog,
               sendLogLabel: strings.sendLog,
               scrollController: _logScrollController,
@@ -253,7 +251,6 @@ class _PcStatusCard extends StatelessWidget {
   const _PcStatusCard({
     required this.strings,
     required this.view,
-    required this.lastOperationLine,
     required this.onInstall,
     required this.onCheck,
     required this.showLauncherNote,
@@ -264,7 +261,6 @@ class _PcStatusCard extends StatelessWidget {
 
   final AceStrings strings;
   final PcViewState view;
-  final String lastOperationLine;
   final VoidCallback onInstall;
   final VoidCallback onCheck;
   final bool showLauncherNote;
@@ -277,8 +273,12 @@ class _PcStatusCard extends StatelessWidget {
     final stateTone = switch (view.stateTone) {
       PcStateTone.success => AceTone.success,
       PcStateTone.warning => AceTone.warning,
-      PcStateTone.muted => AceTone.subtle,
       PcStateTone.disabled => AceTone.disabled,
+    };
+    final headingTone = switch (view.resultKind) {
+      PcResultKind.added || PcResultKind.removed => AceTone.success,
+      PcResultKind.failed => AceTone.warning,
+      null => view.attentionHeading ? AceTone.warning : AceTone.neutral,
     };
 
     final showBottom = view.showProgress || view.showActions;
@@ -291,27 +291,22 @@ class _PcStatusCard extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (view.resultKind != null)
-                AceStatusPill(
-                  label: view.resultText,
-                  tone: view.resultKind == PcResultKind.failed
-                      ? AceTone.error
-                      : AceTone.success,
-                )
-              else if (view.showStateLabel)
+              if (view.showStateLabel)
                 AceStatusPill(
                   label: view.stateText,
                   tone: stateTone,
                   liveRegion: true,
                 ),
               if (view.showHeading) ...[
-                const SizedBox(height: AceSpace.sm),
-                Text(
-                  view.heading,
-                  style: AceType.heading.copyWith(
-                    color: view.attentionHeading
-                        ? AceColors.warning
-                        : AceColors.ink,
+                if (view.showStateLabel)
+                  const SizedBox(height: AceSpace.sm),
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    view.heading,
+                    style: AceType.heading.copyWith(
+                      color: headingTone.foreground,
+                    ),
                   ),
                 ),
               ],
@@ -343,13 +338,6 @@ class _PcStatusCard extends StatelessWidget {
                   style: AceType.body.copyWith(color: AceColors.warning),
                 ),
               ],
-              if (view.showChecklist) ...[
-                const SizedBox(height: AceSpace.sm),
-                Text(
-                  strings.pcSetupTip,
-                  style: AceType.body.copyWith(color: AceColors.textMuted),
-                ),
-              ],
             ],
           ),
           if (showBottom)
@@ -360,7 +348,6 @@ class _PcStatusCard extends StatelessWidget {
                 if (view.showProgress)
                   AceProgressSection(
                     primaryLine: view.elapsedLine,
-                    secondaryLine: lastOperationLine,
                   )
                 else
                   Wrap(
@@ -395,9 +382,6 @@ class _PcStatusCard extends StatelessWidget {
                       if (view.removeEnabled)
                         TextButton(
                           onPressed: onRemove,
-                          style: TextButton.styleFrom(
-                            foregroundColor: AceColors.error,
-                          ),
                           child: Text(strings.removeTranslation),
                         ),
                       ],
@@ -416,8 +400,8 @@ class _PcSetupCard extends StatelessWidget {
     required this.strings,
     required this.view,
     required this.workDir,
-    required this.spaceText,
-    required this.hasSpaceBlocker,
+    required this.spaceWarning,
+    required this.hasGame,
     required this.locale,
     required this.onPickGame,
     required this.onPickWorkDir,
@@ -427,8 +411,8 @@ class _PcSetupCard extends StatelessWidget {
   final AceStrings strings;
   final PcViewState view;
   final String workDir;
-  final String spaceText;
-  final bool hasSpaceBlocker;
+  final String spaceWarning;
+  final bool hasGame;
   final AceLocale locale;
   final VoidCallback onPickGame;
   final VoidCallback onPickWorkDir;
@@ -445,7 +429,9 @@ class _PcSetupCard extends StatelessWidget {
           const SizedBox(height: AceSpace.sm),
           AceFolderField(
             label: strings.pcGameFolderLabel,
-            buttonLabel: strings.pcChooseFolder,
+            buttonLabel: hasGame
+                ? strings.changeFolder
+                : strings.pcChooseFolder,
             pathText: view.gameLabel,
             enabled: view.gameEnabled,
             onPressed: onPickGame,
@@ -458,13 +444,11 @@ class _PcSetupCard extends StatelessWidget {
             enabled: view.folderEnabled,
             onPressed: onPickWorkDir,
           ),
-          if (spaceText.isNotEmpty) ...[
+          if (spaceWarning.isNotEmpty) ...[
             const SizedBox(height: AceSpace.xxs),
             Text(
-              spaceText,
-              style: AceType.body.copyWith(
-                color: hasSpaceBlocker ? AceColors.error : AceColors.textMuted,
-              ),
+              spaceWarning,
+              style: AceType.body.copyWith(color: AceColors.error),
             ),
           ],
           const SizedBox(height: AceSpace.sm),

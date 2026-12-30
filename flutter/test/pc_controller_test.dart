@@ -191,7 +191,7 @@ void main() {
       await controller.refreshSpace();
       expect(
         controller.blocker(strings),
-        equals(strings.driveFreeNotEnough(free: '4.0')),
+        equals(strings.driveFreeNotEnough(free: '4.0', need: '4')),
       );
       expect(
         controller.buildView(strings, AceLocale.en).installEnabled,
@@ -229,7 +229,7 @@ void main() {
         await controller.refreshSpace();
         expect(
           controller.blocker(strings),
-          equals(strings.driveFreeNotEnough(free: '5.0')),
+          equals(strings.driveFreeNotEnough(free: '5.0', need: '5')),
         );
         expect(
           controller.buildView(strings, AceLocale.en).installEnabled,

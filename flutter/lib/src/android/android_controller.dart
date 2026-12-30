@@ -9,7 +9,6 @@ import '../generated/strings.g.dart';
 import '../support/patcher_log.dart';
 import '../shared/time_format.dart';
 import 'android_models.dart';
-import 'android_view_model.dart';
 
 export '../shared/time_format.dart' show elapsedText, formatLiveLogLine;
 
@@ -61,6 +60,16 @@ abstract interface class AndroidHostClient {
   Future<void> forgetWirelessPairing();
   Future<bool> openRecoveryApkInstaller(String recoveryId);
   Future<bool> openUpdateApkInstaller(String fileName);
+  Future<bool> canRequestPackageInstalls();
+  Future<bool> openUnknownAppSourcesSettings();
+  Future<AndroidUpdateDownloadResult> downloadAndVerifyUpdateApk({
+    required String url,
+    required String expectedVersion,
+    required int expectedBytes,
+    String? expectedSha256,
+  });
+  Future<bool> cancelUpdateDownload();
+  Future<bool> deleteUpdateApk(String fileName);
   Future<bool> openGame();
   Future<bool> openUrl(String url);
   Future<String?> getDeviceId();
@@ -202,6 +211,35 @@ class PluginAndroidHostClient implements AndroidHostClient {
       _plugin.openUpdateApkInstaller(fileName);
 
   @override
+  Future<bool> canRequestPackageInstalls() =>
+      _plugin.canRequestPackageInstalls();
+
+  @override
+  Future<bool> openUnknownAppSourcesSettings() =>
+      _plugin.openUnknownAppSourcesSettings();
+
+  @override
+  Future<AndroidUpdateDownloadResult> downloadAndVerifyUpdateApk({
+    required String url,
+    required String expectedVersion,
+    required int expectedBytes,
+    String? expectedSha256,
+  }) =>
+      _plugin.downloadAndVerifyUpdateApk(
+        url: url,
+        expectedVersion: expectedVersion,
+        expectedBytes: expectedBytes,
+        expectedSha256: expectedSha256,
+      );
+
+  @override
+  Future<bool> cancelUpdateDownload() => _plugin.cancelUpdateDownload();
+
+  @override
+  Future<bool> deleteUpdateApk(String fileName) =>
+      _plugin.deleteUpdateApk(fileName);
+
+  @override
   Future<bool> openGame() => _plugin.openGame();
 
   @override
@@ -269,6 +307,10 @@ class AndroidController extends ChangeNotifier {
   AndroidShortcutAction? _pendingShortcut;
   String? _lastError;
   AndroidUpdateInfo? _updateInfo;
+  AndroidUpdatePhase _updatePhase = AndroidUpdatePhase.idle;
+  double? _updateDownloadProgress;
+  int? _updateDownloadPercent;
+  String? _verifiedUpdateApkName;
   final List<String> _liveMessages = <String>[];
   DateTime? _runStartedAt;
   Duration _elapsed = Duration.zero;
@@ -312,6 +354,30 @@ class AndroidController extends ChangeNotifier {
   AndroidShortcutAction? get pendingShortcut => _pendingShortcut;
   String? get lastError => _lastError;
   AndroidUpdateInfo? get updateInfo => _updateInfo;
+  AndroidUpdatePhase get updatePhase => _updatePhase;
+  double? get updateDownloadProgress =>
+      _updatePhase == AndroidUpdatePhase.downloading
+          ? _updateDownloadProgress
+          : null;
+  int? get updateDownloadPercent =>
+      _updatePhase == AndroidUpdatePhase.downloading
+          ? _updateDownloadPercent
+          : null;
+  bool get updateBusy =>
+      _updatePhase == AndroidUpdatePhase.downloading ||
+      _updatePhase == AndroidUpdatePhase.verifying;
+  bool get updateInstalling => updateBusy || _verifiedUpdateApkName != null;
+  /// Whether unfinished work must end before the patcher replaces itself. [pendingWork] covers a patch,
+  /// a setup and an emergency restore. The saved normal game APK does not count: without root it stays
+  /// for good after a patch, so `recoveryMaterial.any` would block every update.
+  bool get updateBlockedByWork =>
+      busy ||
+      flowActive ||
+      pendingWork ||
+      (_reopenState?.recoveryMaterial.patch ?? false) ||
+      (_reopenState?.recoveryMaterial.setup ?? false) ||
+      route == AndroidScreenRoute.emergencyRestore ||
+      route == AndroidScreenRoute.stopCard;
   List<String> get liveMessages => List<String>.unmodifiable(_liveMessages);
   Duration get elapsed => _elapsed;
   Duration get resultDuration => _resultDuration;
@@ -407,6 +473,18 @@ class AndroidController extends ChangeNotifier {
         await _refreshReopenState();
       }
       _notify();
+      if (_updatePhase == AndroidUpdatePhase.awaitingInstallPermission &&
+          _verifiedUpdateApkName != null) {
+        var allowed = false;
+        try {
+          allowed = await _host.canRequestPackageInstalls();
+        } catch (_) {
+          allowed = false;
+        }
+        if (allowed) {
+          await _launchVerifiedUpdateInstaller();
+        }
+      }
     } catch (error) {
       _lastError = error.toString();
       _notify();
@@ -842,6 +920,9 @@ class AndroidController extends ChangeNotifier {
   /// quiet and only an available update populates [updateInfo]. Calling this
   /// manually while a silent check is in flight promotes it so its result is shown.
   Future<AndroidUpdateInfo?> checkForUpdates({bool silent = false}) async {
+    if (updateInstalling) {
+      return _updateInfo;
+    }
     if (silent && (_updateInfo?.available ?? false)) {
       return _updateInfo;
     }
@@ -854,6 +935,7 @@ class AndroidController extends ChangeNotifier {
     }
     _updateChecking = true;
     _updateCheckSilent = silent;
+    _updatePhase = AndroidUpdatePhase.checking;
     _notify();
     try {
       final info = _onCheckUpdate != null
@@ -876,24 +958,257 @@ class AndroidController extends ChangeNotifier {
     } finally {
       _updateChecking = false;
       _updateCheckSilent = false;
+      if (_updatePhase == AndroidUpdatePhase.checking) {
+        _updatePhase = AndroidUpdatePhase.idle;
+      }
       _notify();
     }
   }
 
-  /// Launch the update APK installer or release download URL for [updateInfo].
-  Future<bool> openUpdateDownload() async {
+  Future<bool> _isWorkBlockingUpdate() async {
+    if (updateBlockedByWork) {
+      return true;
+    }
+    try {
+      if (await _host.isPatchServiceWorking()) {
+        _serviceWorking = true;
+        return true;
+      }
+      await _refreshReopenState();
+      return updateBlockedByWork;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  AndroidUpdateInfo _availableNonErrorInfo(
+    AndroidUpdateInfo info,
+    AceStrings strings, {
+    String? apkFileName,
+  }) {
+    return AndroidUpdateInfo(
+      available: true,
+      latestVersion: info.latestVersion,
+      changelog: info.changelog,
+      downloadUrl: info.downloadUrl,
+      bytes: info.bytes,
+      sha256: info.sha256,
+      apkFileName: apkFileName,
+      message: strings.aNewerPatcherVersionIsAvailable,
+      isError: false,
+    );
+  }
+
+  Future<void> _clearVerifiedUpdateApk() async {
+    final fileName = _verifiedUpdateApkName;
+    _verifiedUpdateApkName = null;
+    if (fileName == null || fileName.isEmpty) {
+      return;
+    }
+    try {
+      await _host.deleteUpdateApk(fileName);
+    } catch (_) {
+      // Best-effort cleanup of cached update APK.
+    }
+  }
+
+  /// Download, verify, and launch the system installer for [updateInfo] in-app.
+  Future<bool> downloadAndInstallUpdate() async {
     final info = _updateInfo;
-    if (info == null) {
+    if (info == null || !info.available || updateBusy) {
       return false;
     }
-    if (info.apkFileName != null && info.apkFileName!.isNotEmpty) {
-      return _host.openUpdateApkInstaller(info.apkFileName!);
+    final strings = AceStrings(_locale);
+    if (await _isWorkBlockingUpdate()) {
+      _updateInfo = info.withError(strings.finishPatchingOrRecoveryBefore);
+      _updatePhase = AndroidUpdatePhase.idle;
+      _updateDownloadPercent = null;
+      _updateDownloadProgress = null;
+      _notify();
+      return false;
     }
-    if (info.downloadUrl != null && info.downloadUrl!.isNotEmpty) {
-      return _host.openUrl(info.downloadUrl!);
+    if (_verifiedUpdateApkName != null ||
+        (info.apkFileName != null && info.apkFileName!.isNotEmpty)) {
+      _verifiedUpdateApkName ??= info.apkFileName;
+      return await _launchVerifiedUpdateInstaller();
     }
-    return false;
+    final downloadUrl = info.downloadUrl;
+    final latestVersion = info.latestVersion;
+    final bytes = info.bytes;
+    if (downloadUrl == null ||
+        downloadUrl.isEmpty ||
+        latestVersion == null ||
+        latestVersion.isEmpty ||
+        bytes == null ||
+        bytes <= 0) {
+      _updateInfo = info.withError(strings.theReleaseInformationCouldNotBe);
+      _notify();
+      return false;
+    }
+
+    _updatePhase = AndroidUpdatePhase.downloading;
+    _updateDownloadPercent = 0;
+    _updateDownloadProgress = 0.0;
+    _updateInfo = _availableNonErrorInfo(info, strings);
+    _notify();
+
+    AndroidUpdateDownloadResult result;
+    try {
+      result = await _host.downloadAndVerifyUpdateApk(
+        url: downloadUrl,
+        expectedVersion: latestVersion,
+        expectedBytes: bytes,
+        expectedSha256: info.sha256,
+      );
+    } catch (_) {
+      result = const AndroidUpdateDownloadResult(
+        ok: false,
+        errorCode: 'download_failed',
+      );
+    }
+
+    if (_disposed) {
+      if (result.ok && result.fileName != null && result.fileName!.isNotEmpty) {
+        unawaited(_host.deleteUpdateApk(result.fileName!));
+      }
+      return false;
+    }
+
+    if (!result.ok || result.fileName == null || result.fileName!.isEmpty) {
+      _updatePhase = AndroidUpdatePhase.idle;
+      _updateDownloadPercent = null;
+      _updateDownloadProgress = null;
+      final current = _updateInfo ?? info;
+      if (result.errorCode == 'cancelled') {
+        _updateInfo = _availableNonErrorInfo(current, strings);
+        _notify();
+        return false;
+      }
+      final msg = switch (result.errorCode) {
+        'storage' => strings.selfUpdateStorage,
+        'incompatible' => strings.selfUpdateIncompatible,
+        _ => strings.selfUpdateDownloadFailed,
+      };
+      _updateInfo = current.withError(msg);
+      _notify();
+      return false;
+    }
+
+    _verifiedUpdateApkName = result.fileName!;
+    _updateInfo = _availableNonErrorInfo(
+      _updateInfo ?? info,
+      strings,
+      apkFileName: result.fileName!,
+    );
+    return await _launchVerifiedUpdateInstaller();
   }
+
+  Future<bool> _launchVerifiedUpdateInstaller() async {
+    final fileName = _verifiedUpdateApkName;
+    if (fileName == null || fileName.isEmpty) {
+      _updatePhase = AndroidUpdatePhase.idle;
+      _updateDownloadPercent = null;
+      _updateDownloadProgress = null;
+      _notify();
+      return false;
+    }
+    final strings = AceStrings(_locale);
+    if (await _isWorkBlockingUpdate()) {
+      await _clearVerifiedUpdateApk();
+      _updatePhase = AndroidUpdatePhase.idle;
+      _updateDownloadPercent = null;
+      _updateDownloadProgress = null;
+      _updateInfo = _updateInfo?.withError(
+        strings.finishPatchingOrRecoveryBefore,
+      );
+      _notify();
+      return false;
+    }
+    var allowed = false;
+    try {
+      allowed = await _host.canRequestPackageInstalls();
+    } catch (_) {
+      allowed = false;
+    }
+    if (!allowed) {
+      _updatePhase = AndroidUpdatePhase.awaitingInstallPermission;
+      _updateDownloadPercent = null;
+      _updateDownloadProgress = null;
+      _notify();
+      return false;
+    }
+    var opened = false;
+    try {
+      opened = await _host.openUpdateApkInstaller(fileName);
+    } catch (_) {
+      opened = false;
+    }
+    _updatePhase = AndroidUpdatePhase.idle;
+    _updateDownloadPercent = null;
+    _updateDownloadProgress = null;
+    if (!opened) {
+      await _clearVerifiedUpdateApk();
+      _updateInfo = _updateInfo?.withError(
+        strings.selfUpdateInstallerUnavailable,
+      );
+      _notify();
+      return false;
+    }
+    _verifiedUpdateApkName = null;
+    _updateInfo = _updateInfo?.copyWith(clearApkFileName: true);
+    _notify();
+    return true;
+  }
+
+  /// Open Android's Install unknown apps settings screen for the patcher.
+  Future<bool> openUnknownAppSourcesForUpdate() async {
+    var opened = false;
+    try {
+      opened = await _host.openUnknownAppSourcesSettings();
+    } catch (_) {
+      opened = false;
+    }
+    if (!opened) {
+      await _clearVerifiedUpdateApk();
+      _updatePhase = AndroidUpdatePhase.idle;
+      _updateDownloadPercent = null;
+      _updateDownloadProgress = null;
+      _updateInfo = _updateInfo?.withError(
+        AceStrings(_locale).selfUpdateInstallerUnavailable,
+      );
+      _notify();
+      return false;
+    }
+    return true;
+  }
+
+  /// Cancel an in-flight update download or dismiss the install-permission wait.
+  Future<void> cancelUpdateDownload() async {
+    if (updateBusy) {
+      try {
+        await _host.cancelUpdateDownload();
+      } catch (_) {
+        // Best-effort cancellation signal.
+      }
+      return;
+    }
+    if (_updatePhase == AndroidUpdatePhase.awaitingInstallPermission) {
+      await _clearVerifiedUpdateApk();
+      _updatePhase = AndroidUpdatePhase.idle;
+      _updateDownloadPercent = null;
+      _updateDownloadProgress = null;
+      if (_updateInfo != null && _updateInfo!.available) {
+        _updateInfo = _availableNonErrorInfo(
+          _updateInfo!,
+          AceStrings(_locale),
+        );
+      }
+      _notify();
+    }
+  }
+
+  /// Launch the in-app update download and installer flow for [updateInfo].
+  Future<bool> openUpdateDownload() => downloadAndInstallUpdate();
 
   /// Open the community Discord support invite in a browser or Discord app.
   Future<bool> openDiscordSupport() async {
@@ -929,9 +1244,21 @@ class AndroidController extends ChangeNotifier {
 
   /// Dismiss the update prompt card.
   void clearUpdateInfo() {
-    if (_updateInfo == null) {
+    if (updateBusy) {
       return;
     }
+    if (_verifiedUpdateApkName != null) {
+      unawaited(_clearVerifiedUpdateApk());
+    }
+    if (_updateInfo == null &&
+        _updatePhase == AndroidUpdatePhase.idle &&
+        _updateDownloadPercent == null &&
+        _updateDownloadProgress == null) {
+      return;
+    }
+    _updatePhase = AndroidUpdatePhase.idle;
+    _updateDownloadPercent = null;
+    _updateDownloadProgress = null;
     _updateInfo = null;
     _notify();
   }
@@ -969,12 +1296,23 @@ class AndroidController extends ChangeNotifier {
     final latestVersion = decoded['latest_version'] as String?;
     final downloadUrl = decoded['download_url'] as String?;
     final changelog = (decoded['changelog'] as String?) ?? '';
+    final bytes = (decoded['bytes'] as num?)?.toInt();
+    final sha256 = decoded['sha256'] as String?;
     return switch (outcome) {
-      'available' when available && downloadUrl != null => AndroidUpdateInfo(
+      'available'
+          when available &&
+              downloadUrl != null &&
+              latestVersion != null &&
+              latestVersion.isNotEmpty &&
+              bytes != null &&
+              bytes > 0 =>
+        AndroidUpdateInfo(
           available: true,
           latestVersion: latestVersion,
           changelog: changelog,
           downloadUrl: downloadUrl,
+          bytes: bytes,
+          sha256: sha256,
           message: strings.aNewerPatcherVersionIsAvailable,
         ),
       'up_to_date' => AndroidUpdateInfo(
@@ -1010,6 +1348,7 @@ class AndroidController extends ChangeNotifier {
       );
       request.headers.set(HttpHeaders.acceptHeader, 'application/vnd.github+json');
       request.headers.set(HttpHeaders.userAgentHeader, 'hok-ace-patcher');
+      request.headers.set('X-GitHub-Api-Version', '2022-11-28');
       final response = await request.close().timeout(const Duration(seconds: 10));
       if (response.statusCode == 403 || response.statusCode == 429) {
         return AndroidUpdateInfo(
@@ -1271,7 +1610,7 @@ class AndroidController extends ChangeNotifier {
         requestJson: jsonEncode(request),
         provider: _provider,
         title: strings.communityPatcherHokAce,
-        text: androidStagePillLabel(strings.s03Working),
+        text: strings.statusWorking,
         cancelLabel: strings.stopSafely,
       );
     } on WorkerStartRefusedException {
@@ -1450,6 +1789,42 @@ class AndroidController extends ChangeNotifier {
           _pendingShortcut = shortcut;
           _notify();
         }
+      case AndroidEventType.updateDownloadProgress:
+        if (!updateBusy) {
+          return;
+        }
+        if (event.phase == 'verifying') {
+          _updatePhase = AndroidUpdatePhase.verifying;
+          _updateDownloadPercent = 100;
+          _updateDownloadProgress = null;
+          _notify();
+          return;
+        }
+        _updatePhase = AndroidUpdatePhase.downloading;
+        int? percent = event.percent;
+        if (percent == null &&
+            event.received != null &&
+            event.total != null &&
+            event.total! > 0) {
+          percent = ((event.received! * 100) / event.total!).round();
+        }
+        if (percent != null) {
+          final clamped = percent.clamp(0, 100);
+          _updateDownloadPercent = clamped;
+          _updateDownloadProgress = clamped / 100.0;
+        } else {
+          _updateDownloadPercent = null;
+          _updateDownloadProgress = null;
+        }
+        _notify();
+      case AndroidEventType.updateInstallResult:
+        _verifiedUpdateApkName = null;
+        if (event.failed == true && _updateInfo != null) {
+          _updateInfo = _updateInfo!.withError(
+            AceStrings(_locale).selfUpdateInstallFailed,
+          );
+          _notify();
+        }
       case AndroidEventType.unknown:
         break;
     }
@@ -1560,6 +1935,14 @@ class AndroidController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    if (updateBusy) {
+      unawaited(_host.cancelUpdateDownload());
+    }
+    if (_verifiedUpdateApkName != null) {
+      final fileName = _verifiedUpdateApkName!;
+      _verifiedUpdateApkName = null;
+      unawaited(_host.deleteUpdateApk(fileName));
+    }
     _stopElapsedTimer(resetRun: true);
     unawaited(_eventSub?.cancel());
     _eventSub = null;

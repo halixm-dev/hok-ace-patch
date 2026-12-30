@@ -31,6 +31,10 @@ class AceSegmentedButton extends StatelessWidget {
         style: OutlinedButton.styleFrom(
           backgroundColor: selected ? AceColors.panelBottom : AceColors.surface,
           foregroundColor: selected ? AceColors.onPanel : AceColors.ink,
+          disabledBackgroundColor: selected
+              ? AceColors.disabledFill
+              : AceColors.surface,
+          disabledForegroundColor: AceColors.disabledText,
         ),
         child: Text(label),
       ),

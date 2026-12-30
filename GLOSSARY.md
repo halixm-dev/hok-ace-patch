@@ -165,7 +165,7 @@ One watched run in the PC edition itself that tests a single change and ends in 
 _Avoid_: device cycle (that is the phone's), PC test
 
 **Allowlist**:
-The config bins a cycle has cleared for translation, per edition: a device cycle clears a bin for the mobile edition (one today, the Official recommendation lineups), a PC cycle for the PC edition (none yet).
+The config bins a cycle has cleared for translation, per edition: a device cycle clears a bin for the mobile edition (three today: Official recommendation lineups `F79FB1A213A9DA90`, Super Weekend room perks `9E924AAB5066EE19`, and card-pack covers `9E45602F1857539D`), a PC cycle for the PC edition (none yet).
 _Avoid_: safe list, whitelist
 
 **Candidate queue**:

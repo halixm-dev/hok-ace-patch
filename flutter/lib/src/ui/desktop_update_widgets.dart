@@ -245,7 +245,7 @@ class DesktopUpdateSection extends StatelessWidget {
               style: AceType.body,
             ),
             const SizedBox(height: AceSpace.xs),
-            LinearProgressIndicator(value: controller.downloadProgress),
+            AceProgressBar(value: controller.downloadProgress),
           ] else if (info != null) ...[
             Text(
               !info.isError &&
@@ -291,7 +291,7 @@ class DesktopUpdateSection extends StatelessWidget {
               runSpacing: AceSpace.xs,
               children: [
                 if (info.available)
-                  FilledButton(
+                  OutlinedButton(
                     key: const ValueKey<String>(
                       'desktop-download-update-button',
                     ),

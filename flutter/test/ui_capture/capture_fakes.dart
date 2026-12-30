@@ -590,6 +590,27 @@ class CaptureAndroidHost implements AndroidHostClient {
   Future<bool> openUpdateApkInstaller(String fileName) async => true;
 
   @override
+  Future<bool> canRequestPackageInstalls() async => true;
+
+  @override
+  Future<bool> openUnknownAppSourcesSettings() async => true;
+
+  @override
+  Future<AndroidUpdateDownloadResult> downloadAndVerifyUpdateApk({
+    required String url,
+    required String expectedVersion,
+    required int expectedBytes,
+    String? expectedSha256,
+  }) async =>
+      const AndroidUpdateDownloadResult(ok: true, fileName: 'update.apk');
+
+  @override
+  Future<bool> cancelUpdateDownload() async => true;
+
+  @override
+  Future<bool> deleteUpdateApk(String fileName) async => true;
+
+  @override
   Future<bool> openGame() async {
     openGameCalls += 1;
     return openGameResult;

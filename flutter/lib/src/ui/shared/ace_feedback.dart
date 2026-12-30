@@ -48,7 +48,6 @@ class AceLogBox extends StatelessWidget {
   const AceLogBox({
     super.key,
     required this.text,
-    this.isPlaceholder = false,
     this.height,
     this.maxHeight,
     this.scrollController,
@@ -59,7 +58,6 @@ class AceLogBox extends StatelessWidget {
   });
 
   final String text;
-  final bool isPlaceholder;
   final double? height;
   final double? maxHeight;
   final ScrollController? scrollController;
@@ -70,9 +68,7 @@ class AceLogBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = AceType.log.copyWith(
-      color: isPlaceholder ? AceColors.textMuted : AceColors.ink,
-    );
+    final style = AceType.log.copyWith(color: AceColors.ink);
     Widget content = selectable
         ? SelectableText(text, style: style)
         : Text(text, style: style);
@@ -113,7 +109,6 @@ class AceActivityCard extends StatelessWidget {
     super.key,
     required this.title,
     required this.text,
-    this.placeholder,
     this.showSendLog = false,
     this.sendLogLabel = '',
     this.onSendLog,
@@ -125,7 +120,6 @@ class AceActivityCard extends StatelessWidget {
 
   final String title;
   final String text;
-  final String? placeholder;
   final bool showSendLog;
   final String sendLogLabel;
   final VoidCallback? onSendLog;
@@ -136,8 +130,6 @@ class AceActivityCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final empty = text.isEmpty;
-    final shownText = empty && placeholder != null ? placeholder! : text;
     return AceSurfaceCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -155,8 +147,7 @@ class AceActivityCard extends StatelessWidget {
           ),
           const SizedBox(height: AceSpace.xs),
           AceLogBox(
-            text: shownText,
-            isPlaceholder: empty && placeholder != null,
+            text: text,
             height: maxHeight == null ? 170 : null,
             maxHeight: maxHeight,
             scrollController: scrollController,

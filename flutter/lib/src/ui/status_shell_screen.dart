@@ -98,9 +98,6 @@ class _StatusShellScreenState extends State<StatusShellScreen> {
                               workBusy ||
                               (widget.desktopUpdateController?.installing ??
                                   false);
-                          final showTargetLockedNote =
-                              (usb?.pendingWork ?? false) &&
-                              !(usb?.busy ?? false);
                           final send = widget.sendDesktopLog;
                           final onSendLog = send == null
                               ? null
@@ -124,7 +121,6 @@ class _StatusShellScreenState extends State<StatusShellScreen> {
                                 showTargetSwitch: true,
                                 target: widget.target,
                                 targetLocked: targetLocked,
-                                showTargetLockedNote: showTargetLockedNote,
                                 onTargetChanged: widget.onTargetChanged,
                                 trailingAction:
                                     widget.desktopUpdateController != null
@@ -277,54 +273,40 @@ class _StatusCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ready = status?.bridgeReady ?? false;
-    final tone = loading
-        ? AceTone.subtle
-        : ready
-        ? AceTone.success
-        : AceTone.warning;
-    final chipText = loading
-        ? strings.checkingAndPreparingFiles
-        : ready
-        ? strings.readyWhenYouAre
-        : strings.workCouldNotStartCheckProvider(provider: 'hokace-bridge');
+    final errorDetail = status?.errorDetail;
 
     return AceSurfaceCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          AceStatusPill(label: chipText, tone: tone, liveRegion: true),
-          const SizedBox(height: AceSpace.sm),
-          Text(strings.statusReady, style: AceType.heading),
-          const SizedBox(height: AceSpace.xs),
-          if (status?.errorDetail != null)
-            AceNoticeBanner(
-              text: status!.errorDetail!,
-              tone: AceTone.error,
-              bordered: false,
-              textStyle: AceType.log,
-              width: double.infinity,
-            )
-          else if (status != null)
-            AceNoticeBanner(
-              text: '${strings.patcherVersion}: ${status!.coreVersion}',
-              backgroundColor: AceColors.surface,
-              foregroundColor: AceColors.ink,
-              borderColor: AceColors.cardEdge,
-              bordered: false,
-              textStyle: AceType.body,
-              width: double.infinity,
-            ),
-          const SizedBox(height: AceSpace.md),
           Semantics(
-            container: true,
-            button: true,
-            label: strings.tryAgain,
-            excludeSemantics: true,
-            child: FilledButton(
-              onPressed: loading ? null : onRefresh,
-              child: Text(strings.tryAgain),
+            liveRegion: true,
+            child: Text(
+              loading
+                  ? strings.pleaseWait
+                  : ready
+                  ? strings.statusReady
+                  : strings.patcherCouldNotStart,
+              style: AceType.heading,
             ),
           ),
+          if (loading) ...[
+            const SizedBox(height: AceSpace.md),
+            const AceProgressBar(),
+          ] else if (!ready) ...[
+            if (errorDetail != null) ...[
+              const SizedBox(height: AceSpace.sm),
+              AceNoticeBanner(
+                text: errorDetail,
+                tone: AceTone.error,
+                bordered: false,
+                textStyle: AceType.log,
+                width: double.infinity,
+              ),
+            ],
+            const SizedBox(height: AceSpace.md),
+            FilledButton(onPressed: onRefresh, child: Text(strings.tryAgain)),
+          ],
         ],
       ),
     );
@@ -349,12 +331,7 @@ class _LanguageCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(strings.language, style: AceType.heading),
-          const SizedBox(height: AceSpace.xs),
-          Text(
-            strings.languageNoteNoClear,
-            style: AceType.body.copyWith(color: AceColors.textMuted),
-          ),
-          const SizedBox(height: AceSpace.md),
+          const SizedBox(height: AceSpace.sm),
           AceLanguageSelector(locale: locale, onLocaleChanged: onLocaleChanged),
         ],
       ),

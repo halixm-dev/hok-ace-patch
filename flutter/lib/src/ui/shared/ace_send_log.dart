@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../generated/strings.g.dart';
 import '../../generated/tokens.g.dart';
 import 'ace_dialogs.dart';
+import 'ace_feedback.dart';
 
 /// Says what the log holds and who can read it, sends it only when the player agrees, and then shows
 /// the code to quote when asking for help. [send] returns that code, or null when it was not sent.
@@ -43,7 +44,7 @@ Future<void> showAceSendLogDialog(
               if (sent.connectionState != ConnectionState.done) ...[
                 Text(strings.sendingLog, style: style),
                 const SizedBox(height: AceSpace.sm),
-                const LinearProgressIndicator(),
+                const AceProgressBar(),
               ] else if (code == null)
                 Text(strings.logNotSent, style: style)
               else ...[

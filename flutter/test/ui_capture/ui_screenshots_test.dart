@@ -1002,8 +1002,13 @@ void main() {
             const JobEvent.failed(
               error: BridgeError(
                 code: 'device_error',
-                keys: ['error_device_disconnected'],
-                values: [],
+                keys: ['error_read_failed'],
+                values: [
+                  StringPair(
+                    key: 'output',
+                    value: 'USB connection dropped during transfer',
+                  ),
+                ],
                 detail: 'USB connection dropped during transfer',
               ),
             ),
@@ -1064,7 +1069,7 @@ void main() {
         ..discoverError = const BridgeError(
           code: 'session_state',
           keys: ['error_run_missing'],
-          values: [],
+          values: [StringPair(key: 'detail', value: r'D:\Gone')],
           detail: r'D:\Gone',
         )
         ..discardedRoots = const [r'D:\Gone'];

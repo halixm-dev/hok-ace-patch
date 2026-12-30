@@ -443,7 +443,6 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.byType(AlertDialog), findsNothing);
-        expect(find.text(en.pcOutcomeSuccess), findsOneWidget);
         expect(find.text(en.translationAdded), findsOneWidget);
       } finally {
         debugDefaultTargetPlatformOverride = null;
@@ -576,7 +575,7 @@ void main() {
         bridge.restoreForeignBase = true;
         await tester.tap(find.text('Remove translation'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text(en.removeTheTranslation));
+        await tester.tap(find.widgetWithText(FilledButton, en.removeTranslation));
         await tester.pumpAndSettle();
         banner = tester.widget<AceNoticeBanner>(find.byType(AceNoticeBanner));
         expect(banner.tone, AceTone.warning);
@@ -624,11 +623,9 @@ void main() {
     // Install English (triggers install + follow-up status)
     await tester.tap(find.text('Install'));
     await tester.pumpAndSettle();
-    expect(find.text('SUCCESS'), findsOneWidget);
-    final successText = tester.widget<Text>(find.text('SUCCESS'));
-    expect(successText.style?.fontSize, equals(AceType.label.fontSize));
-    expect(successText.style?.fontSize, isNot(equals(AceType.title.fontSize)));
-    expect(find.text('Translation added'), findsOneWidget);
+    final successHeading = tester.widget<Text>(find.text('Translation added'));
+    expect(successHeading.style?.color, equals(AceColors.success));
+    expect(find.byType(AceStatusPill), findsNothing);
     expect(
       find.widgetWithText(TextButton, 'Remove translation'),
       findsOneWidget,
@@ -641,7 +638,7 @@ void main() {
 
     await tester.tap(find.widgetWithText(FilledButton, 'Ganti bahasa'));
     await tester.pumpAndSettle();
-    expect(find.text('SUKSES'), findsOneWidget);
+    expect(find.text('Terjemahan diterapkan'), findsOneWidget);
 
     // Remove translation opens confirmation dialog (Cancel before Remove)
     await tester.tap(find.text('Hapus terjemahan'));
@@ -772,8 +769,9 @@ void main() {
     bridge.runningProcesses = const ['WXQ.exe'];
     await tester.tap(find.text('Check'));
     await tester.pumpAndSettle();
-    expect(find.text('FAILED'), findsOneWidget);
-    expect(find.text('Work stopped'), findsOneWidget);
+    final failedHeading = tester.widget<Text>(find.text('Work stopped'));
+    expect(failedHeading.style?.color, equals(AceColors.warning));
+    expect(find.byType(AceStatusPill), findsNothing);
     expect(find.textContaining('WXQ.exe'), findsWidgets);
     } finally {
       debugDefaultTargetPlatformOverride = null;
@@ -806,8 +804,8 @@ void main() {
     await tester.tap(find.text('Recover and install'));
     await tester.pump();
     expect(host.preventClose, isTrue);
-    expect(find.text('Installing…'), findsOneWidget);
     expect(find.text('Installing the translation'), findsOneWidget);
+    expect(find.byType(AceStatusPill), findsNothing);
 
     host.onCloseRequested?.call();
     await tester.pump();
@@ -822,7 +820,7 @@ void main() {
     bridge.holdJobCompleter!.complete();
     await tester.pumpAndSettle();
     expect(host.preventClose, isFalse);
-    expect(find.text('SUCCESS'), findsOneWidget);
+    expect(find.text('Translation added'), findsOneWidget);
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }

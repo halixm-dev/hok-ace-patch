@@ -79,6 +79,7 @@ void main() {
       final ready = project(ShellProviderKind.shizuku, _environment());
       expect(ready.needsAccess, isFalse);
       expect(ready.heading, strings.readyWhenYouAre);
+      expect(ready.detail, strings.readyBeforeStart);
       ready.onPrimaryPressed!();
       expect(calls.last, 'start');
     });
@@ -217,18 +218,6 @@ void main() {
         formatAndroidFreeSpaceLabel(1, nonBreaking: true),
         '<1\u00A0MB',
       );
-    });
-
-    test('androidStagePillLabel strips numbered stage prefixes', () {
-      const en = AceStrings(AceLocale.en);
-      const id = AceStrings(AceLocale.id);
-      expect(androidStagePillLabel(en.s03Working), 'IN PROGRESS');
-      expect(androidStagePillLabel(en.s03Done), 'DONE');
-      expect(androidStagePillLabel(en.s03NeedsAttention), 'NEEDS ATTENTION');
-      expect(androidStagePillLabel(id.s03Working), 'SEDANG BERJALAN');
-      expect(androidStagePillLabel(id.s03Done), 'SELESAI');
-      expect(androidStagePillLabel(id.s03NeedsAttention), 'PERLU PERHATIAN');
-      expect(androidStagePillLabel('  READY  '), 'READY');
     });
 
     test('formatAndroidBytes renders B, KB, and MB', () {
