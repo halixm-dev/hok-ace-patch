@@ -153,7 +153,8 @@ A cross-platform Flutter UI/UX polish pass aligned Android, PC, and USB around o
   `maxWidth: 1200` centering, `maxWidth: 440` dialogs with normalized padding, and white inset
   consent checkbox rows.
 - **Verification expectations:** After UI or string updates, run
-  `flutter_ui -- --check` (`hokace-devtools`), `research_checks -- check_ui_strings` (`hokace-core`),
+  `cargo run --locked --manifest-path rust/hokace/Cargo.toml -p hokace-devtools --bin flutter_ui -- --check`,
+  `cargo run --locked --manifest-path rust/hokace/Cargo.toml -p hokace-core --bin research_checks -- check_ui_strings`,
   `flutter analyze`, `flutter test`, and regenerate screenshots via `tools/capture_ui_screenshots.ps1` for visual
   review.
 

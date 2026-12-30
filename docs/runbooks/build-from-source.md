@@ -7,7 +7,10 @@ Set up, run, and build the Flutter + Rust patchers for Windows and Android. See 
 Install:
 
 - **Flutter** (stable channel)
-- **Rust** ([rustup](https://rustup.rs)), plus the `aarch64-linux-android` target for Android builds
+- **Rust** ([rustup](https://rustup.rs)), plus the `aarch64-linux-android` target for Android builds.
+  The repo's `cargo --manifest-path rust/hokace/Cargo.toml` commands run from the repo root, where rustup
+  uses your default toolchain. To use the pinned one, or if you have no default, set `RUSTUP_TOOLCHAIN` to
+  the `channel` in `rust/hokace/rust-toolchain.toml` first.
 - **Visual Studio C++ Build Tools** (for Windows builds)
 - **Android SDK platform 35 / NDK `28.2.13676358` / JDK 17** (for Android builds)
 
