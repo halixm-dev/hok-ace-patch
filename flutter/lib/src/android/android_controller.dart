@@ -1065,6 +1065,17 @@ class AndroidController extends ChangeNotifier {
     return false;
   }
 
+  /// End an attempt that unfinished work blocks, and delete its verified file.
+  Future<bool> _endBlockedUpdate() async {
+    await _clearVerifiedUpdateApk();
+    _updatePhase = AndroidUpdatePhase.idle;
+    _updateDownloadPercent = null;
+    _updateDownloadProgress = null;
+    _updateInfo = _updateInfo?.withError((strings) => strings.finishPatchingOrRecoveryBefore);
+    _notify();
+    return false;
+  }
+
   /// Download, verify, and launch the system installer for [updateInfo] in-app.
   Future<bool> downloadAndInstallUpdate() =>
       _runUpdateAttempt(_downloadAndInstallUpdate);
@@ -1074,7 +1085,12 @@ class AndroidController extends ChangeNotifier {
     if (info == null || !info.available || updateBusy) {
       return false;
     }
-    if (await _isWorkBlockingUpdate()) {
+    final blocked = await _isWorkBlockingUpdate();
+    // Close stays available during this check, so the player can dismiss the update.
+    if (_updateCancelled) {
+      return _endCancelledUpdate();
+    }
+    if (blocked) {
       _updateInfo = info.withError((strings) => strings.finishPatchingOrRecoveryBefore);
       _updatePhase = AndroidUpdatePhase.idle;
       _updateDownloadPercent = null;
@@ -1167,13 +1183,7 @@ class AndroidController extends ChangeNotifier {
       return false;
     }
     if (await _isWorkBlockingUpdate()) {
-      await _clearVerifiedUpdateApk();
-      _updatePhase = AndroidUpdatePhase.idle;
-      _updateDownloadPercent = null;
-      _updateDownloadProgress = null;
-      _updateInfo = _updateInfo?.withError((strings) => strings.finishPatchingOrRecoveryBefore);
-      _notify();
-      return false;
+      return _endBlockedUpdate();
     }
     var allowed = false;
     try {
@@ -1184,6 +1194,10 @@ class AndroidController extends ChangeNotifier {
     // Cancel can arrive after the download ends, when the host has nothing left to stop.
     if (_updateCancelled) {
       return _endCancelledUpdate();
+    }
+    // Start stays available during the permission check. The installer would end a patch that began there.
+    if (updateBlockedByWork) {
+      return _endBlockedUpdate();
     }
     if (!allowed) {
       _updatePhase = AndroidUpdatePhase.awaitingInstallPermission;
@@ -1309,6 +1323,7 @@ class AndroidController extends ChangeNotifier {
     if (updateBusy) {
       return;
     }
+    _updateCancelled = true;
     if (_verifiedUpdateApkName != null) {
       unawaited(_clearVerifiedUpdateApk());
     }

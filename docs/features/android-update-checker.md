@@ -43,7 +43,8 @@ in-app upgrade on a physical device remains to be verified.
 
 **2026-12-30 — One update attempt at a time.** A second tap during the first checks started a competing
 download, and Cancel after the file was verified still opened the installer. One attempt now owns the
-download and the installer, and a late Cancel deletes the file. When an update fails, the card announces the
+download and the installer, and a late Cancel deletes the file. *Close* during the first checks also ends the attempt, and a patch that
+starts during the install permission check stops the installer. When an update fails, the card announces the
 error and also offers *Download in browser*.
 
 **2026-12-30 — Update messages follow the language.** The update card kept the language of the last check

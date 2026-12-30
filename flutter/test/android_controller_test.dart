@@ -70,6 +70,7 @@ class _FakeAndroidHostClient implements AndroidHostClient {
   Object? openUrlError;
   Object? flowError;
   bool canRequestPackageInstallsResult = true;
+  void Function()? onCanRequestPackageInstalls;
   bool openUnknownAppSourcesResult = true;
   bool openUpdateApkInstallerResult = true;
   AndroidUpdateDownloadResult nextDownloadResult =
@@ -323,8 +324,10 @@ class _FakeAndroidHostClient implements AndroidHostClient {
   }
 
   @override
-  Future<bool> canRequestPackageInstalls() async =>
-      canRequestPackageInstallsResult;
+  Future<bool> canRequestPackageInstalls() async {
+    onCanRequestPackageInstalls?.call();
+    return canRequestPackageInstallsResult;
+  }
 
   @override
   Future<bool> openUnknownAppSourcesSettings() async {
@@ -1794,6 +1797,45 @@ void main() {
       );
       expect(await next, isTrue);
       expect(host.updateInstallerFiles, <String>['next.apk']);
+
+      // Start arrives during the permission check. The installer must not replace the running patcher.
+      host.onCanRequestPackageInstalls = () => unawaited(controller.startTranslate());
+      final blocked = controller.downloadAndInstallUpdate();
+      await Future<void>.delayed(Duration.zero);
+      downloads.last.complete(
+        const AndroidUpdateDownloadResult(ok: true, fileName: 'blocked.apk'),
+      );
+      expect(await blocked, isFalse);
+      expect(host.updateInstallerFiles, <String>['next.apk']);
+      expect(host.deletedUpdateApks, <String>['late.apk', 'blocked.apk']);
+      expect(controller.updateInfo?.isError, isTrue);
+    });
+
+    test('Close during the first check ends the update attempt', () async {
+      final host = _FakeAndroidHostClient();
+      final controller = AndroidController(
+        host: host,
+        onCheckUpdate: (_) async => AndroidUpdateInfo(
+          available: true,
+          latestVersion: '2.2.0.0',
+          downloadUrl: 'https://example.com/app.apk',
+          bytes: 2048,
+          message: (_) => 'A newer patcher version is available.',
+        ),
+      );
+      addTearDown(() async {
+        controller.dispose();
+        await host.close();
+      });
+      await controller.initialize(language: AceLocale.en, autoResume: false);
+      await controller.checkForUpdates();
+
+      final attempt = controller.downloadAndInstallUpdate();
+      controller.clearUpdateInfo();
+      expect(await attempt, isFalse);
+      expect(controller.updateInfo, isNull);
+      expect(controller.updatePhase, AndroidUpdatePhase.idle);
+      expect(host.updateInstallerFiles, isEmpty);
     });
 
     test('maps storage, incompatible, download_failed, installer unavailable, and updateInstallResult failures', () async {
