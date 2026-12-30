@@ -54,7 +54,10 @@ sees apps without a window. One of three messages follows:
 |---|---|---|
 | `pc_file_in_use_by` | Windows names at least one app | The apps, as `Name (file.exe)`, how to end one from Task Manager, and the file |
 | `pc_file_in_use` | A sharing violation, but the app let go before it was asked | Try again |
-| `pc_file_refused` | Access denied (WinError 5) and nobody holds the file | Run as administrator, then allow the patcher in the antivirus or *Ransomware protection* |
+| `pc_file_refused` | Access denied (WinError 5) and Windows names no app | Run as administrator, then allow the patcher in the antivirus or *Ransomware protection* |
+
+When a move or replace was refused, Windows does not say which of its two files was in the way. The message then
+shows the file the named app holds, or both when no app is named.
 
 The patcher never closes another app. Restart Manager does not see a folder held open (a File Explorer window or a
 terminal inside it) or a driver, so those end in the second or third message.

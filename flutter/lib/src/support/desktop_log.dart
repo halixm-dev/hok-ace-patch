@@ -286,16 +286,20 @@ class DesktopLog {
       _userFolder,
       (match) => '${match[1]}[user]',
     );
-    for (final name in {environment['USERNAME'], environment['COMPUTERNAME']}) {
-      if (name != null && name.length > 2) {
-        masked = masked.replaceAll(
-          RegExp(
-            '(?<!\\w)${RegExp.escape(name)}(?!\\w)',
-            caseSensitive: false,
-          ),
-          '[user]',
-        );
-      }
+    // The longer name first: masking `Li` would otherwise leave the rest of `LI-PC`.
+    final names = [
+      environment['USERNAME'] ?? '',
+      environment['COMPUTERNAME'] ?? '',
+    ]..sort((a, b) => b.length.compareTo(a.length));
+    for (final name in names.where((name) => name.isNotEmpty)) {
+      // Whole words only, and never the letter of a drive.
+      masked = masked.replaceAll(
+        RegExp(
+          '(?<!\\w)${RegExp.escape(name)}(?!\\w|:[\\\\/])',
+          caseSensitive: false,
+        ),
+        '[user]',
+      );
     }
     return masked;
   }

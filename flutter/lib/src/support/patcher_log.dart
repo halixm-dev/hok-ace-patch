@@ -21,7 +21,13 @@ class LogRelay {
   Future<String> send(String log) => post(Uri.parse(address), log);
 
   /// Exactly one request, never redirected: the log goes to the relay or nowhere.
-  static Future<String> postLog(Uri relay, String content) async {
+  /// [deadline] covers the wait for the answer and then the read of it, so a stalled relay cannot keep
+  /// Send log busy.
+  static Future<String> postLog(
+    Uri relay,
+    String content, {
+    Duration deadline = const Duration(seconds: 45),
+  }) async {
     final client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 15);
     try {
@@ -32,10 +38,8 @@ class LogRelay {
         ..headers.contentType = ContentType('text', 'plain', charset: 'utf-8')
         ..contentLength = body.length
         ..add(body);
-      final response = await request.close().timeout(
-        const Duration(seconds: 45),
-      );
-      final answer = await utf8.decodeStream(response);
+      final response = await request.close().timeout(deadline);
+      final answer = await utf8.decodeStream(response).timeout(deadline);
       if (response.statusCode != HttpStatus.ok) {
         throw HttpException('Log relay answered ${response.statusCode}');
       }

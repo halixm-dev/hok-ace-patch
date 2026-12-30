@@ -3341,8 +3341,8 @@
     },
     "pc_file_refused": {
       "platforms": ["windows"],
-      "en": "Windows does not let the patcher change a game file. No other app is using it.\n\n1. Close the patcher. Right-click it, and select Run as administrator. Then, try again.\n2. If this continues, allow the patcher in your antivirus or in Windows Security > Ransomware protection.\n\nFile: {file}",
-      "id": "Windows tidak mengizinkan patcher mengubah file game. Tidak ada aplikasi lain yang memakainya.\n\n1. Tutup patcher. Klik kanan patcher, lalu pilih Run as administrator. Coba lagi.\n2. Jika masih gagal, izinkan patcher di antivirus atau di Windows Security > Ransomware protection.\n\nFile: {file}",
+      "en": "Windows does not let the patcher change a game file. The patcher could not find an app that is using it.\n\n1. Close the patcher. Right-click it, and select Run as administrator. Then, try again.\n2. If this continues, allow the patcher in your antivirus or in Windows Security > Ransomware protection.\n\nFile: {file}",
+      "id": "Windows tidak mengizinkan patcher mengubah file game. Patcher tidak menemukan aplikasi yang memakainya.\n\n1. Tutup patcher. Klik kanan patcher, lalu pilih Run as administrator. Coba lagi.\n2. Jika masih gagal, izinkan patcher di antivirus atau di Windows Security > Ransomware protection.\n\nFile: {file}",
       "draft": true
     },
     "pc_engine_failed": {

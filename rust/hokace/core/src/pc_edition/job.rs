@@ -84,6 +84,12 @@ fn engine_error(error: PyError, work: &Path) -> Error {
     }
 }
 
+/// The files a message shows, one on each line. Windows does not say which side of a move it refused.
+pub fn file_lines(paths: &[PathBuf]) -> String {
+    let lines: Vec<_> = paths.iter().map(|path| path.display().to_string()).collect();
+    lines.join("\n")
+}
+
 /// Closing programs helps only when another program holds the file. The caller that can ask Windows
 /// who does (`hokace_qtsvfs::name_holders`) replaces either key with `pc_file_in_use_by`.
 fn file_error(paths: &[PathBuf], shared: bool) -> Error {
@@ -92,8 +98,7 @@ fn file_error(paths: &[PathBuf], shared: bool) -> Error {
     } else {
         "pc_file_refused"
     };
-    let file = paths.first().map(|path| path.display().to_string());
-    user(&[key], json!({"file": file.unwrap_or_default(), "paths": paths}))
+    user(&[key], json!({"file": file_lines(paths), "paths": paths}))
 }
 
 /// The same report for a refused file that reached the caller as a plain error.
@@ -1021,6 +1026,14 @@ mod tests {
                     _ => (),
                 }
             }
+        }
+
+        let both = [PathBuf::from("C:/game/1.tmp"), PathBuf::from("C:/game/1.db")];
+        match file_error(&both, true) {
+            Error::User { values, .. } => {
+                assert_eq!(values["file"], json!("C:/game/1.tmp\nC:/game/1.db"));
+            }
+            Error::Core(error) => panic!("{error}"),
         }
 
         let invalid = PyError::new("ValueError", "bad argument");

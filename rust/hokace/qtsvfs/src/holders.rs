@@ -7,7 +7,7 @@ use std::os::windows::ffi::OsStrExt;
 use std::path::{Path, PathBuf};
 use std::ptr;
 
-use hokace_core::pc_edition::job::{Error, typed_file_error};
+use hokace_core::pc_edition::job::{Error, file_lines, typed_file_error};
 use hokace_core::pc_edition::windows_host::process_names;
 use serde_json::json;
 use windows_sys::Win32::Foundation::{ERROR_MORE_DATA, ERROR_SUCCESS};
@@ -129,19 +129,26 @@ pub fn name_holders(error: Error) -> Error {
     if !matches!(keys.first(), Some(&("pc_file_in_use" | "pc_file_refused"))) {
         return error;
     }
-    let paths: Vec<PathBuf> = values["paths"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(|path| path.as_str().map(PathBuf::from))
-        .collect();
-    let holders = file_holders(&paths);
+    // A refused move names two files. Each is asked about by itself, to show the one that is held.
+    let (mut holders, mut held) = (Vec::new(), Vec::new());
+    for path in values["paths"].as_array().into_iter().flatten() {
+        let Some(path) = path.as_str().map(PathBuf::from) else {
+            continue;
+        };
+        let programs = file_holders(&[&path]);
+        if !programs.is_empty() {
+            holders.extend(programs);
+            held.push(path);
+        }
+    }
     if holders.is_empty() {
         return error;
     }
+    holders.sort_unstable();
+    holders.dedup();
     Error::User {
         keys: vec!["pc_file_in_use_by"],
-        values: json!({"programs": holders.join(", "), "file": values["file"]}),
+        values: json!({"programs": holders.join(", "), "file": file_lines(&held)}),
     }
 }
 
@@ -166,16 +173,21 @@ mod tests {
             .share_mode(1)
             .open(&file)
             .unwrap();
-        let refused = pyos::replace(&file, &folder.join("moved.db")).unwrap_err();
         let me = std::env::current_exe().unwrap();
         let me = me.file_name().unwrap().to_string_lossy().into_owned();
-        match name_holders(refused.into()) {
-            Error::User { keys, values } => {
-                assert_eq!(keys, ["pc_file_in_use_by"]);
-                assert!(values["programs"].as_str().unwrap().contains(&me), "{values}");
-                assert_eq!(values["file"], json!(file));
+        // Held as the file that moves, then as the file it would replace.
+        let temporary = folder.join("game.tmp");
+        fs::write(&temporary, b"y").unwrap();
+        for (source, target) in [(&file, &folder.join("moved.db")), (&temporary, &file)] {
+            let refused = pyos::replace(source, target).unwrap_err();
+            match name_holders(refused.into()) {
+                Error::User { keys, values } => {
+                    assert_eq!(keys, ["pc_file_in_use_by"]);
+                    assert!(values["programs"].as_str().unwrap().contains(&me), "{values}");
+                    assert_eq!(values["file"], json!(file));
+                }
+                Error::Core(error) => panic!("{error}"),
             }
-            Error::Core(error) => panic!("{error}"),
         }
 
         let refused = pyos::replace(&file, &folder.join("moved.db")).unwrap_err();

@@ -77,6 +77,42 @@ void main() {
     expect(text, contains('installing on [phone]'));
   });
 
+  test('short names are masked as whole words, but not a drive letter', () {
+    const short = {'USERNAME': 'Li', 'COMPUTERNAME': 'LI-PC'};
+    expect(
+      DesktopLog.maskUser(r'working folder: D:\Li\Work on LI-PC, client list', short),
+      r'working folder: D:\[user]\Work on [user], client list',
+    );
+    expect(
+      DesktopLog.maskUser(r'D:\d\Work {"x":"D:\\d"}', const {'USERNAME': 'D'}),
+      r'D:\[user]\Work {"x":"D:\\[user]"}',
+    );
+  });
+
+  test('a relay that stalls in the middle of its answer is given up on', () async {
+    // The widget tests below put a fake HTTP client in place.
+    final overrides = HttpOverrides.current;
+    HttpOverrides.global = null;
+    addTearDown(() => HttpOverrides.global = overrides);
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((request) async {
+      await request.drain<void>();
+      request.response
+        ..bufferOutput = false
+        ..contentLength = 100
+        ..write('{"code":');
+    });
+    await expectLater(
+      LogRelay.postLog(
+        Uri.parse('http://127.0.0.1:${server.port}/'),
+        'log',
+        deadline: const Duration(milliseconds: 300),
+      ),
+      throwsA(isA<TimeoutException>()),
+    );
+  });
+
   test('describes the game, the last runs and what Windows saw crash', () async {
     void write(String path, String text) => File('${folder.path}/$path')
       ..createSync(recursive: true)
