@@ -200,13 +200,15 @@ int? _tryParseInt(Object? value) {
 }
 
 final RegExp _installerCode = RegExp(r'INSTALL_(?:FAILED|PARSE_FAILED)_[A-Z0-9_]+');
+final RegExp _storageShortage = RegExp(r'\d+ bytes required, \d+ available');
 
 /// Whether [error] ends in the phone's refusal to install, such as a missed MIUI install request.
 ///
-/// A failed recovery appends its own error, so the last installer code decides, as in Rust's
-/// `InstallerFailure::explain`.
+/// A failed recovery appends its own error, so a storage shortage wins, then the last installer
+/// code decides, as in Rust's `InstallerFailure::explain`.
 bool isInstallBlocked(String? error) {
-  final codes = _installerCode.allMatches(error ?? '');
+  if (error == null || _storageShortage.hasMatch(error)) return false;
+  final codes = _installerCode.allMatches(error);
   return codes.isNotEmpty &&
       codes.last.group(0) == 'INSTALL_FAILED_USER_RESTRICTED';
 }

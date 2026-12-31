@@ -1034,6 +1034,22 @@ void main() {
     expect(find.text(en.storageWaitFreed(size: '2.5 GB')), findsOneWidget);
   });
 
+  test('a blocked install gives way to a later storage shortage', () {
+    const refusal =
+        'Failure [INSTALL_FAILED_USER_RESTRICTED: Install canceled by user]';
+    expect(isInstallBlocked(null), isFalse);
+    expect(isInstallBlocked(refusal), isTrue);
+    expect(isInstallBlocked('$refusal; recovery stopped: $refusal'), isTrue);
+    expect(
+      isInstallBlocked(
+        '$refusal; recovery stopped: Insufficient storage for First setup '
+        'recovery installer: 2000000000 bytes required, 1000000000 available; '
+        'keep recovery material',
+      ),
+      isFalse,
+    );
+  });
+
   _testAndroidWidgets('a blocked install names the cause and offers to install again', (
     tester,
   ) async {
