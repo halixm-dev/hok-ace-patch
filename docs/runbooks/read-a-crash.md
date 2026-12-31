@@ -11,6 +11,19 @@ read *Previous app process exits*: `LOW_MEMORY`, `CRASH`, `CRASH_NATIVE`, `ANR` 
 the process's `importance` (100 on screen, 125 foreground service, 400 cached). The `memory:` lines of the
 trace give the app's memory up to its last seconds. A log from a patcher without that section cannot show why.
 
+"The app closed" may mean the game. *Previous app process exits* covers the patcher only, so a list with no crash
+does not clear the game. Look for these too:
+
+- `Previous game process exits` in the trace of builds after 2.2.2.2. The patcher reads it with its shell access at the start
+  of every action, so it holds crashes from before that action and none from after the last one. Force stops and
+  installs (`reason=10` and `16`) are left out. To record a fresh crash, ask the player to start any action, such as *Free up
+  space*, and then to send the log.
+- `phone started` in *Environment*. A phone restart closes every app and leaves no exit record. In an older log,
+  compare the `Vsync` times in the logcat (nanoseconds awake since the start) with an earlier exit's `empty for`.
+- `game app` in *Environment*: a game updated after the last patch run is not the game that was patched.
+
+Ask which app closed, on which screen, and whether the phone restarted.
+
 For the **Windows** patcher, read the same log's *Previous app crashes and hangs* (Windows' own records for the
 patcher and the game) and the end of *Log*: two `Opened` lines with no `Closed` between them suggest that the
 patcher ended by itself the first time. Two patchers open at once write the same lines, so look for the same

@@ -107,11 +107,18 @@ object RustWorkerBridge {
         return try {
             val svc = conn.await()
             serviceRef.set(svc)
+            traceGameExits(svc)
             true
         } catch (error: Throwable) {
             closeWorker()
             throw error
         }
+    }
+
+    /** Before the action adds its own force stops and installs, which push older exits out of Android's list. */
+    private fun traceGameExits(service: IPrivilegedDeviceService) {
+        val exits = runCatching { service.gameExits() }.getOrElse { "unavailable (${it.message})" }
+        DiagnosticTrace.event("game", "Previous game process exits: $exits")
     }
 
     @JvmStatic

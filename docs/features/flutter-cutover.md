@@ -40,9 +40,16 @@ One Flutter app (`flutter/`) on the shared Rust core (`rust/hokace/`) is now the
   the next step was started from the background, where Android 12 and later refuse it; a destroyed service no
   longer told Rust to stop; and the log (then *Save log for help*, now *Send log*) no longer held Android's exit reasons or memory readings.
   All three are restored. See the [memory event](../agents/memory/01-capture/events/2026-12-30-patcher-force-close.md).
+- **What a log could not show (2026-12-31):** A log from 2.2.2.2 held Android's exits for the patcher only, no phone
+  start time, and a logcat that was nine tenths `jni` trace lines, so it could not say whether the game had crashed.
+  The log now holds the game's exits, the game app's version and the phone's start time, and the Rust bridge logs
+  warnings and errors only. The "force closed" report that led here is still open: that log was not the player's.
+  See the [memory event](../agents/memory/01-capture/events/2026-12-31-force-close-log-gaps.md).
 
 ### Still owed
 
+- A phone run of the 2026-12-31 log changes: start an action after a game crash, send a log, and check the
+  `Previous game process exits` line under Shizuku, Wireless debugging and Root.
 - A phone run of the 2026-12-30 fixes: leave the app during Prepare on Android 12 or later, return, and check
   that Patch starts; then send a log and check its exit list.
   *Send log* reached Discord from the Redmi Note 9 Pro (Android 15) on 2026-12-30.
