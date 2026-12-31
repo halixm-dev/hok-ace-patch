@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 /// Posts [content] to a relay and returns the code that names it there.
 typedef LogPost = Future<String> Function(Uri relay, String content);
@@ -177,27 +178,22 @@ String maskPhones(String log) {
       hosts.add(host);
     }
   }
-  var maskSerials = (String text) => text;
-  if (phones.isNotEmpty) {
-    // The longer serial first, in case another one starts it.
-    final serials = phones.keys.toList()
-      ..sort((a, b) => b.length.compareTo(a.length));
-    final any = serials.map(RegExp.escape).join('|');
-    // A shorter one is also part of ordinary words, so only a wireless debugging name gives it away.
-    final long = serials.where((serial) => serial.length >= 4);
-    final serial = RegExp(
+  // Every match in the log as it was written, so that hiding one cannot keep another from being found.
+  final found = <({int start, int end, String name})>[];
+  for (final serial in phones.keys) {
+    final name = RegExp.escape(serial);
+    final pattern = RegExp(
       [
-        'adb-($any)-[A-Za-z0-9]{6}(?![A-Za-z0-9])',
-        '(?<=adb-)($any)(?=\\._adb)',
-        ...long.map(RegExp.escape),
+        'adb-$name-[A-Za-z0-9]{6}(?![A-Za-z0-9])',
+        '(?<=adb-)$name(?=\\._adb)',
+        // A shorter one is also part of ordinary words.
+        if (serial.length >= 4) name,
       ].join('|'),
     );
-    maskSerials = (text) => text.replaceAllMapped(
-      serial,
-      (match) => phones[match[1] ?? match[2] ?? match[0]]!,
-    );
+    for (final match in pattern.allMatches(log)) {
+      found.add((start: match.start, end: match.end, name: serial));
+    }
   }
-  final addresses = <String, String>{};
   final known = hosts.map(RegExp.escape).join('|');
   final address = hosts.isEmpty
       ? _address
@@ -205,21 +201,39 @@ String maskPhones(String log) {
           '${_address.pattern}|(?<![\\d:]|\\d\\.)(?:$known)(?!\\w|\\.\\d)',
           caseSensitive: false,
         );
-  // Serial numbers only between the addresses: a neighbour can call its phone `fe80`.
-  return log.splitMapJoin(
-    address,
-    onMatch: (match) {
-      // One address has several spellings in IPv6.
-      final address = InternetAddress.tryParse(match[0]!)?.rawAddress;
-      return address == null
-          ? maskSerials(match[0]!)
-          : addresses.putIfAbsent(
-              address.join('.'),
-              () => 'address-${addresses.length + 1}',
-            );
-    },
-    onNonMatch: maskSerials,
+  for (final match in address.allMatches(log)) {
+    // One address has several spellings in IPv6.
+    final bytes = InternetAddress.tryParse(match[0]!)?.rawAddress;
+    if (bytes != null) {
+      found.add((start: match.start, end: match.end, name: bytes.join('.')));
+    }
+  }
+  found.sort(
+    (a, b) => a.start != b.start
+        ? a.start.compareTo(b.start)
+        : b.end.compareTo(a.end),
   );
+
+  final addresses = <String, String>{};
+  final masked = StringBuffer();
+  var end = 0;
+  for (final match in found) {
+    // One that overlaps the match before it goes with that one's label.
+    if (match.start >= end) {
+      masked
+        ..write(log.substring(end, match.start))
+        ..write(
+          phones[match.name] ??
+              addresses.putIfAbsent(
+                match.name,
+                () => 'address-${addresses.length + 1}',
+              ),
+        );
+    }
+    end = max(end, match.end);
+  }
+  masked.write(log.substring(end));
+  return '$masked';
 }
 
 /// Where a log names a phone. Records and command output can also sit inside a JSON string, escaped.

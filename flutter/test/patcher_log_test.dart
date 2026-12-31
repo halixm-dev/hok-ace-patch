@@ -130,6 +130,19 @@ void main() {
     );
   });
 
+  test('overlapping serial numbers and addresses leave nothing of either', () {
+    expect(
+      maskPhones(
+        'mDNS names adb-FAKE10.0.0.999TAIL-aB3xY9 at 192.168.77.5, another device; ignored\n'
+        'mDNS names adb-FAKE/10.0.0.8/TAIL-aB3xY9 at 10.0.0.9, another device; ignored\n'
+        "device 'AAAABBBB' device 'BBBBCCCC' saw AAAABBBBCCCC",
+      ),
+      'mDNS names phone-1 at address-1, another device; ignored\n'
+      'mDNS names phone-2 at address-2, another device; ignored\n'
+      "device 'phone-3' device 'phone-4' saw phone-3",
+    );
+  });
+
   test('an IPv4 address written as IPv6 is hidden, but not loopback', () {
     expect(
       maskPhones(
