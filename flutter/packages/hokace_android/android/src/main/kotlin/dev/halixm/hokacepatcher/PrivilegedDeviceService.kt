@@ -21,7 +21,7 @@ open class PrivilegedDeviceService : IPrivilegedDeviceService.Stub() {
     companion object {
         const val GAME = "com.tencent.tmgp.osgame"
         const val FIXTURE = "io.github.hokace.fixture"
-        const val PROTOCOL_VERSION = 14
+        const val PROTOCOL_VERSION = 15
         /** Root writes the game's files itself; an APK install or removal under root is a bug, refused here. */
         const val ROOT_INSTALLS = "Root never installs or removes the game app"
         /** The UI matches on it; keep it free of any shell provider's name and of "permission". */
@@ -155,6 +155,13 @@ open class PrivilegedDeviceService : IPrivilegedDeviceService.Stub() {
             .put("enforce", runCatching { command(listOf("/system/bin/getenforce")).trim() }
                 .getOrElse { "unreadable (${it.message})" })
             .put("seapp_contexts", rules).put("su", JSONArray(su.map { "$it/su" }))
+    }
+
+    /** Read-only: why Android ended the game before (Android 11 and later keep it). */
+    @Synchronized override fun gameExits(): String {
+        requireShell()
+        return GameExits.summary(command(
+            listOf("/system/bin/dumpsys", "activity", "exit-info", installerPackage), timeoutSeconds = 5))
     }
 
     @Synchronized override fun gameApkInfo(): String {
