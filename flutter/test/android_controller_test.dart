@@ -394,6 +394,8 @@ class _FakeAndroidHostClient implements AndroidHostClient {
   Future<void> close() => eventController.close();
 }
 
+const _player = PlayerReport(problem: 'It closed', before: 'Tapped Start');
+
 void main() {
   group('AndroidController startup & reopen routing', () {
     test('initializes idle state, publishes localized shortcuts, and consumes launch shortcut', () async {
@@ -829,8 +831,9 @@ void main() {
       });
       await controller.initialize(language: AceLocale.en, autoResume: false);
 
-      expect(await controller.sendDiagnosticLog(), 'K7Q2MX');
-      expect(sent.single, startsWith('== Previous app process exits ==\nLOW_MEMORY\n'));
+      expect(await controller.sendDiagnosticLog(_player), 'K7Q2MX');
+      expect(sent.single, startsWith('== Player report ==\nwhat went wrong: It closed\nbefore that: Tapped Start\n\n'
+          '== Previous app process exits ==\nLOW_MEMORY\n'));
       expect(sent.single, contains('{"serial":"phone-1","android_id":"[device id]"}'));
       expect(sent.single, contains('== Trace ==\nmDNS names phone-2 at address-1, another device; ignored\n'
           'mDNS names phone-3 at address-2, another device; ignored\ntrace line\n'));
@@ -838,7 +841,7 @@ void main() {
       host
         ..filesDir = '/none'
         ..diagnosticReportError = StateError('refused');
-      expect(await controller.sendDiagnosticLog(), 'K7Q2MX');
+      expect(await controller.sendDiagnosticLog(_player), 'K7Q2MX');
       expect(sent.last, contains('Diagnostic report unavailable'));
       expect(sent.last, contains('none kept'));
       expect(sent.last, contains('trace line'));
@@ -856,7 +859,7 @@ void main() {
       });
       await controller.initialize(language: AceLocale.en, autoResume: false);
       expect(controller.canSendLog, isFalse);
-      expect(await controller.sendDiagnosticLog(), isNull);
+      expect(await controller.sendDiagnosticLog(_player), isNull);
       expect(host.publishedShortcuts.single.keys, isNot(contains('export')));
     });
 

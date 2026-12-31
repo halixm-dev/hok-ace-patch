@@ -255,10 +255,19 @@ UsbViewState projectUsbView({
     heading = strings.workStopped;
     errorText = error != null ? error.format(strings) : strings.unexpectedError;
   } else {
-    heading = connected ? strings.usbReadyHeading : strings.usbWaitingHeading;
+    final choosing = usbStatus == 'multiple';
+    heading = connected
+        ? strings.usbReadyHeading
+        : choosing
+        ? strings.deviceChooseHeading
+        : strings.usbWaitingHeading;
     detail = blocker.isNotEmpty
         ? blocker
-        : (connected ? strings.usbReadyHint : strings.usbWaitingHint);
+        : connected
+        ? strings.usbReadyHint
+        : choosing
+        ? ''
+        : strings.usbWaitingHint;
   }
 
   final againText = switch (resultKind) {
@@ -354,6 +363,10 @@ class UsbController extends ChangeNotifier {
   PcErrorInfo? _error;
   bool _connected = false;
   String? _usbStatus;
+  bool _adbFailed = false;
+  String? _loggedPhone;
+  List<UsbPhone> _phones = const [];
+  String? _chosenSerial;
   bool _usbPolling = false;
   bool _driverBusy = false;
   int? _driverResultCode;
@@ -413,10 +426,50 @@ class UsbController extends ChangeNotifier {
       return strings.deviceAllowUsbDebugging;
     }
     if (_usbStatus == 'multiple') {
-      return strings.deviceOnePhoneOnly;
+      return strings.deviceNotChosen;
+    }
+    if (_usbStatus == 'offline') {
+      return strings.deviceOffline;
+    }
+    if (_adbFailed) {
+      return strings.deviceAdbFailed;
     }
     return strings.deviceNotConnected;
   }
+
+  /// The phones to choose from, or none while there is nothing to choose. A chosen phone that is gone does
+  /// not pass its place to the one that is left: the player chooses again.
+  List<UsbPhone> get phoneChoices =>
+      !_pendingWork && (_phones.length > 1 || _usbStatus == 'multiple')
+      ? _phones
+      : const [];
+  String? get chosenSerial => _chosenSerial;
+
+  void choosePhone(UsbPhone phone) {
+    if (_busy || _driverBusy || _closing || _chosenSerial == phone.serial) {
+      return;
+    }
+    _chosenSerial = phone.serial;
+    _log.note('phone chosen: ${phone.model}, ${phone.state}');
+    _usbStatus = phone.state;
+    _connected = phone.state == 'device';
+    notifyListeners();
+  }
+
+  String? _statusOf(UsbPollResult poll) {
+    if (_chosenSerial == null || poll.phones.isEmpty) {
+      return poll.status;
+    }
+    for (final phone in poll.phones) {
+      if (phone.serial == _chosenSerial) {
+        return phone.state;
+      }
+    }
+    return 'multiple';
+  }
+
+  /// A driver helps only while adb runs and sees no phone at all.
+  bool get offersDriver => _usbStatus == 'missing';
 
   String blockerText(AceStrings strings) {
     if (_freeBytes == null) {
@@ -620,21 +673,43 @@ class UsbController extends ChangeNotifier {
     _usbPolling = true;
     final probedWork = _workDir;
     try {
-      final status = await _bridge.pollUsbStatus(
+      final poll = await _bridge.pollUsbStatus(
         workDir: probedWork,
         resourcesDir: _environment.resourcesDir,
         adbPathOverride: _effectiveAdbPath.isEmpty ? null : _effectiveAdbPath,
       );
-      if (!_busy &&
-          !_driverBusy &&
-          probedWork == _workDir &&
-          (status != _usbStatus || _connected != (status == 'device'))) {
+      if (_busy || _driverBusy || probedWork != _workDir) {
+        return;
+      }
+      _logPhone(poll);
+      final status = _statusOf(poll);
+      final adbFailed = status == null;
+      if (status != _usbStatus ||
+          adbFailed != _adbFailed ||
+          !listEquals(poll.phones, _phones) ||
+          _connected != (status == 'device')) {
         _usbStatus = status;
+        _adbFailed = adbFailed;
+        _phones = poll.phones;
         _connected = status == 'device';
         notifyListeners();
       }
     } finally {
       _usbPolling = false;
+    }
+  }
+
+  /// The log on disk says what adb sees each time that changes, so a log sent before any run can still
+  /// tell why no phone was found.
+  void _logPhone(UsbPollResult poll) {
+    final line = switch (poll) {
+      UsbPollResult(status: null, :final detail) => 'adb cannot run: $detail',
+      UsbPollResult(:final status, detail: '') => 'phone $status',
+      UsbPollResult(:final status, :final detail) => 'phone $status ($detail)',
+    };
+    if (line != _loggedPhone) {
+      _loggedPhone = line;
+      _log.note(line);
     }
   }
 
@@ -690,6 +765,9 @@ class UsbController extends ChangeNotifier {
       return;
     }
     _driverBusy = true;
+    // Say what adb sees after the installer too, also when that is the same.
+    _loggedPhone = null;
+    _log.note('Universal ADB Driver installer started');
     notifyListeners();
     try {
       final code = await _driverInstaller.install();
@@ -815,6 +893,9 @@ class UsbController extends ChangeNotifier {
       remove: remove,
       recoveryOnly: recoveryOnly,
       explicitRetry: _pendingWork,
+      // The phone on screen, so that one connected a moment later cannot take its place or hold up the run.
+      selectedSerial:
+          _chosenSerial ?? (_phones.length == 1 ? _phones[0].serial : null),
       producerJson: producerJsonOverride,
       freeSpaceOverrideBytes: freeSpaceOverrideBytes != null
           ? BigInt.from(freeSpaceOverrideBytes!)

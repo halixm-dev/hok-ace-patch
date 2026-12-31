@@ -47,6 +47,17 @@ test('the summary cannot leave its code block', () => {
   assert.equal(summary(`app: ${'x'.repeat(500)}`).length, 160);
 });
 
+test('the summary leads with the answers and fits in one Discord message', () => {
+  const long = '王'.repeat(500);
+  const log = `== Player report ==\nwhat went wrong: ${long}\nbefore that: ${long}\n\n`
+    + ['app', 'device', 'android', 'memory', 'shell provider'].map((key) => `${key}: ${'y'.repeat(300)}\n`).join('');
+  const lines = summary(log).split('\n');
+  assert.equal(lines.length, 7);
+  assert.ok(lines[0].startsWith('what went wrong: 王') && lines[2].startsWith('app: '));
+  assert.ok(summary(log).length < 1900);
+  assert.equal(summary('what went wrong: a\u202eb\u2028c'), 'what went wrong: a b c');
+});
+
 test('a request that breaks a limit never reaches Discord', async () => {
   const calls = discord(() => new Response('{}'));
   const keys = [];

@@ -128,7 +128,7 @@ class DesktopLog {
   }
 
   /// The log as it leaves this PC.
-  Future<String> build(DesktopLogSetup setup) async {
+  Future<String> build(DesktopLogSetup setup, {PlayerReport? player}) async {
     final report = LogReport();
     await report.section('Environment', () => _describe(report, setup));
     await report.section('Previous app crashes and hangs', () async {
@@ -165,7 +165,7 @@ class DesktopLog {
         }
       }
     });
-    return maskUser(maskPhones('$report'), _environment);
+    return maskUser(maskPhones('${player ?? ''}$report'), _environment);
   }
 
   Future<void> _describe(LogReport report, DesktopLogSetup setup) async {
@@ -243,12 +243,12 @@ class DesktopLog {
   }
 
   /// Send the log. Returns its code, or null when it was not sent.
-  Future<String?> send(DesktopLogSetup setup) async {
+  Future<String?> send(DesktopLogSetup setup, {PlayerReport? player}) async {
     if (!canSend) {
       return null;
     }
     try {
-      return await relay.send(await build(setup));
+      return await relay.send(await build(setup, player: player));
     } catch (error) {
       add('log', 'Not sent: $error');
       return null;

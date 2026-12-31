@@ -52,12 +52,12 @@ class FakeBridgeClient implements BridgeClient {
   Stream<JobEvent> runPcJob(PcJobRequest request) => const Stream.empty();
 
   @override
-  Future<String?> pollUsbStatus({
+  Future<UsbPollResult> pollUsbStatus({
     required String workDir,
     required String resourcesDir,
     String? adbPathOverride,
   }) async =>
-      'missing';
+      const UsbPollResult(status: 'missing', detail: '', phones: []);
 
   @override
   Future<List<PendingRunSummary>> discoverPendingRuns({

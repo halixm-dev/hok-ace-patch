@@ -7,12 +7,11 @@ import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'types.dart';
 
-// These functions are ignored because they are not marked as `pub`: `attach`, `check_boundary`, `default_windows_producer`, `flags`, `log_line`, `log_step`, `new`, `next_prompt_id`, `parse_device_states`, `request_close`, `request_stop`, `respond_prompt`, `wait_for_device`, `wait_prompt`
+// These functions are ignored because they are not marked as `pub`: `attach`, `check_boundary`, `default_windows_producer`, `flags`, `log_line`, `log_step`, `new`, `next_prompt_id`, `parse_device_models`, `parse_device_states`, `poll_result`, `request_close`, `request_stop`, `respond_prompt`, `wait_for_device`, `wait_prompt`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `BridgeWorkflowHost`, `JobControl`, `RegistryGuard`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `apply_done`, `apply_start`, `approve_conversion`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `available_space`, `available_space`, `check_work_dir`, `clone`, `clone`, `clone`, `control_boundary`, `done`, `done`, `drop`, `eq`, `eq`, `eq`, `event`, `fmt`, `fmt`, `fmt`, `log`, `log`, `log`, `persist_control`, `progress`, `progress`, `progress`, `register_control`, `start`, `status`, `step`, `wait_for_downloads`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `apply_done`, `apply_start`, `approve_conversion`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `available_space`, `available_space`, `check_work_dir`, `clone`, `clone`, `clone`, `clone`, `control_boundary`, `done`, `done`, `drop`, `eq`, `eq`, `eq`, `eq`, `event`, `fmt`, `fmt`, `fmt`, `fmt`, `log`, `log`, `log`, `persist_control`, `progress`, `progress`, `progress`, `register_control`, `start`, `status`, `step`, `wait_for_downloads`
 
-/// Poll `adb devices` once and report `"device"`, `"unauthorized"`, `"multiple"`, `"missing"`, or
-/// `None` if ADB could not run.
+/// Poll `adb devices` once.
 Future<UsbPollResult> windowsPollUsbStatus({
   required String workDir,
   required String resourcesDir,
@@ -126,21 +125,63 @@ class PendingRunSummary {
           recordJson == other.recordJson;
 }
 
-/// Result of a single non-blocking `adb devices` poll.
-class UsbPollResult {
-  final String? status;
+/// One phone or emulator that adb lists.
+class UsbPhone {
+  final String serial;
 
-  const UsbPollResult({this.status});
+  /// The model adb gives, or empty for a phone that does not say, such as one not yet authorized.
+  final String model;
+
+  /// In adb's own words, such as `device`, `unauthorized` or `offline`.
+  final String state;
+
+  const UsbPhone({
+    required this.serial,
+    required this.model,
+    required this.state,
+  });
 
   @override
-  int get hashCode => status.hashCode;
+  int get hashCode => serial.hashCode ^ model.hashCode ^ state.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is UsbPhone &&
+          runtimeType == other.runtimeType &&
+          serial == other.serial &&
+          model == other.model &&
+          state == other.state;
+}
+
+/// Result of a single non-blocking `adb devices` poll.
+class UsbPollResult {
+  /// The phone's state in adb's own words, `"multiple"`, `"missing"`, or `None` if ADB could not run.
+  final String? status;
+
+  /// For the log: why ADB could not run, the model of the phone, or the model and state of each of several.
+  final String detail;
+
+  /// Every phone adb lists.
+  final List<UsbPhone> phones;
+
+  const UsbPollResult({
+    this.status,
+    required this.detail,
+    required this.phones,
+  });
+
+  @override
+  int get hashCode => status.hashCode ^ detail.hashCode ^ phones.hashCode;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is UsbPollResult &&
           runtimeType == other.runtimeType &&
-          status == other.status;
+          status == other.status &&
+          detail == other.detail &&
+          phones == other.phones;
 }
 
 /// Inputs for running the Windows phone USB workflow (`run_process`).
@@ -153,8 +194,9 @@ class WindowsPhoneRequest {
   final bool remove;
   final bool recoveryOnly;
   final bool explicitRetry;
+
+  /// Wait for this phone only. Without one, wait until adb lists exactly one phone.
   final String? selectedSerial;
-  final int? selectedAndroidUser;
   final String? producerJson;
   final BigInt? freeSpaceOverrideBytes;
   final bool initialStopRequested;
@@ -169,7 +211,6 @@ class WindowsPhoneRequest {
     required this.recoveryOnly,
     required this.explicitRetry,
     this.selectedSerial,
-    this.selectedAndroidUser,
     this.producerJson,
     this.freeSpaceOverrideBytes,
     required this.initialStopRequested,
@@ -186,7 +227,6 @@ class WindowsPhoneRequest {
       recoveryOnly.hashCode ^
       explicitRetry.hashCode ^
       selectedSerial.hashCode ^
-      selectedAndroidUser.hashCode ^
       producerJson.hashCode ^
       freeSpaceOverrideBytes.hashCode ^
       initialStopRequested.hashCode;
@@ -205,7 +245,6 @@ class WindowsPhoneRequest {
           recoveryOnly == other.recoveryOnly &&
           explicitRetry == other.explicitRetry &&
           selectedSerial == other.selectedSerial &&
-          selectedAndroidUser == other.selectedAndroidUser &&
           producerJson == other.producerJson &&
           freeSpaceOverrideBytes == other.freeSpaceOverrideBytes &&
           initialStopRequested == other.initialStopRequested;

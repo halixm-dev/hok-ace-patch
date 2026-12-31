@@ -527,8 +527,10 @@ impl<R: Runner> AdbDevice<'_, R> {
             .first()
             .and_then(|value| value.to_str())
             .unwrap_or_default();
-        if args.len() == 1 && matches!(operation, "start-server" | "devices") {
-            return Ok(vec![args[0].to_owned()]);
+        if (args.len() == 1 && matches!(operation, "start-server" | "devices"))
+            || args == ["devices", "-l"]
+        {
+            return Ok(args.iter().map(|arg| arg.to_os_string()).collect());
         }
         let serial = self
             .serial

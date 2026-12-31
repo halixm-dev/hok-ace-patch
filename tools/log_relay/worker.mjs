@@ -5,7 +5,9 @@
 
 export const MAX_BYTES = 8 * 1024 * 1024; // The app's largest log is about 4 MiB.
 const DISCORD_TIMEOUT_MS = 20_000;
-const SUMMARY_KEYS = ['app', 'device', 'android', 'memory', 'shell provider'];
+const ANSWER_KEYS = ['what went wrong', 'before that']; // The app puts these first.
+const SUMMARY_KEYS = [...ANSWER_KEYS, 'app', 'device', 'android', 'memory', 'shell provider'];
+const HEAD_BYTES = 8192; // Two answers of 500 letters, in any script, and the Environment section.
 const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 letters, none easily misread.
 
 const reply = (status, body) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
@@ -14,13 +16,15 @@ function newCode() {
   return Array.from(crypto.getRandomValues(new Uint8Array(6)), (byte) => CODE_LETTERS[byte & 31]).join('');
 }
 
-/** The few lines of the log's Environment section that sort a report, made safe for a code block. */
+/** The player's answers and the few Environment lines that sort a report, made safe for a code block. */
 export function summary(head) {
   return head
     .split('\n')
     .filter((line) => SUMMARY_KEYS.some((key) => line.startsWith(`${key}: `)))
     .slice(0, SUMMARY_KEYS.length)
-    .map((line) => line.replace(/[^\x20-\x7e]|`/g, ' ').slice(0, 160))
+    // Discord takes 2000 characters: two answers and five short lines stay below it.
+    .map((line) => [...line.replace(/[\p{C}\p{Zl}\p{Zp}`]/gu, ' ')]
+      .slice(0, /^(what went wrong|before that): /.test(line) ? 320 : 160).join(''))
     .join('\n');
 }
 
@@ -42,7 +46,7 @@ export default {
     if (log.byteLength === 0 || log.byteLength > MAX_BYTES) return reply(413, { error: 'size' });
 
     const code = newCode();
-    const about = summary(new TextDecoder().decode(log.slice(0, 4096)));
+    const about = summary(new TextDecoder().decode(log.slice(0, HEAD_BYTES)));
     const form = new FormData();
     form.set('payload_json', JSON.stringify({
       content: `Log **${code}**${about ? `\n\`\`\`\n${about}\n\`\`\`` : ''}`,

@@ -56,6 +56,8 @@ class AceStrings {
   String get sendLog => lookup('send_log');
   String get sendLogDetail => lookup('send_log_detail');
   String get sendLogDetailPc => lookup('send_log_detail_pc');
+  String get reportProblem => lookup('report_problem');
+  String get reportBefore => lookup('report_before');
   String get sendLogNow => lookup('send_log_now');
   String get sendingLog => lookup('sending_log');
   String get logSent => lookup('log_sent');
@@ -360,7 +362,11 @@ class AceStrings {
   String get findingPackageFilesUpdateCouldNotChange => lookup('finding_package_files_update_could_not_change');
   String driveFreeNotEnough({required String free, required String need}) => lookup('drive_free_not_enough', {'free': free, 'need': need});
   String deviceConnected({required String name, required String release}) => lookup('device_connected', {'name': name, 'release': release});
-  String get deviceOnePhoneOnly => lookup('device_one_phone_only');
+  String get deviceNotChosen => lookup('device_not_chosen');
+  String get deviceChooseHeading => lookup('device_choose_heading');
+  String get deviceUnnamed => lookup('device_unnamed');
+  String get deviceOffline => lookup('device_offline');
+  String get deviceAdbFailed => lookup('device_adb_failed');
   String get deviceAllowUsbDebugging => lookup('device_allow_usb_debugging');
   String get deviceConnectUsb => lookup('device_connect_usb');
   String appliedCounts({required String appliedTextures, required String skippedTables, required String skippedTextures, required String textTables}) => lookup('applied_counts', {'applied_textures': appliedTextures, 'skipped_tables': skippedTables, 'skipped_textures': skippedTextures, 'text_tables': textTables});
@@ -567,8 +573,10 @@ class AceStrings {
     'overflow_menu': {AceLocale.en: 'More options', AceLocale.id: 'Opsi lainnya'},
     'overflow_menu_update_available': {AceLocale.en: 'More options, update available', AceLocale.id: 'Opsi lainnya, pembaruan tersedia'},
     'send_log': {AceLocale.en: 'Send log', AceLocale.id: 'Kirim log'},
-    'send_log_detail': {AceLocale.en: 'The log lists the patcher\'s steps, its errors, and your phone\'s model and settings. It goes to the patcher\'s Discord server, where other people can read it.', AceLocale.id: 'Log berisi langkah patcher, error, serta model dan pengaturan ponsel. Log dikirim ke server Discord patcher, jadi orang lain bisa membacanya.'},
-    'send_log_detail_pc': {AceLocale.en: 'The log lists the patcher\'s steps, its errors, your PC\'s hardware and Windows version, the folders you use, and Windows\' crash records for the patcher and the game. Your Windows user name is hidden. It goes to the patcher\'s Discord server, where other people can read it.', AceLocale.id: 'Log berisi langkah patcher, error, perangkat keras dan versi Windows, folder yang dipakai, serta catatan crash Windows untuk patcher dan game. Nama pengguna Windows disembunyikan. Log dikirim ke server Discord patcher, jadi orang lain bisa membacanya.'},
+    'send_log_detail': {AceLocale.en: 'The log lists your answers, the patcher\'s steps, its errors, and your phone\'s model and settings. It goes to the patcher\'s Discord server, where other people can read it.', AceLocale.id: 'Log berisi jawaban di bawah, langkah patcher, error, serta model dan pengaturan ponsel. Log dikirim ke server Discord patcher, jadi orang lain bisa membacanya.'},
+    'send_log_detail_pc': {AceLocale.en: 'The log lists your answers, the patcher\'s steps, its errors, your PC\'s hardware and Windows version, the folders you use, and Windows\' crash records for the patcher and the game. Your Windows user name is hidden. It goes to the patcher\'s Discord server, where other people can read it.', AceLocale.id: 'Log berisi jawaban di bawah, langkah patcher, error, perangkat keras dan versi Windows, folder yang dipakai, serta catatan crash Windows untuk patcher dan game. Nama pengguna Windows disembunyikan. Log dikirim ke server Discord patcher, jadi orang lain bisa membacanya.'},
+    'report_problem': {AceLocale.en: 'What went wrong?', AceLocale.id: 'Apa masalahnya?'},
+    'report_before': {AceLocale.en: 'What did you do before that?', AceLocale.id: 'Apa yang dilakukan sebelum itu?'},
     'send_log_now': {AceLocale.en: 'Send', AceLocale.id: 'Kirim'},
     'sending_log': {AceLocale.en: 'Sending the log…', AceLocale.id: 'Mengirim log…'},
     'log_sent': {AceLocale.en: 'Log sent. Mention this code when you ask for help in Discord:', AceLocale.id: 'Log terkirim. Sebutkan kode ini saat meminta bantuan di Discord:'},
@@ -873,7 +881,11 @@ class AceStrings {
     'finding_package_files_update_could_not_change': {AceLocale.en: 'Finding the package files the game update could not change', AceLocale.id: 'Mencari file paket yang tidak bisa diubah pembaruan game'},
     'drive_free_not_enough': {AceLocale.en: 'This drive has {free} GB free. The patcher needs {need} GB. Choose a folder on a different drive.', AceLocale.id: 'Drive ini punya {free} GB ruang kosong. Patcher memerlukan {need} GB. Pilih folder di drive lain.'},
     'device_connected': {AceLocale.en: '{name}, Android {release}', AceLocale.id: '{name}, Android {release}'},
-    'device_one_phone_only': {AceLocale.en: 'More than one phone or emulator is connected. Disconnect all devices except the one you want to use.', AceLocale.id: 'Lebih dari satu ponsel atau emulator terhubung. Sisakan satu saja.'},
+    'device_not_chosen': {AceLocale.en: 'No phone chosen', AceLocale.id: 'Ponsel belum dipilih'},
+    'device_choose_heading': {AceLocale.en: 'Choose the phone to patch', AceLocale.id: 'Pilih ponsel yang ingin dipakai'},
+    'device_unnamed': {AceLocale.en: 'Unknown phone', AceLocale.id: 'Ponsel tidak dikenal'},
+    'device_offline': {AceLocale.en: 'The phone does not respond. Reconnect the USB cable.', AceLocale.id: 'Ponsel tidak merespons. Sambungkan ulang kabel USB.'},
+    'device_adb_failed': {AceLocale.en: 'The patcher cannot run ADB. Restart the patcher. If the problem continues, send the log.', AceLocale.id: 'Patcher tidak bisa menjalankan ADB. Mulai ulang patcher. Jika masalah berlanjut, kirim log.'},
     'device_allow_usb_debugging': {AceLocale.en: 'When the phone shows Allow USB debugging, tap Allow.', AceLocale.id: 'Di ponsel, ketuk \'Izinkan\' pada permintaan \'Izinkan debugging USB\'.'},
     'device_connect_usb': {AceLocale.en: 'Connect the phone with a USB cable. In Settings, open Developer options. Enable USB debugging.', AceLocale.id: 'Sambungkan ponsel dengan kabel USB. Di Setelan, buka Opsi pengembang. Aktifkan Debugging USB.'},
     'applied_counts': {AceLocale.en: 'Text tables applied: {text_tables}\nImages applied: {applied_textures}\nText tables skipped: {skipped_tables}\nImages skipped: {skipped_textures}', AceLocale.id: 'Tabel teks diterapkan: {text_tables}\nGambar diterapkan: {applied_textures}\nTabel teks dilewati: {skipped_tables}\nGambar dilewati: {skipped_textures}'},

@@ -441,7 +441,20 @@ class _UsbSetupCard extends StatelessWidget {
               color: ctrl.connected ? AceColors.success : AceColors.textMuted,
             ),
           ),
-          if (!ctrl.connected) ...[
+          for (final phone in ctrl.phoneChoices) ...[
+            const SizedBox(height: AceSpace.xs),
+            AceChoiceTile(
+              key: ValueKey<String>('usb-phone-${phone.serial}'),
+              title: phone.model.isEmpty
+                  ? strings.deviceUnnamed
+                  : phone.model,
+              subtitle: phone.serial,
+              selected: phone.serial == ctrl.chosenSerial,
+              enabled: !locked,
+              onTap: () => ctrl.choosePhone(phone),
+            ),
+          ],
+          if (ctrl.offersDriver) ...[
             const SizedBox(height: AceSpace.xs),
             Align(
               alignment: Alignment.centerLeft,

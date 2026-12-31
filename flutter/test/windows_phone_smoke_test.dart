@@ -110,7 +110,7 @@ class _ObservingBridge implements BridgeClient {
   Stream<JobEvent> runPcJob(PcJobRequest request) => inner.runPcJob(request);
 
   @override
-  Future<String?> pollUsbStatus({
+  Future<UsbPollResult> pollUsbStatus({
     required String workDir,
     required String resourcesDir,
     String? adbPathOverride,

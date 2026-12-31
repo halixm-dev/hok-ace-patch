@@ -431,12 +431,12 @@ class _FakeBridgeClient implements BridgeClient {
   Stream<JobEvent> runPcJob(PcJobRequest request) => const Stream.empty();
 
   @override
-  Future<String?> pollUsbStatus({
+  Future<UsbPollResult> pollUsbStatus({
     required String workDir,
     required String resourcesDir,
     String? adbPathOverride,
   }) async =>
-      'missing';
+      const UsbPollResult(status: 'missing', detail: '', phones: []);
 
   @override
   Future<List<PendingRunSummary>> discoverPendingRuns({
@@ -550,6 +550,18 @@ void _testAndroidWidgets(
       debugDefaultTargetPlatformOverride = previous;
     }
   });
+}
+
+Future<void> _answerReport(WidgetTester tester) async {
+  await tester.enterText(
+    find.byKey(const ValueKey<String>('log-dialog-problem')),
+    'It closed',
+  );
+  await tester.enterText(
+    find.byKey(const ValueKey<String>('log-dialog-before')),
+    'Tapped Start',
+  );
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -1302,6 +1314,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text(en.sendLogDetail), findsOneWidget);
+    await _answerReport(tester);
     await tester.tap(find.byKey(const ValueKey<String>('log-dialog-send')));
     await tester.pumpAndSettle();
     expect(find.text('K7Q2MX'), findsOneWidget);
@@ -1765,6 +1778,7 @@ void main() {
     Future<void> send() async {
       await openDialog();
       expect(sentLog, isNull);
+      await _answerReport(tester);
       await tester.tap(find.byKey(const ValueKey<String>('log-dialog-send')));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));

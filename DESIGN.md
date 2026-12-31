@@ -209,6 +209,7 @@ Cards have 20 px corners. Buttons and fields have 12 px corners.
 
 - Android choices are rows with a radio control and a `confirm-right` fill when selected. A connection
   method adds a few words that help the player choose.
+- When several phones are connected over USB, Windows shows the same rows, with the model and serial number.
 - Windows language choices are compact buttons, 40 px high or more. The selected one is filled.
 - The Windows target switch is a dark translucent track with a white selected tab.
 - A locked choice keeps its selection visible with the disabled fill and text. The locked target switch
@@ -253,7 +254,7 @@ original files are backed up. A build without the log relay has no Send log item
 - Report applied and skipped counts in white rows. When the game is ready to play, the Android result
   leads with **Open game**.
 - Show one **Send log** action at a time: in the status card while saved work waits or after a
-  failure, and beside Activity otherwise. Offer the USB driver only while no phone is connected.
+  failure, and beside Activity otherwise. Offer the USB driver only while ADB runs and sees no phone.
 
 ### Dialogs
 
@@ -261,7 +262,7 @@ Use a `card-solid` card, 440 px wide at most. State the effect first, then the s
 before the destructive action, and Escape closes the dialog on Windows. A dialog scrolls when large
 text does not fit, and its buttons stay in view. Consent checkboxes start unchecked, each in its own
 white row, and the destructive action stays off until all are checked. The Send log dialog says who can
-read the log before it is sent.
+read the log before it is sent, and **Send** stays off until each question has an answer.
 
 ## Wording
 

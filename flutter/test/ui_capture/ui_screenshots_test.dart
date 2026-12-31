@@ -730,6 +730,90 @@ void main() {
       );
     });
 
+    testWidgets('usb_choose_phone_en', (tester) async {
+      final temp = _createTempWorkDir();
+      final bridge = CaptureBridgeClient()
+        ..usbStatus = 'multiple'
+        ..usbPhones = const [
+          UsbPhone(serial: 'R5CX10ABCDE', model: 'SM S928B', state: 'device'),
+          UsbPhone(serial: 'emulator-5554', model: '', state: 'offline'),
+        ];
+      final host = CaptureHostPlatform();
+      final settings = CaptureSettingsStore(
+        snapshot: AppSettingsSnapshot(
+          target: AppTarget.phone,
+          language: AceLocale.en,
+          workDir: temp.path,
+        ),
+      );
+      await captureScenario(
+        tester: tester,
+        id: 'usb_choose_phone_en',
+        folder: 'usb',
+        title: 'USB — Choose a phone (EN)',
+        description: 'Two phones to choose from in English.',
+        platform: TargetPlatform.windows,
+        locale: AceLocale.en,
+        routeState: 'choose',
+        logicalSize: _kDesktopSize,
+        dpr: _kDpr,
+        builder: () => buildCaptureHokAceApp(
+          bridge: bridge,
+          host: host,
+          settings: settings,
+          environment: _desktopEnv(workDir: temp.path),
+          usbDriverInstaller: CaptureDriverInstaller(),
+          initialTarget: AppTarget.phone,
+        ),
+        onCleanup: () async {
+          await bridge.dispose();
+          await _deleteTempDir(temp);
+        },
+      );
+    });
+
+    testWidgets('usb_log_dialog_en', (tester) async {
+      final temp = _createTempWorkDir();
+      final bridge = CaptureBridgeClient()..usbStatus = 'missing';
+      final host = CaptureHostPlatform();
+      final settings = CaptureSettingsStore(
+        snapshot: AppSettingsSnapshot(
+          target: AppTarget.phone,
+          language: AceLocale.en,
+          workDir: temp.path,
+        ),
+      );
+      await captureScenario(
+        tester: tester,
+        id: 'usb_log_dialog_en',
+        folder: 'usb',
+        title: 'USB — Send log dialog (EN)',
+        description: 'The questions to answer before the log is sent.',
+        platform: TargetPlatform.windows,
+        locale: AceLocale.en,
+        routeState: 'log_dialog',
+        logicalSize: _kDesktopSize,
+        dpr: _kDpr,
+        builder: () => buildCaptureHokAceApp(
+          bridge: bridge,
+          host: host,
+          settings: settings,
+          environment: _desktopEnv(workDir: temp.path),
+          usbDriverInstaller: CaptureDriverInstaller(),
+          initialTarget: AppTarget.phone,
+        ),
+        act: (tester) async {
+          await tester.ensureVisible(find.text('Send log').last);
+          await tester.tap(find.text('Send log').last);
+          await tester.pumpAndSettle();
+        },
+        onCleanup: () async {
+          await bridge.dispose();
+          await _deleteTempDir(temp);
+        },
+      );
+    });
+
     testWidgets('usb_waiting_id', (tester) async {
       final temp = _createTempWorkDir();
       final bridge = CaptureBridgeClient()..usbStatus = 'missing';

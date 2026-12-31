@@ -9,6 +9,7 @@ import '../generated/strings.g.dart';
 import '../generated/tokens.g.dart';
 import '../pc/pc_controller.dart';
 import '../settings/app_settings.dart';
+import '../support/patcher_log.dart';
 import '../update/desktop_update_controller.dart';
 import '../usb/usb_controller.dart';
 import 'android_workspace.dart';
@@ -45,7 +46,7 @@ class StatusShellScreen extends StatefulWidget {
   final DesktopUpdateController? desktopUpdateController;
 
   /// Sends the Windows log; null on Android and in a build that does not know the log relay.
-  final Future<String?> Function()? sendDesktopLog;
+  final Future<String?> Function(PlayerReport report)? sendDesktopLog;
 
   @override
   State<StatusShellScreen> createState() => _StatusShellScreenState();

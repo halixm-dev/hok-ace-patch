@@ -56,6 +56,20 @@ One Flutter app (`flutter/`) on the shared Rust core (`rust/hokace/`) is now the
   `error_install_blocked` and `error_play_protect_blocked`, and `continue_run` does not retry them on its own: the run
   already asked the phone twice. Windows shows the same message and *Try installation again*, which is `recover`. After a
   restart the card shows its usual recovery button, because the saved record holds no install error.
+- **A Windows log said nothing about the phone (2026-12-31):** A player on 2.3.1.1 installed the USB driver and sent
+  the log 12 seconds later, before any run. Nothing in it said whether Windows saw the phone. The log now holds what
+  adb sees each time that changes and once more after the driver installer (`phone missing`, `phone unauthorized`,
+  `adb cannot run: …`), never a serial number. The Setup card names a phone that does not respond and an ADB that
+  cannot run; both had read *Not connected*. It offers the driver only while ADB runs and sees no phone. Lines adb
+  prints while its server starts were read as phones, so the first check could say *More than one phone*.
+- **A log without a story (2026-12-31):** That log also gave no hint of what the player saw. *Send log* now asks what
+  went wrong and what the player did before that; *Send* stays off until each has an answer. The phone's model is not
+  asked: the log now holds it as soon as a phone allows USB debugging (`phone device (SM S928B)`), not only after Start.
+  A phone that adb cannot see leaves no model. The answers lead the log as `== Player report ==`, one line each, so typed text cannot pass for a log line.
+  They stay in the dialog until a log with them is sent.
+- **Several phones (2026-12-31):** Windows told the player to disconnect all but one. The Setup card now lists them by
+  model (`adb devices -l`) and serial number, and Start works on the chosen one. The run always waits for the phone on
+  screen. When the chosen phone is gone, the one left does not take its place: the player picks again.
 
 ### Still owed
 

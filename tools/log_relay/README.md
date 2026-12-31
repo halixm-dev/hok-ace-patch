@@ -43,6 +43,10 @@ You need [Node.js](https://nodejs.org/) and a free Cloudflare account.
 
 A build without the address leaves every *Send log* button out.
 
+The message in Discord leads with the player's answers, then names the app and the device. After a change to
+`worker.mjs`, run `npx wrangler deploy` again. An older relay still accepts the log; it only leaves the answers out of
+the message, and they are the first lines of the file.
+
 ## Limits
 
 - One sender: 3 logs a minute. Everyone together: 20 a minute. Cloudflare counts these per location and only

@@ -55,6 +55,30 @@ class LogRelay {
   }
 }
 
+/// What the player writes in **Send log**, which no log can say. It comes first in the log and takes one
+/// line for each answer, so that nothing the player types can pass for a line of the log itself.
+class PlayerReport {
+  const PlayerReport({required this.problem, required this.before});
+
+  /// Short enough that the log's first lines still reach the relay's summary.
+  static const int maxAnswer = 500;
+
+  final String problem;
+  final String before;
+
+  @override
+  String toString() => [
+    '== Player report ==',
+    'what went wrong: ${_line(problem)}',
+    'before that: ${_line(before)}',
+    '',
+    '',
+  ].join('\n');
+
+  static String _line(String answer) =>
+      answer.trim().replaceAll(RegExp(r'\s+'), ' ');
+}
+
 /// The layout of a log on Android and Windows: titled sections of `key: value` lines and records. Every
 /// part is best-effort, so one that fails is named and never costs the rest of the log. `DiagnosticReport.kt`
 /// writes the sections only Android can answer in the same layout.

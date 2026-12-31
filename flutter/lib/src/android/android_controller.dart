@@ -903,14 +903,14 @@ class AndroidController extends ChangeNotifier {
   bool get canSendLog => _logRelay.available;
 
   /// Send the log. Returns the code that names it, or null when it was not sent.
-  Future<String?> sendDiagnosticLog() async {
+  Future<String?> sendDiagnosticLog(PlayerReport player) async {
     if (_logBusy || !canSendLog) {
       return null;
     }
     _logBusy = true;
     _notify();
     try {
-      return await _logRelay.send(await _buildLog());
+      return await _logRelay.send(await _buildLog(player));
     } catch (error) {
       debugPrint('Log not sent: $error'); // Reaches this app's logcat, which the next log holds.
       return null;
@@ -921,7 +921,7 @@ class AndroidController extends ChangeNotifier {
   }
 
   /// What Android knows about the phone and the app, then the latest runs, the trace and the worker state.
-  Future<String> _buildLog() async {
+  Future<String> _buildLog(PlayerReport player) async {
     final report = LogReport();
     try {
       report.write(await _host.readDiagnosticReport());
@@ -949,9 +949,10 @@ class AndroidController extends ChangeNotifier {
     // Other members of the Discord server can read a sent log, and run records name the phone by this ID.
     final deviceId = await _host.getDeviceId() ?? '';
     // First, so a neighbour's serial number that is part of the ID cannot leave the rest of it.
+    final text = '$player$report';
     final log = deviceId.isEmpty
-        ? '$report'
-        : '$report'.replaceAll(deviceId, '[device id]');
+        ? text
+        : text.replaceAll(deviceId, '[device id]');
     return maskPhones(log);
   }
 

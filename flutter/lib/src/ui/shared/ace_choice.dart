@@ -63,7 +63,7 @@ class AceSegmentedButton extends StatelessWidget {
   }
 }
 
-/// Radio-style choice tile used by Android's language and provider pickers.
+/// Radio-style choice tile used by Android's language and provider pickers and the Windows phone picker.
 class AceChoiceTile extends StatelessWidget {
   const AceChoiceTile({
     super.key,

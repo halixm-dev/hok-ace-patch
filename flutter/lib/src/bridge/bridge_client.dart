@@ -43,7 +43,7 @@ abstract interface class BridgeClient {
 
   Future<bool> launchGameLauncher(String gameDir);
 
-  Future<String?> pollUsbStatus({
+  Future<UsbPollResult> pollUsbStatus({
     required String workDir,
     required String resourcesDir,
     String? adbPathOverride,
@@ -199,18 +199,17 @@ class LiveBridgeClient implements BridgeClient {
   }
 
   @override
-  Future<String?> pollUsbStatus({
+  Future<UsbPollResult> pollUsbStatus({
     required String workDir,
     required String resourcesDir,
     String? adbPathOverride,
   }) async {
     await _ensureInitialized();
-    final result = await windowsPollUsbStatus(
+    return windowsPollUsbStatus(
       workDir: workDir,
       resourcesDir: resourcesDir,
       adbPathOverride: adbPathOverride,
     );
-    return result.status;
   }
 
   @override

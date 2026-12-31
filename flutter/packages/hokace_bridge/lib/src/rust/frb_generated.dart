@@ -987,12 +987,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  int dco_decode_box_autoadd_u_32(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw as int;
-  }
-
-  @protected
   BigInt dco_decode_box_autoadd_u_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_u_64(raw);
@@ -1141,6 +1135,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<UsbPhone> dco_decode_list_usb_phone(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_usb_phone).toList();
+  }
+
+  @protected
   String? dco_decode_opt_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_String(raw);
@@ -1160,12 +1160,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_i_64(raw);
-  }
-
-  @protected
-  int? dco_decode_opt_box_autoadd_u_32(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw == null ? null : dco_decode_box_autoadd_u_32(raw);
   }
 
   @protected
@@ -1249,12 +1243,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  int dco_decode_u_32(dynamic raw) {
-    // Codec=Dco (DartCObject based), see doc to use other codecs
-    return raw as int;
-  }
-
-  @protected
   BigInt dco_decode_u_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dcoDecodeU64(raw);
@@ -1290,20 +1278,37 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  UsbPhone dco_decode_usb_phone(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return UsbPhone(
+      serial: dco_decode_String(arr[0]),
+      model: dco_decode_String(arr[1]),
+      state: dco_decode_String(arr[2]),
+    );
+  }
+
+  @protected
   UsbPollResult dco_decode_usb_poll_result(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 1)
-      throw Exception('unexpected arr length: expect 1 but see ${arr.length}');
-    return UsbPollResult(status: dco_decode_opt_String(arr[0]));
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return UsbPollResult(
+      status: dco_decode_opt_String(arr[0]),
+      detail: dco_decode_String(arr[1]),
+      phones: dco_decode_list_usb_phone(arr[2]),
+    );
   }
 
   @protected
   WindowsPhoneRequest dco_decode_windows_phone_request(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 13)
-      throw Exception('unexpected arr length: expect 13 but see ${arr.length}');
+    if (arr.length != 12)
+      throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
     return WindowsPhoneRequest(
       stateDir: dco_decode_String(arr[0]),
       adbPath: dco_decode_String(arr[1]),
@@ -1314,10 +1319,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       recoveryOnly: dco_decode_bool(arr[6]),
       explicitRetry: dco_decode_bool(arr[7]),
       selectedSerial: dco_decode_opt_String(arr[8]),
-      selectedAndroidUser: dco_decode_opt_box_autoadd_u_32(arr[9]),
-      producerJson: dco_decode_opt_String(arr[10]),
-      freeSpaceOverrideBytes: dco_decode_opt_box_autoadd_u_64(arr[11]),
-      initialStopRequested: dco_decode_bool(arr[12]),
+      producerJson: dco_decode_opt_String(arr[9]),
+      freeSpaceOverrideBytes: dco_decode_opt_box_autoadd_u_64(arr[10]),
+      initialStopRequested: dco_decode_bool(arr[11]),
     );
   }
 
@@ -1377,12 +1381,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_pc_job_request(deserializer));
-  }
-
-  @protected
-  int sse_decode_box_autoadd_u_32(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return (sse_decode_u_32(deserializer));
   }
 
   @protected
@@ -1582,6 +1580,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<UsbPhone> sse_decode_list_usb_phone(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <UsbPhone>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_usb_phone(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   String? sse_decode_opt_String(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -1611,17 +1621,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_i_64(deserializer));
-    } else {
-      return null;
-    }
-  }
-
-  @protected
-  int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    if (sse_decode_bool(deserializer)) {
-      return (sse_decode_box_autoadd_u_32(deserializer));
     } else {
       return null;
     }
@@ -1724,12 +1723,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  int sse_decode_u_32(SseDeserializer deserializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    return deserializer.buffer.getUint32();
-  }
-
-  @protected
   BigInt sse_decode_u_64(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getBigUint64();
@@ -1770,10 +1763,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  UsbPhone sse_decode_usb_phone(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_serial = sse_decode_String(deserializer);
+    var var_model = sse_decode_String(deserializer);
+    var var_state = sse_decode_String(deserializer);
+    return UsbPhone(serial: var_serial, model: var_model, state: var_state);
+  }
+
+  @protected
   UsbPollResult sse_decode_usb_poll_result(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_status = sse_decode_opt_String(deserializer);
-    return UsbPollResult(status: var_status);
+    var var_detail = sse_decode_String(deserializer);
+    var var_phones = sse_decode_list_usb_phone(deserializer);
+    return UsbPollResult(
+      status: var_status,
+      detail: var_detail,
+      phones: var_phones,
+    );
   }
 
   @protected
@@ -1790,7 +1798,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_recoveryOnly = sse_decode_bool(deserializer);
     var var_explicitRetry = sse_decode_bool(deserializer);
     var var_selectedSerial = sse_decode_opt_String(deserializer);
-    var var_selectedAndroidUser = sse_decode_opt_box_autoadd_u_32(deserializer);
     var var_producerJson = sse_decode_opt_String(deserializer);
     var var_freeSpaceOverrideBytes = sse_decode_opt_box_autoadd_u_64(
       deserializer,
@@ -1806,7 +1813,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       recoveryOnly: var_recoveryOnly,
       explicitRetry: var_explicitRetry,
       selectedSerial: var_selectedSerial,
-      selectedAndroidUser: var_selectedAndroidUser,
       producerJson: var_producerJson,
       freeSpaceOverrideBytes: var_freeSpaceOverrideBytes,
       initialStopRequested: var_initialStopRequested,
@@ -1885,12 +1891,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_pc_job_request(self, serializer);
-  }
-
-  @protected
-  void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_u_32(self, serializer);
   }
 
   @protected
@@ -2083,6 +2083,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_usb_phone(
+    List<UsbPhone> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_usb_phone(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -2115,16 +2127,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_i_64(self, serializer);
-    }
-  }
-
-  @protected
-  void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-
-    sse_encode_bool(self != null, serializer);
-    if (self != null) {
-      sse_encode_box_autoadd_u_32(self, serializer);
     }
   }
 
@@ -2201,12 +2203,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_u_32(int self, SseSerializer serializer) {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putUint32(self);
-  }
-
-  @protected
   void sse_encode_u_64(BigInt self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putBigUint64(self);
@@ -2239,12 +2235,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_usb_phone(UsbPhone self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.serial, serializer);
+    sse_encode_String(self.model, serializer);
+    sse_encode_String(self.state, serializer);
+  }
+
+  @protected
   void sse_encode_usb_poll_result(
     UsbPollResult self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_opt_String(self.status, serializer);
+    sse_encode_String(self.detail, serializer);
+    sse_encode_list_usb_phone(self.phones, serializer);
   }
 
   @protected
@@ -2262,7 +2268,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.recoveryOnly, serializer);
     sse_encode_bool(self.explicitRetry, serializer);
     sse_encode_opt_String(self.selectedSerial, serializer);
-    sse_encode_opt_box_autoadd_u_32(self.selectedAndroidUser, serializer);
     sse_encode_opt_String(self.producerJson, serializer);
     sse_encode_opt_box_autoadd_u_64(self.freeSpaceOverrideBytes, serializer);
     sse_encode_bool(self.initialStopRequested, serializer);

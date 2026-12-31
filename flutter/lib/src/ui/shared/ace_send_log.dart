@@ -1,22 +1,69 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../generated/strings.g.dart';
 import '../../generated/tokens.g.dart';
+import '../../support/patcher_log.dart';
 import 'ace_dialogs.dart';
 import 'ace_feedback.dart';
+import 'ace_text_field.dart';
 
-/// Says what the log holds and who can read it, sends it only when the player agrees, and then shows
-/// the code to quote when asking for help. [send] returns that code, or null when it was not sent.
+/// The player's answers until a log with them is sent, so a send that fails costs no typing.
+class _Answers {
+  String problem = '';
+  String before = '';
+
+  bool get complete => problem.trim().isNotEmpty && before.trim().isNotEmpty;
+}
+
+_Answers _unsent = _Answers();
+
+/// Says what the log holds and who can read it, asks what went wrong, sends both only when the player has
+/// answered and agrees, and then shows the code to quote when asking for help. [send] returns that code, or
+/// null when it was not sent.
 Future<void> showAceSendLogDialog(
   BuildContext context, {
   required AceStrings strings,
   required String detail,
-  required Future<String?> Function() send,
+  required Future<String?> Function(PlayerReport report) send,
 }) async {
+  final answers = _unsent;
+  final complete = ValueNotifier<bool>(answers.complete);
+  void update(VoidCallback change) {
+    change();
+    complete.value = answers.complete;
+  }
+
   final agreed = await showAceConfirmDialog(
     context,
     title: strings.sendLog,
-    message: detail,
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(detail, style: AceType.body.copyWith(color: AceColors.textMuted)),
+        const SizedBox(height: AceSpace.sm),
+        AceTextField(
+          key: const ValueKey<String>('log-dialog-problem'),
+          label: strings.reportProblem,
+          initialText: answers.problem,
+          maxLength: PlayerReport.maxAnswer,
+          lines: 3,
+          onChanged: (text) => update(() => answers.problem = text),
+        ),
+        const SizedBox(height: AceSpace.sm),
+        AceTextField(
+          key: const ValueKey<String>('log-dialog-before'),
+          label: strings.reportBefore,
+          initialText: answers.before,
+          maxLength: PlayerReport.maxAnswer,
+          lines: 3,
+          onChanged: (text) => update(() => answers.before = text),
+        ),
+      ],
+    ),
+    confirmEnabled: complete,
     confirmLabel: strings.sendLogNow,
     cancelLabel: strings.cancel,
     cancelKey: const ValueKey<String>('log-dialog-cancel'),
@@ -25,7 +72,16 @@ Future<void> showAceSendLogDialog(
   if (agreed != true || !context.mounted) {
     return;
   }
-  final sending = send();
+  final sending = send(
+    PlayerReport(problem: answers.problem, before: answers.before),
+  );
+  unawaited(
+    sending.then((code) {
+      if (code != null) {
+        _unsent = _Answers();
+      }
+    }, onError: (_) {}),
+  );
   await showAceMessageDialog(
     context: context,
     title: strings.sendLog,

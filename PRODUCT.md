@@ -34,7 +34,8 @@ installs a re-signed copy of the game's own APK. On a PC it changes the game's d
 
 - **Windows patcher**: the player first picks *Android USB* or *PC*. The language choice is shared
   by both and sets the interface language.
-  - **Android USB**: the player connects the phone by USB with USB debugging allowed, picks a
+  - **Android USB**: the player connects the phone by USB with USB debugging allowed (and picks one when
+    several are connected), picks a
     language and a working folder (about 8 GB), and clicks Start. It runs seven device steps: connect
     phone, prepare game APK, unlock data access, read language data, build translation, install
     translation, restore game.
@@ -95,7 +96,8 @@ installs a re-signed copy of the game's own APK. On a PC it changes the game's d
   needed. So is one when the delta predates the asset record (fingerprints) the update check reads.
 - First setup on an officially signed game deletes local game data and needs a fresh download
   (about 1.7–2.7 GB) and a new login. Consent checkboxes start unchecked.
-- The patcher sends a log only when the player taps *Send*. The dialog says first what the log holds, and that
+- The patcher sends a log only when the player taps *Send*, after the player says what went wrong and what they
+  did before that. The dialog says first what the log holds, and that
   other people in the patcher's Discord server can read it.
 - The interface is in English or Indonesian, following the chosen translation. Technical logs stay
   untranslated.
