@@ -1080,7 +1080,7 @@ void main() {
     final button = find.byKey(
       const ValueKey<String>('android-stop-card-recover-button'),
     );
-    expect(find.text(en.thePhoneBlockedInstallationUnlockIt), findsOneWidget);
+    expect(find.text(en.errorInstallBlocked), findsOneWidget);
     expect(find.textContaining('INSTALL_FAILED'), findsNothing);
     expect(
       find.descendant(
@@ -1099,7 +1099,7 @@ void main() {
     );
     await controller.refreshState();
     await tester.pumpAndSettle();
-    expect(find.text(en.thePhoneBlockedInstallationUnlockIt), findsNothing);
+    expect(find.text(en.errorInstallBlocked), findsNothing);
     expect(
       find.descendant(
         of: button,

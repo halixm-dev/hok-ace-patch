@@ -703,6 +703,9 @@ impl<R: Runner> AdbDevice<'_, R> {
         if self.installed_identity()?.as_ref() == Some(&expected) {
             return Ok(());
         }
+        if output.contains("INSTALL_FAILED_USER_RESTRICTED") {
+            return Err(patch_error("error_install_blocked", &[]));
+        }
         if output.contains("INSTALL_FAILED_VERIFICATION_FAILURE") {
             return Err(patch_error("error_play_protect_blocked", &[]));
         }

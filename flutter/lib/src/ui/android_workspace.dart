@@ -805,7 +805,7 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
     final installBlocked = controller.installBlocked;
     final error =
         controller.lastError ??
-        (installBlocked ? strings.thePhoneBlockedInstallationUnlockIt : null);
+        (installBlocked ? strings.errorInstallBlocked : null);
 
     return AceSurfaceCard(
       key: const ValueKey<String>('android-stop-card'),

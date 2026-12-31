@@ -1799,7 +1799,7 @@ class AndroidController extends ChangeNotifier {
   /// What the player reads for a worker's [error]. The log keeps the original wording.
   String _failureText(String error, AceStrings strings) =>
       isInstallBlocked(error)
-      ? strings.thePhoneBlockedInstallationUnlockIt
+      ? strings.errorInstallBlocked
       : error;
 
   String _providerName(AceStrings strings) {

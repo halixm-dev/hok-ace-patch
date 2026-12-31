@@ -10,7 +10,7 @@ use super::{
     windows_test_support::{self, fake_adb::FakeAdb},
 };
 
-const ALL_CASES: [&str; 28] = [
+const ALL_CASES: [&str; 29] = [
     "snapshot_reopen_has_zero_transfer_and_one_build",
     "completed_fresh_start_skips_restore_build_but_audits_and_restores_normal",
     "completed_mutations_decline_without_modifying_old_cache",
@@ -26,6 +26,7 @@ const ALL_CASES: [&str; 28] = [
     "incomplete_apply_rolls_back_then_reuses_stage",
     "final_install_only_no_build_transfer_or_payload_writes",
     "realistic_run_as_requires_access_before_normal_callback",
+    "blocked_final_install_names_the_cause_and_continues",
     "corrupt_result_cannot_be_published_as_verified_counts",
     "stop_during_normal_install_blocks_first_finalization",
     "stop_after_finalization_intent_is_not_verified_complete",

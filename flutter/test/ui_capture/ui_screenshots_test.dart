@@ -1024,6 +1024,64 @@ void main() {
       );
     });
 
+    testWidgets('usb_install_blocked_en', (tester) async {
+      final temp = _createTempWorkDir(withPristineDelta: true);
+      final bridge = CaptureBridgeClient()
+        ..usbStatus = 'device'
+        ..pendingRuns = [CaptureBridgeClient.authorizedRun(root: temp.path)];
+      final host = CaptureHostPlatform();
+      final settings = CaptureSettingsStore(
+        snapshot: AppSettingsSnapshot(
+          target: AppTarget.phone,
+          language: AceLocale.en,
+          workDir: temp.path,
+        ),
+      );
+      await captureScenario(
+        tester: tester,
+        id: 'usb_install_blocked_en',
+        folder: 'usb',
+        title: 'USB — Phone blocked the install',
+        description: 'Names the refused install and offers to install again.',
+        platform: TargetPlatform.windows,
+        locale: AceLocale.en,
+        routeState: 'failed',
+        logicalSize: _kDesktopSize,
+        dpr: _kDpr,
+        builder: () => buildCaptureHokAceApp(
+          bridge: bridge,
+          host: host,
+          settings: settings,
+          environment: _desktopEnv(workDir: temp.path),
+          usbDriverInstaller: CaptureDriverInstaller(),
+          initialTarget: AppTarget.phone,
+        ),
+        act: (t) async {
+          await t.ensureVisible(find.text(_en.continueSavedWork));
+          await t.tap(find.text(_en.continueSavedWork));
+          await t.pump();
+          await t.pump(const Duration(milliseconds: 50));
+          bridge.activeStream?.add(
+            const JobEvent.failed(
+              error: BridgeError(
+                code: 'device_error',
+                keys: ['error_install_blocked'],
+                values: [],
+                detail: 'The phone blocked the game app installation.',
+              ),
+            ),
+          );
+          await bridge.activeStream?.close();
+          await t.pump();
+          await t.pump(const Duration(milliseconds: 100));
+        },
+        onCleanup: () async {
+          await bridge.dispose();
+          await _deleteTempDir(temp);
+        },
+      );
+    });
+
     testWidgets('usb_pending_recovery_en', (tester) async {
       final temp = _createTempWorkDir();
       final bridge = CaptureBridgeClient()

@@ -462,7 +462,7 @@ Ticket 13 (pass 1, unverified) shares the state copy with Android: the running h
 the state (*Stopping safely*, *Restoring your game*, *Waiting for you*, *Continuing saved work*,
 *Working*), and saved work puts the card under *Recovery needs attention* with Start turned
 into its recovery action (`recovery_action`: *Check saved work*, *Finish stopping safely*,
-*Restore the game app* or *Continue saved work*). That button calls `recover`, which starts
+*Restore the game app*, *Continue saved work*, or *Try installation again* after the phone blocked an install). That button calls `recover`, which starts
 `Patcher(recovery_only=True)`: core resumes only the saved record, re-read under its owner and
 device locks, and returns `NOTHING_TO_RECOVER` before any preparation, ADB or game write when none
 remains, so a recovery click never starts a fresh patch; a cancelled run no longer

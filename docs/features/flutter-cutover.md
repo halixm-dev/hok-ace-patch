@@ -51,11 +51,16 @@ One Flutter app (`flutter/`) on the shared Rust core (`rust/hokace/`) is now the
   port showed the worker's error unchanged. The stop card now says the phone blocked the installation and names the
   button *Try installation again*, also after a restart. The button is still `recover`, which installs the game app
   again and then continues the saved patch. The log keeps Android's own wording.
+- **Windows hid the same refusal (2026-12-31):** A USB run replaced the phone's refusal with a general APK error, then
+  its automatic retry replaced that with *Automatic retry stopped*. `install_prepared` now keeps
+  `error_install_blocked` and `error_play_protect_blocked`, and `continue_run` does not retry them on its own: the run
+  already asked the phone twice. Windows shows the same message and *Try installation again*, which is `recover`. After a
+  restart the card shows its usual recovery button, because the saved record holds no install error.
 
 ### Still owed
 
 - A phone run of the blocked install on MIUI or HyperOS: refuse the install request, tap *Try installation again*,
-  accept it, and check that the patch finishes.
+  accept it, and check that the patch finishes. Do the same from Windows over USB.
 - A phone run of the 2026-12-31 log changes: start an action after a game crash, send a log, and check the
   `Previous game process exits` line under Shizuku, Wireless debugging and Root.
 - A phone run of the 2026-12-30 fixes: leave the app during Prepare on Android 12 or later, return, and check
