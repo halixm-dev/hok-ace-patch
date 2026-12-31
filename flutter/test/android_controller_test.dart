@@ -1432,6 +1432,47 @@ void main() {
         }
       });
 
+      testWidgets('on the ready card, closed or open as the run ended', (tester) async {
+        for (final (saved, failed) in [
+          (record('complete'), false),
+          (record('error', action: 'free_space'), true),
+          (record('cancelled')..['error'] = 'Stopped before work started', false),
+          (record('cancelled')..['error'] = 'Shizuku disconnected', true),
+        ]) {
+          final controller = await reopen(
+            _FakeAndroidHostClient._reopenJson(workerState: saved),
+          );
+          expect(controller.route, AndroidScreenRoute.idle);
+          expect(controller.logText, '10:00:55  Applying package files');
+          expect(controller.runFailed, failed);
+          // An ended flow starts over; the saved record does not return.
+          await controller.endFlow();
+          expect(controller.logText, isEmpty);
+          controller.dispose();
+        }
+      });
+
+      testWidgets('after Free up space, as the run that still waits', (tester) async {
+        for (final status in ['space_freed', 'error']) {
+          final controller = await reopen(
+            _FakeAndroidHostClient._reopenJson(
+              pendingWork: true,
+              wait: 'STORAGE',
+              savedRun: savedRun,
+              workerState: record(status, action: 'free_space')
+                ..remove('run')
+                ..['paused_run'] = 'run-1',
+            ),
+          );
+          expect(controller.route, AndroidScreenRoute.storageWait);
+          expect(controller.elapsed, const Duration(seconds: 40));
+          await controller.startTranslate();
+          expect(controller.logText, endsWith('Continued: add translation'));
+          expect(controller.elapsed, const Duration(seconds: 40));
+          controller.dispose();
+        }
+      });
+
       testWidgets('and goes on with a run whose process died', (tester) async {
         final controller = await reopen(
           _FakeAndroidHostClient._reopenJson(

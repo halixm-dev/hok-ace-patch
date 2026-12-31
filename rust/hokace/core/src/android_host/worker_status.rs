@@ -387,15 +387,16 @@ impl WorkerStep {
     ];
 
     /// The log lines, and the milliseconds worked, that `action` of `run` carries forward from the
-    /// record it replaces: that of its preparation, or any that the same run goes on from.
+    /// record it replaces: that of its preparation, or any that the same run goes on from. Free up
+    /// space keeps those of the run in [`Self::paused_run`].
     pub fn carried(action: &str, run: Option<&str>, saved: Option<&Value>) -> (Vec<String>, u64) {
         let Some(saved) = saved else {
             return Default::default();
         };
         let text = |key: &str| saved.get(key).and_then(Value::as_str);
-        let same_run = run.is_some()
-            && text("run") == run
-            && text("status").is_some_and(|status| Self::GOES_ON.contains(&status));
+        let goes_on = text("status").is_some_and(|status| Self::GOES_ON.contains(&status));
+        let same_run =
+            run.is_some() && (text("run") == run && goes_on || text("paused_run") == run);
         let after_preparation = matches!(action, "patch" | "remove" | "redownload")
             && text("status") == Some("prepared")
             && text("action") == Some("prepare");
@@ -413,6 +414,16 @@ impl WorkerStep {
                 .collect(),
             saved.get("worked_ms").and_then(Value::as_u64).unwrap_or(0),
         )
+    }
+
+    /// The run that waits for free space behind `action`, when `action` frees it. Its record names it
+    /// `paused_run`: a `run` would make a failed cleanup spend that run's automatic retries.
+    pub fn paused_run<'v>(action: &str, saved: Option<&'v Value>) -> Option<&'v str> {
+        let saved = saved.filter(|_| action == "free_space")?;
+        if saved["status"] == "waiting" && saved["reason"] == "storage" {
+            return saved["run"].as_str();
+        }
+        saved["paused_run"].as_str()
     }
 
     /// The 1-based step number a running `state` reports, or `None` when it carries none.
@@ -757,6 +768,26 @@ mod tests {
         assert_eq!(carried("recover", Some(&waiting)), kept);
         waiting["status"] = json!("recovery_required");
         assert_eq!(carried("recover", Some(&waiting)), nothing);
+
+        // Free up space keeps the run that waits for it, however the cleanup ends.
+        waiting["status"] = json!("waiting");
+        assert_eq!(WorkerStep::paused_run("free_space", Some(&waiting)), None);
+        waiting["reason"] = json!("storage");
+        assert_eq!(
+            WorkerStep::paused_run("free_space", Some(&waiting)),
+            Some("run-1")
+        );
+        assert_eq!(WorkerStep::paused_run("patch", Some(&waiting)), None);
+        let freed = json!({
+            "status": "error", "action": "free_space", "paused_run": "run-1",
+            "messages": prepared_log, "worked_ms": 46_000,
+        });
+        assert_eq!(
+            WorkerStep::paused_run("free_space", Some(&freed)),
+            Some("run-1")
+        );
+        assert_eq!(carried("patch", Some(&freed)), kept);
+        assert_eq!(WorkerStep::carried("patch", Some("run-2"), Some(&freed)), nothing);
 
         assert_eq!(
             WorkerStep::number(&json!({"status": "running", "action": "patch", "step": "unlock_access"})),

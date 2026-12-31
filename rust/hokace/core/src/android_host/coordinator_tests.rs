@@ -1105,11 +1105,17 @@ fn free_up_space_during_a_storage_wait_keeps_the_action_for_try_again() {
     let world = World::new("coordinator-storage-freed");
     world.platform.usable.store(1, Ordering::SeqCst);
     world.start("en");
+    let waited = world.result();
     let freed = world.work(&WorkerAction::FreeSpace {
         remove_saved_apks: true,
     });
     assert_eq!(freed["status"], "space_freed", "{freed}");
     assert_eq!(freed["storage_wait"], true);
+    // The waiting run keeps its log, and is not named as this action's own.
+    assert_eq!(freed["paused_run"], waited["run"]);
+    assert_eq!(freed["run"], Value::Null);
+    let last = waited["messages"].as_array().unwrap().last().unwrap();
+    assert!(freed["messages"].as_array().unwrap().contains(last));
     assert!(world.reported("Kept the saved game apps: the saved action still needs them"));
 
     // Its record replaced the one that named the space needed, so only the player continues.
@@ -1215,7 +1221,8 @@ fn damaged_files_are_deleted_then_translated_once_the_game_downloads_them() {
 
     // One run: its log and its working time go on after the wait.
     let done = world.result();
-    assert!(done["worked_ms"].as_u64() >= waited["worked_ms"].as_u64());
+    let worked = |record: &Value| record["worked_ms"].as_u64().expect("the time worked");
+    assert!(worked(&done) >= worked(&waited));
     let last = waited["messages"].as_array().unwrap().last().unwrap();
     assert!(
         done["messages"].as_array().unwrap().contains(last),

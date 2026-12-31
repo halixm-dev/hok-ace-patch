@@ -1554,6 +1554,11 @@ class AndroidController extends ChangeNotifier {
         _startTicker();
         return;
       case AndroidScreenRoute.idle:
+        _log.close();
+        // Only when the app opens: later an empty log is a new start.
+        if (!_initialized && record != null) {
+          _showSavedLog(record);
+        }
       case AndroidScreenRoute.completed:
         _log.close();
       case AndroidScreenRoute.storageWait:
@@ -1574,22 +1579,28 @@ class AndroidController extends ChangeNotifier {
 
   void _refillLog(AndroidWorkerRecord record) {
     final savedRunId = savedRun?.id;
-    final sameRun = savedRunId == null || record.run == savedRunId;
+    final sameRun =
+        savedRunId == null ||
+        (record.pausedRun ?? record.run) == savedRunId;
     if (record.goesOn && sameRun) {
       _restoreRun(record);
-    } else if (record.messages.isNotEmpty) {
+    } else {
+      _showSavedLog(record);
+    }
+  }
+
+  void _showSavedLog(AndroidWorkerRecord record) {
+    if (record.messages.isNotEmpty) {
       _log.show(
         record.messages,
-        outcome: const {'error', 'recovery_required'}.contains(record.status)
-            ? ActivityOutcome.failed
-            : null,
+        outcome: record.failed ? ActivityOutcome.failed : null,
       );
     }
   }
 
   void _restoreRun(AndroidWorkerRecord record, {DateTime? since}) {
     _runText = switch (record.action) {
-      'free_space' => _freeSpaceText,
+      'free_space' when record.pausedRun == null => _freeSpaceText,
       'recover' || 'setup_recover' || 'verify' => _recoverText,
       'remove' => _removeText,
       _ when savedRun?.action == 'remove' => _removeText,
@@ -1624,7 +1635,12 @@ class AndroidController extends ChangeNotifier {
         });
       case 'provider_unavailable' || 'could_not_start' when _log.paused:
         _log.add('Still waiting: ${reason.replaceAll('_', ' ')}');
-      case 'result' when record?.storageWait ?? false:
+      // The run still waits for space, also when freeing it failed.
+      case 'result' || 'failed'
+          when (record?.storageWait ?? false) || record?.pausedRun != null:
+        if (error.isNotEmpty) {
+          _log.add(error);
+        }
         _log.pause('the phone needs more free space');
       case 'result' when record?.status == 'space_freed':
         _log.end(ActivityOutcome.finished, 'space freed');

@@ -74,6 +74,25 @@ void main() {
     expect(activity.outcome, ActivityOutcome.finished);
   });
 
+  test('a run aside leaves the paused one waiting', () {
+    final activity = log()..start('add translation');
+    clock = clock.add(const Duration(seconds: 40));
+    activity
+      ..pause('downloads')
+      ..start('check', aside: true);
+    clock = clock.add(const Duration(seconds: 3));
+    expect(activity.elapsed, const Duration(seconds: 3));
+    activity.end(ActivityOutcome.finished, 'redownload_waiting');
+    expect(activity.lines.last, endsWith('Finished in 0:03: redownload_waiting'));
+    expect(activity.paused, isTrue);
+    expect(activity.elapsed, const Duration(seconds: 40));
+    // Any other new run ends the paused one.
+    activity
+      ..start('remove translation')
+      ..end(ActivityOutcome.finished, 'translation removed');
+    expect(activity.active, isFalse);
+  });
+
   test('a saved run goes on where another process left it', () {
     final activity = log()
       ..restore(['08:00:00  Applying package files'],

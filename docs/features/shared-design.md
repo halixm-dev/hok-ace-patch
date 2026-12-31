@@ -71,8 +71,9 @@ Android worker saves in `worker-state.json`. A run begins with `Started: <action
 `Failed after` or `Stopped after`, the time it took, and the detail. While the player downloads or answers, the run is
 paused, not over: the log says `Waiting after` and `Continued`, and the clock that `ActivityLog` owns stands still. On
 Android the worker saves the lines and the time worked (`worked_ms`) with the wait, so reopening the
-app refills both: a running worker keeps ticking, a wait stands still, a run whose process died goes on, and a failed
-one shows its saved lines. The cards that follow an Android run keep its log in a **Patching activity** row, closed
+app refills both: a running worker keeps ticking, a wait stands still, a run whose process died goes on, and an ended
+one shows its saved lines. Free up space names the run that waits for it `paused_run`, not `run`, so a failed cleanup
+spends none of that run's retries. The cards that follow an Android run keep its log in a **Patching activity** row, closed
 unless the run failed. The log is in English in both interface languages. The
 USB patcher names each step as it starts, and takes the lines for preparing the APKs and building the translation from
 the Android worker's own constants (`WorkerStep` in `worker_status.rs`). Change a line there, not in one route.

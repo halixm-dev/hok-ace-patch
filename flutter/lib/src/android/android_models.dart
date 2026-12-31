@@ -311,8 +311,18 @@ class AndroidWorkerRecord {
   bool get removedSavedApks => raw['removed_saved_apks'] == true;
   bool get storageWait => raw['storage_wait'] == true;
 
+  /// The run that waited for free space while this record's Free up space ran.
+  String? get pausedRun => raw['paused_run'] as String?;
+
+  /// Whether the run failed, as `failure_class` in Rust: a lost connection cancels a preparation.
+  bool get failed =>
+      status == 'error' ||
+      status == 'recovery_required' ||
+      (status == 'cancelled' &&
+          (error ?? '').toLowerCase().contains('disconnected'));
+
   /// Whether the run goes on from this record: `WorkerStep::GOES_ON` in Rust.
-  bool get goesOn => const <String>{
+  bool get goesOn => pausedRun != null || const <String>{
     'running',
     'waiting',
     'prepared',

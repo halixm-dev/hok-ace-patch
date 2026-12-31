@@ -302,6 +302,7 @@ class UsbController extends ChangeNotifier {
     this.producerJsonOverride,
     this.adbPathOverride,
     ValueChanged<String>? onLog,
+    DateTime Function()? now,
   })  : _bridge = bridge,
         _host = host,
         _settings = settings,
@@ -309,7 +310,7 @@ class UsbController extends ChangeNotifier {
         _driverInstaller =
             driverInstaller ?? WindowsAdbDriverInstaller(bridge: bridge),
         _workDir = environment.defaultWorkDir,
-        _log = ActivityLog(onLine: onLog);
+        _log = ActivityLog(onLine: onLog, now: now);
 
   final BridgeClient _bridge;
   final HostPlatform _host;
@@ -355,6 +356,7 @@ class UsbController extends ChangeNotifier {
   int _jobCounter = 0;
   UsbPromptRequest? _activePrompt;
   String _runText = '';
+  static const String _stopText = 'stop safely';
   Timer? _pollTimer;
   final ActivityLog _log;
 
@@ -883,10 +885,16 @@ class UsbController extends ChangeNotifier {
             _nextAction = nextAction;
             if (nextAction == 'connect_saved_phone') {
               _operationLine = strings.connectSavedPhone;
+              // A Stop already goes on without the phone.
+              if (!_stopping && !_closing) {
+                _log.pause('the saved phone must be connected');
+              }
             } else if (nextAction == 'setup_consent') {
               _operationLine = strings.waitingSetupConsent;
             } else if (nextAction == 'downloads_finished') {
               _operationLine = strings.waitingDownloadsDetail;
+            } else if (state == 'continuing') {
+              _log.resume(_runText);
             }
             notifyListeners();
           case JobEvent_Prompt(:final promptId, :final kind, :final planJson):
@@ -1049,9 +1057,7 @@ class UsbController extends ChangeNotifier {
       return;
     }
     _activePrompt = null;
-    if (approved) {
-      _log.resume(_runText);
-    }
+    _log.resume(approved ? _runText : _stopText);
     notifyListeners();
     await _bridge.respondWindowsPrompt(
       jobId: prompt.jobId,
@@ -1067,6 +1073,7 @@ class UsbController extends ChangeNotifier {
     _stopping = true;
     _pendingStop = true;
     _activePrompt = null;
+    _log.resume(_stopText);
     notifyListeners();
     final jobId = _activeJobId;
     if (jobId == null) {
@@ -1091,6 +1098,7 @@ class UsbController extends ChangeNotifier {
     }
     _closing = true;
     _activePrompt = null;
+    _log.resume(_stopText);
     notifyListeners();
     if (_busy) {
       final jobId = _activeJobId;

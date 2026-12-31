@@ -362,6 +362,7 @@ struct Record<'a> {
     flow: &'a str,
     name: &'static str,
     run: Option<&'a str>,
+    paused_run: Option<String>,
     root: bool,
     started: Instant,
     /// Milliseconds the run worked before this request, without its waits for the player.
@@ -378,12 +379,15 @@ impl<'a> Record<'a> {
     ) -> Self {
         let name = request.action.name();
         let saved = read_worker_state(host.files_dir).ok().flatten();
-        let (messages, worked_ms) = WorkerStep::carried(name, run, saved.as_ref());
+        let paused_run = WorkerStep::paused_run(name, saved.as_ref()).map(str::to_owned);
+        let (messages, worked_ms) =
+            WorkerStep::carried(name, run.or(paused_run.as_deref()), saved.as_ref());
         Self {
             host,
             flow: &request.flow,
             name,
             run,
+            paused_run,
             root,
             started: Instant::now(),
             worked_ms,
@@ -477,6 +481,9 @@ impl<'a> Record<'a> {
         }
         if let Some(run) = self.run {
             value["run"] = run.into();
+        }
+        if let Some(run) = &self.paused_run {
+            value["paused_run"] = run.as_str().into();
         }
         value["messages"] = state.messages.iter().cloned().collect();
         let now = SystemTime::now().duration_since(UNIX_EPOCH);

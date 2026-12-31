@@ -13,6 +13,7 @@ class _StubBridge implements BridgeClient {
   String resolvedPath = r'D:\Picked\WXQ';
   Map<PcAction, List<JobEvent>> jobEvents = const {};
   List<String> runningProcesses = const [];
+  void Function()? onJob;
 
   @override
   Future<BridgeStatus> loadStatus() async => const BridgeStatus(
@@ -41,7 +42,12 @@ class _StubBridge implements BridgeClient {
   }) async => false;
 
   @override
-  Stream<JobEvent> runPcJob(PcJobRequest request) =>
+  Stream<JobEvent> runPcJob(PcJobRequest request) {
+    onJob?.call();
+    return _events(request);
+  }
+
+  Stream<JobEvent> _events(PcJobRequest request) =>
       Stream.fromIterable(jobEvents[request.action] ?? const []);
 
   @override
@@ -179,6 +185,9 @@ void main() {
             reportJson: '{"state":"redownload_waiting","deleted_packages":["10"]}',
           ),
         ],
+        PcAction.status: [
+          JobEvent.completed(reportJson: '{"state":"redownload_waiting"}'),
+        ],
       };
     final controller = PcController(
       bridge: bridge,
@@ -194,8 +203,14 @@ void main() {
         if (!RegExp('Game folder|Working folder|Language').hasMatch(line)) line,
     ];
 
+    bridge.onJob = () => clock = clock.add(const Duration(seconds: 40));
     await controller.runAction(PcAction.install, language: AceLocale.en);
     clock = clock.add(const Duration(minutes: 20));
+    // A check leaves the run waiting.
+    bridge.onJob = () => clock = clock.add(const Duration(seconds: 3));
+    await controller.runAction(PcAction.status, language: AceLocale.en);
+    expect(controller.state, 'redownload_waiting');
+    expect(controller.elapsed, const Duration(seconds: 40));
     // The launcher still runs: the run keeps waiting.
     bridge.runningProcesses = const ['launcher.exe'];
     await controller.downloadsFinished();
@@ -210,15 +225,18 @@ void main() {
           JobEvent.completed(reportJson: '{"state":"installed","language":"en"}'),
         ],
       };
-    await controller.downloadsFinished();
-    expect(controller.resultDuration, Duration.zero);
-    expect(runLines().take(6), [
+    // The card then offers the plain install button.
+    await controller.runAction(PcAction.install, language: AceLocale.en);
+    expect(controller.resultDuration, const Duration(seconds: 43));
+    expect(runLines().take(8), [
       '10:00:00  Started: add translation',
-      '10:00:00  Waiting after 0:00: deleted conflicting packages (10)',
-      '10:20:00  Continued: add translation',
-      '10:20:00  Waiting after 0:00: Close the game before patching: launcher.exe',
-      '10:21:00  Continued: add translation',
-      '10:21:00  Finished in 0:00: translation added',
+      '10:00:40  Waiting after 0:40: deleted conflicting packages (10)',
+      '10:20:40  Started: check',
+      '10:20:43  Finished in 0:03: redownload_waiting',
+      '10:20:43  Continued: add translation',
+      '10:20:43  Waiting after 0:40: Close the game before patching: launcher.exe',
+      '10:21:43  Continued: add translation',
+      '10:21:46  Finished in 0:43: translation added',
     ]);
   });
 

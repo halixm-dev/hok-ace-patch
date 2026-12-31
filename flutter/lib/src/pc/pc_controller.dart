@@ -730,21 +730,17 @@ class PcController extends ChangeNotifier {
     final targetLanguage = language ?? _lastLanguage;
     _launcherLaunchFailed = false;
     _redownloadDialogPending = false;
-    await runAction(
-      PcAction.install,
-      language: targetLanguage,
-      continued: true,
-    );
+    await runAction(PcAction.install, language: targetLanguage);
   }
 
-  /// [continued] goes on with the run that waits for the launcher's downloads, and with its clock.
+  /// An install goes on with the one that waits for the launcher's downloads, and with its clock. A
+  /// check leaves that one waiting.
   Future<void> runAction(
     PcAction action, {
     required AceLocale language,
     bool followUp = false,
     bool quickStatus = true,
     bool autoFollowUp = true,
-    bool continued = false,
   }) async {
     final game = _gameDir;
     if (_busy || game == null) {
@@ -768,11 +764,11 @@ class PcController extends ChangeNotifier {
     _lastReport = null;
 
     // Before anything waits, so the clock already shows this run's time.
-    final resumed = continued && _log.paused;
+    final resumed = action == PcAction.install && _log.paused;
     if (resumed) {
       _log.resume(_actionText(action));
     } else {
-      _log.start(_actionText(action));
+      _log.start(_actionText(action), aside: action == PcAction.status);
     }
 
     await _host.setPreventClose(true);
@@ -1021,6 +1017,7 @@ class PcController extends ChangeNotifier {
   }
 
   void _resetMeasuredState() {
+    _log.close();
     _state = null;
     _installedLanguage = null;
     _installedVersion = null;

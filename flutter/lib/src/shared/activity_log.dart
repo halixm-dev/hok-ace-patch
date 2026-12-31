@@ -49,6 +49,9 @@ class ActivityLog {
   Duration _worked = Duration.zero;
   DateTime? _since;
 
+  /// The time of the paused run that waits behind the open one, such as a patch behind a check.
+  Duration? _behind;
+
   static final RegExp _stamped = RegExp(r'^\d{2}:\d{2}:\d{2}  ');
   static final String _indent = ' ' * 'HH:MM:SS  '.length;
 
@@ -93,9 +96,12 @@ class ActivityLog {
   /// Add something only the log on disk needs, such as an error key.
   void note(String message) => onLine?.call(message);
 
-  /// Say which run starts. [end] tells how long it took.
-  void start(String action) {
+  /// Say which run starts. [end] tells how long it took. A paused run is over then, unless the new
+  /// one is [aside]: the paused one waits again after it.
+  void start(String action, {bool aside = false}) {
+    final behind = aside && paused ? _worked : null;
     _open(since: _now());
+    _behind = behind;
     add('Started: $action');
   }
 
@@ -139,7 +145,11 @@ class ActivityLog {
     final took = _active
         ? ' ${outcome._preposition} ${elapsedText(elapsed)}'
         : '';
+    final behind = _behind;
     close();
+    if (behind != null) {
+      _open(worked: behind);
+    }
     _outcome = outcome;
     add('${outcome._label}$took: $detail');
   }
@@ -149,6 +159,7 @@ class ActivityLog {
     _active = false;
     _worked = Duration.zero;
     _since = null;
+    _behind = null;
   }
 
   void clear() {
@@ -162,5 +173,6 @@ class ActivityLog {
     _outcome = null;
     _worked = worked;
     _since = since;
+    _behind = null;
   }
 }
