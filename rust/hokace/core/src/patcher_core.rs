@@ -659,6 +659,7 @@ fn wait_for_saved_device(
 ) -> Result<(), PyError> {
     let serial = owner.target["serial"].as_str().expect("validated serial");
     let mut polls = 10;
+    let mut waited = false;
     loop {
         host.control_boundary()?;
         let devices = adb.run(&["devices".as_ref()], true)?;
@@ -668,8 +669,12 @@ fn wait_for_saved_device(
                 && columns.next() == Some("device")
                 && columns.next().is_none()
         }) {
+            if waited {
+                host.event("continuing", "reconcile", &owner.run_id);
+            }
             return Ok(());
         }
+        waited = true;
         host.event("waiting", "connect_saved_phone", &owner.run_id);
         for _ in 0..polls {
             std::thread::sleep(Duration::from_millis(100));

@@ -11,6 +11,9 @@ import 'package:hokace_patcher/src/settings/app_settings.dart';
 class _StubBridge implements BridgeClient {
   List<String> discoveredGames = const [];
   String resolvedPath = r'D:\Picked\WXQ';
+  Map<PcAction, List<JobEvent>> jobEvents = const {};
+  List<String> runningProcesses = const [];
+  void Function()? onJob;
 
   @override
   Future<BridgeStatus> loadStatus() async => const BridgeStatus(
@@ -30,7 +33,7 @@ class _StubBridge implements BridgeClient {
   Future<String> resolvePcGameRoot(String folder) async => resolvedPath;
 
   @override
-  Future<List<String>> runningPcProcesses() async => const [];
+  Future<List<String>> runningPcProcesses() async => runningProcesses;
 
   @override
   Future<bool> hasPendingPcRecovery({
@@ -39,7 +42,13 @@ class _StubBridge implements BridgeClient {
   }) async => false;
 
   @override
-  Stream<JobEvent> runPcJob(PcJobRequest request) => const Stream.empty();
+  Stream<JobEvent> runPcJob(PcJobRequest request) {
+    onJob?.call();
+    return _events(request);
+  }
+
+  Stream<JobEvent> _events(PcJobRequest request) =>
+      Stream.fromIterable(jobEvents[request.action] ?? const []);
 
   @override
   Future<String?> pollUsbStatus({
@@ -166,6 +175,109 @@ void main() {
     appVersion: '2.1.4.1',
   );
   const strings = AceStrings(AceLocale.en);
+
+  test('the launcher downloads pause the run, and it goes on after them', () async {
+    var clock = DateTime(2026, 12, 31, 10);
+    final bridge = _StubBridge()
+      ..jobEvents = const {
+        PcAction.install: [
+          JobEvent.completed(
+            reportJson: '{"state":"redownload_waiting","deleted_packages":["10"]}',
+          ),
+        ],
+        PcAction.status: [
+          JobEvent.completed(reportJson: '{"state":"redownload_waiting"}'),
+        ],
+      };
+    final controller = PcController(
+      bridge: bridge,
+      host: _StubHost((_) => 100 * gib),
+      settings: _StubSettings(),
+      environment: env,
+      initialGameDir: r'D:\Games\WXQ',
+      now: () => clock,
+    );
+    addTearDown(controller.dispose);
+    List<String> runLines() => [
+      for (final line in controller.logText.split('\n'))
+        if (!RegExp('Game folder|Working folder|Language').hasMatch(line)) line,
+    ];
+
+    bridge.onJob = () => clock = clock.add(const Duration(seconds: 40));
+    await controller.runAction(PcAction.install, language: AceLocale.en);
+    clock = clock.add(const Duration(minutes: 20));
+    // A check leaves the run waiting.
+    bridge.onJob = () => clock = clock.add(const Duration(seconds: 3));
+    await controller.runAction(PcAction.status, language: AceLocale.en);
+    expect(controller.state, 'redownload_waiting');
+    expect(controller.elapsed, const Duration(seconds: 40));
+    // The launcher still runs: the run keeps waiting.
+    bridge.runningProcesses = const ['launcher.exe'];
+    await controller.downloadsFinished();
+    clock = clock.add(const Duration(minutes: 1));
+    bridge
+      ..runningProcesses = const []
+      ..jobEvents = const {
+        PcAction.install: [
+          JobEvent.completed(reportJson: '{"state":"installed"}'),
+        ],
+        PcAction.status: [
+          JobEvent.completed(reportJson: '{"state":"installed","language":"en"}'),
+        ],
+      };
+    // The card then offers the plain install button.
+    await controller.runAction(PcAction.install, language: AceLocale.en);
+    expect(controller.resultDuration, const Duration(seconds: 43));
+    expect(runLines().take(8), [
+      '10:00:00  Started: add translation',
+      '10:00:40  Waiting after 0:40: deleted conflicting packages (10)',
+      '10:20:40  Started: check',
+      '10:20:43  Finished in 0:03: redownload_waiting',
+      '10:20:43  Continued: add translation',
+      '10:20:43  Waiting after 0:40: Close the game before patching: launcher.exe',
+      '10:21:43  Continued: add translation',
+      '10:21:46  Finished in 0:43: translation added',
+    ]);
+  });
+
+  test('logs a patch and the check after it as two timed runs', () async {
+    final kept = <String>[];
+    final controller = PcController(
+      bridge: _StubBridge()
+        ..jobEvents = const {
+          PcAction.install: [
+            JobEvent.log(message: 'PC catalog: en stage reused (3 assets patched)\n'),
+            JobEvent.completed(reportJson: '{"state":"installed"}'),
+          ],
+          PcAction.status: [
+            JobEvent.completed(reportJson: '{"state":"installed","language":"en"}'),
+          ],
+        },
+      host: _StubHost((_) => 100 * gib),
+      settings: _StubSettings(),
+      environment: env,
+      initialGameDir: r'D:\Games\WXQ',
+      onLog: kept.add,
+    );
+    addTearDown(controller.dispose);
+    await controller.runAction(PcAction.install, language: AceLocale.en);
+
+    final lines = controller.logText.split('\n');
+    expect(lines, everyElement(matches(r'^\d\d:\d\d:\d\d  \S')));
+    expect(lines.map((line) => line.substring(10)), kept);
+    expect(kept, [
+      'Started: add translation',
+      r'Game folder: D:\Games\WXQ',
+      r'Working folder: D:\Work\HOK ACE Patcher Data',
+      'Language: English',
+      'PC catalog: en stage reused (3 assets patched)',
+      matches(r'^Finished in 0:0\d: translation added$'),
+      'Started: check',
+      r'Game folder: D:\Games\WXQ',
+      r'Working folder: D:\Work\HOK ACE Patcher Data',
+      matches(r'^Finished in 0:0\d: installed \(en\)$'),
+    ]);
+  });
 
   group('PcController drive-aware preflight', () {
     test('same drive passes at 4 GiB and blocks below 4 GiB', () async {

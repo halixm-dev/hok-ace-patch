@@ -3,6 +3,7 @@ import 'dart:io';
 
 import '../platform/windows_host.dart';
 import '../settings/app_settings.dart';
+import '../shared/time_format.dart';
 import 'patcher_log.dart';
 
 /// Runs a Windows tool and returns what it printed.
@@ -73,7 +74,7 @@ class DesktopLog {
       }
       // Flushed line by line: the last one before a crash is the useful one.
       file.writeAsStringSync(
-        '${DateTime.now().toIso8601String()} $source: ${line.trim()}\n',
+        '${logStamp(DateTime.now())} $source: ${line.trim()}\n',
         mode: FileMode.append,
         flush: true,
       );
@@ -178,7 +179,7 @@ class DesktopLog {
           '${_environment['PROCESSOR_IDENTIFIER'] ?? 'unknown processor'}',
     );
     await report.line('memory', _memory);
-    await report.line('sent', () async => DateTime.now().toIso8601String());
+    await report.line('sent', () async => logStamp(DateTime.now()));
     await report.line('windows language', () async => Platform.localeName);
     await report.line(
       'administrator',

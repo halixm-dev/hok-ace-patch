@@ -858,7 +858,7 @@ impl PatchCoordinator<'_> {
                     &[bytes, apks.restore_bytes],
                 )?,
             );
-            self.report("Building text and graphics from the verified private snapshot");
+            self.report(WorkerStep::BUILDING_TRANSLATION);
         }
         journal.record(&updates)?;
         self.operation(journal, "build")?;

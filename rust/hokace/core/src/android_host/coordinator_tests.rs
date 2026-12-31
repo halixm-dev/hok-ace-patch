@@ -1105,11 +1105,17 @@ fn free_up_space_during_a_storage_wait_keeps_the_action_for_try_again() {
     let world = World::new("coordinator-storage-freed");
     world.platform.usable.store(1, Ordering::SeqCst);
     world.start("en");
+    let waited = world.result();
     let freed = world.work(&WorkerAction::FreeSpace {
         remove_saved_apks: true,
     });
     assert_eq!(freed["status"], "space_freed", "{freed}");
     assert_eq!(freed["storage_wait"], true);
+    // The waiting run keeps its log, and is not named as this action's own.
+    assert_eq!(freed["paused_run"], waited["run"]);
+    assert_eq!(freed["run"], Value::Null);
+    let last = waited["messages"].as_array().unwrap().last().unwrap();
+    assert!(freed["messages"].as_array().unwrap().contains(last));
     assert!(world.reported("Kept the saved game apps: the saved action still needs them"));
 
     // Its record replaced the one that named the space needed, so only the player continues.
@@ -1118,6 +1124,29 @@ fn free_up_space_during_a_storage_wait_keeps_the_action_for_try_again() {
     let step = world.flow("en").resume_storage_wait(later).unwrap();
     assert_eq!(step, FlowStep::Wait);
     world.translate("en");
+}
+
+#[test]
+fn free_up_space_after_a_stopped_storage_wait_has_its_own_log() {
+    let world = World::new("coordinator-storage-stopped");
+    world.platform.usable.store(1, Ordering::SeqCst);
+    world.start("en");
+    let waited = world.result();
+    assert_eq!(waited["reason"], "storage", "{waited}");
+    let mut flow = world.flow("en");
+    let (step, saved) = flow.stop(world.now()).unwrap();
+    assert!(saved);
+    world.drive(&mut flow, step);
+    // Without a worker the Stop leaves the record of the wait on disk.
+    assert_eq!(world.result()["run"], waited["run"]);
+
+    let freed = world.work(&WorkerAction::FreeSpace {
+        remove_saved_apks: false,
+    });
+    assert_eq!(freed["status"], "space_freed", "{freed}");
+    assert_eq!(freed["paused_run"], Value::Null);
+    let last = waited["messages"].as_array().unwrap().last().unwrap();
+    assert!(!freed["messages"].as_array().unwrap().contains(last));
 }
 
 #[test]
@@ -1195,6 +1224,9 @@ fn damaged_files_are_deleted_then_translated_once_the_game_downloads_them() {
     assert!(!world.game.join(PACKAGE).exists());
     world.assert_consistent();
 
+    let waited = world.result();
+    assert_eq!(waited["status"], "waiting");
+
     // Start again before the download finished: the flow asks for it and starts no worker.
     let calls = world.worker.calls().len();
     assert_eq!(world.start("id"), FlowStep::End(FlowEnd::Waiting));
@@ -1209,6 +1241,17 @@ fn damaged_files_are_deleted_then_translated_once_the_game_downloads_them() {
         .confirm_redownload_downloads(&run.id, &target())
         .unwrap();
     world.translate("id");
+
+    // One run: its log and its working time go on after the wait.
+    let done = world.result();
+    let worked = |record: &Value| record["worked_ms"].as_u64().expect("the time worked");
+    assert!(worked(&done) >= worked(&waited));
+    let last = waited["messages"].as_array().unwrap().last().unwrap();
+    assert!(
+        done["messages"].as_array().unwrap().contains(last),
+        "{}",
+        world.trace()
+    );
 }
 
 #[test]

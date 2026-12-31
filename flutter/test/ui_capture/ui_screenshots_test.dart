@@ -1707,6 +1707,38 @@ void main() {
       );
     });
 
+    testWidgets('android_run_failed_en', (tester) async {
+      final host = CaptureAndroidHost()
+        ..flowResponses['start'] = <String, dynamic>{
+          'step': 'start',
+          'request': <String, dynamic>{'action': 'patch', 'flow': 'flow-1'},
+        }
+        ..flowResponses['advance'] = <String, dynamic>{
+          'step': 'end',
+          'end': 'failed',
+          'record': <String, dynamic>{
+            'status': 'error',
+            'action': 'patch',
+            'error': 'The phone disconnected while files were being copied',
+          },
+        };
+      await runAndroidScenario(
+        tester,
+        id: 'android_run_failed_en',
+        title: 'Android — Run failed',
+        description: 'A failed run keeps its log open in the Patching activity row.',
+        locale: AceLocale.en,
+        routeState: 'idle',
+        host: host,
+        beforePump: (c) async {
+          await c.initialize(language: AceLocale.en, autoResume: false);
+          await c.startTranslate();
+          host.serviceWorking = false;
+          await c.advanceFlow();
+        },
+      );
+    });
+
     testWidgets('android_space_freed_en', (tester) async {
       final host = CaptureAndroidHost()
         ..flowResponses['launch'] = <String, dynamic>{
@@ -1820,6 +1852,14 @@ void main() {
             'id': 'run-1',
             'action': 'translate',
             'lifecycle': 'claimed',
+          },
+          workerState: <String, dynamic>{
+            'status': 'waiting',
+            'action': 'patch',
+            'worked_ms': 40000,
+            'messages': <String>[
+              '10:00:30  Damaged game files found; deleting them so the game downloads them again',
+            ],
           },
         );
       await runAndroidScenario(

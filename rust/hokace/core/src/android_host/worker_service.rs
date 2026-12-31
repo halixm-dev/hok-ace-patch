@@ -12,7 +12,7 @@ use std::{
         atomic::{AtomicBool, Ordering},
     },
     thread::{self, Thread},
-    time::{Duration, SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
 use regex::Regex;
@@ -362,7 +362,11 @@ struct Record<'a> {
     flow: &'a str,
     name: &'static str,
     run: Option<&'a str>,
+    paused_run: Option<String>,
     root: bool,
+    started: Instant,
+    /// Milliseconds the run worked before this request, without its waits for the player.
+    worked_ms: u64,
     state: Mutex<RecordState>,
 }
 
@@ -375,16 +379,30 @@ impl<'a> Record<'a> {
     ) -> Self {
         let name = request.action.name();
         let saved = read_worker_state(host.files_dir).ok().flatten();
+        // A stopped run no longer waits, but its record stays until the next action replaces it.
+        let waits = |id: &&str| {
+            RunStore::new(host.files_dir)
+                .and_then(|runs| runs.load(id))
+                .is_ok_and(|run| run.may_continue())
+        };
+        let paused_run = WorkerStep::paused_run(name, saved.as_ref())
+            .filter(waits)
+            .map(str::to_owned);
+        let (messages, worked_ms) =
+            WorkerStep::carried(name, run.or(paused_run.as_deref()), saved.as_ref());
         Self {
             host,
             flow: &request.flow,
             name,
             run,
+            paused_run,
             root,
+            started: Instant::now(),
+            worked_ms,
             state: Mutex::new(RecordState {
                 action: name.to_owned(),
                 step: None,
-                messages: WorkerStep::carried_messages(name, saved.as_ref()).into(),
+                messages: messages.into(),
                 stopping: false,
                 retiring: false,
                 saved: Value::Null,
@@ -472,11 +490,16 @@ impl<'a> Record<'a> {
         if let Some(run) = self.run {
             value["run"] = run.into();
         }
+        if let Some(run) = &self.paused_run {
+            value["paused_run"] = run.as_str().into();
+        }
         value["messages"] = state.messages.iter().cloned().collect();
         let now = SystemTime::now().duration_since(UNIX_EPOCH);
         value["updated_ms"] = now
             .map_or(0, |now| u64::try_from(now.as_millis()).unwrap_or(u64::MAX))
             .into();
+        let worked = u64::try_from(self.started.elapsed().as_millis()).unwrap_or(u64::MAX);
+        value["worked_ms"] = self.worked_ms.saturating_add(worked).into();
         value["flow"] = self.flow.into();
         durable_files::write_atomic(
             &self.host.files_dir.join("worker-state.json"),

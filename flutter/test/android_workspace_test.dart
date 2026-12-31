@@ -2064,6 +2064,7 @@ void main() {
     await tester.pump();
     expect(
       find.text(
+        '07:08:09  Started: add translation\n'
         '07:08:21  Connecting to shell provider...\n'
         '07:08:20  Applying text tables',
       ),
@@ -2107,6 +2108,55 @@ void main() {
     expect(
       find.text('${en.completedNoCounts} ${en.pcFinishedIn(elapsed: '0:12')}'),
       findsOneWidget,
+    );
+
+    // The log stays, closed, on the result card.
+    final toggle = find.byKey(
+      const ValueKey<String>('android-activity-toggle-button'),
+    );
+    final log = find.byKey(const ValueKey<String>('android-activity-log'));
+    expect(
+      find.descendant(of: toggle, matching: find.text(en.patchingActivity)),
+      findsOneWidget,
+    );
+    expect(log, findsNothing);
+    await tester.ensureVisible(toggle);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<AceLogBox>(log).text,
+      endsWith('07:08:21  Finished in 0:12: translation added'),
+    );
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(log, findsNothing);
+
+    // A failed run shows it open.
+    await controller.endFlow();
+    await tester.pumpAndSettle();
+    expect(toggle, findsNothing);
+    host.flowResponses['advance'] = <String, dynamic>{
+      'step': 'end',
+      'end': 'failed',
+      'record': <String, dynamic>{
+        'status': 'error',
+        'action': 'patch',
+        'error': 'The game has an unknown version',
+      },
+    };
+    await controller.startTranslate();
+    host.serviceWorking = false;
+    host.eventController.add(
+      const AndroidPlatformEvent(
+        type: AndroidEventType.workerFinished,
+        record: '{"status":"error","action":"patch"}',
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(controller.route, AndroidScreenRoute.idle);
+    expect(
+      tester.widget<AceLogBox>(log).text,
+      endsWith('Failed after 0:00: The game has an unknown version'),
     );
   });
 

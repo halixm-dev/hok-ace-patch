@@ -310,6 +310,35 @@ class AndroidWorkerRecord {
   int get freeBytes => _intValue('free_bytes');
   bool get removedSavedApks => raw['removed_saved_apks'] == true;
   bool get storageWait => raw['storage_wait'] == true;
+
+  /// The run that waited for free space while this record's Free up space ran.
+  String? get pausedRun => raw['paused_run'] as String?;
+
+  /// Whether the run failed, as `failure_class` in Rust: a lost connection cancels a preparation.
+  bool get failed =>
+      status == 'error' ||
+      status == 'recovery_required' ||
+      (status == 'cancelled' &&
+          (error ?? '').toLowerCase().contains('disconnected'));
+
+  /// Whether the run goes on from this record: `WorkerStep::GOES_ON` in Rust.
+  bool get goesOn => pausedRun != null || const <String>{
+    'running',
+    'waiting',
+    'prepared',
+    'verified',
+    'recovered',
+    'setup_ready',
+    'setup_waiting',
+    'setup_cancelled',
+  }.contains(status);
+
+  /// How long the run had worked, without its waits for the player, when this record was saved.
+  Duration get worked => Duration(milliseconds: _intValue('worked_ms'));
+  DateTime? get savedAt => switch (_intValue('updated_ms')) {
+    > 0 && final ms => DateTime.fromMillisecondsSinceEpoch(ms),
+    _ => null,
+  };
   bool get foreignBase => raw['foreign_base'] == true;
 
   int _intValue(String key) {

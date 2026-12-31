@@ -218,7 +218,7 @@ pub fn install<H: Host>(host: &mut H, language: &str) -> Result<Value, Failure<H
                 host.call(
                     "log",
                     json!(format!(
-                        "PC edition: restored {restored_count} original file(s) from a prior patch backup"
+                        "Restored {restored_count} original file(s) from a prior patch backup"
                     )),
                 )?;
                 let receipts = host.call("receipts", Value::Null)?;
@@ -257,7 +257,7 @@ pub fn install<H: Host>(host: &mut H, language: &str) -> Result<Value, Failure<H
                 host.call(
                     "log",
                     json!(format!(
-                        "PC edition: deleted conflicting package(s) {}; open the game launcher to download original files",
+                        "Deleted conflicting package(s) {}; open the game launcher to download original files",
                         pkgs.join(", ")
                     )),
                 )?;
@@ -283,7 +283,12 @@ pub fn install<H: Host>(host: &mut H, language: &str) -> Result<Value, Failure<H
             }
         }
         if !foreign_base && is_replaced {
-            host.call("log", json!("PC edition: the launcher replaced the previous patch; installing against the updated files"))?;
+            host.call(
+                "log",
+                json!(
+                    "The launcher replaced the previous patch; installing against the updated files"
+                ),
+            )?;
         }
         stage
     } else {
@@ -294,7 +299,10 @@ pub fn install<H: Host>(host: &mut H, language: &str) -> Result<Value, Failure<H
         foreign_base = was_foreign_base;
         let version = host.call("version", Value::Null)?;
         if state["language"] != language || state["version"] != version {
-            host.call("log", json!("PC edition: restoring the previous patch before installing the selected translation"))?;
+            host.call(
+                "log",
+                json!("Restoring the previous patch before installing the selected translation"),
+            )?;
             let catalog = host.call("restore_catalog", Value::Null)?;
             host.call("engine", json!(["restore", catalog]))?;
             host.call("clear_state", Value::Null)?;
@@ -374,10 +382,7 @@ pub fn restore<H: Host>(host: &mut H) -> Result<Value, Failure<H::Error>> {
         return Err(Failure::Repair("pc_no_receipt"));
     };
     host.call("clear_state", Value::Null)?;
-    host.call(
-        "log",
-        json!(format!("PC edition: {}", py_str(&message(&result)))),
-    )?;
+    host.call("log", json!(py_str(&message(&result))))?;
     Ok(
         json!({"action": "restore", "state": PRISTINE, "language": null, "foreign_base": was_foreign_base, "message": message(&result)}),
     )

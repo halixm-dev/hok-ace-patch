@@ -9,6 +9,7 @@ import '../bridge/bridge_client.dart';
 import '../generated/strings.g.dart';
 import '../platform/windows_host.dart';
 import '../settings/app_settings.dart';
+import '../shared/activity_log.dart';
 import '../shared/time_format.dart';
 
 export '../shared/time_format.dart' show elapsedText;
@@ -381,16 +382,15 @@ class PcController extends ChangeNotifier {
     required AppEnvironment environment,
     String? initialWorkDir,
     String? initialGameDir,
-    this.onLog,
+    ValueChanged<String>? onLog,
+    DateTime Function()? now,
   }) : _bridge = bridge,
        _host = host,
        _settings = settings,
        _environment = environment,
        _workDir = initialWorkDir ?? environment.defaultWorkDir,
-       _gameDir = initialGameDir;
-
-  /// Each log line, for the log kept on disk.
-  final ValueChanged<String>? onLog;
+       _gameDir = initialGameDir,
+       _log = ActivityLog(onLine: onLog, now: now);
 
   final BridgeClient _bridge;
   final HostPlatform _host;
@@ -431,11 +431,9 @@ class PcController extends ChangeNotifier {
   Duration _resultDuration = Duration.zero;
   PcErrorInfo? _error;
 
-  DateTime? _startedAt;
-  Duration _elapsed = Duration.zero;
   Timer? _clockTimer;
 
-  final List<String> _logs = <String>[];
+  final ActivityLog _log;
   List<String> _lastEngineLogs = <String>[];
   Map<String, dynamic>? _lastReport;
 
@@ -465,8 +463,8 @@ class PcController extends ChangeNotifier {
   PcResultKind? get resultKind => _resultKind;
   Duration get resultDuration => _resultDuration;
   PcErrorInfo? get error => _error;
-  Duration get elapsed => _elapsed;
-  List<String> get logs => List.unmodifiable(_logs);
+  Duration get elapsed => _log.elapsed;
+  String get logText => _log.text;
   List<String> get lastEngineLogs => List.unmodifiable(_lastEngineLogs);
   Map<String, dynamic>? get lastReport => _lastReport;
   AppEnvironment get environment => _environment;
@@ -529,7 +527,7 @@ class PcController extends ChangeNotifier {
       launcherLaunchFailed: _launcherLaunchFailed,
       error: _error,
       blocker: blocker(strings),
-      elapsed: _elapsed,
+      elapsed: _log.elapsed,
     );
   }
 
@@ -574,7 +572,7 @@ class PcController extends ChangeNotifier {
         await checkPendingRecovery();
       }
     } catch (error) {
-      _appendLog('PC edition: finding the game failed: $error');
+      _log.add('Finding the game failed: $error');
     } finally {
       _discovering = false;
       notifyListeners();
@@ -616,7 +614,7 @@ class PcController extends ChangeNotifier {
       _resultKind = PcResultKind.failed;
       _resultDuration = Duration.zero;
       _error = PcErrorInfo.fromBridgeError(err);
-      _appendLog('PC edition: finding the game failed: ${err.detail}');
+      _log.add('Finding the game failed: ${err.detail}');
     } catch (err) {
       _resultKind = PcResultKind.failed;
       _resultDuration = Duration.zero;
@@ -625,7 +623,7 @@ class PcController extends ChangeNotifier {
         values: {'detail': err.toString()},
         detail: err.toString(),
       );
-      _appendLog('PC edition: finding the game failed: $err');
+      _log.add('Finding the game failed: $err');
     } finally {
       _discovering = false;
       notifyListeners();
@@ -694,9 +692,7 @@ class PcController extends ChangeNotifier {
       if (pending) {
         _state = pcStatePartly;
         _recoverable = true;
-        _appendLog(
-          'PC edition: found pending recovery files from an interrupted job',
-        );
+        _log.add('Found pending recovery files from an interrupted job');
         notifyListeners();
       }
     } catch (_) {
@@ -722,7 +718,7 @@ class PcController extends ChangeNotifier {
     try {
       launched = await _bridge.launchGameLauncher(game);
     } catch (err) {
-      _appendLog('PC edition: opening game launcher failed: $err');
+      _log.add('Opening the game launcher failed: $err');
       launched = false;
     }
     _launcherLaunchFailed = !launched;
@@ -737,6 +733,8 @@ class PcController extends ChangeNotifier {
     await runAction(PcAction.install, language: targetLanguage);
   }
 
+  /// An install goes on with the one that waits for the launcher's downloads, and with its clock. A
+  /// check leaves that one waiting.
   Future<void> runAction(
     PcAction action, {
     required AceLocale language,
@@ -762,23 +760,31 @@ class PcController extends ChangeNotifier {
     _activeAction = action;
     _followUp = followUp;
     _busy = true;
-    _startedAt = DateTime.now();
-    _elapsed = Duration.zero;
     _lastEngineLogs = <String>[];
     _lastReport = null;
+
+    // Before anything waits, so the clock already shows this run's time.
+    final resumed = action == PcAction.install && _log.paused;
+    if (resumed) {
+      _log.resume(_actionText(action));
+    } else {
+      _log.start(_actionText(action), aside: action == PcAction.status);
+    }
 
     await _host.setPreventClose(true);
     _clockTimer?.cancel();
     _clockTimer = Timer.periodic(const Duration(milliseconds: 500), (_) {
-      if (_startedAt != null) {
-        _elapsed = DateTime.now().difference(_startedAt!);
-        notifyListeners();
-      }
+      notifyListeners();
     });
 
-    _appendLog(
-      '\nPC edition: ${action.name} on $game (working folder $_workDir)',
-    );
+    _log
+      ..add('Game folder: $game')
+      ..add('Working folder: $_workDir');
+    if (action == PcAction.install) {
+      _log.add(
+        'Language: ${language == AceLocale.id ? 'Bahasa Indonesia' : 'English'}',
+      );
+    }
     notifyListeners();
 
     Map<String, dynamic>? completedReport;
@@ -814,7 +820,7 @@ class PcController extends ChangeNotifier {
               final trimmed = message.trimRight();
               if (trimmed.isNotEmpty) {
                 _lastEngineLogs.add(trimmed);
-                _appendLog('  $trimmed');
+                _log.add(trimmed);
                 notifyListeners();
               }
             case JobEvent_Completed(:final reportJson):
@@ -850,15 +856,17 @@ class PcController extends ChangeNotifier {
       await _host.setPreventClose(false);
     }
 
-    final duration = _startedAt != null
-        ? DateTime.now().difference(_startedAt!)
-        : Duration.zero;
+    final duration = _log.elapsed;
     _lastReport = completedReport;
-    onLog?.call('${action.name} ended after ${duration.inSeconds} s');
 
     if (jobError != null) {
-      _appendLog('\nFAILED: ${jobError.detail}');
-      onLog?.call('failed with ${jobError.keys.join(', ')}');
+      // Close the game and try again: the run still waits.
+      if (resumed && pcNoFollowUpKeys.contains(jobError.keys.firstOrNull)) {
+        _log.pause(jobError.detail);
+      } else {
+        _log.end(ActivityOutcome.failed, jobError.detail);
+      }
+      _log.note('failed with ${jobError.keys.join(', ')}');
     }
 
     var shouldRunFollowUp = false;
@@ -889,8 +897,11 @@ class PcController extends ChangeNotifier {
         final suffix = _installedLanguage != null
             ? ' ($_installedLanguage)'
             : '';
-        _appendLog('\nCHECKED: $_state$suffix');
+        _log.end(ActivityOutcome.finished, '$_state$suffix');
       } else {
+        if (jobError == null) {
+          _log.end(ActivityOutcome.failed, 'the check gave no report');
+        }
         _state = null;
         _installedLanguage = null;
         _installedVersion = null;
@@ -943,8 +954,8 @@ class PcController extends ChangeNotifier {
         final waitingPackages = _deletedPackages.isNotEmpty
             ? _deletedPackages
             : _missingPackages;
-        _appendLog(
-          '\nWAITING: deleted conflicting packages (${waitingPackages.join(', ')})',
+        _log.pause(
+          'deleted conflicting packages (${waitingPackages.join(', ')})',
         );
       } else if (jobError == null) {
         _resultKind = action == PcAction.install
@@ -969,8 +980,11 @@ class PcController extends ChangeNotifier {
         _deletedPackages = const <String>[];
         _redownloadDialogPending = false;
         _launcherLaunchFailed = false;
-        _appendLog(
-          '\nSUCCESS: ${action.name} finished in ${elapsedText(duration)}',
+        _log.end(
+          ActivityOutcome.finished,
+          action == PcAction.install
+              ? 'translation added'
+              : 'translation removed',
         );
       } else {
         _resultKind = PcResultKind.failed;
@@ -1003,6 +1017,7 @@ class PcController extends ChangeNotifier {
   }
 
   void _resetMeasuredState() {
+    _log.close();
     _state = null;
     _installedLanguage = null;
     _installedVersion = null;
@@ -1023,10 +1038,12 @@ class PcController extends ChangeNotifier {
     _error = null;
   }
 
-  void _appendLog(String line) {
-    _logs.add(line);
-    onLog?.call(line);
-  }
+  static String _actionText(PcAction action) => switch (action) {
+    PcAction.status => 'check',
+    PcAction.install => 'add translation',
+    PcAction.restore => 'remove translation',
+    PcAction.cleanForeign => 'delete conflicting files',
+  };
 
   @override
   void dispose() {

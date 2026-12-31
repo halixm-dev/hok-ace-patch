@@ -723,6 +723,14 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
         expect(find.text(en.workStopped), findsOneWidget);
+        // The clock stood still at both prompts.
+        expect(
+          find.textContaining(
+            RegExp(r'Waiting after .*first setup[\s\S]*Continued: add translation[\s\S]*'
+                r'Waiting after .*update[\s\S]*Continued: add translation'),
+          ),
+          findsOneWidget,
+        );
 
         // Trigger Remove confirmation dialog.
         await tester.ensureVisible(find.text('Remove translation'));
@@ -815,7 +823,96 @@ void main() {
       }
     });
 
+    test('the clock leaves out the waits for the player, not the stop after them', () async {
+      final temp = await Directory.systemTemp.createTemp('usb_clock_test_');
+      addTearDown(() => temp.deleteSync(recursive: true));
+      Future<List<String>> run(
+        Future<void> Function(UsbController, _MockUsbBridge) answer,
+      ) async {
+        var clock = DateTime(2026, 12, 31, 10);
+        final bridge = _MockUsbBridge()..usbStatus = 'device';
+        final controller = UsbController(
+          bridge: bridge,
+          host: _MockHost(),
+          settings: _MemorySettings(workDir: temp.path),
+          environment: AppEnvironment(
+            defaultWorkDir: temp.path,
+            resourcesDir: temp.path,
+            supplementDir: temp.path,
+            appVersion: '2.1.4.1',
+            stateDir: temp.path,
+          ),
+          driverInstaller: _FakeDriverInstaller(),
+          now: () => clock,
+        );
+        addTearDown(controller.dispose);
+        await controller.initialize(workDir: temp.path, language: AceLocale.en);
+        final done = controller.start(strings: en, remove: false);
+        Future<void> send(JobEvent event) async {
+          bridge.activeStream!.add(event);
+          await Future<void>.delayed(Duration.zero);
+        }
+
+        await Future<void>.delayed(Duration.zero);
+        clock = clock.add(const Duration(seconds: 10));
+        for (var poll = 0; poll < 2; poll++) {
+          await send(
+            const JobEvent.phase(
+              state: 'waiting',
+              nextAction: 'connect_saved_phone',
+              runId: 'run-1',
+            ),
+          );
+          clock = clock.add(const Duration(minutes: 10));
+        }
+        await send(
+          const JobEvent.phase(
+            state: 'continuing',
+            nextAction: 'reconcile',
+            runId: 'run-1',
+          ),
+        );
+        clock = clock.add(const Duration(seconds: 10));
+        await send(
+          const JobEvent.prompt(
+            promptId: 'p-1',
+            kind: BridgePromptKind.setupConsent,
+            planJson: '{}',
+          ),
+        );
+        clock = clock.add(const Duration(minutes: 5));
+        await answer(controller, bridge);
+        clock = clock.add(const Duration(seconds: 7));
+        await send(
+          const JobEvent.failed(
+            error: BridgeError(
+              code: 'cancelled',
+              keys: ['error_cancelled'],
+              values: [],
+              detail: 'cancelled',
+            ),
+          ),
+        );
+        await bridge.activeStream!.close();
+        await done;
+        return controller.logText.split('\n');
+      }
+
+      const expected = [
+        '10:00:00  Started: add translation',
+        '10:00:10  Waiting after 0:10: the saved phone must be connected',
+        '10:20:10  Continued: add translation',
+        '10:20:20  Waiting after 0:20: the player must agree to the first setup',
+        '10:25:20  Continued: stop safely',
+        '10:25:27  Stopped after 0:27: the game files and app are consistent',
+      ];
+      expect(await run((c, _) => c.respondPrompt(false)), expected);
+      expect(await run((c, _) => c.stopSafely(en)), expected);
+      expect(await run((c, _) => c.requestClose(en)), expected);
+    });
+
     test('infers removal completion on resumed run and tracks all 7 steps', () async {
+      final kept = <String>[];
       final temp = await Directory.systemTemp.createTemp('usb_steps_test_');
       try {
         final bridge = _MockUsbBridge()..usbStatus = 'device';
@@ -832,11 +929,15 @@ void main() {
             stateDir: temp.path,
           ),
           driverInstaller: _FakeDriverInstaller(),
+          onLog: kept.add,
         );
         await controller.initialize(workDir: temp.path, language: AceLocale.en);
 
         final runFuture = controller.start(strings: en, remove: false);
         await Future<void>.delayed(Duration.zero);
+        bridge.activeStream!.add(
+          const JobEvent.log(message: '  pulled 3.1 MB instead of the whole layer'),
+        );
 
         for (final (key, expectedIndex) in const [
           ('access', 2),
@@ -863,6 +964,17 @@ void main() {
 
         expect(controller.resultKind, equals(UsbResultKind.removed));
         expect(controller.removedCount, equals(2));
+        final [started, pulled, ended] = controller.logText.split('\n');
+        expect(started, matches(r'^\d\d:\d\d:\d\d  Started: add translation$'));
+        expect(pulled, matches(r'^\d\d:\d\d:\d\d    pulled 3\.1 MB'));
+        expect(
+          ended,
+          matches(
+            r'^\d\d:\d\d:\d\d  Finished in 0:0\d: translation removed, 2 original',
+          ),
+        );
+        // The screen shows steps in other ways; the log on disk names them.
+        expect(kept, contains('step restore active '));
       } finally {
         await temp.delete(recursive: true);
       }
