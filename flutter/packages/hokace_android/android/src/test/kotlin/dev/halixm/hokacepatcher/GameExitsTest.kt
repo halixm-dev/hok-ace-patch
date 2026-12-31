@@ -71,7 +71,12 @@ class GameExitsTest {
     @Test
     fun aPhoneWithoutRecordsSaysSo() {
         assertEquals(GameExits.NONE, GameExits.summary(dump()))
-        assertEquals(GameExits.NONE, GameExits.summary(""))
+    }
+
+    @Test
+    fun aPhoneThatCannotListExitsIsNotCalledCleanOfThem() {
+        assertEquals(GameExits.UNAVAILABLE, GameExits.summary(""))
+        assertEquals(GameExits.UNAVAILABLE, GameExits.summary("Bad activity command, or no activities match: exit-info\n"))
     }
 
     private companion object {

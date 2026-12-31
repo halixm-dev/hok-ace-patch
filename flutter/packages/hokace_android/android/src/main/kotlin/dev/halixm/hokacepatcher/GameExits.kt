@@ -8,14 +8,17 @@ package dev.halixm.hokacepatcher
 internal object GameExits {
     const val LIMIT = 8
     const val NONE = "none recorded that the player, an installer or the patcher did not ask for"
+    const val UNAVAILABLE = "not available on this phone (Android 11 or later keeps them)"
     /** `REASON_USER_REQUESTED`, and `REASON_PACKAGE_UPDATED` from Android 14: every patch adds force stops and installs. */
     private val ASKED_FOR = Regex("""\breason=(10|16)\b""")
+    /** Printed even when there are no records. An older Android answers with an error text and still exits with 0. */
+    private const val HEADER = "ACTIVITY MANAGER PROCESS EXIT INFO"
     private val RECORD = Regex("""ApplicationExitInfo #\d+:""")
     /** Android 12 prints one field on a line, Android 15 several. */
     private val FIELD = Regex("""^\w+=""")
 
     /** The newest exits in `dumpsys activity exit-info <package>`, one line each. */
-    fun summary(dump: String): String = dump.split(RECORD).drop(1)
+    fun summary(dump: String): String = if (HEADER !in dump) UNAVAILABLE else dump.split(RECORD).drop(1)
         .map { record ->
             record.lineSequence().map { it.trim() }.filter { FIELD.containsMatchIn(it) }.joinToString(" ")
         }
