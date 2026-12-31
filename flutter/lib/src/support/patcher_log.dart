@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 /// Posts [content] to a relay and returns the code that names it there.
 typedef LogPost = Future<String> Function(Uri relay, String content);
@@ -155,16 +156,150 @@ class LogReport {
   String toString() => _text.toString();
 }
 
-/// Take a phone's serial number out of a log: adb names the phone by it, and so do run records.
-String maskPhoneSerial(String log) {
-  final serials = {
-    for (final match in RegExp(
-      '"serial"\\s*:\\s*"([^"]{4,})"|device \'([^\']{4,})\'',
-    ).allMatches(log))
-      match[1] ?? match[2]!,
-  };
-  return serials.fold(
-    log,
-    (text, serial) => text.replaceAll(serial, '[phone]'),
-  );
+/// Take phones' serial numbers and local network addresses out of a log: adb names phones by them, run
+/// records name the player's own, and mDNS names every phone on the same Wi-Fi. Each phone or address keeps
+/// one label through the log (`phone-1`, `address-1`); ports, connection states and this device's own
+/// loopback stay.
+String maskPhones(String log) {
+  final phones = <String, String>{};
+  final hosts = <String>{};
+  for (final match in _serial.allMatches(log)) {
+    final name = [
+      for (var group = 1; group <= match.groupCount; group++) match[group],
+    ].nonNulls.first;
+    final parts = _wirelessName.firstMatch(name)!;
+    final serial = parts[1] ?? parts[2]!;
+    // Over Wi-Fi adb names a phone by its address, which is masked below and keeps its port.
+    final host = _host.firstMatch(serial)?[1] ?? '';
+    final address = InternetAddress.tryParse(host);
+    if (address == null) {
+      phones.putIfAbsent(serial, () => 'phone-${phones.length + 1}');
+    } else if (!address.isLoopback) {
+      hosts.add(host);
+    }
+  }
+  // `AdbMdns.kt` says where each neighbour is, which is an address even when it looks like a version number.
+  for (final match in _neighbour.allMatches(log)) {
+    if (InternetAddress.tryParse(match[1]!)?.isLoopback == false) {
+      hosts.add(match[1]!);
+    }
+  }
+  // Matches come from the log as it was written, so that hiding one cannot keep another from being found.
+  // Each source finds its own one at a time: a long line can hold very many.
+  final sources = <({String? phone, Iterator<Match> matches})>[];
+  for (final MapEntry(key: serial, value: label) in phones.entries) {
+    final name = RegExp.escape(serial);
+    final pattern = RegExp(
+      [
+        'adb-$name-[A-Za-z0-9]{6}(?![A-Za-z0-9])',
+        '(?<=adb-)$name(?=\\._adb)',
+        // A shorter one is also part of ordinary words.
+        if (serial.length >= 4) name,
+      ].join('|'),
+    );
+    sources.add((phone: label, matches: pattern.allMatches(log).iterator));
+  }
+  final known = hosts.map(RegExp.escape).join('|');
+  final address = hosts.isEmpty
+      ? _address
+      : RegExp(
+          '${_address.pattern}|(?<![\\d:]|\\d\\.)(?:$known)(?!\\w|\\.\\d)',
+          caseSensitive: false,
+        );
+  // One address has several spellings in IPv6.
+  List<int>? bytes(Match match) => InternetAddress.tryParse(match[0]!)?.rawAddress;
+  sources.add((
+    phone: null,
+    matches: address
+        .allMatches(log)
+        .where((match) => bytes(match) != null)
+        .iterator,
+  ));
+
+  final addresses = <String, String>{};
+  final masked = StringBuffer();
+  var end = 0;
+  sources.removeWhere((source) => !source.matches.moveNext());
+  while (sources.isNotEmpty) {
+    // The first match, and the longest of those that start there.
+    final next = sources.reduce((a, b) {
+      final (first, second) = (a.matches.current, b.matches.current);
+      return second.start < first.start ||
+              second.start == first.start && second.end > first.end
+          ? b
+          : a;
+    });
+    final match = next.matches.current;
+    // One that overlaps the match before it goes with that one's label.
+    if (match.start >= end) {
+      masked
+        ..write(log.substring(end, match.start))
+        ..write(
+          next.phone ??
+              addresses.putIfAbsent(
+                bytes(match)!.join('.'),
+                () => 'address-${addresses.length + 1}',
+              ),
+        );
+    }
+    end = max(end, match.end);
+    if (!next.matches.moveNext()) {
+      sources.remove(next);
+    }
+  }
+  masked.write(log.substring(end));
+  return '$masked';
 }
+
+/// Where a log names a phone. Records and command output can also sit inside a JSON string, escaped.
+final RegExp _serial = RegExp(
+  [
+    // Run records, and a target printed in an error.
+    r'''\\?["']serial\\?["']\s*:\s*\\?["']([^"'\\\s[\]]{4,})''',
+    // adb's errors, and the command of one that timed out.
+    r"device '([^'\s[\]]{4,})'",
+    r"'-s', '([^'\s]{4,})'",
+    r'error_run_ambiguous: ([\w.:-]{4,})(?![\w.:\\/-])',
+    // A row of `adb devices`, then of `adb devices -l`.
+    '(?:^|\\\\[nrt]|[\\s"\'])([\\w.:-]{4,})(?:\\t|\\\\t)(?:$_states)\\b',
+    '(?:^|\\\\[nrt]|[\\s"\'])([\\w.:-]{4,})[ \\t]+(?:$_states)[ \\t]+(?:usb|product|model|transport_id):',
+    // Wireless debugging: what `AdbMdns.kt` traces, a full service name, and `adb-<serial>-<6 characters>`.
+    r'mDNS names (\S{4,}) at ',
+    r'(?:(?<![\w.\\-])|(?<=\\[nrt]))([\w.-]{4,})\._adb(?:-tls-(?:connect|pairing))?\._tcp',
+    r'(?:(?<![\w-])|(?<=\\[nrt]))(adb-[\w.:-]{4,}-[A-Za-z0-9]{6})(?![\w-])',
+  ].join('|'),
+  multiLine: true,
+);
+
+const String _states =
+    'device|offline|unauthorized|authorizing|connecting|recovery|rescue|sideload|bootloader|host|no permissions';
+
+final RegExp _neighbour = RegExp(
+  r'mDNS names \S+ at ([\da-f:.]+)',
+  caseSensitive: false,
+);
+
+/// The serial number in a wireless debugging name (1), or the name itself (2).
+final RegExp _wirelessName = RegExp(
+  r'^(?:adb-(.+?)(?:-[A-Za-z0-9]{6})?|(.+?))(?:\._adb\S*)?$',
+);
+
+/// The address in what adb calls a phone over Wi-Fi: `<address>:<port>`, with IPv6 in brackets.
+final RegExp _host = RegExp(
+  r'^\[?([\da-f:.]+?)(?:%\w+)?\]?(?::\d{1,5})?$',
+  caseSensitive: false,
+);
+
+/// Private IPv4, and any IPv6 but loopback and multicast: a public IPv6 address names a home just as well.
+/// Version numbers look like IPv4, so public IPv4 stays unless adb or mDNS names a phone by it, and so does
+/// `10.` after a version word.
+final RegExp _address = RegExp(
+  [
+    r'(?<!\d|\d\.)(?:10\.(?<!version\w{0,16}\W{0,4}10\.|\bv ?10\.)\d{1,3}|192\.168|169\.254|172\.(?:1[6-9]|2\d|3[01])|'
+        r'100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7]))\.\d{1,3}\.\d{1,3}(?!\d|\.\d)',
+    r'(?:(?<![\w:])|(?<=\\[nrt]))(?:[23][\da-f]{3}|64:ff9b|fe[89a-f][\da-f]|f[cd][\da-f]{2})(?:::?[\da-f]{1,4}){1,7}(?:::)?(?!\w|\.\d)',
+    // IPv4 in the hexadecimal spelling of IPv6; the dotted one is IPv4 above.
+    r'(?:(?<![\w:])|(?<=\\[nrt]))::ffff:(?!7f[\da-f]{2}:)[\da-f]{1,4}:[\da-f]{1,4}(?!\w|:[\da-f]|\.\d)',
+  ].join('|'),
+  caseSensitive: false,
+);

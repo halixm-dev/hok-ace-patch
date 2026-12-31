@@ -936,8 +936,11 @@ class AndroidController extends ChangeNotifier {
     );
     // Other members of the Discord server can read a sent log, and run records name the phone by this ID.
     final deviceId = await _host.getDeviceId() ?? '';
-    final log = maskPhoneSerial('$report');
-    return deviceId.isEmpty ? log : log.replaceAll(deviceId, '[device id]');
+    // First, so a neighbour's serial number that is part of the ID cannot leave the rest of it.
+    final log = deviceId.isEmpty
+        ? '$report'
+        : '$report'.replaceAll(deviceId, '[device id]');
+    return maskPhones(log);
   }
 
   /// Check GitHub Releases (or injected callback in tests) for a newer patcher APK.
