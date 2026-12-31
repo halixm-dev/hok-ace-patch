@@ -1438,6 +1438,45 @@ fn a_failed_final_install_finishes_forward() {
     assert_eq!(history[0].phase(), PatchPhase::Complete);
 }
 
+/// The stop card's *Try installation again* is `recover`: it installs again, then goes on.
+#[test]
+fn recover_after_a_blocked_install_installs_again_and_finishes_the_patch() {
+    // Blocked before the access app, then before the normal app goes back.
+    for after_build in [false, true] {
+        let world = World::new("coordinator-blocked-install");
+        if after_build {
+            let worker = world.worker.clone();
+            world.during_build(move || worker.set_installs_blocked(true));
+        } else {
+            world.worker.set_installs_blocked(true);
+        }
+        let end = world.start("en");
+        assert!(
+            matches!(end, FlowStep::End(FlowEnd::Failed(_))),
+            "{end:?} {}",
+            world.trace()
+        );
+        let error = world.result()["error"].as_str().unwrap().to_owned();
+        assert!(error.contains("INSTALL_FAILED_USER_RESTRICTED"), "{error}");
+
+        // Still blocked: the same card, and nothing is lost.
+        let mut flow = world.flow("en");
+        let step = flow.recover(world.now()).unwrap();
+        let end = world.drive(&mut flow, step);
+        assert!(matches!(end, FlowStep::End(FlowEnd::Failed(_))), "{end:?}");
+
+        world.worker.set_installs_blocked(false);
+        let mut flow = world.flow("en");
+        let step = flow.recover(world.now()).unwrap();
+        let end = world.drive(&mut flow, step);
+        assert_eq!(end, FlowStep::End(FlowEnd::Result), "{}", world.trace());
+        assert_eq!(world.result()["status"], "complete", "{}", world.trace());
+        assert_eq!(world.live(PACKAGE), translated("en"));
+        assert_eq!(world.engine.builds.load(Ordering::SeqCst), 1);
+        world.assert_consistent();
+    }
+}
+
 #[test]
 fn a_first_translation_prepares_the_apks_and_the_next_reuses_them() {
     let world = World::new("preparation-fresh").without_saved_apks();

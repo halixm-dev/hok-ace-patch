@@ -46,8 +46,16 @@ One Flutter app (`flutter/`) on the shared Rust core (`rust/hokace/`) is now the
   warnings and errors only. The "force closed" report that led here is still open: that log was not the player's.
   See the [memory event](../agents/memory/01-capture/events/2026-12-31-force-close-log-gaps.md).
 
+- **A blocked install read as a dead end (2026-12-31):** A player on 2.2.1.2 saw Android's raw
+  `INSTALL_FAILED_USER_RESTRICTED` text above *Restore interrupted patch*. The Kotlin app explained that code; the
+  port showed the worker's error unchanged. The stop card now says the phone blocked the installation and names the
+  button *Try installation again*, also after a restart. The button is still `recover`, which installs the game app
+  again and then continues the saved patch. The log keeps Android's own wording.
+
 ### Still owed
 
+- A phone run of the blocked install on MIUI or HyperOS: refuse the install request, tap *Try installation again*,
+  accept it, and check that the patch finishes.
 - A phone run of the 2026-12-31 log changes: start an action after a game crash, send a log, and check the
   `Previous game process exits` line under Shizuku, Wireless debugging and Root.
 - A phone run of the 2026-12-30 fixes: leave the app during Prepare on Android 12 or later, return, and check

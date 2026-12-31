@@ -199,6 +199,18 @@ int? _tryParseInt(Object? value) {
   return null;
 }
 
+final RegExp _installerCode = RegExp(r'INSTALL_(?:FAILED|PARSE_FAILED)_[A-Z0-9_]+');
+
+/// Whether [error] ends in the phone's refusal to install, such as a missed MIUI install request.
+///
+/// A failed recovery appends its own error, so the last installer code decides, as in Rust's
+/// `InstallerFailure::explain`.
+bool isInstallBlocked(String? error) {
+  final codes = _installerCode.allMatches(error ?? '');
+  return codes.isNotEmpty &&
+      codes.last.group(0) == 'INSTALL_FAILED_USER_RESTRICTED';
+}
+
 /// Snapshot of `worker-state.json`.
 class AndroidWorkerRecord {
   const AndroidWorkerRecord({
@@ -286,6 +298,11 @@ class AndroidWorkerRecord {
       status == 'done' ||
       status == 'ok' ||
       status == 'success';
+
+  /// Whether this run stopped because the phone refused to install the game app.
+  bool get installBlocked =>
+      (status == 'error' || status == 'recovery_required') &&
+      isInstallBlocked(error);
 
   int get freedBytes => _intValue('freed_bytes');
   int get freeBytes => _intValue('free_bytes');

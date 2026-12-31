@@ -1034,6 +1034,65 @@ void main() {
     expect(find.text(en.storageWaitFreed(size: '2.5 GB')), findsOneWidget);
   });
 
+  _testAndroidWidgets('a blocked install names the cause and offers to install again', (
+    tester,
+  ) async {
+    const en = AceStrings(AceLocale.en);
+    const refusal =
+        'Device command failed (1):\n'
+        'Failure [INSTALL_FAILED_USER_RESTRICTED: Install canceled by user]';
+    Map<String, dynamic> stopped(String error) => _FakeAndroidHost._reopenJson(
+      pendingWork: true,
+      step: 'RECOVER_PATCH',
+      id: 'session-1',
+      workerState: <String, dynamic>{
+        'status': 'recovery_required',
+        'action': 'patch',
+        'error': error,
+      },
+    );
+    // Reopened: only the saved record still names the refusal.
+    final host = _FakeAndroidHost()..reopenPayload = stopped(refusal);
+    addTearDown(host.dispose);
+    final controller = AndroidController(host: host);
+    addTearDown(controller.dispose);
+    await controller.initialize(language: AceLocale.en, autoResume: false);
+
+    await tester.pumpWidget(_Harness(controller: controller));
+    await tester.pumpAndSettle();
+
+    final button = find.byKey(
+      const ValueKey<String>('android-stop-card-recover-button'),
+    );
+    expect(find.text(en.thePhoneBlockedInstallationUnlockIt), findsOneWidget);
+    expect(find.textContaining('INSTALL_FAILED'), findsNothing);
+    expect(
+      find.descendant(
+        of: button,
+        matching: find.text(en.tryInstallationAgain),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(host.flowCalls.any((call) => call['op'] == 'recover'), isTrue);
+
+    // A later error of another kind keeps the general recovery label.
+    host.reopenPayload = stopped(
+      '$refusal; recovery: INSTALL_FAILED_INSUFFICIENT_STORAGE',
+    );
+    await controller.refreshState();
+    await tester.pumpAndSettle();
+    expect(find.text(en.thePhoneBlockedInstallationUnlockIt), findsNothing);
+    expect(
+      find.descendant(
+        of: button,
+        matching: find.text(en.restoreInterruptedPatch),
+      ),
+      findsOneWidget,
+    );
+  });
+
   _testAndroidWidgets('renders StopCard, storage wait, and re-download consent/wait routes', (
     tester,
   ) async {

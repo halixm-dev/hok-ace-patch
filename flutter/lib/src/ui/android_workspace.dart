@@ -801,6 +801,11 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
     final detail = isManual
         ? strings.keepTheGameClosedSaveALogForHelp
         : strings.keepTheGameClosed;
+    // The saved record still names a blocked install after the app restarts.
+    final installBlocked = controller.installBlocked;
+    final error =
+        controller.lastError ??
+        (installBlocked ? strings.thePhoneBlockedInstallationUnlockIt : null);
 
     return AceSurfaceCard(
       key: const ValueKey<String>('android-stop-card'),
@@ -812,16 +817,21 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
           AceHeading(heading, liveRegion: true),
           const SizedBox(height: AceSpace.xs),
           Text(detail, style: AceType.body.copyWith(color: AceColors.ink)),
-          if (controller.lastError != null) ...[
+          if (error != null) ...[
             const SizedBox(height: AceSpace.sm),
-            AceNoticeBanner(text: controller.lastError!, tone: AceTone.error),
+            AceNoticeBanner(text: error, tone: AceTone.error),
           ],
           const SizedBox(height: AceSpace.md),
           if (!isManual) ...[
+            // Recovery installs the game app again, then continues the saved patch.
             FilledButton(
               key: const ValueKey<String>('android-stop-card-recover-button'),
               onPressed: controller.busy ? null : controller.startRecover,
-              child: Text(strings.restoreInterruptedPatch),
+              child: Text(
+                installBlocked
+                    ? strings.tryInstallationAgain
+                    : strings.restoreInterruptedPatch,
+              ),
             ),
             const SizedBox(height: AceSpace.xs),
           ],

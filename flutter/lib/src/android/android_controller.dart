@@ -362,6 +362,9 @@ class AndroidController extends ChangeNotifier {
   AndroidScreenRoute get route => _route;
   AndroidShortcutAction? get pendingShortcut => _pendingShortcut;
   String? get lastError => _lastError;
+
+  /// Whether the saved run stopped because the phone refused to install the game app.
+  bool get installBlocked => _workerRecord?.installBlocked ?? false;
   AndroidUpdateInfo? get updateInfo => _updateInfo;
   AndroidUpdatePhase get updatePhase => _updatePhase;
   double? get updateDownloadProgress =>
@@ -1637,7 +1640,7 @@ class AndroidController extends ChangeNotifier {
             break;
           case 'failed':
             _lastError = (recordError != null && recordError.isNotEmpty)
-                ? recordError
+                ? _failureText(recordError, strings)
                 : strings.workStoppedKeepTheGameClosedTryAgain;
           case 'provider_lost':
             _lastError = (recordError != null && recordError.isNotEmpty)
@@ -1665,7 +1668,7 @@ class AndroidController extends ChangeNotifier {
             _lastError = strings.recoveryNeedsAttention;
           default:
             if (recordError != null && recordError.isNotEmpty) {
-              _lastError = recordError;
+              _lastError = _failureText(recordError, strings);
             }
         }
         await _postCompletionNotification(step, strings);
@@ -1793,6 +1796,12 @@ class AndroidController extends ChangeNotifier {
     }
   }
 
+  /// What the player reads for a worker's [error]. The log keeps the original wording.
+  String _failureText(String error, AceStrings strings) =>
+      isInstallBlocked(error)
+      ? strings.thePhoneBlockedInstallationUnlockIt
+      : error;
+
   String _providerName(AceStrings strings) {
     return switch (_provider) {
       ShellProviderKind.wireless => strings.providerWireless,
@@ -1856,7 +1865,7 @@ class AndroidController extends ChangeNotifier {
           _workerRecord = parsed;
         }
         if (event.error != null && event.error!.isNotEmpty) {
-          _lastError = event.error;
+          _lastError = _failureText(event.error!, AceStrings(_locale));
         }
         _notify();
         if (_rustReady) {
