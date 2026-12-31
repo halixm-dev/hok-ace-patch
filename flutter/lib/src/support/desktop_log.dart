@@ -164,7 +164,7 @@ class DesktopLog {
         }
       }
     });
-    return maskUser(maskPhoneSerial('$report'), _environment);
+    return maskUser(maskPhones('$report'), _environment);
   }
 
   Future<void> _describe(LogReport report, DesktopLogSetup setup) async {

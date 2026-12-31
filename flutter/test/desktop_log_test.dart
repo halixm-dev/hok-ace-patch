@@ -73,8 +73,8 @@ void main() {
       ..add('usb', 'installing on abc123');
     final text = await log().build(setup);
     expect(text, contains(r'C:\Users\[user]\Games\WXQ and {"file":"C:\\Users\\[user]\\x"}'));
-    expect(text, contains("[user] on [user]; error: device '[phone]' not found; Budi Santoso"));
-    expect(text, contains('installing on [phone]'));
+    expect(text, contains("[user] on [user]; error: device 'phone-1' not found; Budi Santoso"));
+    expect(text, contains('installing on phone-1'));
   });
 
   test('a restart for an update is logged as a close, not as work cut off', () {
@@ -165,8 +165,8 @@ void main() {
       '[Version = 2.1.0.2]',
       '{"phase":"installed"}',
       '{"receipt":1}',
-      '{"serial":"[phone]"}',
-      'cut off by [phone]',
+      '{"serial":"phone-1"}',
+      'cut off by phone-1',
     ]) {
       expect(text, contains(part));
     }

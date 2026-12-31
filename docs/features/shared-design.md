@@ -85,8 +85,15 @@ more. It is one shared dialog
 (`ace_send_log.dart`): it says what the log holds and that other people can read it, posts the log to the
 patcher's Discord server through the [log relay](../../tools/log_relay/README.md) only after the player taps
 Send, and shows the code that names it there. A build that does not know the relay leaves every Send log out. The
-channel is not private, so the player's Android ID is masked on a phone, and the Windows user name, the PC's
-name and a phone's serial number in adb's errors are masked on Windows. The Android log
+channel is not private, so the player's Android ID is masked on a phone, and the Windows user name and the PC's
+name are masked on Windows. Both mask phones and addresses with `maskPhones` (`patcher_log.dart`), because the trace
+also names every phone that offers wireless debugging on the same Wi-Fi. A serial number becomes `phone-1` wherever
+the log says it: in adb's device list and errors, in run records, and in names such as
+`adb-<serial>-<6 characters>._adb-tls-connect._tcp`. A private IPv4 address, or any IPv6 address but loopback and
+multicast, becomes `address-1`. A phone or address keeps its label through one log but not into the next, and its port
+and connection state stay. Version numbers look like IPv4 addresses, so public IPv4 addresses stay, and so does a
+`10.` number after a version word. The record Android keeps of a native crash is sent as base64, which is not masked.
+The Android log
 leads with `DiagnosticReport.kt`: the phone, when it started and its memory, the game app's version, why Android ended
 the patcher before, and the app's own logcat. The latest runs' journals and metrics, the trace and the last worker
 state follow. The trace also holds why Android ended the game before each action (`GameExits.kt`), which only the
