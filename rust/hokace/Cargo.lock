@@ -974,6 +974,7 @@ dependencies = [
  "hokace-core",
  "hokace-qtsvfs",
  "jni",
+ "log",
  "ndk-context",
  "serde_json",
 ]

@@ -32,5 +32,6 @@ interface IPrivilegedDeviceService {
     String hashGameSnapshot(in ParcelFileDescriptor destination, long maximumBytes) = 24;
     String snapshotGameMetadata(in ParcelFileDescriptor destination, long maximumBytes) = 25;
     String snapshotGameFiles(in ParcelFileDescriptor selection, in ParcelFileDescriptor destination, long maximumBytes) = 26;
+    String gameExits() = 27;
     void destroy() = 16777114;
 }

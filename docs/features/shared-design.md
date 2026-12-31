@@ -87,8 +87,10 @@ patcher's Discord server through the [log relay](../../tools/log_relay/README.md
 Send, and shows the code that names it there. A build that does not know the relay leaves every Send log out. The
 channel is not private, so the player's Android ID is masked on a phone, and the Windows user name, the PC's
 name and a phone's serial number in adb's errors are masked on Windows. The Android log
-leads with `DiagnosticReport.kt`: the phone and its memory, why Android ended the app before, and the app's own
-logcat. The latest runs' journals and metrics, the trace and the last worker state follow.
+leads with `DiagnosticReport.kt`: the phone, when it started and its memory, the game app's version, why Android ended
+the patcher before, and the app's own logcat. The latest runs' journals and metrics, the trace and the last worker
+state follow. The trace also holds why Android ended the game before each action (`GameExits.kt`), which only the
+shell worker may read. The Rust bridge logs warnings and errors only, so its JNI calls do not fill the logcat.
 The Windows log (`desktop_log.dart`) has the same layout: the PC and its memory, Windows' own records of the
 patcher or the game crashing or hanging, the game folder's version and packages, the latest runs' records, and
 `logs/patcher.log` from the patcher's state folder. That file is written line by line and kept to about 2 MB, so

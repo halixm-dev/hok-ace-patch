@@ -7,6 +7,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.os.Build
 import android.os.PowerManager
+import android.os.SystemClock
 import android.util.Base64
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -34,10 +35,16 @@ class DiagnosticReport(private val context: Context) {
         val self = context.packageManager.getPackageInfo(context.packageName, 0)
         line("exported") { stamp(System.currentTimeMillis()) }
         line("app") { "${self.versionName} (${self.longVersionCode}), updated ${stamp(self.lastUpdateTime)}" }
+        line("game app") {
+            val game = context.packageManager.getPackageInfo(PrivilegedDeviceService.GAME, 0)
+            "${game.versionName} (${game.longVersionCode}), updated ${stamp(game.lastUpdateTime)}"
+        }
         line("shell provider") { ShellProvider.current(context).key }
         line("patch language") { PatchLanguage.current(context) }
         line("device") { "${Build.MANUFACTURER} / ${Build.MODEL} / ${Build.DEVICE}" }
         line("android") { "${Build.VERSION.RELEASE} API ${Build.VERSION.SDK_INT}, build ${Build.DISPLAY}" }
+        // A restart closes every app and leaves no exit record.
+        line("phone started") { stamp(System.currentTimeMillis() - SystemClock.elapsedRealtime()) }
         val activity = context.getSystemService(ActivityManager::class.java)
         line("memory") {
             ActivityManager.MemoryInfo().also { activity.getMemoryInfo(it) }.let {
