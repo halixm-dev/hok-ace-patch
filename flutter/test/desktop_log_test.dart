@@ -398,5 +398,27 @@ void main() {
     await open();
     expect(find.text('Second'), findsOneWidget);
     expect(canSend(), isTrue);
+
+    // Nor does a slow send take a new report that says the same.
+    final slow = sending = Completer<String?>();
+    await tap('log-dialog-send');
+    await tester.tap(find.text(strings.close));
+    await tester.pump(const Duration(milliseconds: 400));
+    sending = Completer<String?>()..complete('K7Q2MX');
+    await open();
+    await tap('log-dialog-send');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(strings.close));
+    await tester.pumpAndSettle();
+    await open();
+    expect(canSend(), isFalse);
+    await type('log-dialog-problem', 'Second');
+    await type('log-dialog-before', 'One');
+    await tap('log-dialog-cancel');
+    slow.complete('K7Q2MX');
+    await tester.pumpAndSettle();
+    await open();
+    expect(find.text('Second'), findsOneWidget);
+    expect(canSend(), isTrue);
   });
 }

@@ -58,13 +58,19 @@ test('the summary leads with the answers and fits in one Discord message', () =>
   assert.equal(summary('what went wrong: a\u202eb\u2028c'), 'what went wrong: a b c');
 });
 
-test('answers full of long emoji do not push the rest out of the message', async () => {
-  const calls = discord(() => new Response('{}'));
-  const long = '👨‍👩‍👧‍👦'.repeat(500);
-  const log = `== Player report ==\nwhat went wrong: ${long}\nbefore that: ${long}\n\n${LOG}`;
-  await relay.fetch(post(log), environment());
-  const { content } = JSON.parse(calls[0].init.body.get('payload_json'));
-  assert.ok(content.includes('\nbefore that: ') && content.includes('\napp: 2.2.2.2'));
+test('no answer is long enough to push the rest out of the message', async () => {
+  // One character on screen can be many: a family emoji, or a letter under 70 accents.
+  for (const character of ['👨‍👩‍👧‍👦', `x${'\u0301'.repeat(70)}`]) {
+    const calls = discord(() => new Response('{}'));
+    const long = character.repeat(500);
+    const log = `== Player report ==\nwhat went wrong: ${long}\nbefore that: ${long}\n\n${LOG}`;
+    await relay.fetch(post(log), environment());
+    const form = calls[0].init.body;
+    const { content } = JSON.parse(form.get('payload_json'));
+    assert.ok(content.includes('\nbefore that: ') && content.includes('\napp: 2.2.2.2'));
+    assert.ok(!content.includes('\ufffd'));
+    assert.equal(await form.get('files[0]').text(), log);
+  }
 });
 
 test('a request that breaks a limit never reaches Discord', async () => {

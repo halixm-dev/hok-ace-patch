@@ -78,8 +78,9 @@ Future<void> showAceSendLogDialog(
   final sending = send(report);
   unawaited(
     sending.then((code) {
-      // The player can open the dialog again and write something else during a send.
+      // The player can open the dialog again during a send, and write something else or a new report.
       if (code != null &&
+          identical(_unsent, answers) &&
           _unsent.problem == report.problem &&
           _unsent.before == report.before) {
         _unsent = _Answers();
