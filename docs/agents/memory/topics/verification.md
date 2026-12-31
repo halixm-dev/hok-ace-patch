@@ -23,3 +23,9 @@ See the [corrected 1.9.0.1 evidence](../../../coverage/game-data-updates.md#2026
 For S2 pristine read-backs, compare staged package `1` against a snapshot of the downloaded layer from the same game data version, not a census work folder's `prime/1`. `artifacts/s2-translation/text-snapshot` is that snapshot for `2.0.1.2` only. In that version the downloaded layer holds 100 rows in the official lineup bin whereas the S2 APK's package `1` copy holds 97.
 
 See the [2026-12-10 isolated-python event](../01-capture/events/2026-12-10-isolated-python-read-raw.md) and [S2 official lineup text](../../../evidence/2026-12-10-s2-apk.md#s2-official-lineup-text).
+
+## Do not take a dump after Remove translation as pristine on a test phone
+
+Remove translation restores what the pristine delta recorded. If files were staged by hand before that delta was made, the delta holds the translated bytes as the original. Before you call a dump pristine, decode a few textures the patcher edits (the S2 room buttons in package `19` show it at a glance) as well as counting text.
+
+See the [2.3.0.1 record](../../../coverage/game-data-updates.md#2026-12-31-game-data-2301).

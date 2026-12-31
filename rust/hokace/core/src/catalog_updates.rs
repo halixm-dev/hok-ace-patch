@@ -175,6 +175,9 @@ pub const S2_OVERRIDE_LINEUP_TEXT_TABLE: &str = "EC965FAABDD109D8";
 /// New in package 1's override layer with game data 2.1.0.1 (2026-12-17).
 pub const DATA_2_1_0_1_TEXT_TABLES: &[&str] = &["6CDFBF8FB6396D7D"];
 
+/// New in package 1's override layer with game data 2.3.0.1 (2026-12-31).
+pub const DATA_2_3_0_1_TEXT_TABLES: &[&str] = &["90250C20C9810072", "D43F839F717F836D"];
+
 /// Measured in both layers of package 1 on 2026-10-17 (game data 1.6.0.1).
 pub const YAO_ROWS: &[(&str, [&str; 2])] = &[
     (
@@ -254,6 +257,7 @@ fn measured() -> impl Iterator<Item = &'static str> {
         .chain(S2_PRIME_TEXT_TABLES.iter().copied())
         .chain([S2_OVERRIDE_LINEUP_TEXT_TABLE])
         .chain(DATA_2_1_0_1_TEXT_TABLES.iter().copied())
+        .chain(DATA_2_3_0_1_TEXT_TABLES.iter().copied())
 }
 
 /// `admit_tables`: list the measured copies, successors and later text tables among the catalog's

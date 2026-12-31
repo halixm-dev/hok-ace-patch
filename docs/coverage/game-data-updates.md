@@ -220,3 +220,43 @@ In S2 Lua package `10`, 18 of 21 hooks are unchanged and 3 hooks (`314286AA90A60
 digests and splice offsets while retaining their prior `2.0.1.2..2.1.0.2` revisions under
 `previous`. All 21/21 hooks pass Rust `check_s2_lua` and Lupa Lua 5.4 VM execution
 (`tools/research/check_s2_lua.py`). Live screen checks on 2.2.0.1 remain pending.
+
+## 2026-12-31. Game data 2.3.0.1
+
+The in-game label is `V 2.3.1` (patch version `2.3.1.1`). The census reads package `1` of 2.3.0.1
+revision 0 from the Redmi Note 9 Pro dump, taken after **Remove translation** and the in-game update,
+with its unchanged APK: 144 override and 501 prime-only assets. It found **409 missing catalog sources
+(1,459 rows)** and no missing Official recommendation lineup strings, identical in English and
+Indonesian. Two new small tables, `90250C20C9810072` and `D43F839F717F836D` (shop tabs, 20 rows), are
+admitted through `catalog_updates.DATA_2_3_0_1_TEXT_TABLES`; ten of their strings had no translation. Batch
+75 of `resources/catalog_supplement/texts.json` supplies all 419.
+
+| Package `1` check | English | Indonesian |
+|---|---:|---:|
+| Missing catalog sources before | 409 (1,459 rows) | 409 (1,459 rows) |
+| Allowed Official recommendation lineups missing | 0 | 0 |
+| Missing sources after the supplement | 0 | 0 |
+| Chinese rows left in staged bytes | @EN@ | @ID@ |
+
+In S2 Lua package `10`, 19 of 22 hooks are unchanged. Three were updated with 2.3.0.1 digests and keep
+their earlier revisions under `previous`: `6CB505C6553141B4` (rank title), `AD58510AB6BA18D8` (Career rank
+label, whose icon field is now `CareerRankIcon`) and `C08C09E32934B2D1` (Days, Match and Like cells). All
+22 pass `check_s2_lua` on both 2.3.0.1 and 2.2.1.2.
+
+Two textures changed with the update: the gold card `892B661D1BF8B6AF` and LordAtlas `8DDCE9D259B27700`,
+which now has eight skin-feature labels ([texture translation](../features/texture-translation.md)). The
+lobby atlas `C9F49510F2F67402` and eight textures in `1050016095` are still skipped, as before.
+
+**This dump's package `19` is not pristine.** `UnreachableSlot` stopped the first offline build:
+`19_0.db: slot 0x22e784 (key 1C0047E6) not in the B-tree`. The slot belongs to the S2 room button
+`0256CEBD40F4574F`; `4E751D4211046310`, `1729A03367A72F81` and `90B9061A36D879C8` were in the same state.
+The 2.2.1.2 dump, also taken after a removal, already held this patcher's English art in all 26 S2 buttons.
+The phone still has `hokace-banner-20261211*` and `hokace-full-2013-watchdog` folders from hand-staged
+tests of 2026-12-11 to 13, older than the kept pristine delta (2026-12-19), so the delta most likely
+recorded the hand-staged art as the original. The update then dropped four of those buttons from the
+index. It also dropped 25 slots in package `10` and 19 in `21` that the patcher never writes, so a dropped slot alone
+is not damage. On a phone the patcher answers this with its automatic
+[Re-download](../features/update-stuck-redownload.md). The offline builds here used a scratch copy with the
+four dropped slots hidden, so those four buttons are untested on 2.3.0.1.
+
+Live screen checks on 2.3.0.1 are pending.

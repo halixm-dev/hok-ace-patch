@@ -37302,5 +37302,1686 @@
         "Kelinci Kecil stabil menaikkan level setiap ronde dan makin kuat di late game! Han Xin dapat sering mengontrol musuh."
       ]
     }
+  },
+  {
+    "note": "Game data 2.3.0.1 (V 2.3.1)",
+    "texts": {
+      "10抽": [
+        "10 Draws",
+        "10 Draw"
+      ],
+      "18元解锁基金福利": [
+        "Unlock fund benefits for 18 Yuan",
+        "Buka manfaat dana seharga 18 Yuan"
+      ],
+      "2、点击每条战绩可以进入到本场对局的详细结算界面进行查看。": [
+        "2. Tap a match record to open its detailed results screen.",
+        "2. Ketuk riwayat pertandingan untuk membuka layar hasil detailnya."
+      ],
+      "3、可以在结算详情页面回看本局的录像，若版本已更新则无法查看旧版本的录像。": [
+        "3. You can watch the match replay from the results screen. Replays from older game versions cannot be viewed.",
+        "3. Kamu bisa menonton replay pertandingan dari layar hasil. Replay dari versi game lama tidak bisa dilihat."
+      ],
+      "3次": [
+        "3 times",
+        "3 kali"
+      ],
+      "4、战绩最多保存20条记录。": [
+        "4. Up to 20 match records are saved.",
+        "4. Maksimal 20 riwayat pertandingan disimpan."
+      ],
+      "<a href=100><color=#ffffff>╋<b>闪现</b></color></a>，<a href=200><color=#ffffff>╊<b>夺取</b></color></a>\n触发<a href=200><color=#ffffff>╊<b>夺取</b></color></a>效果时，自身等级+3，随机3名友方英雄等级+1。": [
+        "<a href=100><color=#ffffff>╋<b>Flash</b></color></a>, <a href=200><color=#ffffff>╊<b>Steal</b></color></a>\nWhen <a href=200><color=#ffffff>╊<b>Steal</b></color></a> triggers, this hero gains +3 Levels and 3 random allied heroes gain +1 Level.",
+        "<a href=100><color=#ffffff>╋<b>Flash</b></color></a>, <a href=200><color=#ffffff>╊<b>Steal</b></color></a>\nSaat efek <a href=200><color=#ffffff>╊<b>Steal</b></color></a> terpicu, hero ini mendapat +3 Level dan 3 hero sekutu acak mendapat +1 Level."
+      ],
+      "<a href=100><color=#ffffff>╋<b>闪现</b></color></a>，<a href=200><color=#ffffff>╊<b>夺取</b></color></a>\n触发<a href=200><color=#ffffff>╊<b>夺取</b></color></a>效果时，自身等级+6，全体英雄等级+1。": [
+        "<a href=100><color=#ffffff>╋<b>Flash</b></color></a>, <a href=200><color=#ffffff>╊<b>Steal</b></color></a>\nWhen <a href=200><color=#ffffff>╊<b>Steal</b></color></a> triggers, this hero gains +6 Levels and all heroes gain +1 Level.",
+        "<a href=100><color=#ffffff>╋<b>Flash</b></color></a>, <a href=200><color=#ffffff>╊<b>Steal</b></color></a>\nSaat efek <a href=200><color=#ffffff>╊<b>Steal</b></color></a> terpicu, hero ini mendapat +6 Level dan semua hero mendapat +1 Level."
+      ],
+      "<color=#98cbff>一、基础规则</color>\n<color=#FFFFFF>1.玩家可以在成长之路等级到达2级时，解锁首充活动;\n2.当前首充奖励分为2档，需要当玩家在游戏客户端内充值界面完成充值且累充金额分别达到10点券和60点券方可解锁奖励；\n3.解锁首充奖励后，需要返回活动界面领取奖励。</color>": [
+        "<color=#98cbff>I. Basic Rules</color>\n<color=#FFFFFF>1. Reach Growth Path Level 2 to unlock the First Top-up event;\n2. First Top-up rewards have 2 tiers. Top up on the top-up screen in the game client. The tiers unlock when your total top-up reaches 10 Coupons and 60 Coupons.\n3. After you unlock a reward, return to the event screen to claim it.</color>",
+        "<color=#98cbff>I. Aturan Dasar</color>\n<color=#FFFFFF>1. Capai Growth Path Level 2 untuk membuka event Top-up Pertama;\n2. Hadiah Top-up Pertama punya 2 tingkat. Lakukan top-up di layar top-up dalam game. Tingkat terbuka saat total top-up mencapai 10 Kupon dan 60 Kupon.\n3. Setelah hadiah terbuka, kembali ke layar event untuk mengambilnya.</color>"
+      ],
+      "<color=#98cbff>一、基础说明</color>\n<color=#FFFFFF>1、社交页签汇集了在游戏社交场景中使用的个性化道具。这些道具让您在对局内外的互动中表达个性，涵盖局内快捷沟通到局外房间互动的全场景。社交模块包含：大厅场景、称号、互动表情、互动道具、快捷语音、个性戳戳、聊天气泡、点击特效。\n\n2、其中互动表情、互动道具共用「互动轮盘」系统（共6 个槽位，可局内外同步编辑）。互动轮盘可在局内长按呼出。</color>": [
+        "<color=#98cbff>1. Overview</color>\n<color=#FFFFFF>1. The Social tab gathers customization items for interactions in and out of matches, from quick communication during play to room interactions. It includes lobby scenes, titles, interactive emotes, interactive items, quick voice lines, custom pokes, chat bubbles, and tap effects.\n\n2. Interactive emotes and items share a 6-slot Interaction Wheel. Edit it in or out of matches and press and hold to open it during a match.</color>",
+        "<color=#98cbff>1. Gambaran Umum</color>\n<color=#FFFFFF>1. Tab Sosial berisi item kustomisasi untuk interaksi di dalam dan di luar pertandingan, mulai dari komunikasi cepat saat bermain hingga interaksi di ruang tim. Isinya pemandangan lobi, gelar, emote interaktif, item interaktif, suara cepat, colekan kustom, gelembung chat, dan efek ketukan.\n\n2. Emote dan item interaktif memakai Roda Interaksi dengan 6 slot. Edit di dalam atau di luar pertandingan dan tekan lama untuk membukanya saat bermain.</color>"
+      ],
+      "<color=#98cbff>一、基础说明</color>\n<color=#FFFFFF>您拥有的棋盘、特效、天幕、高光表情、阵营高光、卡牌、大厅场景、称号、互动表情、互动道具、个性戳戳、快捷语音、聊天气泡、点击特效等资产将显示在此处，供您查看及装配后带入对局内。</color>": [
+        "<color=#98cbff>1. Overview</color>\n<color=#FFFFFF>Here you can view and equip the items you own to use them in matches: boards, special effects, sky backgrounds, highlight emotes, faction highlights, cards, lobby scenes, titles, interactive emotes, interactive items, custom pokes, quick voice lines, chat bubbles, and tap effects.</color>",
+        "<color=#98cbff>1. Gambaran Umum</color>\n<color=#FFFFFF>Lihat dan pasang item milikmu di sini untuk digunakan dalam pertandingan: papan, efek khusus, latar langit, emote sorotan, sorotan faksi, kartu, pemandangan lobi, gelar, emote interaktif, item interaktif, colekan kustom, suara cepat, gelembung chat, dan efek ketukan.</color>"
+      ],
+      "<color=#98cbff>一、时间：</color>\n<color=#FFFFFF>1、祈愿时间：2027年1月1日 00:00:00-2027年1月30日 23:59:59。\n2、兑换时间：2027年1月1日 00:00:00-2027年2月2日 23:59:59。\n注：1月30日祈愿时间结束后，赞萌露比祈愿币Ⅰ将不可使用，请及时使用；1月30日后仅保留兑换商店，请拥有赞萌露比积分Ⅰ的玩家们及时兑换，兑换时间结束后活动道具（赞萌露比祈愿币Ⅰ，赞萌露比积分Ⅰ）将被清空。</color>\n\n<color=#98cbff>二、祈愿规则：</color>\n<color=#FFFFFF>1、在活动界面消耗60点券购买6个爱心投送1天体验卡可获赠6个【赞萌露比祈愿币Ⅰ】，每次祈愿消耗6个赞萌露比祈愿币Ⅰ。活动期间，每人祈愿限1000次。\n2、祈愿福利： \n（1）祈愿福利1：首次进入奖池将会赠送赞萌露比祈愿币Ⅰ×5，首抽仅需10点券；\n（2）祈愿福利2：每日首次进入赞萌露比祈愿Ⅰ，可获赠赞萌露比积分Ⅰ×1；\n（3）祈愿福利3：每集齐4个赞萌露比印章，将触发一次特殊抽奖。必出天幕/庄小鱼·赞萌露比/大量赞萌露比积分Ⅰ。若抽到已拥有的天幕/皮肤，将自动转化为对应的赞萌露比积分Ⅰ。\n3、赞萌露比积分Ⅰ可用于在兑换商店中兑换指定奖励，详细兑换内容可前往兑换商店查看。\n4、重复获取：抽到已拥有的天幕、皮肤将自动转化为指定数量的赞萌露比积分Ⅰ，具体重复转化数量如下：\n赞萌露比天幕：228；庄小鱼·赞萌露比：198。\n5、赠礼规则：使用赞萌露比积分Ⅰ×628可赠送天幕，使用赞萌露比积分Ⅰ×498可赠送珍品传说皮肤。珍品传说皮肤/天幕不可转赠，且活动期间每个角色赠送珍品传说皮肤和天幕的总上限为3个。收到赠礼时，进入活动会收到提示，在祈愿-赞萌露比祈愿Ⅰ-记录也可查看赠礼相关记录。\n6、赞萌露比祈愿Ⅰ奖池限时开启，抽奖进度不会被其他祈愿活动继承。</color>\n\n<color=#98cbff>三、概率公示：</color>\n<color=#FFFFFF>祈愿奖池：\n赞萌露比·庄小鱼：0.2%\n赞萌露比天幕：0.2%\n赞萌露比积分Ⅰ*66：0.2%\n赞萌露比积分Ⅰ*26：7.4%\n赞萌露比积分Ⅰ*16：19%\n赞萌露比积分Ⅰ*6：36.8%\n5阶随机英雄牌：2%\n4阶随机英雄牌：3%\n3阶随机英雄牌：3%\n探宝秘钥*1：8%\n个性戳戳-追风滑板（1天）*2：10%\n亲密度道具-赞萌露比巧克力棒*2：10.2%\n\n每次特殊印章概率公示：\n第一个：100%\n第二个：50%\n第三个：25%\n第四个：10%\n保底概率：每十抽必定获得至少4个印章\n\n特殊抽奖概率公示：\n赞萌露比天幕：0.2%\n赞萌露比·庄小鱼：0.3%\n赞萌露比积分Ⅰ*168：3.5%\n赞萌露比积分Ⅰ*88：34%\n赞萌露比积分Ⅰ*48：30%\n赞萌露比积分Ⅰ*28：32%\n</color>": [
+        "<color=#98cbff>I. Time:</color>\n<color=#FFFFFF>1. Wish period: January 1, 2027, 00:00:00 - January 30, 2027, 23:59:59.\n2. Exchange period: January 1, 2027, 00:00:00 - February 2, 2027, 23:59:59.\nNote: Zanmang Loopy Wish Coins I can no longer be used after the Wish period ends on January 30, so use them in time. After January 30 only the Exchange Shop remains; players holding Zanmang Loopy Points I should exchange them in time. When the exchange period ends, the event items (Zanmang Loopy Wish Coins I, Zanmang Loopy Points I) will be cleared.</color>\n\n<color=#98cbff>II. Wish Rules:</color>\n<color=#FFFFFF>1. On the event screen, spend 60 Coupons to buy 6 Love Delivery 1-Day Trial Cards and receive 6 [Zanmang Loopy Wish Coins I]. Each Wish costs 6 Zanmang Loopy Wish Coins I. Each player can make up to 1000 Wishes during the event.\n2. Wish perks:\n(1) Perk 1: your first visit to the pool grants Zanmang Loopy Wish Coin I ×5, and your first draw costs only 10 Coupons;\n(2) Perk 2: your first visit to the Zanmang Loopy Wish I each day grants Zanmang Loopy Points I ×1;\n(3) Perk 3: every 4 Zanmang Loopy Stamps you collect trigger one Special Draw. It always gives the Sky Screen, Zhuang Xiaoyu · Zanmang Loopy, or a large amount of Zanmang Loopy Points I. A Sky Screen or skin you already own is converted into Zanmang Loopy Points I.\n3. Zanmang Loopy Points I can be exchanged for set rewards in the Exchange Shop. See the Exchange Shop for details.\n4. Duplicates: a Sky Screen or skin you already own is converted into Zanmang Loopy Points I as follows:\nZanmang Loopy Sky Screen: 228; Zhuang Xiaoyu · Zanmang Loopy: 198.\n5. Gift rules: use Zanmang Loopy Points I ×628 to gift the Sky Screen, or Zanmang Loopy Points I ×498 to gift the Legendary skin. A gifted Legendary skin or Sky Screen cannot be passed on. Each character can gift up to 3 Legendary skins and Sky Screens in total during the event. When you receive a gift, you will see a notice on entering the event. You can also find gift records in Wish - Zanmang Loopy Wish I - Log.\n6. The Zanmang Loopy Wish I pool is available for a limited time. Progress will not carry over to other Wish events.</color>\n\n<color=#98cbff>III. Probability Disclosure:</color>\n<color=#FFFFFF>Wish pool:\nZanmang Loopy · Zhuang Xiaoyu: 0.2%\nZanmang Loopy Sky Screen: 0.2%\nZanmang Loopy Points I ×66: 0.2%\nZanmang Loopy Points I ×26: 7.4%\nZanmang Loopy Points I ×16: 19%\nZanmang Loopy Points I ×6: 36.8%\nRandom Tier 5 Hero Card: 2%\nRandom Tier 4 Hero Card: 3%\nRandom Tier 3 Hero Card: 3%\nTreasure Key ×1: 8%\nPersonalized Poke - Wind-Chaser Skateboard (1 Day) ×2: 10%\nIntimacy Item - Zanmang Loopy Chocolate Bar ×2: 10.2%\n\nOdds of each special Stamp:\nFirst: 100%\nSecond: 50%\nThird: 25%\nFourth: 10%\nGuarantee: every ten draws give at least 4 Stamps\n\nSpecial Draw odds:\nZanmang Loopy Sky Screen: 0.2%\nZanmang Loopy · Zhuang Xiaoyu: 0.3%\nZanmang Loopy Points I ×168: 3.5%\nZanmang Loopy Points I ×88: 34%\nZanmang Loopy Points I ×48: 30%\nZanmang Loopy Points I ×28: 32%\n</color>",
+        "<color=#98cbff>I. Waktu:</color>\n<color=#FFFFFF>1. Waktu Doa: 1 Januari 2027, 00:00:00 - 30 Januari 2027, 23:59:59.\n2. Waktu Penukaran: 1 Januari 2027, 00:00:00 - 2 Februari 2027, 23:59:59.\nCatatan: Koin Doa Zanmang Loopy I tidak bisa digunakan lagi setelah waktu Doa berakhir pada 30 Januari, jadi segera gunakan. Setelah 30 Januari hanya Exchange Shop yang tersisa; pemain yang memiliki Poin Zanmang Loopy I harap segera menukarnya. Setelah waktu penukaran berakhir, item event (Koin Doa Zanmang Loopy I, Poin Zanmang Loopy I) akan dihapus.</color>\n\n<color=#98cbff>II. Aturan Doa:</color>\n<color=#FFFFFF>1. Di layar event, habiskan 60 Kupon untuk membeli 6 Kartu Uji Coba 1 Hari Love Delivery dan dapatkan 6 [Koin Doa Zanmang Loopy I]. Setiap Doa memakan 6 Koin Doa Zanmang Loopy I. Setiap pemain bisa melakukan hingga 1000 Doa selama event.\n2. Bonus Doa:\n(1) Bonus 1: kunjungan pertama ke pool memberi Koin Doa Zanmang Loopy I ×5, dan tarikan pertama hanya 10 Kupon;\n(2) Bonus 2: kunjungan pertama ke Doa Zanmang Loopy I setiap hari memberi Poin Zanmang Loopy I ×1;\n(3) Bonus 3: setiap 4 Stempel Zanmang Loopy yang terkumpul memicu satu Draw Spesial. Hasilnya pasti Sky Screen, Zhuang Xiaoyu · Zanmang Loopy, atau banyak Poin Zanmang Loopy I. Sky Screen atau skin yang sudah dimiliki diubah menjadi Poin Zanmang Loopy I.\n3. Poin Zanmang Loopy I bisa ditukar dengan hadiah tertentu di Exchange Shop. Lihat Exchange Shop untuk detailnya.\n4. Duplikat: Sky Screen atau skin yang sudah dimiliki diubah menjadi Poin Zanmang Loopy I sebagai berikut:\nSky Screen Zanmang Loopy: 228; Zhuang Xiaoyu · Zanmang Loopy: 198.\n5. Aturan hadiah: gunakan Poin Zanmang Loopy I ×628 untuk menghadiahkan Sky Screen, atau Poin Zanmang Loopy I ×498 untuk menghadiahkan skin Legendary. Skin Legendary atau Sky Screen hadiah tidak bisa diberikan lagi. Setiap karakter bisa menghadiahkan total maksimal 3 skin Legendary dan Sky Screen selama event. Saat menerima hadiah, kamu akan melihat pemberitahuan ketika masuk ke event. Riwayat hadiah juga ada di Doa - Doa Zanmang Loopy I - Riwayat.\n6. Pool Doa Zanmang Loopy I tersedia dalam waktu terbatas. Progres tidak akan dibawa ke event Doa lainnya.</color>\n\n<color=#98cbff>III. Pengungkapan Peluang:</color>\n<color=#FFFFFF>Pool Doa:\nZanmang Loopy · Zhuang Xiaoyu: 0,2%\nSky Screen Zanmang Loopy: 0,2%\nPoin Zanmang Loopy I ×66: 0,2%\nPoin Zanmang Loopy I ×26: 7,4%\nPoin Zanmang Loopy I ×16: 19%\nPoin Zanmang Loopy I ×6: 36,8%\nKartu Hero Tier 5 Acak: 2%\nKartu Hero Tier 4 Acak: 3%\nKartu Hero Tier 3 Acak: 3%\nTreasure Key ×1: 8%\nPersonalized Poke - Wind-Chaser Skateboard (1 Hari) ×2: 10%\nItem Intimacy - Cokelat Batang Zanmang Loopy ×2: 10,2%\n\nPeluang setiap Stempel spesial:\nPertama: 100%\nKedua: 50%\nKetiga: 25%\nKeempat: 10%\nJaminan: setiap sepuluh tarikan memberi minimal 4 Stempel\n\nPeluang Draw Spesial:\nSky Screen Zanmang Loopy: 0,2%\nZanmang Loopy · Zhuang Xiaoyu: 0,3%\nPoin Zanmang Loopy I ×168: 3,5%\nPoin Zanmang Loopy I ×88: 34%\nPoin Zanmang Loopy I ×48: 30%\nPoin Zanmang Loopy I ×28: 32%\n</color>"
+      ],
+      "<color=#98cbff>一、榜单规则</color>\n1、钻石狂潮榜为战区榜，开启定位权限后加入真实定位所在战区，与同地区的玩家进行排名。\n2、不同战区内根据玩家的赛季累计盈利进行排名。\n3、赛季对局数仅记录当前赛季大师场和钻石狂潮王牌对决的场次\n4、钻石狂潮上国榜需要上赛季或者当前赛季的赛季对局数大于等于100场。\n<color=#98cbff>二、榜单奖励</color>\n1、每周一1:00榜单结算，区/市/省/国前100名玩家将获得钻石狂潮榜对应称号。": [
+        "<color=#98cbff>1. Leaderboard Rules</color>\n1. The Diamond Frenzy leaderboard is regional. Enable location access to join your local region and compete with players there.\n2. Each region ranks players by their total season profit.\n3. Season matches count only this season's Master Match and Diamond Frenzy Ace Duel matches\n4. To enter the national Diamond Frenzy leaderboard, you need at least 100 season matches in the last season or this season.\n<color=#98cbff>2. Leaderboard Rewards</color>\n1. Rankings settle every Monday at 01:00. The top 100 in each district, city, province, and nationwide receive the corresponding Diamond Frenzy title.",
+        "<color=#98cbff>1. Aturan Leaderboard</color>\n1. Leaderboard Diamond Frenzy dibagi per wilayah. Aktifkan akses lokasi untuk bergabung dengan wilayahmu dan bersaing dengan pemain setempat.\n2. Tiap wilayah mengurutkan pemain berdasarkan total keuntungan musim ini.\n3. Jumlah pertandingan musim hanya menghitung pertandingan Master Match dan Ace Duel Diamond Frenzy di musim ini\n4. Untuk masuk leaderboard nasional Diamond Frenzy, kamu perlu minimal 100 pertandingan di musim lalu atau musim ini.\n<color=#98cbff>2. Hadiah Leaderboard</color>\n1. Peringkat direkap setiap Senin pukul 01:00. Posisi 100 besar di setiap distrik, kota, provinsi, dan tingkat nasional mendapat gelar Diamond Frenzy yang sesuai."
+      ],
+      "<color=#98cbff>一、活动时间</color>\n<color=#FFFFFF>1、抽盒时间：2027年1月1日 00:00:00-2027年1月30日 23:59:59。\n2、兑换时间：2027年1月1日 00:00:00-2027年2月2日 23:59:59。\n注：1月30日抽盒时间结束后，日落海盲盒币将不可使用，请及时使用；1月30日后仅保留兑换商店，请拥有日落海高光碎片的玩家们及时兑换，兑换时间结束后活动道具（日落海盲盒币、日落海高光碎片、盲盒机道具卡）将被清空。</color>": [
+        "<color=#98cbff>1. Event Period</color>\n<color=#FFFFFF>1. Box draws: January 1, 2027, 00:00:00 - January 30, 2027, 23:59:59.\n2. Exchanges: January 1, 2027, 00:00:00 - February 2, 2027, 23:59:59.\nNote: Sunset Blind Box Coins cannot be used after box draws end on January 30, so use them in time. Only the Exchange Shop remains open after January 30. Exchange your Sunset Highlight Fragments before it closes. All event items (Sunset Blind Box Coins, Sunset Highlight Fragments and Blind Box Item Cards) will be cleared when exchanges end.</color>",
+        "<color=#98cbff>1. Periode Event</color>\n<color=#FFFFFF>1. Draw kotak: 1 Januari 2027, 00:00:00 - 30 Januari 2027, 23:59:59.\n2. Penukaran: 1 Januari 2027, 00:00:00 - 2 Februari 2027, 23:59:59.\nCatatan: Koin Blind Box Sunset tidak bisa digunakan setelah draw berakhir pada 30 Januari, jadi gunakan tepat waktu. Setelah 30 Januari, hanya Toko Penukaran yang tetap buka. Tukarkan Fragmen Highlight Sunset sebelum toko tutup. Semua item event (Koin Blind Box Sunset, Fragmen Highlight Sunset dan Blind Box Item Card) akan dihapus saat penukaran berakhir.</color>"
+      ],
+      "<color=#98cbff>一、活动时间</color>\n<color=#FFFFFF>2027年1月1日 00:00:00-2027年1月30日 23:59:59</color>\n<color=#98cbff>二、活动规则</color>\n<color=#FFFFFF>1、完成活动任务可领取随机步数道具或指定步数道具，使用道具可让棋子在地图上前进，累计前进1圈、3圈、5圈可分别领取对应奖励，奖励依次为日落海盲盒币x10，孙小宾|赞萌露比皮肤，表情。</color>\n<color=#FFFFFF>2、棋子初始位于地图起点，每累计前进24格（经过或回到起点）即完成1圈，累计圈数+1。</color>\n<color=#FFFFFF>3、地图格子分为普通格、彩蛋格、奖励格：\n（1）彩蛋格：本次移动最终停留在彩蛋格上时触发彩蛋，解锁对应的旅行日记；每个彩蛋格仅首次触发时解锁，不会重复解锁。日记全部解锁后可分享。\n（2）奖励格：本次移动经过或停留在奖励格上即可获得奖励；每完成1圈奖励格会刷新，每圈的奖励内容不同，首圈地图上的奖励内容为日落海盲盒币x5，提示卡，排除卡，用于赞萌露比日落海高光表情盲盒活动。第2-5圈刷新，具体奖励以当前圈数地图显示为准。\n（3）奖励格仅在前5圈刷新。完成5圈后若彩蛋未全部解锁，仍可继续获取道具前进并解锁彩蛋，但地图上不再出现奖励格。</color>\n<color=#FFFFFF>4、道具说明：\n（1）随机步数道具：使用后随机前进1-6步，每种步数概率均为1/6。\n（2）指定步数道具：使用时可自选1-6步，按所选步数前进。\n（3）同时拥有两种道具时，点击前进需先选择使用的道具。</color>\n<color=#FFFFFF>5、所有圈数奖励均已达成（可领取或已领取）且日记全部解锁后，活动即为完成状态，任务列表不再刷新，也无法再获取步数道具。请及时领取已达成的圈数奖励，活动结束后未领取的圈数奖励将通过邮件补发。</color>\n<color=#FFFFFF>6、步数道具仅限本次活动使用，活动结束后未使用的道具将过期作废。</color>": [
+        "<color=#98cbff>1. Event Period</color>\n<color=#FFFFFF>January 1, 2027, 00:00:00 - January 30, 2027, 23:59:59</color>\n<color=#98cbff>2. Event Rules</color>\n<color=#FFFFFF>1. Complete event tasks to get Random Step Items or Chosen Step Items. Use them to move your piece on the map. Complete 1, 3 and 5 laps in total to claim the rewards: Sunset Blind Box Coin x10, the Sun Xiaobin | Zanmang Loopy skin, and an Emote.</color>\n<color=#FFFFFF>2. Your piece begins at the start of the map. Every 24 tiles you move (passing or returning to the start) complete 1 lap and add +1 to your total.</color>\n<color=#FFFFFF>3. The map has normal tiles, surprise tiles and reward tiles:\n(1) Surprise tile: landing on one at the end of a move unlocks its Travel Diary. Each surprise tile unlocks only the first time. You can share the diary after you unlock every entry.\n(2) Reward tile: pass or land on one to get its reward. Reward tiles refresh after every 1 lap, and each lap has different rewards. The first lap has Sunset Blind Box Coin x5, a Hint Card and an Elimination Card for the Zanmang Loopy Sunset Highlight Emote Blind Box event. Laps 2-5 refresh them; see the map of the current lap for the exact rewards.\n(3) Reward tiles refresh only in the first 5 laps. If you have not found every surprise after 5 laps, you can still get items, move and unlock surprises, but no more reward tiles appear.</color>\n<color=#FFFFFF>4. Items:\n(1) Random Step Item: moves you 1-6 steps at random. Each number has a 1/6 chance.\n(2) Chosen Step Item: choose 1-6 steps, and your piece moves that many.\n(3) If you have both items, choose which one to use when you tap Advance.</color>\n<color=#FFFFFF>5. The event is complete when you have reached every lap reward (claimable or claimed) and unlocked every diary entry. The task list then stops refreshing and gives no more Step Items. Claim your lap rewards in time. Rewards you have not claimed when the event ends are sent by mail.</color>\n<color=#FFFFFF>6. Step Items work only in this event. Unused items expire when the event ends.</color>",
+        "<color=#98cbff>1. Periode Event</color>\n<color=#FFFFFF>1 Januari 2027, 00:00:00 - 30 Januari 2027, 23:59:59</color>\n<color=#98cbff>2. Aturan Event</color>\n<color=#FFFFFF>1. Selesaikan tugas event untuk mendapat Item Langkah Acak atau Item Langkah Pilihan. Gunakan untuk memajukan bidakmu di peta. Selesaikan total 1, 3 dan 5 putaran untuk mengambil hadiah: Koin Blind Box Sunset x10, skin Sun Xiaobin | Zanmang Loopy, dan Emote.</color>\n<color=#FFFFFF>2. Bidakmu mulai dari titik awal peta. Setiap 24 petak yang dilalui (melewati atau kembali ke titik awal) menyelesaikan 1 putaran dan menambah total +1.</color>\n<color=#FFFFFF>3. Peta punya petak biasa, petak kejutan dan petak hadiah:\n(1) Petak kejutan: berhenti di petak ini pada akhir gerakan membuka Buku Harian Perjalanannya. Setiap petak kejutan hanya terbuka saat pertama kali. Buku harian bisa dibagikan setelah semua entri terbuka.\n(2) Petak hadiah: lewati atau berhenti di petak ini untuk mendapat hadiahnya. Petak hadiah diperbarui setiap 1 putaran, dan hadiah tiap putaran berbeda. Putaran pertama berisi Koin Blind Box Sunset x5, Hint Card dan Elimination Card untuk event Blind Box Highlight Emote Sunset Zanmang Loopy. Putaran 2-5 diperbarui; lihat peta putaran saat ini untuk hadiah pastinya.\n(3) Petak hadiah hanya diperbarui pada 5 putaran pertama. Jika belum semua kejutan ditemukan setelah 5 putaran, kamu tetap bisa mendapat item, maju dan membuka kejutan, tetapi petak hadiah tidak muncul lagi.</color>\n<color=#FFFFFF>4. Item:\n(1) Item Langkah Acak: maju 1-6 langkah secara acak. Setiap angka punya peluang 1/6.\n(2) Item Langkah Pilihan: pilih 1-6 langkah, dan bidakmu maju sebanyak itu.\n(3) Jika punya kedua item, pilih item yang dipakai saat mengetuk Maju.</color>\n<color=#FFFFFF>5. Event selesai saat semua hadiah putaran tercapai (bisa diambil atau sudah diambil) dan semua entri buku harian terbuka. Daftar tugas tidak diperbarui lagi dan tidak memberi Item Langkah. Ambil hadiah putaranmu tepat waktu. Hadiah yang belum diambil saat event berakhir dikirim lewat mail.</color>\n<color=#FFFFFF>6. Item Langkah hanya berlaku di event ini. Item yang tidak terpakai kedaluwarsa saat event berakhir.</color>"
+      ],
+      "<color=#98cbff>一、活动时间</color>\n<color=#FFFFFF>成长基金活动持续时间依据玩家解锁活动系统（成长之路等级达到 2 级）的时间，分为以下两种情形：</color>\n<color=#FFFFFF>1、若玩家在成长基金开启前已解锁活动系统（成长之路等级达到 2 级），则本活动持续时间为成长基金开启当日起（含开启当日），持续 14 天。</color>\n<color=#FFFFFF>2、若玩家在成长基金开启后解锁活动系统（成长之路等级达到 2 级），则本活动持续时间为自玩家解锁活动系统当日起（含解锁当日），持续 14 天。</color>": [
+        "<color=#98cbff>1. Event Period</color>\n<color=#FFFFFF>The Growth Fund period depends on when you unlock the event system (Growth Path Level 2):</color>\n<color=#FFFFFF>1. If you unlocked the event system (Growth Path Level 2) before the Growth Fund opened, the event lasts 14 days, counting the day the Growth Fund opened.</color>\n<color=#FFFFFF>2. If you unlock the event system (Growth Path Level 2) after the Growth Fund opened, the event lasts 14 days, counting the day you unlock it.</color>",
+        "<color=#98cbff>1. Periode Event</color>\n<color=#FFFFFF>Periode Dana Pertumbuhan bergantung pada waktu kamu membuka sistem event (Growth Path Level 2):</color>\n<color=#FFFFFF>1. Jika sistem event (Growth Path Level 2) sudah terbuka sebelum Dana Pertumbuhan dibuka, event berlangsung 14 hari, termasuk hari pembukaan Dana Pertumbuhan.</color>\n<color=#FFFFFF>2. Jika sistem event (Growth Path Level 2) terbuka setelah Dana Pertumbuhan dibuka, event berlangsung 14 hari, termasuk hari kamu membukanya.</color>"
+      ],
+      "<color=#98cbff>三、道具规则</color>\n<color=#FFFFFF>1、抽盒中可使用道具卡辅助帮忙选盒，一共有三种道具卡：</color>\n<color=#FFFFFF>排除卡：帮助排除一个错误信息。（建议优先使用提示卡，可在提示范围内进行排除）</color>\n<color=#FFFFFF>提示卡：可提示一条当盒表情的英雄信息，包括职业、品阶、词条等。</color>\n<color=#FFFFFF>显示卡：直接揭示本盒内是什么具体的英雄表情。</color>\n<color=#FFFFFF>2、单个盲盒道具卡使用上限为10次。</color>\n<color=#FFFFFF>3、参与活动和多开盲盒可获赠更多道具卡。首次端盒赠送显示卡*1，每次端盒赠送排除卡*1、提示卡*1。</color>\n<color=#FFFFFF>4、道具卡仅限本次盲盒机使用，活动结束后，道具过期不可使用。</color>": [
+        "<color=#98cbff>3. Item Rules</color>\n<color=#FFFFFF>1. Three types of Item Cards can help you choose a box:</color>\n<color=#FFFFFF>Elimination Card: Rules out one incorrect clue. (Use a Hint Card first, then rule out within the hint.)</color>\n<color=#FFFFFF>Hint Card: Reveals one clue about the Hero Emote in the box, such as Class, Tier or Trait.</color>\n<color=#FFFFFF>Reveal Card: Reveals the exact Hero Emote in the box.</color>\n<color=#FFFFFF>2. Up to 10 Item Cards may be used on each box.</color>\n<color=#FFFFFF>3. Join events and open more boxes to receive more Item Cards. Your first full-set opening gives 1 Reveal Card. Every full-set opening gives 1 Elimination Card and 1 Hint Card.</color>\n<color=#FFFFFF>4. These Item Cards work only in this Blind Box Machine and expire when the event ends.</color>",
+        "<color=#98cbff>3. Aturan Item</color>\n<color=#FFFFFF>1. Tiga jenis Item Card bisa membantumu memilih kotak:</color>\n<color=#FFFFFF>Elimination Card: Mengeliminasi satu petunjuk yang salah. (Gunakan Hint Card dulu, lalu eliminasi dalam cakupan petunjuk.)</color>\n<color=#FFFFFF>Hint Card: Mengungkap satu petunjuk Hero Emote di dalam kotak, seperti Class, Tier atau Trait.</color>\n<color=#FFFFFF>Reveal Card: Mengungkap Hero Emote yang tepat di dalam kotak.</color>\n<color=#FFFFFF>2. Maksimal 10 Item Card bisa digunakan untuk setiap kotak.</color>\n<color=#FFFFFF>3. Ikuti event dan buka lebih banyak kotak untuk mendapat lebih banyak Item Card. Pembukaan set penuh pertama memberi 1 Reveal Card. Setiap pembukaan set penuh memberi 1 Elimination Card dan 1 Hint Card.</color>\n<color=#FFFFFF>4. Item Card ini hanya bisa digunakan di Blind Box Machine ini dan kedaluwarsa saat event berakhir.</color>"
+      ],
+      "<color=#98cbff>九、点击特效</color>\n<color=#FFFFFF>点击特效是您点击鼠标或触击屏幕时对应位置展示的特效。</color>": [
+        "<color=#98cbff>9. Tap Effects</color>\n<color=#FFFFFF>A tap effect plays at the point where you click the mouse or tap the screen.</color>",
+        "<color=#98cbff>9. Efek Ketukan</color>\n<color=#FFFFFF>Efek ketukan muncul di titik tempat kamu mengeklik mouse atau mengetuk layar.</color>"
+      ],
+      "<color=#98cbff>二、抽盒规则</color>\n<color=#FFFFFF>1、本期主题：赞萌露比日落海高光表情系列。本系列包含日落海阵营英雄的13个常规款和4个隐藏款。每一端中必为不重复的13款盲盒，常规款概率约1:13，隐藏款概率1:32。\n2、集齐本系列13个英雄的高光表情，可激活赞萌露比日落海阵营高光。\n3、单次抽盒需消耗50点券购买5个爱心投放1天限时卡，赠送5个日落海盲盒币。同时，另有活动可免费获取日落海盲盒币。活动期间，每人抽盒限130次。\n4、抽到重复款会自动兑换为日落海高光碎片，可用于在兑换商店中兑换指定奖励，详细兑换内容可前往兑换商店查看。\n5、具体重复转化数量如下：\n普通款：日落海高光碎片×5\n隐藏款：日落海高光碎片×25\n6、赞萌露比日落海高光表情盲盒机限时开启，抽奖进度不会被其他祈愿活动继承。\n7、英雄高光表情跟英雄皮肤一样，当所属英雄被禁用时，对应的高光表情也不可使用，此英雄返场时可继续使用，高光表情资产长期保留。同时，在此英雄首次禁用时，额外获得25%的高光表情碎片，用于购买其他英雄的高光表情。</color>": [
+        "<color=#98cbff>2. Box Draw Rules</color>\n<color=#FFFFFF>1. This theme: Zanmang Loopy Sunset Highlight Emotes. The series contains 13 standard variants and 4 secret variants featuring Sunset Heroes. Each full set contains 13 boxes without duplicates. Standard variant odds are about 1:13; secret variant odds are 1:32.\n2. Collect Highlight Emotes for all 13 Heroes to activate the Zanmang Loopy Sunset Faction Highlight.\n3. Each draw costs 50 Coupons to buy 5 Love Delivery 1-Day Trial Cards and grants 5 Sunset Blind Box Coins as a bonus. Other events also offer free Sunset Blind Box Coins. Each player may draw up to 130 times during the event.\n4. Duplicates automatically convert into Sunset Highlight Fragments, which can be exchanged for selected rewards in the Exchange Shop. See the shop for details.\n5. Duplicate conversion amounts:\nStandard variant: Sunset Highlight Fragment x5\nSecret variant: Sunset Highlight Fragment x25\n6. The Zanmang Loopy Sunset Highlight Emote Blind Box Machine is available for a limited time. Draw progress does not carry over to other Wish events.\n7. Hero Highlight Emotes work like hero skins. While a hero is disabled, its Highlight Emote cannot be used. You keep the Emote and can use it again when the hero returns. The first time that hero is disabled, you also receive 25% of the Highlight Emote Fragments to buy Highlight Emotes for other heroes.</color>",
+        "<color=#98cbff>2. Aturan Draw Kotak</color>\n<color=#FFFFFF>1. Tema kali ini: Highlight Emote Sunset Zanmang Loopy. Seri ini berisi 13 varian standar dan 4 varian rahasia Hero Sunset. Setiap set penuh berisi 13 kotak tanpa duplikat. Peluang varian standar sekitar 1:13; varian rahasia 1:32.\n2. Kumpulkan Highlight Emote untuk semua 13 Hero untuk mengaktifkan Faction Highlight Sunset Zanmang Loopy.\n3. Setiap draw membutuhkan 50 Kupon untuk membeli 5 Kartu Uji Coba 1 Hari Love Delivery dan memberi bonus 5 Koin Blind Box Sunset. Event lain juga menyediakan Koin Blind Box Sunset gratis. Setiap pemain dapat melakukan maksimal 130 draw selama event.\n4. Duplikat otomatis berubah menjadi Fragmen Highlight Sunset untuk ditukar dengan hadiah tertentu di Toko Penukaran. Lihat toko untuk detailnya.\n5. Jumlah konversi duplikat:\nVarian standar: Fragmen Highlight Sunset x5\nVarian rahasia: Fragmen Highlight Sunset x25\n6. Blind Box Machine Highlight Emote Sunset Zanmang Loopy tersedia untuk waktu terbatas. Progres draw tidak diteruskan ke event Doa lain.\n7. Highlight Emote hero bekerja seperti skin hero. Selama sebuah hero dinonaktifkan, Highlight Emote-nya tidak bisa digunakan. Emote tetap milikmu dan bisa dipakai lagi saat hero itu kembali. Saat hero itu pertama kali dinonaktifkan, kamu juga mendapat 25% Fragmen Highlight Emote untuk membeli Highlight Emote hero lain.</color>"
+      ],
+      "<color=#98cbff>二、活动规则</color>\n<color=#FFFFFF>1、参与万象大赛、万象匹配赛即可积累成长基金对局数。</color>\n<color=#FFFFFF>2、完成指定对局数目标，可领取对应免费福利。</color>\n<color=#FFFFFF>3、18元解锁基金福利，完成全部对局目标即可领取300点券，立省12元。</color>": [
+        "<color=#98cbff>2. Event Rules</color>\n<color=#FFFFFF>1. Matches in ACE Tournament and Vientiane Competition count toward the Growth Fund.</color>\n<color=#FFFFFF>2. Reach each match goal to claim its free benefit.</color>\n<color=#FFFFFF>3. Unlock the fund benefits for 18 Yuan. Complete every match goal to claim 300 Coupons and save 12 Yuan.</color>",
+        "<color=#98cbff>2. Aturan Event</color>\n<color=#FFFFFF>1. Pertandingan ACE Tournament dan Vientiane Competition dihitung untuk Dana Pertumbuhan.</color>\n<color=#FFFFFF>2. Capai setiap target pertandingan untuk mengambil manfaat gratisnya.</color>\n<color=#FFFFFF>3. Buka manfaat dana seharga 18 Yuan. Selesaikan semua target pertandingan untuk mengambil 300 Kupon dan hemat 12 Yuan.</color>"
+      ],
+      "<color=#ffffff><b>多重投币</b></color>：单次投币算作多次。触发概率会随回合增加而提升。\n如果3次投币都没有触发多重投币，则下一次必定触发多重投币。\n扭蛋机积累的扭蛋币每多10枚，扭蛋机开出的奖励档次则会提升。不同数量开出的扭蛋奖励分布如下：\n20-29：蓝色、紫色、橙色\n30-39：紫色、橙色、金色\n40-49：金色\n50-59：金色、彩色\n60+：金色、彩色": [
+        "<color=#ffffff><b>Multi-Coin</b></color>: A single coin toss counts as several. The trigger chance rises each Round.\nIf 3 tosses in a row do not trigger Multi-Coin, the next toss always does.\nEvery 10 extra Gacha Coins in the Gacha Machine raise the reward tier. Rewards by number of coins:\n20-29: Blue, Purple, Orange\n30-39: Purple, Orange, Gold\n40-49: Gold\n50-59: Gold, Rainbow\n60+: Gold, Rainbow",
+        "<color=#ffffff><b>Multi-Coin</b></color>: Satu lemparan koin dihitung beberapa kali. Peluang terpicu naik setiap Ronde.\nJika 3 lemparan berturut-turut tidak memicu Multi-Coin, lemparan berikutnya pasti memicunya.\nSetiap tambahan 10 Gacha Coin di Mesin Gacha menaikkan tingkat hadiah. Hadiah menurut jumlah koin:\n20-29: Biru, Ungu, Oranye\n30-39: Ungu, Oranye, Emas\n40-49: Emas\n50-59: Emas, Pelangi\n60+: Emas, Pelangi"
+      ],
+      "<color=#ffffffbf>被动：</color>哪吒的普攻会对敌人施加1层灼烧效果，开战后每2秒根据场上敌人携带的灼烧效果获得同等层数的护盾效果，每层提供<color=#9ff5d0>[180010p1q5/100]%最大生命值</color>的护盾，至多8层。\n<color=#ffffffbf>主动：</color>哪吒使用火焰三尖枪打击邻格敌人，造成<color=#dfa15e>[180100p1q1]+[180100p1q2/100]%物理攻击力的物理伤害</color>并施加灼烧。": [
+        "<color=#ffffffbf>Passive:</color> Nezha's basic attacks apply 1 stack of Burn. After Start Battle, every 2s gains a Shield Effect with stacks equal to the Burn Effect stacks carried by enemies on the field; each stack provides a Shield of <color=#9ff5d0>[180010p1q5/100]% Max HP</color>, up to 8 stacks.\n<color=#ffffffbf>Active:</color> Nezha strikes adjacent enemies with the Flaming Tri-Point Spear, dealing <color=#dfa15e>[180100p1q1]+[180100p1q2/100]% Physical Attack Physical Damage</color> and applying Burn.",
+        "<color=#ffffffbf>Pasif:</color> Serangan dasar Nezha menerapkan 1 lapis Burn. Setelah Mulai Battle, tiap 2 dtk mendapat Efek Shield dengan lapis sama dengan lapis Efek Burn yang dibawa musuh di arena; tiap lapis memberi Shield sebesar <color=#9ff5d0>[180010p1q5/100]% Max HP</color>, maksimal 8 lapis.\n<color=#ffffffbf>Aktif:</color> Nezha menghantam musuh petak bersebelahan dengan Tombak Tiga Ujung Berapi, memberi <color=#dfa15e>[180100p1q1]+[180100p1q2/100]% Physical Attack Physical Damage</color> dan menerapkan Burn."
+      ],
+      "<color=#ffffffbf>被动：</color>哪吒的普攻会对敌人施加1层灼烧效果，开战后每2秒根据场上敌人携带的灼烧效果获得同等层数的护盾效果，每层提供<color=#ffffff>[0]点护盾</color><color=#9ff5d0>（[1]%最大生命值）</color>，至多8层。\n<color=#ffffffbf>主动：</color>哪吒使用火焰三尖枪打击邻格敌人，造成<color=#dfa15e>[2]点物理伤害</color><color=#dfa15e>（[3]+[4]%物理攻击力）</color>并施加灼烧。": [
+        "<color=#ffffffbf>Passive:</color> Nezha's basic attacks apply 1 stack of Burn. After Start Battle, every 2s gains a Shield Effect with stacks equal to the Burn Effect stacks carried by enemies on the field; each stack provides <color=#ffffff>[0] Shield</color><color=#9ff5d0> ([1]% Max HP)</color>, up to 8 stacks.\n<color=#ffffffbf>Active:</color> Nezha strikes adjacent enemies with the Flaming Tri-Point Spear, dealing <color=#dfa15e>[2] Physical Damage</color><color=#dfa15e> ([3]+[4]% Physical Attack)</color> and applying Burn.",
+        "<color=#ffffffbf>Pasif:</color> Serangan dasar Nezha menerapkan 1 lapis Burn. Setelah Mulai Battle, tiap 2 dtk mendapat Efek Shield dengan lapis sama dengan lapis Efek Burn yang dibawa musuh di arena; tiap lapis memberi <color=#ffffff>[0] Shield</color><color=#9ff5d0> ([1]% Max HP)</color>, maksimal 8 lapis.\n<color=#ffffffbf>Aktif:</color> Nezha menghantam musuh petak bersebelahan dengan Tombak Tiga Ujung Berapi, memberi <color=#dfa15e>[2] Physical Damage</color><color=#dfa15e> ([3]+[4]% Physical Attack)</color> dan menerapkan Burn."
+      ],
+      "<color=#ffffffbf>被动：</color>开战后每2秒根据场上敌人携带的灼烧效果获得同等层数的护盾效果，每层提供<color=#9ff5d0>3%最大生命值</color>的护盾，至多8层。\n<color=#ffffffbf>主动：</color>哪吒使用火焰三尖枪打击邻格敌人，造成<color=#dfa15e>100+75%物理攻击力的物理伤害</color>并施加灼烧。": [
+        "<color=#ffffffbf>Passive:</color> After Start Battle, every 2s gains a Shield Effect with stacks equal to the Burn Effect stacks carried by enemies on the field; each stack provides a Shield of <color=#9ff5d0>3% Max HP</color>, up to 8 stacks.\n<color=#ffffffbf>Active:</color> Nezha strikes adjacent enemies with the Flaming Tri-Point Spear, dealing <color=#dfa15e>100+75% Physical Attack Physical Damage</color> and applying Burn.",
+        "<color=#ffffffbf>Pasif:</color> Setelah Mulai Battle, tiap 2 dtk mendapat Efek Shield dengan lapis sama dengan lapis Efek Burn yang dibawa musuh di arena; tiap lapis memberi Shield sebesar <color=#9ff5d0>3% Max HP</color>, maksimal 8 lapis.\n<color=#ffffffbf>Aktif:</color> Nezha menghantam musuh petak bersebelahan dengan Tombak Tiga Ujung Berapi, memberi <color=#dfa15e>100+75% Physical Attack Physical Damage</color> dan menerapkan Burn."
+      ],
+      "<color=#ffffffbf>被动：</color>普攻附带灼烧效果。根据灼烧效果获得<color=#ffffff>护盾</color>。\n<color=#ffffffbf>主动：</color>打击邻格敌人造成<color=#dfa15e>物理伤害</color>并施加灼烧。": [
+        "<color=#ffffffbf>Passive:</color> Basic attacks apply Burn. Obtains a <color=#ffffff>Shield</color> based on the Burn Effect.\n<color=#ffffffbf>Active:</color> Strikes adjacent enemies, dealing <color=#dfa15e>Physical Damage</color> and applying Burn.",
+        "<color=#ffffffbf>Pasif:</color> Serangan dasar menerapkan Burn. Mendapat <color=#ffffff>Shield</color> berdasarkan Efek Burn.\n<color=#ffffffbf>Aktif:</color> Menghantam musuh petak bersebelahan, memberi <color=#dfa15e>Physical Damage</color> dan menerapkan Burn."
+      ],
+      "Loopy珍传天幕": [
+        "Loopy Heirloom Sky Screen",
+        "Sky Screen Heirloom Loopy"
+      ],
+      "Loopy珍传皮肤": [
+        "Loopy Heirloom Skin",
+        "Skin Heirloom Loopy"
+      ],
+      "[全]{0}": [
+        "[All] {0}",
+        "[Semua] {0}"
+      ],
+      "[房]{0}": [
+        "[Room] {0}",
+        "[Room] {0}"
+      ],
+      "[教]{0}": [
+        "[Coach] {0}",
+        "[Pelatih] {0}"
+      ],
+      "[私]{0}": [
+        "[Private] {0}",
+        "[Pribadi] {0}"
+      ],
+      "[组]{0}": [
+        "[Team] {0}",
+        "[Tim] {0}"
+      ],
+      "[组]{0}：": [
+        "[Team] {0}:",
+        "[Tim] {0}:"
+      ],
+      "{0}不足(<quad path={1} size=50 yoff=-1 type=0><color={2}>{3}</color>/{4})，是否继续祈愿获得积分?": [
+        "Not enough {0} (<quad path={1} size=50 yoff=-1 type=0><color={2}>{3}</color>/{4}). Keep making Wishes to earn Points?",
+        "{0} tidak cukup (<quad path={1} size=50 yoff=-1 type=0><color={2}>{3}</color>/{4}). Lanjut Doa untuk mendapatkan Poin?"
+      ],
+      "{0}不足（<quad path={1} size=50 yoff=-1 type=0><color=#5EB8F6FF>{2}</color>/{3}），是否继续祈愿获得积分？": [
+        "Not enough {0} (<quad path={1} size=50 yoff=-1 type=0><color=#5EB8F6FF>{2}</color>/{3}). Keep making Wishes to earn Points?",
+        "{0} tidak cukup (<quad path={1} size=50 yoff=-1 type=0><color=#5EB8F6FF>{2}</color>/{3}). Lanjut Doa untuk mendapatkan Poin?"
+      ],
+      "{0}不足，是否继续抽盒获取碎片？": [
+        "Not enough {0}. Keep drawing boxes to get Fragments?",
+        "{0} tidak cukup. Lanjut draw kotak untuk mendapat Fragmen?"
+      ],
+      "{0}，可兑换{1}": [
+        "{0}, can exchange for {1}",
+        "{0}, bisa ditukar dengan {1}"
+      ],
+      "{0}，可兑换奖励": [
+        "{0}, can exchange for rewards",
+        "{0}, bisa ditukar dengan hadiah"
+      ],
+      "{0}，差<color=#98cbffff>{1}</color>可兑换{2}": [
+        "{0}, <color=#98cbffff>{1}</color> more needed to redeem {2}",
+        "{0}, perlu <color=#98cbffff>{1}</color> lagi untuk menukar {2}"
+      ],
+      "“既然来了，那就一起去玩吧！”": [
+        "\"Since you're here, let's go and have fun together!\"",
+        "\"Karena sudah di sini, ayo kita bermain bersama!\""
+      ],
+      "「卡包特惠」": [
+        "\"Card Pack Deal\"",
+        "\"Promo Paket Kartu\""
+      ],
+      "「抵扣券额」": [
+        "\"Discount Coupon Amount\"",
+        "\"Jumlah Kupon Diskon\""
+      ],
+      "一整端包含13个不重复的盲盒，常规款概率1:13，隐藏款概率1:32。": [
+        "A full set contains 13 boxes without duplicates. Standard variant odds: 1:13. Secret variant odds: 1:32.",
+        "Set penuh berisi 13 kotak tanpa duplikat. Peluang varian standar: 1:13. Peluang varian rahasia: 1:32."
+      ],
+      "一阶": [
+        "Tier 1",
+        "Tier 1"
+      ],
+      "万象人气达到1000": [
+        "Reach 1000 ACE Popularity",
+        "Capai 1000 Popularitas ACE"
+      ],
+      "万象人气达到10000": [
+        "Reach 10000 ACE Popularity",
+        "Capai 10000 Popularitas ACE"
+      ],
+      "万象人气达到100000": [
+        "Reach 100000 ACE Popularity",
+        "Capai 100000 Popularitas ACE"
+      ],
+      "万象人气达到20000": [
+        "Reach 20000 ACE Popularity",
+        "Capai 20000 Popularitas ACE"
+      ],
+      "万象人气达到5000": [
+        "Reach 5000 ACE Popularity",
+        "Capai 5000 Popularitas ACE"
+      ],
+      "万象人气达到50000": [
+        "Reach 50000 ACE Popularity",
+        "Capai 50000 Popularitas ACE"
+      ],
+      "万象同行分享点赞": [
+        "ACE Together Share Likes",
+        "Suka untuk Share ACE Bersama"
+      ],
+      "三阶": [
+        "Tier 3",
+        "Tier 3"
+      ],
+      "上榜积分": [
+        "Leaderboard Points",
+        "Poin Leaderboard"
+      ],
+      "不是好友不能备注": [
+        "You can only add notes for friends",
+        "Catatan hanya bisa dibuat untuk teman"
+      ],
+      "不知道，飞行摩托非常时尚，新款外套触感美妙。": [
+        "Who knows? The flying motorcycle is very stylish, and the new coat feels wonderful.",
+        "Entahlah. Motor terbangnya sangat keren, dan jaket barunya terasa nyaman."
+      ],
+      "不禁用": [
+        "No Ban",
+        "Tanpa Ban"
+      ],
+      "专属终结播报表现": [
+        "Exclusive Shutdown announcement effect",
+        "Efek pengumuman Shutdown eksklusif"
+      ],
+      "专属连胜王播报表现": [
+        "Exclusive Win Streak King announcement effect",
+        "Efek pengumuman Win Streak King eksklusif"
+      ],
+      "两": [
+        "Two",
+        "Dua"
+      ],
+      "二阶": [
+        "Tier 2",
+        "Tier 2"
+      ],
+      "云中君临": [
+        "Reign of the Clouds",
+        "Reign of the Clouds"
+      ],
+      "五阶": [
+        "Tier 5",
+        "Tier 5"
+      ],
+      "人气爆棚(一)": [
+        "Wildly Popular (I)",
+        "Sangat Populer (I)"
+      ],
+      "人气爆棚(三)": [
+        "Wildly Popular (III)",
+        "Sangat Populer (III)"
+      ],
+      "人气爆棚(二)": [
+        "Wildly Popular (II)",
+        "Sangat Populer (II)"
+      ],
+      "人气爆棚(五)": [
+        "Wildly Popular (V)",
+        "Sangat Populer (V)"
+      ],
+      "人气爆棚(六)": [
+        "Wildly Popular (VI)",
+        "Sangat Populer (VI)"
+      ],
+      "人气爆棚(四)": [
+        "Wildly Popular (IV)",
+        "Sangat Populer (IV)"
+      ],
+      "什么是【指定】英雄？点击查看百科": [
+        "What is a [Choose] hero? Tap to open the Encyclopedia",
+        "Apa itu hero [Choose]? Ketuk untuk membuka Ensiklopedia"
+      ],
+      "从镜，安琪拉，武凤，小妲己，明先生，阿离6个棋手中，选择1个！": [
+        "Choose 1 of 6 Chessplayers: Jing, Angela, Wu Feng, Little Daji, Mr. Ming and Arli!",
+        "Pilih 1 dari 6 Chessplayer: Jing, Angela, Wu Feng, Little Daji, Mr. Ming, dan Arli!"
+      ],
+      "以后不再提示": [
+        "Don't show again",
+        "Jangan tampilkan lagi"
+      ],
+      "伤害提升至150+300%物理攻击力": [
+        "Damage increases to 150+300% Physical Attack",
+        "Damage meningkat menjadi 150+300% Physical Attack"
+      ],
+      "你的【大河流域】英雄最大生命值 +7%、物理及法术防御 +7。\n战斗开始时，若【大河流域】英雄 ≥5 名，当场上仅剩 1 名英雄时，召唤 1 只穿满装备，等级为本场已阵亡【大河流域】英雄真实等级之和的始祖熊灵（最高 2000 级），嘲讽周围 2 格敌人，持续 4 秒。\n战斗开始时，若【大河流域】英雄 ≥7 名，每上阵 1 个图腾，己方英雄临时获得最大生命 +8%、攻击速度 +15%，可叠加。": [
+        "Your [Riverlands] heroes gain +7% Max HP and +7 Physical & Magic Defense.\nAt the start of battle, if you have ≥5 [Riverlands] heroes: when only 1 hero remains on the board, summon 1 fully equipped Ancestral Bear Spirit with a level equal to the sum of true levels of fallen [Riverlands] heroes this battle (max Lv.2000), taunting enemies within 2 tiles for 4s.\nAt the start of battle, if you have ≥7 [Riverlands] heroes: for each Totem fielded, allied heroes temporarily gain +8% Max HP and +15% Attack Speed, stackable.",
+        "Hero [Riverlands]-mu memperoleh +7% Max HP serta +7 Physical & Magic Defense.\nSaat pertempuran dimulai, jika ada ≥5 hero [Riverlands]: ketika hanya 1 hero tersisa di papan, panggil 1 Ancestral Bear Spirit ber-equipment penuh dengan level setara total level asli hero [Riverlands] yang gugur di pertempuran ini (maks. Lv.2000), men-taunt musuh dalam 2 petak selama 4 detik.\nSaat pertempuran dimulai, jika ada ≥7 hero [Riverlands]: untuk setiap Totem yang ditempatkan, hero sekutu sementara memperoleh +8% Max HP dan +15% Attack Speed, dapat ditumpuk."
+      ],
+      "你的【大河流域】英雄最大生命值<color=#99DEB0>+7%</color>、物理及法术防御<color=#99DEB0>+7</color>。\n战斗开始时，若【大河流域】英雄≥<color=#99DEB0>5名</color>，当场上仅剩<color=#99DEB0>1名</color>英雄时，召唤<color=#99DEB0>1只</color>穿满装备，等级为本场战斗已阵亡【大河流域】英雄真实等级之和的始祖熊灵（最高<color=#99DEB0>2000级</color>），嘲讽周围<color=#99DEB0>2格</color>敌人，持续<color=#99DEB0>4秒</color>。\n战斗开始时，若【大河流域】英雄≥<color=#99DEB0>7名</color>，每上阵<color=#99DEB0>1个╉图腾</color>，己方英雄临时获得最大生命<color=#99DEB0>+8%</color>、攻击速度<color=#99DEB0>+15%</color>，可叠加。": [
+        "Your [Riverlands] heroes gain <color=#99DEB0>+7%</color> Max HP and <color=#99DEB0>+7</color> Physical & Magic Defense.\nAt the start of battle, if you have ≥<color=#99DEB0>5</color> [Riverlands] heroes: when only <color=#99DEB0>1</color> hero remains on the board, summon <color=#99DEB0>1</color> fully equipped Ancestral Bear Spirit with a level equal to the sum of true levels of fallen [Riverlands] heroes this battle (max <color=#99DEB0>Lv.2000</color>), taunting enemies within <color=#99DEB0>2 tiles</color> for <color=#99DEB0>4s</color>.\nAt the start of battle, if you have ≥<color=#99DEB0>7</color> [Riverlands] heroes: for each <color=#99DEB0>1 ╉Totem</color> fielded, allied heroes temporarily gain <color=#99DEB0>+8%</color> Max HP and <color=#99DEB0>+15%</color> Attack Speed, stackable.",
+        "Hero [Riverlands]-mu memperoleh <color=#99DEB0>+7%</color> Max HP serta <color=#99DEB0>+7</color> Physical & Magic Defense.\nSaat pertempuran dimulai, jika ada ≥<color=#99DEB0>5</color> hero [Riverlands]: ketika hanya <color=#99DEB0>1</color> hero tersisa di papan, panggil <color=#99DEB0>1</color> Ancestral Bear Spirit ber-equipment penuh dengan level setara total level asli hero [Riverlands] yang gugur di pertempuran ini (maks. <color=#99DEB0>Lv.2000</color>), men-taunt musuh dalam <color=#99DEB0>2 petak</color> selama <color=#99DEB0>4 detik</color>.\nSaat pertempuran dimulai, jika ada ≥<color=#99DEB0>7</color> hero [Riverlands]: untuk setiap <color=#99DEB0>1 ╉Totem</color> yang ditempatkan, hero sekutu sementara memperoleh <color=#99DEB0>+8%</color> Max HP dan <color=#99DEB0>+15%</color> Attack Speed, dapat ditumpuk."
+      ],
+      "你的手下败将": [
+        "Your Defeated Opponent",
+        "Lawan yang Kamu Kalahkan"
+      ],
+      "使用棋手【镜】，在万象大赛或巅峰赛的最后一回合中，上阵7个100级以上且至少3阶的英雄并夺冠": [
+        "Using Chessplayer Jing, field seven heroes of Tier 3 or higher at Level 100+ in the final Round of the ACE Tournament or Peak Tournament and win the Championship.",
+        "Dengan Chessplayer Jing, turunkan tujuh hero minimal Tier 3 di Level 100+ pada Ronde terakhir ACE Tournament atau Turnamen Puncak dan jadilah Juara."
+      ],
+      "保存本地": [
+        "Save to Device",
+        "Simpan ke Perangkat"
+      ],
+      "元额外得": [
+        " Yuan bonus: ",
+        " Yuan bonus: "
+      ],
+      "兄弟同心": [
+        "Brothers of One Heart",
+        "Brothers of One Heart"
+      ],
+      "免费福利": [
+        "Free Benefits",
+        "Manfaat Gratis"
+      ],
+      "全局频道": [
+        "Global Channel",
+        "Channel Global"
+      ],
+      "关注列表获取失败，请稍后重试": [
+        "Couldn't load the following list. Try again later.",
+        "Daftar yang diikuti gagal dimuat. Coba lagi nanti."
+      ],
+      "关注已达上限": [
+        "Following limit reached",
+        "Batas mengikuti tercapai"
+      ],
+      "关注已达上限{0}人": [
+        "Following limit of {0} players reached",
+        "Batas mengikuti {0} pemain tercapai"
+      ],
+      "再祈愿": [
+        "Wish Again",
+        "Doa Lagi"
+      ],
+      "再祈愿<color=#86CCFDFF>{0}</color>次必定集齐4个赞萌露比印章触发特殊抽奖": [
+        "Make <color=#86CCFDFF>{0}</color> more Wishes to be sure of 4 Zanmang Loopy Stamps and a Special Draw",
+        "<color=#86CCFDFF>{0}</color> Doa lagi pasti mengumpulkan 4 Stempel Zanmang Loopy dan memicu Draw Spesial"
+      ],
+      "再祈愿{0}次必定集齐4个赞萌露比印章触发特殊抽奖": [
+        "Make {0} more Wishes to be sure of 4 Zanmang Loopy Stamps and a Special Draw",
+        "{0} Doa lagi pasti mengumpulkan 4 Stempel Zanmang Loopy dan memicu Draw Spesial"
+      ],
+      "冰寒": [
+        "Bitter Frost",
+        "Dingin Membeku"
+      ],
+      "击败敌方时，根据穿戴者阵营和等级召唤魔法书对随机敌人释放炽热光辉，每0.1秒造成魔法书12%法术攻击力的法术伤害，持续3秒。": [
+        "On Defeat Enemy, Summon a Magic Book (by Wearer Faction & Level) casting Blazing Radiance at a Random enemy for 3s, dealing 12% Magic Attack Magic Damage every 0.1s.",
+        "Saat Defeat Musuh, Summon Buku Sihir (sesuai Faction & Level Pemakai) menembakkan Blazing Radiance ke musuh Acak 3 dtk, memberi 12% Magic Attack Magic Damage tiap 0.1 dtk."
+      ],
+      "击败敌方时，根据穿戴者阵营和等级召唤魔法书对随机敌人释放炽热光辉，每0.1秒造成魔法书12%法术攻击力的法术伤害，持续3秒。\n【穿戴者为三分】\n光束命中时，每0.5秒为所有友军回复1.5%生命值": [
+        "When defeating an enemy, Summon a magic book based on the wearer's Faction and Level to cast Blazing Radiance at a Random enemy, dealing Magic Damage equal to 12% of the magic book's Magic Attack every 0.1s for 3s.\n[Wearer is Three Kingdoms]\nWhen the beam hits, restore 1.5% Health to all allies every 0.5s",
+        "Saat mengalahkan musuh, Summon buku sihir berdasarkan Faction dan Level pemakai untuk melepas Blazing Radiance ke musuh Acak, memberi Magic Damage sebesar 12% Magic Attack buku sihir tiap 0,1 dtk selama 3 dtk.\n[Pemakai Three Kingdoms]\nSaat sinar mengenai, pulihkan 1,5% Health ke semua ally tiap 0,5 dtk"
+      ],
+      "击败敌方时，根据穿戴者阵营和等级召唤魔法书对随机敌人释放炽热光辉，每0.1秒造成魔法书12%法术攻击力的法术伤害，持续3秒。\n【穿戴者为大河】\n光束命中时，减少敌人50%攻击速度和移速": [
+        "When defeating an enemy, Summon a magic book based on the wearer's Faction and Level to cast Blazing Radiance at a Random enemy, dealing Magic Damage equal to 12% of the magic book's Magic Attack every 0.1s for 3s.\n[Wearer is Riverlands]\nWhen the beam hits, reduce the enemy's Attack Speed and Movement Speed by 50%",
+        "Saat mengalahkan musuh, Summon buku sihir berdasarkan Faction dan Level pemakai untuk melepas Blazing Radiance ke musuh Acak, memberi Magic Damage sebesar 12% Magic Attack buku sihir tiap 0,1 dtk selama 3 dtk.\n[Pemakai Riverlands]\nSaat sinar mengenai, kurangi Attack Speed dan Movement Speed musuh 50%"
+      ],
+      "击败敌方时，根据穿戴者阵营和等级召唤魔法书对随机敌人释放炽热光辉，每0.1秒造成魔法书12%法术攻击力的法术伤害，持续3秒。\n【穿戴者为建木】\n光束命中时，荆棘将困住敌人2秒": [
+        "When defeating an enemy, Summon a magic book based on the wearer's Faction and Level to cast Blazing Radiance at a Random enemy, dealing Magic Damage equal to 12% of the magic book's Magic Attack every 0.1s for 3s.\n[Wearer is The First Lands]\nWhen the beam hits, thorns trap the enemy for 2s",
+        "Saat mengalahkan musuh, Summon buku sihir berdasarkan Faction dan Level pemakai untuk melepas Blazing Radiance ke musuh Acak, memberi Magic Damage sebesar 12% Magic Attack buku sihir tiap 0,1 dtk selama 3 dtk.\n[Pemakai The First Lands]\nSaat sinar mengenai, duri menjebak musuh selama 2 dtk"
+      ],
+      "击败敌方时，根据穿戴者阵营和等级召唤魔法书对随机敌人释放炽热光辉，每0.1秒造成魔法书12%法术攻击力的法术伤害，持续3秒。\n【穿戴者为日落海】\n光束命中时，会禁止对方恢复法力值": [
+        "When defeating an enemy, Summon a magic book based on the wearer's Faction and Level to cast Blazing Radiance at a Random enemy, dealing Magic Damage equal to 12% of the magic book's Magic Attack every 0.1s for 3s.\n[Wearer is Sunset]\nWhen the beam hits, it prevents the enemy from restoring Mana",
+        "Saat mengalahkan musuh, Summon buku sihir berdasarkan Faction dan Level pemakai untuk melepas Blazing Radiance ke musuh Acak, memberi Magic Damage sebesar 12% Magic Attack buku sihir tiap 0,1 dtk selama 3 dtk.\n[Pemakai Sunset]\nSaat sinar mengenai, musuh dilarang memulihkan Mana"
+      ],
+      "击败敌方时，根据穿戴者阵营和等级召唤魔法书对随机敌人释放炽热光辉，每0.1秒造成魔法书12%法术攻击力的法术伤害，持续3秒。\n【穿戴者为河洛】\n光束命中时，每0.5秒为全体友军增加自身1%总等级（最低1级）的临时等级": [
+        "When defeating an enemy, Summon a magic book based on the wearer's Faction and Level to cast Blazing Radiance at a Random enemy, dealing Magic Damage equal to 12% of the magic book's Magic Attack every 0.1s for 3s.\n[Wearer is Central Plains]\nWhen the beam hits, grant all allies Temporary Level equal to 1% of their own Total Level (minimum Level 1) every 0.5s",
+        "Saat mengalahkan musuh, Summon buku sihir berdasarkan Faction dan Level pemakai untuk melepas Blazing Radiance ke musuh Acak, memberi Magic Damage sebesar 12% Magic Attack buku sihir tiap 0,1 dtk selama 3 dtk.\n[Pemakai Central Plains]\nSaat sinar mengenai, beri semua ally Temporary Level sebesar 1% Total Level mereka sendiri (minimal Level 1) tiap 0,5 dtk"
+      ],
+      "击败敌方时，根据穿戴者阵营和等级召唤魔法书对随机敌人释放炽热光辉，每0.1秒造成魔法书12%法术攻击力的法术伤害，持续3秒。\n【穿戴者为逐鹿】\n光束命中时，召唤命中敌人的魂体为你而战": [
+        "When defeating an enemy, Summon a magic book based on the wearer's Faction and Level to cast Blazing Radiance at a Random enemy, dealing Magic Damage equal to 12% of the magic book's Magic Attack every 0.1s for 3s.\n[Wearer is Zhulu Plateau]\nWhen the beam hits, Summon the soul of the hit enemy to fight for you",
+        "Saat mengalahkan musuh, Summon buku sihir berdasarkan Faction dan Level pemakai untuk melepas Blazing Radiance ke musuh Acak, memberi Magic Damage sebesar 12% Magic Attack buku sihir tiap 0,1 dtk selama 3 dtk.\n[Pemakai Zhulu Plateau]\nSaat sinar mengenai, Summon arwah musuh yang terkena untuk bertarung bagimu"
+      ],
+      "击败敌方时，根据穿戴者阵营和等级召唤魔法书对随机敌人释放炽热光辉，每0.1秒造成魔法书12%法术攻击力的法术伤害，持续3秒。\n【穿戴者无阵营】\n随机释放一道光束": [
+        "When defeating an enemy, Summon a magic book based on the wearer's Faction and Level to cast Blazing Radiance at a Random enemy, dealing Magic Damage equal to 12% of the magic book's Magic Attack every 0.1s for 3s.\n[Wearer is Factionless]\nRandomly Fire a Beam",
+        "Saat mengalahkan musuh, Summon buku sihir berdasarkan Faction dan Level pemakai untuk melepas Blazing Radiance ke musuh Acak, memberi Magic Damage sebesar 12% Magic Attack buku sihir tiap 0,1 dtk selama 3 dtk.\n[Pemakai Factionless]\nMenembakkan Sinar Secara Acak"
+      ],
+      "分享可得Loopy壁纸": [
+        "Share to get a Loopy wallpaper",
+        "Bagikan untuk mendapat wallpaper Loopy"
+      ],
+      "初始阵营": [
+        "Starting Faction",
+        "Faction Awal"
+      ],
+      "初次进入可获得以下奖励，首抽可享点券优惠！": [
+        "Enter for the first time to receive these rewards, and your first draw comes with a Coupon discount!",
+        "Masuk pertama kali untuk mendapat hadiah berikut, dan tarikan pertama mendapat diskon Kupon!"
+      ],
+      "初次进入祈愿界面赠送<color={0}>{1}×{2}！</color>首抽仅需<color={3}>{4}{5}！</color>": [
+        "First visit to the Wish screen grants <color={0}>{1}×{2}!</color> Your first draw costs only <color={3}>{4}{5}!</color>",
+        "Kunjungan pertama ke layar Doa memberi <color={0}>{1}×{2}!</color> Tarikan pertama hanya <color={3}>{4}{5}!</color>"
+      ],
+      "初次进入祈愿界面赠送<color={0}>{1}×{2}，{3}×{4}！</color>首抽仅需<color={5}>{6}{7}！</color>": [
+        "First visit to the Wish screen grants <color={0}>{1}×{2} and {3}×{4}!</color> Your first draw costs only <color={5}>{6}{7}!</color>",
+        "Kunjungan pertama ke layar Doa memberi <color={0}>{1}×{2} dan {3}×{4}!</color> Tarikan pertama hanya <color={5}>{6}{7}!</color>"
+      ],
+      "前往棋手": [
+        "Go to Chessplayer",
+        "Ke Chessplayer"
+      ],
+      "前进": [
+        "Advance",
+        "Maju"
+      ],
+      "前进道具数量不足，请完成任务获取": [
+        "Not enough Step Items. Complete tasks to get more.",
+        "Item Langkah tidak cukup. Selesaikan tugas untuk mendapatkannya."
+      ],
+      "动感小膑头像": [
+        "Groovy Xiaobin Avatar",
+        "Avatar Groovy Xiaobin"
+      ],
+      "区榜": [
+        "District Leaderboard",
+        "Leaderboard Distrik"
+      ],
+      "单抽": [
+        "Single Draw",
+        "Draw Tunggal"
+      ],
+      "卡包特惠生效中，本场卡包价格降低。": [
+        "Card Pack Deal active. Card Packs cost less this match.",
+        "Promo Paket Kartu aktif. Harga Paket Kartu turun di pertandingan ini."
+      ],
+      "参与万象大赛、万象匹配赛（至少进行5回合对局）即可获得累计对局进度。": [
+        "Play ACE Tournament or Vientiane Competition (at least 5 Rounds) to add to your total matches.",
+        "Mainkan ACE Tournament atau Vientiane Competition (minimal 5 Ronde) untuk menambah total pertandinganmu."
+      ],
+      "友方<color=#FFE897>远程英雄攻击距离减半</color>，获得20%物理和法术吸血、5物理和法术防御力。": [
+        "Allied <color=#FFE897>ranged Hero Attack Range is halved</color>, gaining 20% Physical & Magic Lifesteal and 5 Physical & Magic Defense.",
+        "<color=#FFE897>Jangkauan Serangan Hero jarak jauh</color> sekutu dibelah dua, mendapat 20% Physical & Magic Lifesteal serta 5 Physical & Magic Defense."
+      ],
+      "可可香气漫溢开来，实在美味！赠送可增加 10点亲密度。「一口甜到冒泡」": [
+        "The rich scent of cocoa fills the air. Delicious! Gift it to add 10 Intimacy. \"Sweet in every bite\"",
+        "Aroma kakao yang pekat memenuhi udara. Lezat! Hadiahkan untuk menambah 10 Intimacy. \"Manis di setiap gigitan\""
+      ],
+      "可在送联动皮肤活动中使用后前进1-6随机步数": [
+        "Use it in the Free Collab Skin event to move 1-6 random steps",
+        "Gunakan di event Skin Kolaborasi Gratis untuk maju 1-6 langkah acak"
+      ],
+      "可在送联动皮肤活动中使用后前进指定步数": [
+        "Use it in the Free Collab Skin event to move a chosen number of steps",
+        "Gunakan di event Skin Kolaborasi Gratis untuk maju sejumlah langkah pilihan"
+      ],
+      "同行": [
+        "Side by Side",
+        "Berdampingan"
+      ],
+      "后羿进入【惩戒射击】状态（持续5秒）：获得<color=#ffffffbf>25%的攻击速度</color>。普攻会射出3道箭矢（视为一次普攻），每支箭矢造成<color=#dfa15e>原本普攻40%的物理伤害</color>。": [
+        "Hou Yi enters [Punishing Shot] for 5 seconds, gaining <color=#ffffffbf>25% Attack Speed</color>. His basic attacks fire 3 arrows that count as one basic attack. Each arrow deals <color=#dfa15e>40% of the original basic attack Physical Damage</color>.",
+        "Hou Yi memasuki mode [Punishing Shot] selama 5 detik dan mendapat <color=#ffffffbf>25% Attack Speed</color>. Serangan dasarnya menembakkan 3 panah yang dihitung sebagai satu serangan dasar. Tiap panah memberi <color=#dfa15e>40% dari Physical Damage serangan dasar semula</color>."
+      ],
+      "后羿进入【惩戒射击】状态（持续5秒）：获得<color=#ffffffbf>[0]%的基础攻击速度</color>。普攻会射出3道箭矢（视为一次普攻），每支箭矢造成<color=#dfa15e>原本普攻[1]%的物理伤害</color>。": [
+        "Hou Yi Enters [Punishing Shot] state (lasting 5s): gains <color=#ffffffbf>[0]% base Attack Speed</color>. Basic Attacks fire 3 arrows (counted as one Basic Attack), each arrow dealing <color=#dfa15e>[1]% of the original Basic Attack Physical Damage</color>.",
+        "Hou Yi Masuk ke status [Punishing Shot] (bertahan 5 dtk): mendapat <color=#ffffffbf>[0]% Attack Speed dasar</color>. Serangan Dasar menembakkan 3 panah (dihitung sebagai satu Serangan Dasar), tiap panah memberi <color=#dfa15e>[1]% dari Physical Damage Serangan Dasar asli</color>."
+      ],
+      "后羿进入【惩戒射击】状态（持续5秒）：获得<color=#ffffffbf>[169010p1q2/100]%的基础攻击速度</color>。普攻会射出3道箭矢（视为一次普攻），每支箭矢造成<color=#dfa15e>原本普攻[169001p1q2/100]%的物理伤害</color>。": [
+        "Hou Yi Enters [Punishing Shot] state (lasting 5s): gains <color=#ffffffbf>[169010p1q2/100]% base Attack Speed</color>. Basic Attacks fire 3 arrows (counted as one Basic Attack), each arrow dealing <color=#dfa15e>[169001p1q2/100]% of the original Basic Attack Physical Damage</color>.",
+        "Hou Yi Masuk ke status [Punishing Shot] (bertahan 5 dtk): mendapat <color=#ffffffbf>[169010p1q2/100]% Attack Speed dasar</color>. Serangan Dasar menembakkan 3 panah (dihitung sebagai satu Serangan Dasar), tiap panah memberi <color=#dfa15e>[169001p1q2/100]% dari Physical Damage Serangan Dasar asli</color>."
+      ],
+      "听说了吗？庄小鱼好像准备设计一款新的飞行摩托！而且还接受投稿！\n热心群众们的投稿纷至沓来，很快庄小鱼就被淹没在了各种各样的设计图中。\n\n仿生的鳐鱼造型？\n不行，这个造型有点太张扬了。\n满是冲击力炮弹造型？这开出去未免也有点太吓人了！\n来自神话故事中的鲲造型？这个倒是不错，还有点似曾相识的感觉，再看看呢？\n粉色的海狸？看起来很俏皮可爱，不过是很大胆的配色，只不过在重复的生活里，增加点别样的色彩也挺不错的。\n\n看看投稿人的设计理念：\n本海狸的设计也许不是最科学的，也一定不是最完美的，但是它一定是最有特色的！\n看看这个圆润的前脸，是不是和本海狸一样，非常的可爱灵动。虽然只是一台机器，但也应该像我一样微笑面对前路。\n性能什么的，你就自己看着办吧~本海狸还是想着重介绍一下其他不得不说的设计亮点。\n装饰方面，一定要足够的惬意，那些真皮座椅看起来就冷冰冰的，不要不要。来点软乎乎的毛绒座椅~\n当然，点缀也非常重要。这些细节都是本海狸深思熟虑后才决定的。生活态度嘛，往往就是细节上的区别。\n比如和本海狸等比的玩偶，专属的logo，还有爪子造型的踏板，相信你一定会满意的。\n让我想想还有什么能够打动你的心呢？要不要来一套和本海狸同款的新衣服？\n依我看，你一定是个很喜欢睡觉的人，我们不如换一套全新的睡衣，当然也可以叫它家居服。另外换上一双毛茸茸的拖鞋，哇哦，我已经爱上这种感觉了，很松弛，很自在。\n最后，附赠你两个全新的玩偶，你可以挂在裤子上，这种搭配看起来很潮流。\n\n署名：赞萌露比\n附赠一张高清比耶照片，看起来非常开心。\n\n到底是哪一条戳中了庄小鱼的内心呢？\n不知道，飞行摩托非常时尚，新款外套触感美妙。": [
+        "Have you heard? Zhuang Xiaoyu is getting ready to design a new flying motorcycle! And anyone can send in ideas!\nIdeas poured in from eager fans, and Zhuang Xiaoyu was soon buried under all kinds of design sketches.\n\nA lifelike manta ray?\nNo, that shape is a little too flashy.\nA cannonball full of impact? Riding that around would be far too scary!\nThe Kun from the old myths? Not bad, and somehow familiar. Let's keep looking.\nA pink beaver? Playful and cute, though the color is bold. Then again, a little extra color is nice when every day is the same.\n\nHere is the designer's idea:\nThis beaver's design may not be the most scientific, and it is surely not the most perfect, but it has the most character!\nLook at that round front. Isn't it just as cute and lively as this beaver? It may only be a machine, but it should face the road ahead with a smile like mine.\nAs for performance, do whatever you think is best~ This beaver would rather talk about the other highlights.\nThe decoration must be cozy. Those leather seats look so cold, no thanks. Let's have soft, fluffy seats~\nThe little touches matter too. This beaver thought hard about every one of them. A way of life often shows in the details.\nA doll the same size as this beaver, a special logo, and paw-shaped pedals. You are sure to love them.\nLet me think, what else could win you over? How about new clothes to match this beaver's?\nYou look like someone who loves to sleep, so let's change into brand-new pajamas. You can call it loungewear too. Add a pair of fluffy slippers, and wow, I love this feeling already. So relaxed, so free.\nLast of all, here are two new dolls for you. Hang them on your pants. It looks very trendy.\n\nSigned: Zanmang Loopy\nWith a high-resolution photo of a very happy victory sign.\n\nSo which part won Zhuang Xiaoyu over?\nWho knows? The flying motorcycle is very stylish, and the new coat feels wonderful.",
+        "Sudah dengar? Zhuang Xiaoyu sepertinya akan merancang motor terbang baru! Dan siapa pun boleh mengirim ide!\nIde berdatangan dari para penggemar, dan Zhuang Xiaoyu segera tenggelam dalam berbagai sketsa desain.\n\nBentuk pari manta yang mirip aslinya?\nTidak, bentuk itu agak terlalu mencolok.\nBentuk peluru meriam yang penuh tenaga? Mengendarainya pasti terlalu menakutkan!\nKun dari cerita mitos? Lumayan, dan terasa tidak asing. Coba lihat yang lain dulu.\nBerang-berang merah muda? Lucu dan menggemaskan, meski warnanya berani. Tapi sedikit warna baru memang menyenangkan di hari-hari yang selalu sama.\n\nInilah gagasan sang perancang:\nDesain berang-berang ini mungkin bukan yang paling ilmiah, dan pasti bukan yang paling sempurna, tapi inilah yang paling berkarakter!\nLihat bagian depannya yang bulat. Bukankah sama imut dan lincahnya dengan berang-berang ini? Meski hanya mesin, ia harus menghadapi jalan di depan dengan senyum sepertiku.\nSoal performa, terserah kamu saja~ Berang-berang ini lebih ingin membahas keunggulan lainnya.\nDekorasinya harus nyaman. Kursi kulit itu tampak dingin, tidak mau. Pakai kursi berbulu yang empuk saja~\nHiasan kecil juga penting. Berang-berang ini memikirkan semuanya matang-matang. Sikap hidup sering terlihat dari detailnya.\nBoneka seukuran berang-berang ini, logo khusus, dan pedal berbentuk cakar. Kamu pasti suka.\nCoba kupikir, apa lagi yang bisa memikat hatimu? Bagaimana dengan baju baru yang serasi dengan berang-berang ini?\nSepertinya kamu suka tidur, jadi mari ganti dengan piama baru. Boleh juga disebut baju rumah. Tambahkan sandal berbulu, dan wow, aku sudah jatuh cinta dengan rasa ini. Santai dan bebas.\nTerakhir, ini dua boneka baru untukmu. Gantungkan di celanamu. Kelihatannya sangat trendi.\n\nTertanda: Zanmang Loopy\nDilampiri foto resolusi tinggi dengan pose dua jari yang sangat bahagia.\n\nJadi bagian mana yang memikat hati Zhuang Xiaoyu?\nEntahlah. Motor terbangnya sangat keren, dan jaket barunya terasa nyaman."
+      ],
+      "嘟嘟嘟去兜风！": [
+        "Vroom vroom, off for a ride!",
+        "Brum brum, ayo jalan-jalan!"
+      ],
+      "四阶": [
+        "Tier 4",
+        "Tier 4"
+      ],
+      "回合开始时，所有温柔呼唤的英雄获得场上温柔呼唤英雄数量×2的等级。": [
+        "At the start of the Round, all Gentle Call heroes gain levels equal to the number of Gentle Call heroes on the board ×2.",
+        "Di awal Ronde, semua hero Gentle Call mendapat level sebesar jumlah hero Gentle Call di papan ×2."
+      ],
+      "回合开始时，根据【建木】英雄积攒君荣（最多<color=#99DEB0>1000</color>层）。非觉醒/觉醒英雄分别提供<color=#99DEB0>+5</color>/<color=#99DEB0>+10</color>。盘古、女娲提供的层数翻倍。\n根据君荣层数强化你的英雄：\n每层提供<color=#99DEB0>1</color>点物理、法术攻击。\n<color=#99DEB0>10</color>层后：每层再提供<color=#99DEB0>0.1%</color>最大生命，以及<color=#99DEB0>0.1%</color>治疗效果和护盾效果。\n<color=#99DEB0>100</color>层：回合开始时，按当前上阵的非觉醒/觉醒【建木】英雄数分别获得灵火/真火之力。\n<color=#99DEB0>300</color>层：激活强·日之塔。\n<color=#99DEB0>900</color>层：己方所有英雄封神，战斗开始时获得<color=#99DEB0>15</color>物理、法术防御，最大生命值<color=#99DEB0>+15%</color>。": [
+        "At the start of each round, accumulate Junrong based on your [The First Lands] heroes (max <color=#99DEB0>1000</color> stacks). Non-Awakened/Awakened heroes grant <color=#99DEB0>+5</color>/<color=#99DEB0>+10</color> respectively. Pangu and Nuwa grant double stacks.\nStrengthen your heroes based on Junrong stacks:\nEach stack grants <color=#99DEB0>1</color> Physical and Magic ATK.\nAt <color=#99DEB0>10</color> stacks: each stack also grants <color=#99DEB0>0.1%</color> Max HP, plus <color=#99DEB0>0.1%</color> Healing and Shield effectiveness.\nAt <color=#99DEB0>100</color> stacks: at round start, gain Power of Spiritfire/Truefire based on fielded Non-Awakened/Awakened [The First Lands] heroes respectively.\nAt <color=#99DEB0>300</color> stacks: activate Strong · Sun Tower.\nAt <color=#99DEB0>900</color> stacks: all allied heroes ascend, gaining <color=#99DEB0>15</color> Physical & Magic Defense and <color=#99DEB0>+15%</color> Max HP at battle start.",
+        "Saat ronde dimulai, kumpulkan Junrong berdasarkan hero [The First Lands]-mu (maks. <color=#99DEB0>1000</color> lapis). Hero Non-Awakened/Awakened masing-masing memberi <color=#99DEB0>+5</color>/<color=#99DEB0>+10</color>. Pangu dan Nuwa memberi lapis ganda.\nPerkuat heromu berdasarkan jumlah lapis Junrong:\nSetiap lapis memberi <color=#99DEB0>1</color> Physical & Magic ATK.\nSetelah <color=#99DEB0>10</color> lapis: setiap lapis juga memberi <color=#99DEB0>0.1%</color> Max HP serta <color=#99DEB0>0.1%</color> efektivitas Pemulihan dan Perisai.\n<color=#99DEB0>100</color> lapis: saat ronde dimulai, dapatkan Kekuatan Api Roh/Api Sejati masing-masing berdasarkan jumlah hero [The First Lands] Non-Awakened/Awakened di papan.\n<color=#99DEB0>300</color> lapis: aktifkan Strong · Menara Matahari.\n<color=#99DEB0>900</color> lapis: semua hero sekutu naik derajat, memperoleh <color=#99DEB0>15</color> Physical & Magic Defense dan <color=#99DEB0>+15%</color> Max HP saat pertempuran dimulai."
+      ],
+      "回合开始时，根据【建木】英雄积攒君荣（最多<color=#99DEB0>1000</color>层）。非觉醒/觉醒英雄分别提供<color=#99DEB0>+5</color>/<color=#99DEB0>+10</color>。盘古、女娲提供的层数翻倍。\n根据君荣层数强化你的英雄：每层提供<color=#99DEB0>1</color>点物理、法术攻击。<color=#99DEB0>10</color>层后：每层再提供<color=#99DEB0>0.1%</color>最大生命，以及<color=#99DEB0>0.1%</color>治疗效果和护盾效果。\n<color=#99DEB0>100</color>层：回合开始时，按当前上阵的非觉醒/觉醒【建木】英雄数分别获得灵火/真火之力。<color=#99DEB0>300</color>层：激活强·日之塔。<color=#99DEB0>900</color>层：己方所有英雄封神，战斗开始时获得<color=#99DEB0>15</color>物理、法术防御，最大生命值<color=#99DEB0>+15%</color>。": [
+        "At the start of each round, accumulate Junrong based on your [The First Lands] heroes (max <color=#99DEB0>1000</color> stacks). Non-Awakened/Awakened heroes grant <color=#99DEB0>+5</color>/<color=#99DEB0>+10</color> respectively. Pangu and Nuwa grant double stacks.\nStrengthen your heroes based on Junrong stacks: Each stack grants <color=#99DEB0>1</color> Physical and Magic ATK. At <color=#99DEB0>10</color> stacks: each stack also grants <color=#99DEB0>0.1%</color> Max HP, plus <color=#99DEB0>0.1%</color> Healing and Shield effectiveness.\nAt <color=#99DEB0>100</color> stacks: at round start, gain Power of Spiritfire/Truefire based on fielded Non-Awakened/Awakened [The First Lands] heroes respectively. At <color=#99DEB0>300</color> stacks: activate Strong · Sun Tower. At <color=#99DEB0>900</color> stacks: all allied heroes ascend, gaining <color=#99DEB0>15</color> Physical & Magic Defense and <color=#99DEB0>+15%</color> Max HP at battle start.",
+        "Saat ronde dimulai, kumpulkan Junrong berdasarkan hero [The First Lands]-mu (maks. <color=#99DEB0>1000</color> lapis). Hero Non-Awakened/Awakened masing-masing memberi <color=#99DEB0>+5</color>/<color=#99DEB0>+10</color>. Pangu dan Nuwa memberi lapis ganda.\nPerkuat heromu berdasarkan jumlah lapis Junrong: Setiap lapis memberi <color=#99DEB0>1</color> Physical & Magic ATK. Setelah <color=#99DEB0>10</color> lapis: setiap lapis juga memberi <color=#99DEB0>0.1%</color> Max HP serta <color=#99DEB0>0.1%</color> efektivitas Pemulihan dan Perisai.\n<color=#99DEB0>100</color> lapis: saat ronde dimulai, dapatkan Kekuatan Api Roh/Api Sejati masing-masing berdasarkan jumlah hero [The First Lands] Non-Awakened/Awakened di papan. <color=#99DEB0>300</color> lapis: aktifkan Strong · Menara Matahari. <color=#99DEB0>900</color> lapis: semua hero sekutu naik derajat, memperoleh <color=#99DEB0>15</color> Physical & Magic Defense dan <color=#99DEB0>+15%</color> Max HP saat pertempuran dimulai."
+      ],
+      "国榜": [
+        "National Leaderboard",
+        "Leaderboard Nasional"
+      ],
+      "图片分辨率必须为{0}x{1}，请重新选择": [
+        "Image resolution must be {0}x{1}. Pick another image.",
+        "Resolusi gambar harus {0}x{1}. Pilih gambar lain."
+      ],
+      "图片宽度必须为{0}像素，请重新选择": [
+        "Image width must be {0} pixels. Pick another image.",
+        "Lebar gambar harus {0} piksel. Pilih gambar lain."
+      ],
+      "图片高度必须为{0}像素，请重新选择": [
+        "Image height must be {0} pixels. Pick another image.",
+        "Tinggi gambar harus {0} piksel. Pilih gambar lain."
+      ],
+      "在万象大赛或巅峰赛的单个回合中，战斗胜利时，己方穿戴装备【摄魂珠】且等级突破999": [
+        "In a single Round of the ACE Tournament or Peak Tournament, win the battle with an allied hero above Level 999 wearing [Soul-Seizing Orb]",
+        "Dalam satu Ronde ACE Tournament atau Turnamen Puncak, menangkan pertempuran dengan hero sekutu di atas Level 999 yang memakai [Bola Perenggut Jiwa]"
+      ],
+      "在万象大赛排位赛中，在从未参与组队行为的情况下，从新秀段位登上最强王者段位": [
+        "In ranked ACE Tournament, climb from Rookie to Strongest King without ever playing in a team",
+        "Di ACE Tournament Ranked, naik dari Rookie ke Strongest King tanpa pernah bermain dalam tim"
+      ],
+      "在万象大赛排位赛中，在每场比赛都是组队行为的情况下，从新秀段位登上最强王者段位": [
+        "In ranked ACE Tournament, climb from Rookie to Strongest King while playing every match in a team",
+        "Di ACE Tournament Ranked, naik dari Rookie ke Strongest King dengan bermain dalam tim di setiap pertandingan"
+      ],
+      "在万象大赛的最后一个回合，上阵1名300级的【神巫·云中神君】并夺冠": [
+        "In the final Round of the ACE Tournament, field a Level 300 [Divine Shaman · Cirrus] and win the Championship",
+        "Di Ronde terakhir ACE Tournament, turunkan [Divine Shaman · Cirrus] Level 300 dan jadilah Juara"
+      ],
+      "在万象大赛的最后一个回合，己方阵容仅有且大于200级的【百里玄策】和【永不失约·百里守约】并夺冠": [
+        "In the final Round of the ACE Tournament, field only [Xuance] and [Never Broken Promise: Shouyue], both above Level 200, and win the Championship",
+        "Di Ronde terakhir ACE Tournament, turunkan hanya [Xuance] dan [Janji Tak Pernah Ingkar: Shouyue], keduanya di atas Level 200, dan jadilah Juara"
+      ],
+      "在此点击查看效果": [
+        "Tap here to view effects",
+        "Ketuk di sini untuk melihat efek"
+      ],
+      "在钻石狂潮中，初始阵容三选一时，选择【契约·同行-建木】初始卡包": [
+        "Choose the [Contract · Side by Side - The First Lands] starter pack from the 3 options in Diamond Frenzy",
+        "Pilih paket awal [Contract · Berdampingan - The First Lands] dari 3 pilihan di Diamond Frenzy"
+      ],
+      "在钻石狂潮中，初始阵容三选一时，选择【草根狂潮-云中神君】初始卡包": [
+        "Choose the [Grassroots Frenzy - Cloud Deity] starter pack from the 3 options in Diamond Frenzy",
+        "Pilih paket awal [Grassroots Frenzy - Dewa Awan] dari 3 pilihan di Diamond Frenzy"
+      ],
+      "在钻石狂潮中，初始阵容三选一时，选择【逆天改命-后羿】初始卡包": [
+        "Choose the [Defy Fate - Hou Yi] starter pack from the 3 options in Diamond Frenzy",
+        "Pilih paket awal [Defy Fate - Hou Yi] dari 3 pilihan di Diamond Frenzy"
+      ],
+      "基础攻击速度增益提升至[0]%": [
+        "Base Attack Speed bonus increases to [0]%",
+        "Bonus Attack Speed dasar meningkat menjadi [0]%"
+      ],
+      "基础攻击速度增益提升至[169011p1q2/100]%": [
+        "Base Attack Speed bonus increases to [169011p1q2/100]%",
+        "Bonus Attack Speed dasar meningkat menjadi [169011p1q2/100]%"
+      ],
+      "基础攻速增益提升": [
+        "Increases base Attack Speed bonus",
+        "Meningkatkan bonus Attack Speed dasar"
+      ],
+      "基金福利": [
+        "Fund Benefits",
+        "Manfaat Dana"
+      ],
+      "大富翁": [
+        "Tycoon",
+        "Tycoon"
+      ],
+      "夺宝排行": [
+        "Treasure Hunt Ranking",
+        "Peringkat Treasure Hunt"
+      ],
+      "契约": [
+        "Contract",
+        "Contract"
+      ],
+      "好酷的滑板！（个性戳戳，可在组队界面对其他玩家使用）": [
+        "What a cool skateboard! (Personalized Poke, can be used on other players in the team-up lobby)",
+        "Skateboard yang keren! (Personalized Poke, dapat digunakan pada pemain lain di lobi tim)"
+      ],
+      "孙小宾·赞萌露比7天限时卡": [
+        "Sun Xiaobin · Zanmang Loopy 7-Day Card",
+        "Kartu 7 Hari Sun Xiaobin · Zanmang Loopy"
+      ],
+      "孙小宾第一次见到赞萌露比，是在学校门口的活动现场旁。\n那天下午，阳光落在街道和玻璃幕墙上，整座城市都显得明亮又轻快。商场外墙的大屏正在播放联动活动宣传，粉色的赞萌露比气球挤在透明顶棚下面，像一群努力保持队形、却随时会被风吹散的云。很多人围在那里拍照，笑声、音乐声和车辆经过的声音混在一起，热闹得让孙小宾下意识往后退了半步。\n他其实不是很擅长这种场合，相比参与这些活动，他更习惯站在人群边缘，看有没有人掉了东西，有没有谁被热闹的人潮挤得不知所措。\n也就在这时，孙小宾遇到了正需要帮助的赞萌露比。\n“请问你可以帮帮我吗？快闪要用到的物料不够了，得去仓库那边再拿一盒，可是活动马上就要开始了！”赞萌露比一边说，一边焦急地踱着步子。\n“可以……我很擅长……送东西。”孙小宾也不知道自己为什么立刻答应了下来。可能是因为这个场景，很像他平时帮星之队的小伙伴们取快递。“那真是太好了！”赞萌露比这时才注意到他脚下的轮滑装置和背后的小翅膀，眼睛一下子亮了起来，“你看起来好像真的可以飞过去诶！”\n只不过，赞萌露比很快又想起了什么，连忙补上一句：“活动马上就要开始了，我们得快一点！”\n孙小宾的速度确实很快，东西也很快就送到了赞萌露比手上。只是那句“快一点”，让孙小宾一路都很紧张。\n他不喜欢被很多人注视，也不习惯在人群里穿来穿去，但赞萌露比已经很自然地走到他身边，绕着他看了好多圈，然后仰头看着他背后的粉色机械飞翼，语气认真得像发现了什么了不起的秘密：“你真的好厉害啊！”\n赞萌露比太热情了，孙小宾有点不好意思地往后退了退，却被赞萌露比轻轻拉住了袖口。\n“既然来了，那就一起去玩吧！”\n孙小宾还没来得及拒绝，粉色气球已经慢慢升高，巨大的赞萌露比影像出现在屏幕上。赞萌露比站在他旁边，一边挥手，一边开心地介绍每一个布置，好像这场热闹并不是要把他推到人群中央，而只是温柔地邀请他靠近一点。\n活动现场的人声、音乐声和快门声仍然很近，可孙小宾没有再往后退。他抱着赞萌露比送给他的同款新闹钟，指尖轻轻贴着圆圆的表壳。闹钟里滴答滴答的声音很小，像是在替他数着每一次慢慢平复的心跳。": [
+        "Sun Xiaobin first met Zanmang Loopy beside an event outside the school gate.\nThat afternoon, sunlight fell on the streets and glass walls, and the whole city felt bright and light. The big screen outside the mall was showing the collab event, and pink Zanmang Loopy balloons crowded under the clear canopy, like clouds trying hard to stay in line but ready to drift away. Many people had gathered to take photos. Laughter, music and passing cars mixed together, so lively that Sun Xiaobin took half a step back without thinking.\nHe was never very good at this kind of place. Rather than join in, he usually stood at the edge of the crowd, looking for anyone who had dropped something or felt lost in the rush.\nThat was when Sun Xiaobin met Zanmang Loopy, who needed help.\n\"Could you please help me? We're short of supplies for the pop-up. Someone has to get another box from the storeroom, but the event is about to start!\" said Zanmang Loopy, pacing anxiously.\n\"Sure... I'm very good... at deliveries.\" Sun Xiaobin did not know why he agreed right away. Perhaps it felt like picking up parcels for his friends in the Star Team. \"That's wonderful!\" Only then did Zanmang Loopy notice the skates on his feet and the little wings on his back. Zanmang Loopy's eyes lit up. \"You look like you could really fly there!\"\nThen Zanmang Loopy remembered something and quickly added, \"The event is about to start, so we have to hurry!\"\nSun Xiaobin really was fast, and the box was soon in Zanmang Loopy's hands. But that word \"hurry\" had kept him tense the whole way.\nHe did not like being watched by many people, and he was not used to weaving through crowds. But Zanmang Loopy came right up to him, circled him again and again, then looked up at the pink mechanical wings on his back and said, as if discovering an amazing secret, \"You're really incredible!\"\nZanmang Loopy was so warm that Sun Xiaobin shyly stepped back, but Zanmang Loopy gently caught his sleeve.\n\"Since you're here, let's go and have fun together!\"\nBefore Sun Xiaobin could say no, the pink balloons were slowly rising, and a huge Zanmang Loopy appeared on the screen. Zanmang Loopy stood next to him, waving and happily explaining every decoration, as if all this excitement was not pushing him into the middle of the crowd, only gently inviting him to come a little closer.\nThe voices, music and camera shutters were still very near, but Sun Xiaobin did not step back again. He held the matching alarm clock that Zanmang Loopy had given him, his fingertips resting on its round case. The soft ticking inside seemed to count each heartbeat for him as it slowly grew calm.",
+        "Sun Xiaobin pertama kali bertemu Zanmang Loopy di dekat acara di depan gerbang sekolah.\nSore itu, sinar matahari jatuh di jalan dan dinding kaca, dan seluruh kota terasa cerah dan ringan. Layar besar di luar mal menayangkan acara kolaborasi, dan balon Zanmang Loopy merah muda berdesakan di bawah kanopi bening, seperti awan yang berusaha tetap berbaris tetapi siap tertiup angin. Banyak orang berkumpul untuk berfoto. Tawa, musik dan suara kendaraan bercampur, begitu ramai sampai Sun Xiaobin tanpa sadar mundur setengah langkah.\nIa memang tidak pandai menghadapi tempat seperti ini. Daripada ikut serta, ia biasanya berdiri di tepi keramaian, mencari orang yang menjatuhkan barang atau kebingungan di tengah kerumunan.\nSaat itulah Sun Xiaobin bertemu Zanmang Loopy yang sedang butuh bantuan.\n\"Bisakah kamu membantuku? Perlengkapan untuk pop-up kurang. Harus ada yang mengambil satu kotak lagi dari gudang, padahal acaranya segera dimulai!\" kata Zanmang Loopy sambil mondar-mandir dengan cemas.\n\"Bisa... aku sangat pandai... mengantar barang.\" Sun Xiaobin sendiri tidak tahu kenapa ia langsung setuju. Mungkin karena rasanya seperti mengambil paket untuk teman-temannya di Star Team. \"Syukurlah!\" Baru saat itu Zanmang Loopy memperhatikan sepatu roda di kakinya dan sayap kecil di punggungnya. Mata Zanmang Loopy langsung berbinar. \"Kelihatannya kamu benar-benar bisa terbang ke sana!\"\nLalu Zanmang Loopy teringat sesuatu dan cepat-cepat menambahkan, \"Acaranya segera dimulai, jadi kita harus cepat!\"\nSun Xiaobin memang sangat cepat, dan kotaknya segera sampai di tangan Zanmang Loopy. Hanya saja kata \"cepat\" itu membuatnya tegang sepanjang jalan.\nIa tidak suka diperhatikan banyak orang, dan tidak terbiasa menyelinap di antara kerumunan. Tapi Zanmang Loopy langsung menghampirinya, mengelilinginya berkali-kali, lalu mendongak menatap sayap mekanis merah muda di punggungnya dan berkata seolah menemukan rahasia besar, \"Kamu benar-benar hebat!\"\nZanmang Loopy begitu ramah sampai Sun Xiaobin mundur malu-malu, tetapi Zanmang Loopy menarik lengan bajunya dengan lembut.\n\"Karena sudah di sini, ayo kita bermain bersama!\"\nSebelum Sun Xiaobin sempat menolak, balon merah muda perlahan naik, dan Zanmang Loopy raksasa muncul di layar. Zanmang Loopy berdiri di sampingnya, melambaikan tangan dan dengan gembira menjelaskan setiap hiasan, seolah keramaian ini bukan mendorongnya ke tengah kerumunan, melainkan dengan lembut mengajaknya sedikit mendekat.\nSuara orang, musik dan jepretan kamera masih sangat dekat, tetapi Sun Xiaobin tidak mundur lagi. Ia memeluk jam weker serasi pemberian Zanmang Loopy, ujung jarinya menyentuh bingkai bulatnya. Detak pelan di dalamnya seolah menghitung setiap degup jantungnya yang perlahan menjadi tenang."
+      ],
+      "孙悟空翻滚跃过目标，砸出劈棍对路径上敌人造成<color=#dfa15e>[167103p1q1]+[167103p1q2/100]%物理攻击力的物理伤害</color>，随后再次翻滚砸出重棍造成相同伤害。": [
+        "Wukong rolls over the target and slams down a staff cleave, dealing <color=#dfa15e>[167103p1q1]+[167103p1q2/100]% Physical Damage</color> to enemies along the path, then rolls again and slams a heavy staff for the same Damage.",
+        "Wukong berguling melewati target dan hantamkan tebasan tongkat, memberi <color=#dfa15e>[167103p1q1]+[167103p1q2/100]% Physical Damage</color> ke musuh di jalur, lalu berguling lagi dan hantamkan tongkat berat dengan Damage sama."
+      ],
+      "完成10场万象大赛": [
+        "Complete 10 ACE Tournament games",
+        "Selesaikan 10 pertandingan ACE Tournament"
+      ],
+      "完成7场万象大赛": [
+        "Complete 7 ACE Tournament games",
+        "Selesaikan 7 pertandingan ACE Tournament"
+      ],
+      "完成任意13个【大河流域】英雄相关的成就": [
+        "Complete any 13 achievements for [Riverlands] heroes",
+        "Selesaikan 13 pencapaian apa pun untuk hero [Riverlands]"
+      ],
+      "完成任意13个【河洛】英雄相关的成就": [
+        "Complete any 13 achievements for [Central Plains] heroes",
+        "Selesaikan 13 pencapaian apa pun untuk hero [Central Plains]"
+      ],
+      "完成契约卡包相关的任意11个成就": [
+        "Complete any 11 achievements for the Contract Card Pack",
+        "Selesaikan 11 pencapaian apa pun untuk Paket Kartu Contract"
+      ],
+      "完成草根狂潮卡包相关的任意9个成就": [
+        "Complete any 9 achievements for the Grassroots Frenzy Card Pack",
+        "Selesaikan 9 pencapaian apa pun untuk Paket Kartu Grassroots Frenzy"
+      ],
+      "对局有礼，18元解锁300点券立省12元!": [
+        "Match gifts: unlock 300 Coupons for 18 Yuan and save 12 Yuan!",
+        "Hadiah pertandingan: buka 300 Kupon seharga 18 Yuan dan hemat 12 Yuan!"
+      ],
+      "将12级平均分给场上英雄（优先温柔呼唤的英雄），场上每有1个温柔呼唤的英雄，总等级+4。每使用1次，触发次数+1（当前{DaQiao_TideTimes:1}次)。": [
+        "Split 12 Levels evenly among heroes on the board (Gentle Call heroes first). Each Gentle Call hero on the board adds +4 to the total. Each use adds +1 trigger (now {DaQiao_TideTimes:1}).",
+        "Bagi rata 12 Level ke hero di papan (hero Gentle Call didahulukan). Setiap 1 hero Gentle Call di papan menambah total +4. Setiap 1 kali dipakai, pemicu +1 (sekarang {DaQiao_TideTimes:1})."
+      ],
+      "就你了": [
+        "I Choose You",
+        "Aku Pilih Kamu"
+      ],
+      "己方英雄护盾破碎时，对周围敌人造成其<color=#99DEB0>5%</color>最大生命值+<color=#99DEB0>15%</color>法术攻击力的伤害。己方每摧毁<color=#99DEB0>1座</color><a href=321><color=#99DEB0>╉图腾</color></a>，【大河流域】英雄永久<color=#99DEB0>+2%</color>最大生命值；物理、法术防御<color=#99DEB0>+2</color>（上限15次）。\n【大河流域】英雄≥<color=#99DEB0>5名</color>：己方<a href=321><color=#99DEB0>╉图腾</color></a>被摧毁时，其周围<color=#99DEB0>1格</color>友方获得该<a href=321><color=#99DEB0>╉图腾</color></a>等级<color=#99DEB0>15%</color>的<a href=3130011><color=#99DEB0>═临时等级</color></a>。\n【大河流域】英雄≥<color=#99DEB0>7名</color>：每摧毁1个<a href=321><color=#99DEB0>╉图腾</color></a>，本回合内己方单位最大生命<color=#99DEB0>+8%</color>、攻速<color=#99DEB0>+15%</color>，可叠加。": [
+        "When an allied hero's shield breaks, deal damage equal to <color=#99DEB0>5%</color> of their Max HP + <color=#99DEB0>15%</color> Magic ATK to nearby enemies. Each time your side destroys <color=#99DEB0>1</color> <a href=321><color=#99DEB0>╉Totem</color></a>, [Riverlands] heroes permanently gain <color=#99DEB0>+2%</color> Max HP and <color=#99DEB0>+2</color> Physical & Magic Defense (max 15 times).\nWith ≥<color=#99DEB0>5</color> [Riverlands] heroes: when an allied <a href=321><color=#99DEB0>╉Totem</color></a> is destroyed, allies within <color=#99DEB0>1 tile</color> gain that <a href=321><color=#99DEB0>╉Totem</color></a>'s level × <color=#99DEB0>15%</color> as <a href=3130011><color=#99DEB0>═Temporary Levels</color></a>.\nWith ≥<color=#99DEB0>7</color> [Riverlands] heroes: for every 1 <a href=321><color=#99DEB0>╉Totem</color></a> destroyed, allied units gain <color=#99DEB0>+8%</color> Max HP and <color=#99DEB0>+15%</color> Attack Speed for this round, stackable.",
+        "Saat perisai hero sekutu pecah, berikan damage sebesar <color=#99DEB0>5%</color> Max HP + <color=#99DEB0>15%</color> Magic ATK ke musuh sekitar. Setiap kali pihakmu menghancurkan <color=#99DEB0>1</color> <a href=321><color=#99DEB0>╉Totem</color></a>, hero [Riverlands] secara permanen memperoleh <color=#99DEB0>+2%</color> Max HP serta <color=#99DEB0>+2</color> Physical & Magic Defense (maks. 15 kali).\nDengan ≥<color=#99DEB0>5</color> hero [Riverlands]: saat <a href=321><color=#99DEB0>╉Totem</color></a> sekutu hancur, sekutu dalam <color=#99DEB0>1 petak</color> memperoleh level <a href=321><color=#99DEB0>╉Totem</color></a> tersebut × <color=#99DEB0>15%</color> sebagai <a href=3130011><color=#99DEB0>═Level Sementara</color></a>.\nDengan ≥<color=#99DEB0>7</color> hero [Riverlands]: setiap 1 <a href=321><color=#99DEB0>╉Totem</color></a> yang hancur memberi unit sekutu <color=#99DEB0>+8%</color> Max HP dan <color=#99DEB0>+15%</color> Attack Speed di ronde ini, dapat ditumpuk."
+      ],
+      "已出价最高，无法放弃竞拍": [
+        "You have the highest bid. Cannot abandon the auction.",
+        "Tawaranmu tertinggi. Tidak bisa meninggalkan lelang."
+      ],
+      "已成功保存至本地，请前往本地相册查看": [
+        "Saved to your device. See it in your photo album.",
+        "Tersimpan di perangkat. Lihat di album fotomu."
+      ],
+      "已有": [
+        "Owned",
+        "Dimiliki"
+      ],
+      "已经没有其他信息了，再想一想呢，答案马上就有了~": [
+        "No more clues. Think again, the answer is close!",
+        "Tidak ada petunjuk lagi. Pikirkan lagi, jawabannya sudah dekat!"
+      ],
+      "已经没有其他信息了，再想想呢，答案马上就有了~": [
+        "No more clues. Think a bit more, the answer is close!",
+        "Tidak ada petunjuk lagi. Pikirkan sedikit lagi, jawabannya sudah dekat!"
+      ],
+      "已经没有其他可排除的信息了，再想想呢，答案马上就有了~": [
+        "Nothing more to rule out. Think a bit more, the answer is close!",
+        "Tidak ada lagi yang bisa dieliminasi. Pikirkan sedikit lagi, jawabannya sudah dekat!"
+      ],
+      "已经没有其他可提示的信息了，再想想呢，答案马上就有了~": [
+        "No more hints. Think a bit more, the answer is close!",
+        "Tidak ada petunjuk tersisa. Pikirkan sedikit lagi, jawabannya sudah dekat!"
+      ],
+      "已获得{ResCardInfoDataBin_1781_17811_2: 0}/8能量\n（本回合还剩{ResCardInfoDataBin_1781_17811_1: 4}张）": [
+        "Obtained {ResCardInfoDataBin_1781_17811_2: 0}/8 Energy\n({ResCardInfoDataBin_1781_17811_1: 4} left this Round)",
+        "Didapat {ResCardInfoDataBin_1781_17811_2: 0}/8 Energy\n(Tersisa {ResCardInfoDataBin_1781_17811_1: 4} Ronde ini)"
+      ],
+      "已领取完所有奖励": [
+        "All rewards claimed",
+        "Semua hadiah telah diklaim"
+      ],
+      "市榜": [
+        "City Leaderboard",
+        "Leaderboard Kota"
+      ],
+      "庄小鱼·赞萌露比7天限时卡": [
+        "Zhuang Xiaoyu · Zanmang Loopy 7-Day Card",
+        "Kartu 7 Hari Zhuang Xiaoyu · Zanmang Loopy"
+      ],
+      "庄小鱼赞萌露比": [
+        "Zhuang Xiaoyu Zanmang Loopy",
+        "Zhuang Xiaoyu Zanmang Loopy"
+      ],
+      "建木同行": [
+        "The First Lands: Side by Side",
+        "The First Lands: Berdampingan"
+      ],
+      "开服前9999名最强王者获得此称号": [
+        "The first 9999 Strongest Kings since the server opened earn this title",
+        "9999 Strongest King pertama sejak server dibuka mendapatkan gelar ini"
+      ],
+      "弹簧被友军触发时，使该友军获得回合数×4的临时等级，本回合造成的伤害+25%且每秒获得基础生命值2%的护盾，护盾持续3秒。": [
+        "When an ally triggers the spring, that ally gains Temporary Level equal to the Round Count ×4, deals +25% damage this Round, and gains a Shield worth 2% of base HP every second. The Shield lasts 3s.",
+        "Saat sekutu memicu pegas, sekutu itu mendapat Temporary Level sebesar Jumlah Ronde ×4, memberi damage +25% di Ronde ini, dan mendapat Shield sebesar 2% HP dasar setiap detik. Shield bertahan 3 dtk."
+      ],
+      "徽章抽奖奖励已补发": [
+        "Badge draw rewards have been reissued",
+        "Hadiah draw Badge telah dikirim ulang"
+      ],
+      "必定集齐Loopy幸运徽章触发特殊抽奖": [
+        "Guaranteed to complete the Loopy Lucky Badges and trigger a Special Draw",
+        "Pasti melengkapi Badge Keberuntungan Loopy dan memicu Draw Spesial"
+      ],
+      "必定集齐赞萌露比印章触发特殊抽奖": [
+        "Guaranteed to complete the Zanmang Loopy Stamps and trigger a Special Draw",
+        "Pasti melengkapi Stempel Zanmang Loopy dan memicu Draw Spesial"
+      ],
+      "恭喜获得第{0}个名片！": [
+        "You got Nameplate No. {0}!",
+        "Kamu mendapat Nameplate ke-{0}!"
+      ],
+      "恭喜集齐{0}个英雄高光表情，激活阵营高光！": [
+        "Collected Highlight Emotes for {0} Heroes! Faction Highlight activated!",
+        "Highlight Emote untuk {0} Hero terkumpul! Faction Highlight aktif!"
+      ],
+      "您已拥有该奖励，已自动转化为": [
+        "You already own this reward. It was converted into",
+        "Kamu sudah memiliki hadiah ini. Hadiah diubah menjadi"
+      ],
+      "您确定使用<quad path={0} size=50 yoff=-1 type=0><color={1}>{2}</color>，兑换{3}个<color={4}>{5}</color>吗？": [
+        "Use <quad path={0} size=50 yoff=-1 type=0><color={1}>{2}</color> to exchange for {3} <color={4}>{5}</color>?",
+        "Gunakan <quad path={0} size=50 yoff=-1 type=0><color={1}>{2}</color> untuk menukar {3} <color={4}>{5}</color>?"
+      ],
+      "您确定使用{0}，兑换{1}个{2}吗？": [
+        "Use {0} to exchange for {1} {2}?",
+        "Gunakan {0} untuk menukar {1} {2}?"
+      ],
+      "惩戒射击期间每支箭矢伤害提升至10+50%物理攻击力": [
+        "During Punishing Shot, each arrow's damage increases to 10+50% Physical Attack",
+        "Selama Punishing Shot, damage tiap panah meningkat menjadi 10+50% Physical Attack"
+      ],
+      "成长基金": [
+        "Growth Fund",
+        "Dana Pertumbuhan"
+      ],
+      "成长基金  超值返利": [
+        "Growth Fund: Super Value Rebate",
+        "Dana Pertumbuhan: Rebate Super Hemat"
+      ],
+      "我已经拥有{0}款阵营高光啦！": [
+        "I already own {0} Faction Highlights!",
+        "Aku sudah punya {0} Faction Highlight!"
+      ],
+      "战斗胜利2次以获得6能量。": [
+        "Win 2 battles to gain 6 Energy.",
+        "Menangkan 2 pertarungan untuk mendapatkan 6 Energy."
+      ],
+      "所有玩家均已选择弃权": [
+        "All players chose to abstain",
+        "Semua pemain memilih abstain"
+      ],
+      "打开可获得英雄亚瑟的赞萌露比主题高光表情": [
+        "Open to obtain Arthur's Zanmang Loopy Highlight Emote",
+        "Buka untuk mendapat Highlight Emote Zanmang Loopy Arthur"
+      ],
+      "打开可获得英雄亚连的赞萌露比主题高光表情": [
+        "Open to obtain Allain's Zanmang Loopy Highlight Emote",
+        "Buka untuk mendapat Highlight Emote Zanmang Loopy Allain"
+      ],
+      "打开可获得英雄姬小满的赞萌露比主题高光表情": [
+        "Open to obtain Mayene's Zanmang Loopy Highlight Emote",
+        "Buka untuk mendapat Highlight Emote Zanmang Loopy Mayene"
+      ],
+      "打开可获得英雄安琪拉的赞萌露比主题隐藏款高光表情": [
+        "Open to obtain Angela's Zanmang Loopy Secret Highlight Emote",
+        "Buka untuk mendapat Highlight Emote Rahasia Zanmang Loopy Angela"
+      ],
+      "打开可获得英雄安琪拉的赞萌露比主题高光表情": [
+        "Open to obtain Angela's Zanmang Loopy Highlight Emote",
+        "Buka untuk mendapat Highlight Emote Zanmang Loopy Angela"
+      ],
+      "打开可获得英雄朵莉亚的赞萌露比主题高光表情": [
+        "Open to obtain Dolia's Zanmang Loopy Highlight Emote",
+        "Buka untuk mendapat Highlight Emote Zanmang Loopy Dolia"
+      ],
+      "打开可获得英雄海诺的赞萌露比主题隐藏款高光表情": [
+        "Open to obtain Heino's Zanmang Loopy Secret Highlight Emote",
+        "Buka untuk mendapat Highlight Emote Rahasia Zanmang Loopy Heino"
+      ],
+      "打开可获得英雄海诺的赞萌露比主题高光表情": [
+        "Open to obtain Heino's Zanmang Loopy Highlight Emote",
+        "Buka untuk mendapat Highlight Emote Zanmang Loopy Heino"
+      ],
+      "打开可获得英雄狂铁的赞萌露比主题高光表情": [
+        "Open to obtain Biron's Zanmang Loopy Highlight Emote",
+        "Buka untuk mendapat Highlight Emote Zanmang Loopy Biron"
+      ],
+      "打开可获得英雄米莱狄的赞萌露比主题高光表情": [
+        "Open to obtain Milady's Zanmang Loopy Highlight Emote",
+        "Buka untuk mendapat Highlight Emote Zanmang Loopy Milady"
+      ],
+      "打开可获得英雄艾琳的赞萌露比主题隐藏款高光表情": [
+        "Open to obtain Erin's Zanmang Loopy Secret Highlight Emote",
+        "Buka untuk mendapat Highlight Emote Rahasia Zanmang Loopy Erin"
+      ],
+      "打开可获得英雄艾琳的赞萌露比主题高光表情": [
+        "Open to obtain Erin's Zanmang Loopy Highlight Emote",
+        "Buka untuk mendapat Highlight Emote Zanmang Loopy Erin"
+      ],
+      "打开可获得英雄莱西奥的赞萌露比主题高光表情": [
+        "Open to obtain Alessio's Zanmang Loopy Highlight Emote",
+        "Buka untuk mendapat Highlight Emote Zanmang Loopy Alessio"
+      ],
+      "打开可获得英雄雅典娜的赞萌露比主题高光表情": [
+        "Open to obtain Athena's Zanmang Loopy Highlight Emote",
+        "Buka untuk mendapat Highlight Emote Zanmang Loopy Athena"
+      ],
+      "打开可获得英雄露娜的赞萌露比主题隐藏款高光表情": [
+        "Open to obtain Luna's Zanmang Loopy Secret Highlight Emote",
+        "Buka untuk mendapat Highlight Emote Rahasia Zanmang Loopy Luna"
+      ],
+      "打开可获得英雄露娜的赞萌露比主题高光表情": [
+        "Open to obtain Luna's Zanmang Loopy Highlight Emote",
+        "Buka untuk mendapat Highlight Emote Zanmang Loopy Luna"
+      ],
+      "打开可获得英雄马可波罗的赞萌露比主题高光表情": [
+        "Open to obtain Marco Polo's Zanmang Loopy Highlight Emote",
+        "Buka untuk mendapat Highlight Emote Zanmang Loopy Marco Polo"
+      ],
+      "技能卡": [
+        "Skill Card",
+        "Kartu Skill"
+      ],
+      "技能突破": [
+        "Skill Breakthrough",
+        "Terobosan Skill"
+      ],
+      "抓紧头皮头像": [
+        "Hold On Tight Avatar",
+        "Avatar Pegangan Erat"
+      ],
+      "投票禁用": [
+        "Vote to Ban",
+        "Vote untuk Ban"
+      ],
+      "投票选择禁用棋手": [
+        "Vote for a Chessplayer to ban",
+        "Vote Chessplayer yang akan di-ban"
+      ],
+      "投稿失败，请标注ACE英雄后再次投稿": [
+        "Submission failed. Mark an ACE Hero and submit again.",
+        "Gagal mengirim. Tandai Hero ACE lalu kirim lagi."
+      ],
+      "抽数<color=#bd5578ff>6</color>/100": [
+        "Draws <color=#bd5578ff>6</color>/100",
+        "Draw <color=#bd5578ff>6</color>/100"
+      ],
+      "拥有指定效果的英雄可以选择1名英雄使卡牌效果持续对此英雄生效，指定的英雄可以更换。": [
+        "A hero with Choose can select 1 hero to receive its ongoing card effect. You can change the selected hero.",
+        "Hero dengan Choose bisa memilih 1 hero untuk menerima efek kartunya secara berkelanjutan. Hero pilihan bisa diganti."
+      ],
+      "指定1名非神性【建木】英雄，将其移除并转化为幻形法器。若目标已觉醒，则转化为幻形法器 · 觉醒（仅【建木】英雄可穿戴）。": [
+        "Select 1 non-Divinity [The First Lands] hero, remove them, and transform them into a Shapeshifting Artifact. If the target is Awakened, transform them into a Shapeshifting Artifact · Awakening (can only be equipped by [The First Lands] heroes).",
+        "Pilih 1 hero [The First Lands] non-Divinity, hapus dari papan, dan ubah menjadi Artifact Pengubah Wujud. Jika target sudah Awakened, ubah menjadi Artifact Pengubah Wujud · Awakening (hanya dapat dipasang oleh hero [The First Lands])."
+      ],
+      "指定步数道具": [
+        "Chosen Step Item",
+        "Item Langkah Pilihan"
+      ],
+      "提升<color=#ffffffbf>基础攻速</color>并强化普攻。": [
+        "Increases <color=#ffffffbf>base Attack Speed</color> and enhances basic attacks.",
+        "Meningkatkan <color=#ffffffbf>Attack Speed dasar</color> dan memperkuat serangan dasar."
+      ],
+      "支持AI推荐<color=#AAAAAA>(灵宝引导操作)</color>": [
+        "Supports AI recommendations <color=#AAAAAA>(Lingbao guides your moves)</color>",
+        "Mendukung rekomendasi AI <color=#AAAAAA>(Lingbao memandu langkahmu)</color>"
+      ],
+      "收藏馆中收集10个绝版称号": [
+        "Collect 10 Discontinued Titles in the Collection Hall",
+        "Kumpulkan 10 Gelar langka di Aula Koleksi"
+      ],
+      "收藏馆中收集1个绝版称号": [
+        "Collect 1 Discontinued Title in the Collection Hall",
+        "Kumpulkan 1 Gelar langka di Aula Koleksi"
+      ],
+      "收藏馆中收集5个绝版称号": [
+        "Collect 5 Discontinued Titles in the Collection Hall",
+        "Kumpulkan 5 Gelar langka di Aula Koleksi"
+      ],
+      "敌方等级前两名的英雄释放技能后5秒内无法恢复法力值，在此期间每0.5秒受到穿戴者20%法术攻击力的法术伤害。": [
+        "The 2 highest-Level enemy heroes cannot restore Mana for 5 seconds after casting their skills. During this time they take Magic Damage equal to 20% of the wearer's Magic Attack every 0.5 seconds.",
+        "2 hero musuh dengan Level tertinggi tidak dapat memulihkan Mana selama 5 detik setelah menggunakan skill. Selama itu, mereka menerima Magic Damage sebesar 20% Magic Attack pemakai setiap 0.5 detik."
+      ],
+      "新手皮肤打折礼包": [
+        "Newcomer Skin Discount Pack",
+        "Paket Diskon Skin Pemula"
+      ],
+      "旅行日记": [
+        "Travel Diary",
+        "Buku Harian Perjalanan"
+      ],
+      "日落海盲盒币": [
+        "Sunset Blind Box Coin",
+        "Koin Blind Box Sunset"
+      ],
+      "日落海盲盒币，可用于赞萌露比日落海高光表情盲盒抽奖": [
+        "Sunset Blind Box Coins are used to draw from the Zanmang Loopy Sunset Highlight Emote Blind Box",
+        "Koin Blind Box Sunset digunakan untuk draw Blind Box Highlight Emote Sunset Zanmang Loopy"
+      ],
+      "日落海高光碎片": [
+        "Sunset Highlight Fragment",
+        "Fragmen Highlight Sunset"
+      ],
+      "日落海高光碎片，可用于赞萌露比日落海高光表情盲盒兑换": [
+        "Sunset Highlight Fragments can be exchanged for Zanmang Loopy Sunset Highlight Emote Blind Box rewards",
+        "Fragmen Highlight Sunset bisa ditukar dengan hadiah Blind Box Highlight Emote Sunset Zanmang Loopy"
+      ],
+      "早上坏中午坏晚上好！": [
+        "Bad morning, bad noon, good evening!",
+        "Pagi buruk, siang buruk, malam baik!"
+      ],
+      "是否18元解锁基金福利获得最多": [
+        "Unlock the fund benefits for 18 Yuan to get up to ",
+        "Buka manfaat dana seharga 18 Yuan untuk mendapat hingga "
+      ],
+      "普通奖池": [
+        "Normal Pool",
+        "Pool Biasa"
+      ],
+      "暂无赠送好友": [
+        "No friends to gift",
+        "Belum ada teman untuk diberi hadiah"
+      ],
+      "暂未关注任何玩家": [
+        "Not following anyone yet",
+        "Belum mengikuti pemain mana pun"
+      ],
+      "最低上榜巅峰积分": [
+        "Minimum Peak Points to Rank",
+        "Poin Puncak Minimum untuk Masuk Peringkat"
+      ],
+      "最强王者分享点赞": [
+        "Strongest King Share Likes",
+        "Suka untuk Share Strongest King"
+      ],
+      "有生之年(一)": [
+        "Once in a Lifetime (I)",
+        "Sekali Seumur Hidup (I)"
+      ],
+      "有生之年(三)": [
+        "Once in a Lifetime (III)",
+        "Sekali Seumur Hidup (III)"
+      ],
+      "有生之年(二)": [
+        "Once in a Lifetime (II)",
+        "Sekali Seumur Hidup (II)"
+      ],
+      "本局信息": [
+        "Match Info",
+        "Info Pertandingan"
+      ],
+      "本局无人禁用": [
+        "No bans this match",
+        "Tidak ada ban di pertandingan ini"
+      ],
+      "查看关注": [
+        "View Following",
+        "Lihat yang Diikuti"
+      ],
+      "检查测到您的对局行为存在较多异常，您已被禁赛。": [
+        "Many irregularities were found in your matches. You have been banned from matches.",
+        "Banyak kejanggalan ditemukan dalam pertandinganmu. Kamu dilarang ikut pertandingan."
+      ],
+      "棋手6选1": [
+        "Choose 1 of 6 Chessplayers",
+        "Pilih 1 dari 6 Chessplayer"
+      ],
+      "棋手无阵容": [
+        "No Chessplayer lineups",
+        "Tidak ada lineup Chessplayer"
+      ],
+      "棋手禁用功能限时开启中": [
+        "Chessplayer bans are available for a limited time",
+        "Ban Chessplayer tersedia untuk waktu terbatas"
+      ],
+      "正在链接对局时无法操作": [
+        "Unavailable while connecting to a match",
+        "Tidak tersedia saat menghubungkan ke pertandingan"
+      ],
+      "每当你获得8点能量，获得1张<color=#ffffff><b>登天</b></color>。（本回合还剩{ResCardInfoDataBin_1781_17811_1: 4}张）": [
+        "Whenever you Obtain 8 Energy, Obtain 1 <color=#ffffff><b>Sky Ascent</b></color>. ({ResCardInfoDataBin_1781_17811_1: 4} left this Round.)",
+        "Setiap kali kamu Obtain 8 Energy, Obtain 1 <color=#ffffff><b>Naik Langit</b></color>. (Tersisa {ResCardInfoDataBin_1781_17811_1: 4} Ronde ini.)"
+      ],
+      "每日完成1场万象大赛": [
+        "Complete 1 ACE Tournament game a day",
+        "Selesaikan 1 pertandingan ACE Tournament per hari"
+      ],
+      "每日完成1次组队对局": [
+        "Complete 1 team match a day",
+        "Selesaikan 1 pertandingan tim per hari"
+      ],
+      "每日进入赠积分": [
+        "Enter daily for free Points",
+        "Masuk setiap hari untuk Poin gratis"
+      ],
+      "每日首次分享：": [
+        "First share of the day:",
+        "Share pertama hari ini:"
+      ],
+      "每次祈愿有概率获得天幕、珍传皮肤或积分": [
+        "Each Wish has a chance to give a Sky Screen, an Heirloom Skin or Points",
+        "Setiap Doa berpeluang memberi Sky Screen, Skin Heirloom atau Poin"
+      ],
+      "活动加载中": [
+        "Loading event",
+        "Memuat event"
+      ],
+      "活动时间：{0}": [
+        "Event time: {0}",
+        "Waktu event: {0}"
+      ],
+      "活动货币，用于在赞萌露比Ⅰ奖池兑换商店兑换奖励。": [
+        "Event currency, used to exchange rewards in the Zanmang Loopy I pool's Exchange Shop.",
+        "Mata uang event, untuk menukar hadiah di Exchange Shop pool Zanmang Loopy I."
+      ],
+      "活动货币，用于在赞萌露比徽章奖池抽奖。": [
+        "Event currency, used to draw from the Zanmang Loopy Badge pool.",
+        "Mata uang event, untuk menarik dari pool Badge Zanmang Loopy."
+      ],
+      "活动货币，用于赞萌露比Ⅰ奖池抽奖。": [
+        "Event currency, used to draw from the Zanmang Loopy I pool.",
+        "Mata uang event, untuk menarik dari pool Zanmang Loopy I."
+      ],
+      "潮声和鸣": [
+        "Tidal Harmony",
+        "Harmoni Pasang Surut"
+      ],
+      "潮汐三重奏": [
+        "Tidal Trio",
+        "Trio Pasang Surut"
+      ],
+      "炉息": [
+        "Furnace Breath",
+        "Napas Tungku"
+      ],
+      "炫酷小鱼头像": [
+        "Cool Xiaoyu Avatar",
+        "Avatar Xiaoyu Keren"
+      ],
+      "炸弹伤害提升至100+200%物理攻击力，弹坑伤害提升至150%物理攻击力": [
+        "Bomb damage increases to 100+200% Physical Attack. Crater damage increases to 150% Physical Attack",
+        "Damage bom meningkat menjadi 100+200% Physical Attack. Damage kawah meningkat menjadi 150% Physical Attack"
+      ],
+      "炸弹伤害提升至[0]+[1]%物理攻击力": [
+        "Bomb damage increases to [0]+[1]% Physical Attack",
+        "Damage bom meningkat menjadi [0]+[1]% Physical Attack"
+      ],
+      "炸弹伤害提升至[112302p1q1]+[112302p1q2/100]%物理攻击力": [
+        "Bomb damage increases to [112302p1q1]+[112302p1q2/100]% Physical Attack",
+        "Damage bom meningkat menjadi [112302p1q1]+[112302p1q2/100]% Physical Attack"
+      ],
+      "点击": [
+        "Tap",
+        "Ketuk"
+      ],
+      "点击特效": [
+        "Tap Effects",
+        "Efek Ketukan"
+      ],
+      "特殊奖池": [
+        "Special Pool",
+        "Pool Spesial"
+      ],
+      "特殊祈愿记录": [
+        "Special Wish Log",
+        "Riwayat Doa Spesial"
+      ],
+      "狸明星生活观察": [
+        "Beaver Star Life Watch",
+        "Beaver Star Life Watch"
+      ],
+      "狸明星生活观察7天限时卡": [
+        "Beaver Star Life Watch 7-Day Card",
+        "Kartu 7 Hari Beaver Star Life Watch"
+      ],
+      "玉锋": [
+        "Jade Blade",
+        "Bilah Giok"
+      ],
+      "王牌对决中，连续3次单押都赢了": [
+        "Win 3 single bets in a row in Ace Duel",
+        "Menangkan 3 taruhan tunggal berturut-turut di Ace Duel"
+      ],
+      "王者之路棋手挑战分享点赞": [
+        "Road of Kings Chessplayer Challenge Share Likes",
+        "Suka untuk Share Tantangan Chessplayer Road of Kings"
+      ],
+      "王者之路英雄挑战分享点赞": [
+        "Road of Kings Hero Challenge Share Likes",
+        "Suka untuk Share Tantangan Hero Road of Kings"
+      ],
+      "珍宝": [
+        "Treasure",
+        "Harta"
+      ],
+      "用于直售棋手皮肤。（购买价低于优惠券商品不可用）": [
+        "Used to buy Chessplayer skins sold directly. (Not valid for items priced below the coupon.)",
+        "Untuk membeli skin Chessplayer yang dijual langsung. (Tidak berlaku untuk item yang harganya di bawah nilai kupon.)"
+      ],
+      "用于直售棋手皮肤，有效期14天。（购买价低于优惠券商品不可用）": [
+        "Used to buy Chessplayer skins sold directly. Valid for 14 days. (Not valid for items priced below the coupon.)",
+        "Untuk membeli skin Chessplayer yang dijual langsung. Berlaku 14 hari. (Tidak berlaku untuk item yang harganya di bawah nilai kupon.)"
+      ],
+      "省榜": [
+        "Provincial Leaderboard",
+        "Leaderboard Provinsi"
+      ],
+      "确定放弃本轮竞拍吗？放弃后将无法参与本轮竞拍。": [
+        "Abandon this round of the auction? You will not be able to bid in this round again.",
+        "Tinggalkan ronde lelang ini? Kamu tidak bisa menawar lagi di ronde ini."
+      ],
+      "祈愿10次": [
+        "Make 10 Wishes",
+        "Lakukan 10 Doa"
+      ],
+      "祈愿已结束": [
+        "Wish ended",
+        "Doa berakhir"
+      ],
+      "祈愿概率得印章，集齐4个可得天幕、珍传皮肤或大量积分": [
+        "Wishes can give Stamps. Collect 4 for a Sky Screen, an Heirloom Skin or many Points",
+        "Doa bisa memberi Stempel. Kumpulkan 4 untuk Sky Screen, Skin Heirloom atau banyak Poin"
+      ],
+      "禁用候选": [
+        "Ban Candidates",
+        "Kandidat Ban"
+      ],
+      "禁用棋手": [
+        "Ban Chessplayer",
+        "Ban Chessplayer"
+      ],
+      "禁用结果": [
+        "Ban Results",
+        "Hasil Ban"
+      ],
+      "禁用阶段": [
+        "Ban Phase",
+        "Fase Ban"
+      ],
+      "积分足够时可兑换皮肤或天幕": [
+        "Exchange for a skin or Sky Screen once you have enough Points",
+        "Tukar dengan skin atau Sky Screen saat Poinmu cukup"
+      ],
+      "端盒一次性开启整端盲盒，获得不重复的13款表情": [
+        "Open the full set at once to receive 13 different Emotes",
+        "Buka seluruh set sekaligus untuk mendapat 13 Emote berbeda"
+      ],
+      "累充": [
+        "Total Top-up",
+        "Total Top-up"
+      ],
+      "累充6元棋手自选礼包": [
+        "6 Yuan Top-up Chessplayer Selection Pack",
+        "Paket Pilihan Chessplayer Top-up 6 Yuan"
+      ],
+      "累计任务": [
+        "Milestone Tasks",
+        "Tugas Kumulatif"
+      ],
+      "累计圈数": [
+        "Total Laps",
+        "Total Putaran"
+      ],
+      "累计完成10场万象大赛": [
+        "Complete 10 ACE Tournament games in total",
+        "Selesaikan total 10 pertandingan ACE Tournament"
+      ],
+      "累计完成5场万象大赛": [
+        "Complete 5 ACE Tournament games in total",
+        "Selesaikan total 5 pertandingan ACE Tournament"
+      ],
+      "累计对局": [
+        "Total Matches",
+        "Total Pertandingan"
+      ],
+      "累计登录10天": [
+        "Log in for 10 days in total",
+        "Login total 10 hari"
+      ],
+      "组队频道": [
+        "Team Channel",
+        "Channel Tim"
+      ],
+      "终结播报": [
+        "Shutdown Announcement",
+        "Pengumuman Shutdown"
+      ],
+      "给TA助威，有分同享": [
+        "Cheer for them and share the score",
+        "Beri semangat dan bagi skornya"
+      ],
+      "置顶后的好友在好友系统，组队好友等列表将置顶展示。": [
+        "Pinned friends appear at the top of the friend list, team invite list and other lists.",
+        "Teman yang disematkan tampil paling atas di daftar teman, undangan tim, dan daftar lainnya."
+      ],
+      "自选禁用丨禁{0}阵营": [
+        "Manual Ban | Ban {0} Factions",
+        "Ban Manual | Ban {0} Faksi"
+      ],
+      "至少选择{0}个禁用阵营": [
+        "Choose at least {0} Factions to ban",
+        "Pilih minimal {0} Faction untuk di-ban"
+      ],
+      "苏烈英雄皮肤，列阵在北，玄武听命!": [
+        "Su Lie hero skin. Formation in the north, Black Tortoise, heed my command!",
+        "Skin hero Su Lie. Formasi di utara, Kura-Kura Hitam, patuhi perintahku!"
+      ],
+      "若你战斗胜利2次，获得6{Energy}。": [
+        "If you win 2 Battles, gain 6 {Energy}.",
+        "Jika kamu menang dalam 2 Pertempuran, dapatkan 6 {Energy}."
+      ],
+      "若你拥有至少4个阵营的英雄，每回合获得5点神秘力量。": [
+        "If you have Heroes from at least 4 Factions, gain 5 Mysterious Power every Round.",
+        "Jika kamu memiliki Hero dari setidaknya 4 Faction, dapatkan 5 Kekuatan Misterius setiap Ronde."
+      ],
+      "若场上有至少4名无阵营英雄，每回合获得5点神秘力量。": [
+        "If at least 4 Factionless heroes are on the board, gain 5 Mysterious Power every Round.",
+        "Jika setidaknya ada 4 Hero Factionless di papan, dapatkan 5 Kekuatan Misterius setiap Ronde."
+      ],
+      "若场上英雄小于5名，每回合获得5点神秘力量。": [
+        "If there are fewer than 5 heroes on the board, gain 5 Mysterious Power every Round.",
+        "Jika ada kurang dari 5 hero di papan, dapatkan 5 Kekuatan Misterius setiap Ronde."
+      ],
+      "获取更多盲盒币": [
+        "Get More Blind Box Coins",
+        "Dapatkan Koin Blind Box Lagi"
+      ],
+      "获得1个猛虎擂台，每当<color=#FFE897>敌人在擂台范围内被击败时</color>，擂台永久为范围内的【三分】英雄额外提供10点物攻和法攻。每击败5次，擂台范围永久扩大1格（最多扩大3次）。": [
+        "Gain 1 Tiger Arena. Whenever <color=#FFE897>an enemy is defeated within the Arena's range</color>, the Arena permanently grants [Three Kingdoms] heroes inside it an extra 10 Physical & Magic ATK. Every 5 defeats permanently expand the Arena's range by 1 tile (up to 3 times).",
+        "Dapatkan 1 Tiger Arena. Setiap kali <color=#FFE897>musuh dikalahkan di dalam jangkauan Arena</color>, Arena secara permanen memberi hero [Three Kingdoms] di dalamnya tambahan 10 Physical & Magic ATK. Setiap 5 kekalahan memperluas jangkauan Arena secara permanen sebesar 1 petak (maks. 3 kali)."
+      ],
+      "获得{0}后领取": [
+        "Claim after getting {0}",
+        "Klaim setelah mendapat {0}"
+      ],
+      "获得“追风滑板”个性戳戳1天使用权，在定制系统中装配后可在组队房间内使用。": [
+        "Obtain 1-day Usage rights for the \"Wind-Chaser Skateboard\" Personalized Poke. Equip it in the Custom System to use it in team rooms.",
+        "Dapatkan hak pakai 1 hari untuk Personalized Poke \"Wind-Chaser Skateboard\". Pasang di Sistem Kustomisasi untuk menggunakannya di room tim."
+      ],
+      "获得“追风滑板”个性戳戳30天使用权，在定制系统中装配后可在组队房间内使用。": [
+        "Obtain 30-day Usage rights for the \"Wind-Chaser Skateboard\" Personalized Poke. Equip it in the Custom System to use it in team rooms.",
+        "Dapatkan hak pakai 30 hari untuk Personalized Poke \"Wind-Chaser Skateboard\". Pasang di Sistem Kustomisasi untuk menggunakannya di room tim."
+      ],
+      "获得“追风滑板”个性戳戳365天使用权，在定制系统中装配后可在组队房间内使用。": [
+        "Obtain 365-day Usage rights for the \"Wind-Chaser Skateboard\" Personalized Poke. Equip it in the Custom System to use it in team rooms.",
+        "Dapatkan hak pakai 365 hari untuk Personalized Poke \"Wind-Chaser Skateboard\". Pasang di Sistem Kustomisasi untuk menggunakannya di room tim."
+      ],
+      "获得“追风滑板”个性戳戳，使用后可一直生效，在定制系统中装配后可在组队房间内使用。": [
+        "Obtain the \"Wind-Chaser Skateboard\" Personalized Poke. Once used, it remains permanently active. Equip it in the Custom System to use it in team rooms.",
+        "Dapatkan Personalized Poke \"Wind-Chaser Skateboard\". Setelah digunakan, aktif secara permanen. Pasang di Sistem Kustomisasi untuk menggunakannya di room tim."
+      ],
+      "获得【狸明星生活观察】7天限时体验。": [
+        "Grants a 7-day trial of [Beaver Star Life Watch].",
+        "Memberikan uji coba [Beaver Star Life Watch] selama 7 hari."
+      ],
+      "获得所有大奖后领取": [
+        "Claim after getting every grand prize",
+        "Klaim setelah mendapat semua hadiah utama"
+      ],
+      "获得棋手自选礼包，可自选一名棋手，棋手价值": [
+        "Get a Chessplayer Selection Pack and choose one Chessplayer, worth ",
+        "Dapatkan Paket Pilihan Chessplayer dan pilih satu Chessplayer, senilai "
+      ],
+      "获得皮肤【赞萌露比】7天限时体验。": [
+        "Grants a 7-day trial of the [Zanmang Loopy] skin.",
+        "Memberikan uji coba skin [Zanmang Loopy] selama 7 hari."
+      ],
+      "萌力全开名片": [
+        "Full Cuteness Nameplate",
+        "Nameplate Full Cuteness"
+      ],
+      "落选": [
+        "Not Chosen",
+        "Tidak Terpilih"
+      ],
+      "被动：每当有敌人于擂台范围内被击败时，擂台永久额外提供10点物理和法术攻击力。": [
+        "Passive: Whenever an enemy is defeated within the arena, the arena permanently grants an additional 10 Physical and Magic Attack.",
+        "Pasif: Setiap kali musuh dikalahkan di dalam arena, arena secara permanen memberikan tambahan 10 Physical Attack dan Magic Attack."
+      ],
+      "解锁你的第一块个性战场，棋盘价值": [
+        "Unlock your first custom battlefield. Board worth ",
+        "Buka arena kustom pertamamu. Papan senilai "
+      ],
+      "解锁基金": [
+        "Unlock Fund",
+        "Buka Dana"
+      ],
+      "触发嬴律胜场激励，获得6能量。": [
+        "Ying Lu's Victory Incentive triggered: +6 Energy.",
+        "Victory Incentive Ying Lu terpicu: +6 Energy."
+      ],
+      "该卡通过效果锦囊等渠道获得，每局通过效果锦囊最多获得2张。": [
+        "This card is obtained through Effect Guides and other channels. Effect Guides give at most 2 per match.",
+        "Kartu ini diperoleh melalui Panduan Efek dan saluran lain. Panduan Efek memberi maksimal 2 per pertandingan."
+      ],
+      "该日记尚未解锁，继续旅行就能收集到它啦~": [
+        "This diary entry is still locked. Keep traveling to collect it!",
+        "Entri buku harian ini masih terkunci. Lanjutkan perjalanan untuk mendapatkannya!"
+      ],
+      "该格为<color=#98CBFF>奖励格</color>，当棋子路过该格时获得该格奖励": [
+        "This is a <color=#98CBFF>reward tile</color>. Your piece gets its reward when it passes",
+        "Ini <color=#98CBFF>petak hadiah</color>. Bidakmu mendapat hadiahnya saat melewatinya"
+      ],
+      "该格为<color=#98CBFF>彩蛋格</color>，当棋子落在该格时解锁对应的旅行日记": [
+        "This is a <color=#98CBFF>surprise tile</color>. Land on it to unlock its Travel Diary",
+        "Ini <color=#98CBFF>petak kejutan</color>. Berhenti di sini untuk membuka Buku Harian Perjalanannya"
+      ],
+      "请获得{0}后再领取": [
+        "Get {0} before you claim this",
+        "Dapatkan {0} sebelum mengklaim ini"
+      ],
+      "请选择前进的步数": [
+        "Choose how many steps to move",
+        "Pilih jumlah langkah"
+      ],
+      "请选择前进的道具类型": [
+        "Choose the item to move with",
+        "Pilih item untuk maju"
+      ],
+      "请选择禁用{0}个阵营或随机禁用": [
+        "Choose {0} Factions to ban, or ban at random",
+        "Pilih {0} Faction untuk di-ban, atau ban acak"
+      ],
+      "财星过境": [
+        "Fortune Star Passing",
+        "Fortune Star Passing"
+      ],
+      "购买<color={0}>{1}×{2}</color>，可获赠<color={3}>{4}×{5}</color>，可参与祈愿获得奖励！": [
+        "Buy <color={0}>{1}×{2}</color> to receive <color={3}>{4}×{5}</color> free and join the Wish for rewards!",
+        "Beli <color={0}>{1}×{2}</color> untuk mendapat bonus <color={3}>{4}×{5}</color> dan ikut Doa untuk hadiah!"
+      ],
+      "赛季最高达<color=#ffffff>{0}</color>可获得<color=#ffffff>{1}</color>": [
+        "Reach a season high of <color=#ffffff>{0}</color> to earn <color=#ffffff>{1}</color>",
+        "Capai rekor musim <color=#ffffff>{0}</color> untuk mendapatkan <color=#ffffff>{1}</color>"
+      ],
+      "赛季段位分享点赞": [
+        "Season Rank Share Likes",
+        "Suka untuk Share Rank Season"
+      ],
+      "赞萌露比Go！出发咯活动查看内容": [
+        "See the Zanmang Loopy Go! Let's Go event",
+        "Lihat event Zanmang Loopy Go! Let's Go"
+      ],
+      "赞萌露比·亚瑟": [
+        "Zanmang Loopy · Arthur",
+        "Zanmang Loopy · Arthur"
+      ],
+      "赞萌露比·亚连": [
+        "Zanmang Loopy · Allain",
+        "Zanmang Loopy · Allain"
+      ],
+      "赞萌露比·姬小满": [
+        "Zanmang Loopy · Mayene",
+        "Zanmang Loopy · Mayene"
+      ],
+      "赞萌露比·安琪拉": [
+        "Zanmang Loopy · Angela",
+        "Zanmang Loopy · Angela"
+      ],
+      "赞萌露比·安琪拉·隐藏款": [
+        "Zanmang Loopy · Angela · Secret",
+        "Zanmang Loopy · Angela · Rahasia"
+      ],
+      "赞萌露比·庄小鱼": [
+        "Zanmang Loopy · Zhuang Xiaoyu",
+        "Zanmang Loopy · Zhuang Xiaoyu"
+      ],
+      "赞萌露比·朵莉亚": [
+        "Zanmang Loopy · Dolia",
+        "Zanmang Loopy · Dolia"
+      ],
+      "赞萌露比·海诺": [
+        "Zanmang Loopy · Heino",
+        "Zanmang Loopy · Heino"
+      ],
+      "赞萌露比·海诺·隐藏款": [
+        "Zanmang Loopy · Heino · Secret",
+        "Zanmang Loopy · Heino · Rahasia"
+      ],
+      "赞萌露比·狂铁": [
+        "Zanmang Loopy · Biron",
+        "Zanmang Loopy · Biron"
+      ],
+      "赞萌露比·米莱狄": [
+        "Zanmang Loopy · Milady",
+        "Zanmang Loopy · Milady"
+      ],
+      "赞萌露比·艾琳": [
+        "Zanmang Loopy · Erin",
+        "Zanmang Loopy · Erin"
+      ],
+      "赞萌露比·艾琳·隐藏款": [
+        "Zanmang Loopy · Erin · Secret",
+        "Zanmang Loopy · Erin · Rahasia"
+      ],
+      "赞萌露比·莱西奥": [
+        "Zanmang Loopy · Alessio",
+        "Zanmang Loopy · Alessio"
+      ],
+      "赞萌露比·雅典娜": [
+        "Zanmang Loopy · Athena",
+        "Zanmang Loopy · Athena"
+      ],
+      "赞萌露比·露娜": [
+        "Zanmang Loopy · Luna",
+        "Zanmang Loopy · Luna"
+      ],
+      "赞萌露比·露娜·隐藏款": [
+        "Zanmang Loopy · Luna · Secret",
+        "Zanmang Loopy · Luna · Rahasia"
+      ],
+      "赞萌露比·马可波罗": [
+        "Zanmang Loopy · Marco Polo",
+        "Zanmang Loopy · Marco Polo"
+      ],
+      "赞萌露比专属": [
+        "Zanmang Loopy Exclusive",
+        "Eksklusif Zanmang Loopy"
+      ],
+      "赞萌露比主题蛋糕，把甜蜜奉上。赠送可增加 520 点亲密度。「甜蜜惊喜送达」": [
+        "A Zanmang Loopy themed cake, served with sweetness. Gift it to add 520 Intimacy. \"A sweet surprise, delivered\"",
+        "Kue bertema Zanmang Loopy, disajikan dengan manis. Hadiahkan untuk menambah 520 Intimacy. \"Kejutan manis telah tiba\""
+      ],
+      "赞萌露比印章": [
+        "Zanmang Loopy Stamp",
+        "Stempel Zanmang Loopy"
+      ],
+      "赞萌露比名片": [
+        "Zanmang Loopy Nameplate",
+        "Nameplate Zanmang Loopy"
+      ],
+      "赞萌露比商店Ⅰ": [
+        "Zanmang Loopy Shop I",
+        "Toko Zanmang Loopy I"
+      ],
+      "赞萌露比商店有奖励可兑换": [
+        "Rewards are available to exchange in the Zanmang Loopy Shop",
+        "Hadiah bisa ditukar di Toko Zanmang Loopy"
+      ],
+      "赞萌露比天幕": [
+        "Zanmang Loopy Sky Screen",
+        "Sky Screen Zanmang Loopy"
+      ],
+      "赞萌露比巧克力棒": [
+        "Zanmang Loopy Chocolate Bar",
+        "Cokelat Batang Zanmang Loopy"
+      ],
+      "赞萌露比日落海盲盒机道具，可用于拆盲盒使用，可提示一条当盒表情的英雄信息，包括职业、品阶、词条等。": [
+        "Zanmang Loopy Sunset Blind Box Machine item. Reveals one clue about the Hero Emote in a box, such as Class, Tier or Trait.",
+        "Item Blind Box Machine Sunset Zanmang Loopy. Mengungkap satu petunjuk Hero Emote di dalam kotak, seperti Class, Tier atau Trait."
+      ],
+      "赞萌露比日落海盲盒机道具，可用于拆盲盒使用，帮助排除一个错误信息。（建议优先使用提示卡）": [
+        "Zanmang Loopy Sunset Blind Box Machine item. Rules out one incorrect clue about a box. (Use a Hint Card first)",
+        "Item Blind Box Machine Sunset Zanmang Loopy. Mengeliminasi satu petunjuk yang salah tentang kotak. (Gunakan Hint Card dulu)"
+      ],
+      "赞萌露比日落海盲盒机道具，可用于拆盲盒使用，直接揭示本盒内是什么具体的英雄表情。": [
+        "Zanmang Loopy Sunset Blind Box Machine item. Reveals the exact Hero Emote inside a box.",
+        "Item Blind Box Machine Sunset Zanmang Loopy. Mengungkap Hero Emote yang tepat di dalam kotak."
+      ],
+      "赞萌露比点击特效": [
+        "Zanmang Loopy Tap Effect",
+        "Efek Ketukan Zanmang Loopy"
+      ],
+      "赞萌露比狂热粉": [
+        "Zanmang Loopy Superfan",
+        "Zanmang Loopy Superfan"
+      ],
+      "赞萌露比珍传祈愿上线": [
+        "Zanmang Loopy Heirloom Wish now open",
+        "Doa Heirloom Zanmang Loopy telah dibuka"
+      ],
+      "赞萌露比祈愿即将下线": [
+        "Zanmang Loopy Wish ends soon",
+        "Doa Zanmang Loopy segera berakhir"
+      ],
+      "赞萌露比祈愿币Ⅰ": [
+        "Zanmang Loopy Wish Coin I",
+        "Koin Doa Zanmang Loopy I"
+      ],
+      "赞萌露比祈愿获取": [
+        "From the Zanmang Loopy Wish",
+        "Dari Doa Zanmang Loopy"
+      ],
+      "赞萌露比积分Ⅰ": [
+        "Zanmang Loopy Points I",
+        "Poin Zanmang Loopy I"
+      ],
+      "赞萌露比豪华蛋糕": [
+        "Zanmang Loopy Deluxe Cake",
+        "Kue Mewah Zanmang Loopy"
+      ],
+      "赞萌露比财星掠屏登场。": [
+        "The Zanmang Loopy Fortune Star sweeps across the screen.",
+        "Fortune Star Zanmang Loopy melintas di layar."
+      ],
+      "赞萌露比高光表情": [
+        "Zanmang Loopy Highlight Emote",
+        "Highlight Emote Zanmang Loopy"
+      ],
+      "跳至战场角落蓄力戳出贯穿战场的重棍，对路径上的敌人造成<color=#dfa15e>[0]点物理伤害</color><color=#dfa15e>（[1]+[2]%物理攻击力）</color>，随后跳向最近敌人施展劈棍，造成<color=#dfa15e>[3]点物理伤害</color><color=#dfa15e>（[4]+[5]%物理攻击力）</color>，期间<color=#ffffffbf>免控</color>并且蓄力重棍时受到伤害降低<color=#ffffffbf>[6]%</color>": [
+        "Leaps to the corner of the Battlefield and charges a heavy staff thrust that pierces the Battlefield, dealing <color=#dfa15e>[0] Physical Damage</color><color=#dfa15e> ([1]+[2]% Physical Attack)</color> to enemies along the path, then leaps at the nearest enemy with a staff cleave, dealing <color=#dfa15e>[3] Physical Damage</color><color=#dfa15e> ([4]+[5]% Physical Attack)</color>. Meanwhile gains <color=#ffffffbf>Control Immunity</color> and takes <color=#ffffffbf>[6]%</color> less damage while charging the thrust",
+        "Melompat ke sudut Battlefield dan mengisi daya tusukan tongkat berat yang menembus Battlefield, memberi <color=#dfa15e>[0] Physical Damage</color><color=#dfa15e> ([1]+[2]% Physical Attack)</color> ke musuh di jalur, lalu melompat ke musuh terdekat dengan tebasan tongkat, memberi <color=#dfa15e>[3] Physical Damage</color><color=#dfa15e> ([4]+[5]% Physical Attack)</color>. Selama itu <color=#ffffffbf>Kebal Kontrol</color> dan menerima damage <color=#ffffffbf>[6]%</color> lebih kecil saat mengisi daya tusukan"
+      ],
+      "跳至战场角落蓄力戳出贯穿战场的重棍，对路径上的敌人造成[1671033p1q1]+[1671033p1q2/100]%物理攻击力的物理伤害，随后跳向最近敌人施展劈棍，造成[1671034p1q1]+[1671034p1q2/100]%物理攻击力的物理伤害，期间免控并且蓄力重棍时受到伤害降低[167136p1q2/100]%": [
+        "Leaps to the corner of the Battlefield and charges a heavy staff thrust that pierces the Battlefield, dealing [1671033p1q1]+[1671033p1q2/100]% Physical Attack Physical Damage to enemies along the path, then leaps at the nearest enemy with a staff cleave, dealing [1671034p1q1]+[1671034p1q2/100]% Physical Attack Physical Damage. Meanwhile gains Control Immunity and takes [167136p1q2/100]% less damage while charging the thrust",
+        "Melompat ke sudut Battlefield dan mengisi daya tusukan tongkat berat yang menembus Battlefield, memberi [1671033p1q1]+[1671033p1q2/100]% Physical Attack Physical Damage ke musuh di jalur, lalu melompat ke musuh terdekat dengan tebasan tongkat, memberi [1671034p1q1]+[1671034p1q2/100]% Physical Attack Physical Damage. Selama itu Kebal Kontrol dan menerima damage [167136p1q2/100]% lebih kecil saat mengisi daya tusukan"
+      ],
+      "跳至战场角落蓄力戳出贯穿战场的重棍，造成100+700%物理攻击力的物理伤害；最后跳向最近敌人施展劈棍，造成100+500%物理攻击力的物理伤害": [
+        "Leaps to the corner of the Battlefield and charges a heavy staff thrust that pierces the Battlefield, dealing 100+700% Physical Attack Physical Damage; finally leaps at the nearest enemy with a staff cleave, dealing 100+500% Physical Attack Physical Damage",
+        "Melompat ke sudut Battlefield dan mengisi daya tusukan tongkat berat yang menembus Battlefield, memberi 100+700% Physical Attack Physical Damage; terakhir melompat ke musuh terdekat dengan tebasan tongkat, memberi 100+500% Physical Attack Physical Damage"
+      ],
+      "跳至战场角落蓄力戳出贯穿战场的重棍，随后跳向最近敌人施展劈棍，期间免控并且蓄力重棍时受到伤害降低": [
+        "Leaps to a corner of the Battlefield and charges a heavy staff thrust that pierces it, then leaps at the nearest enemy with a staff cleave. Meanwhile gains Control Immunity and takes less damage while charging the thrust",
+        "Melompat ke sudut Battlefield dan mengisi daya tusukan tongkat berat yang menembusnya, lalu melompat ke musuh terdekat dengan tebasan tongkat. Selama itu Kebal Kontrol dan menerima damage lebih kecil saat mengisi daya tusukan"
+      ],
+      "输入昵称搜索好友（可赠送成长之路{0}级以上的好友，天幕及珍传皮肤共计可赠{1}/{2}）": [
+        "Search by nickname (friends at Growth Path Level {0} or higher can receive gifts; Sky Screens and Heirloom Skins left to gift: {1}/{2})",
+        "Cari dengan nama panggilan (hadiah bisa dikirim ke teman dengan Growth Path Level {0} ke atas; sisa hadiah Sky Screen dan Skin Heirloom: {1}/{2})"
+      ],
+      "返回榜单": [
+        "Back to Leaderboard",
+        "Kembali ke Leaderboard"
+      ],
+      "连胜播报": [
+        "Win Streak Announcement",
+        "Pengumuman Win Streak"
+      ],
+      "连胜王播报": [
+        "Win Streak King Announcement",
+        "Pengumuman Win Streak King"
+      ],
+      "追风滑板": [
+        "Wind-Chaser Skateboard",
+        "Wind-Chaser Skateboard"
+      ],
+      "送联动皮肤": [
+        "Free Collab Skin",
+        "Skin Kolaborasi Gratis"
+      ],
+      "通过效果牌或神性词条可将英雄幻形为装备。": [
+        "Heroes can be transformed into equipment via Effect Cards or the Divinity trait.",
+        "Hero dapat diubah menjadi equipment melalui Kartu Efek atau sifat Divinity."
+      ],
+      "部分权益剩余时间": [
+        "Time left on some perks",
+        "Sisa waktu sebagian keuntungan"
+      ],
+      "铠和露娜共战时，铠首次释放技能后，露娜可<color=#99DEB0>无限释放技能</color>，持续<color=#99DEB0>8秒</color>。露娜每次释放技能，获得<color=#99DEB0>2%</color>临时法术攻击力，铠提升<color=#99DEB0>50%攻击速度、5等级</color>。铠或露娜战败时，另一方获得相当于对方等级<color=#99DEB0>70%</color>的永久等级（英雄阵亡也可触发）。": [
+        "When Kaizer and Luna fight together, after Kaizer's first skill cast, Luna can <color=#99DEB0>cast skills infinitely</color> for <color=#99DEB0>8s</color>. Each time Luna casts a skill, she gains <color=#99DEB0>2%</color> temporary Magic ATK, while Kaizer gains <color=#99DEB0>50% Attack Speed and 5 levels</color>. When Kaizer or Luna falls, the other permanently gains levels equal to <color=#99DEB0>70%</color> of their partner's level (also triggers on hero death).",
+        "Saat Kaizer dan Luna bertarung bersama, setelah Kaizer menggunakan skill pertama kalinya, Luna dapat <color=#99DEB0>menggunakan skill tanpa batas</color> selama <color=#99DEB0>8 detik</color>. Setiap kali Luna menggunakan skill, ia memperoleh <color=#99DEB0>2%</color> Magic ATK sementara, sedangkan Kaizer memperoleh <color=#99DEB0>50% Attack Speed dan 5 level</color>. Saat Kaizer atau Luna kalah, pasangannya memperoleh level permanen sebesar <color=#99DEB0>70%</color> dari level pasangannya (juga terpicu saat hero gugur)."
+      ],
+      "队友在冲大结果": [
+        "A teammate is still going for the big win",
+        "Rekan tim masih mengejar kemenangan besar"
+      ],
+      "限时皮肤优惠券": [
+        "Limited-Time Skin Coupon",
+        "Kupon Skin Waktu Terbatas"
+      ],
+      "限时祈愿获取": [
+        "From a limited-time Wish",
+        "Dari Doa waktu terbatas"
+      ],
+      "随机步数道具": [
+        "Random Step Item",
+        "Item Langkah Acak"
+      ],
+      "随机选中": [
+        "Randomly Chosen",
+        "Terpilih Acak"
+      ],
+      "集齐13个英雄的高光表情，可激活阵营高光": [
+        "Collect Highlight Emotes for all 13 Heroes to activate Faction Highlight",
+        "Kumpulkan Highlight Emote untuk semua 13 Hero untuk mengaktifkan Faction Highlight"
+      ],
+      "集齐激活阵营高光 <color=#38FFFFFF>{0}</color>/{1}": [
+        "Collect to Activate Faction Highlight <color=#38FFFFFF>{0}</color>/{1}",
+        "Kumpulkan untuk Mengaktifkan Faction Highlight <color=#38FFFFFF>{0}</color>/{1}"
+      ],
+      "集齐赞萌露比1个皮肤、1个天幕、1个胜利特效、1个点击特效、1个头像、1个头像框、1个聊天气泡和2个表情": [
+        "Collect 1 Zanmang Loopy skin, 1 Sky Screen, 1 Victory Effect, 1 Tap Effect, 1 Avatar, 1 Avatar Frame, 1 Chat Bubble and 2 Emotes",
+        "Kumpulkan 1 skin, 1 Sky Screen, 1 Efek Kemenangan, 1 Efek Ketukan, 1 Avatar, 1 Bingkai Avatar, 1 Chat Bubble, dan 2 Emote Zanmang Loopy"
+      ],
+      "集齐赞萌露比日落海高光表情13个普通款、4个隐藏款": [
+        "Collect all 13 standard and 4 secret Zanmang Loopy Sunset Highlight Emotes",
+        "Kumpulkan seluruh 13 varian standar dan 4 varian rahasia Highlight Emote Sunset Zanmang Loopy"
+      ],
+      "露比盲盒": [
+        "Loopy Blind Box",
+        "Loopy Blind Box"
+      ],
+      "露比表情商城": [
+        "Loopy Emote Shop",
+        "Toko Emote Loopy"
+      ],
+      "风息": [
+        "Wind's Breath",
+        "Embusan Angin"
+      ],
+      "首次端盒赠送<color=#38FFFFFF>显示卡</color>": [
+        "First full-set opening grants <color=#38FFFFFF>Reveal Card</color>",
+        "Pembukaan set penuh pertama memberi <color=#38FFFFFF>Reveal Card</color>"
+      ],
+      "高光分享点赞": [
+        "Highlight Share Likes",
+        "Suka untuk Share Highlight"
+      ],
+      "高光表情盲盒机即将下线": [
+        "Highlight Emote Blind Box Machine closing soon",
+        "Blind Box Machine Highlight Emote segera tutup"
+      ],
+      "高光表情碎片": [
+        "Highlight Emote Fragment",
+        "Fragmen Highlight Emote"
+      ],
+      "高光表情碎片，可用于兑换英雄高光表情": [
+        "Highlight Emote Fragments can be exchanged for Hero Highlight Emotes",
+        "Fragmen Highlight Emote bisa ditukar dengan Highlight Emote Hero"
+      ],
+      "高票当选": [
+        "Most Votes",
+        "Suara Terbanyak"
+      ],
+      "默认使用阵容推荐": [
+        "Use recommended lineup by default",
+        "Gunakan lineup rekomendasi secara default"
+      ],
+      "（已拥有）": [
+        " (Owned)",
+        " (Dimiliki)"
+      ],
+      "，可兑换奖励": [
+        ", can exchange for rewards",
+        ", bisa ditukar dengan hadiah"
+      ],
+      "，差<color=#98CBFFFF>{0}</color>换{1}": [
+        ", <color=#98CBFFFF>{0}</color> more needed for {1}",
+        ", perlu <color=#98CBFFFF>{0}</color> lagi untuk {1}"
+      ],
+      "，是否兑换{0}？": [
+        ". Exchange for {0}?",
+        ". Tukar {0}?"
+      ],
+      "30元享12倍返利": [
+        "30 Yuan for a 12x Rebate",
+        "30 Yuan untuk Rabat 12x"
+      ],
+      "新手六选一": [
+        "Newbie Pick: 1 of 6",
+        "Pilihan Pemula: 1 dari 6"
+      ],
+      "原价488点券闹闹皮肤": [
+        "Naonao Skin, was 488 Coupons",
+        "Skin Naonao, semula 488 Coupons"
+      ],
+      "金库": [
+        "Vault",
+        "Brankas"
+      ],
+      "赛季超值必买！": [
+        "Best Value of the Season!",
+        "Paling Hemat Musim Ini!"
+      ],
+      "原价328点券，新手折扣120点券": [
+        "Was 328 Coupons, 120 Coupons for Newbies",
+        "Semula 328 Coupons, 120 Coupons untuk Pemula"
+      ],
+      "折扣": [
+        "Discount",
+        "Diskon"
+      ],
+      "送史诗棋盘": [
+        "Free Epic Chessboard",
+        "Gratis Papan Catur Epik"
+      ],
+      "18元解锁300点券": [
+        "Unlock 300 Coupons for 18 Yuan",
+        "Buka 300 Coupons seharga 18 Yuan"
+      ],
+      "首购皮肤立减388点券": [
+        "388 Coupons Off Your First Skin",
+        "Diskon 388 Coupons untuk Skin Pertama"
+      ]
+    }
   }
 ]

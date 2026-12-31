@@ -8,7 +8,7 @@ See the [2026-12-16 Flutter sandbox event](../01-capture/events/2026-12-16-flutt
 
 ## Read QtsVFS payloads with the Rust tools
 
-The Python QtsVFS pipeline is retired. Read staged bytes back with `census_catalog` and its `--overlay <staged-dir>` option ([full command](../../../runbooks/diagnose-untranslated.md)), and inspect single assets with `browse_assets`, `render_texture`, or `extra_text_candidates` (all `hokace-core` binaries). The old Python reader hid an import failure as an unreadable asset, so treat an "unreadable" result as a tool problem until a second tool agrees.
+The Python QtsVFS pipeline is retired. To check staged text, run `census_catalog` with `--overlay <staged-dir>` ([full command](../../../runbooks/diagnose-untranslated.md)). It writes a report of the text that is still Chinese, not the staged bytes. Code that needs the bytes calls `qts_relocate::read_raw`. Inspect single assets with `browse_assets`, `render_texture`, or `extra_text_candidates` (all `hokace-core` binaries). The old Python reader hid an import failure as an unreadable asset, so treat an "unreadable" result as a tool problem until a second tool agrees.
 
 See the [2026-12-10 isolated-python event](../01-capture/events/2026-12-10-isolated-python-read-raw.md).
 
