@@ -14,6 +14,7 @@ use std::{
 use flutter_rust_bridge::frb;
 use hokace_core::{
     adb_device::{AdbDevice, ProcessRunner, patch_error},
+    android_host::worker_status::WorkerStep,
     game_data_pull::PullHost,
     patch_session::{OwnedControl, OwnedRun},
     patcher_core::{
@@ -174,9 +175,25 @@ struct BridgeWorkflowHost {
     run_id: String,
     free_space_override_bytes: Option<u64>,
     apk_step_active: bool,
+    /// The step line logged last: a step can start more than once.
+    logged_step: &'static str,
 }
 
 impl BridgeWorkflowHost {
+    fn log_line(&self, line: &str) {
+        let _ = self.sink.add(JobEvent::Log {
+            message: line.to_owned(),
+        });
+    }
+
+    /// Name the step that starts, as the Android worker does in its log.
+    fn log_step(&mut self, line: &'static str) {
+        if self.logged_step != line {
+            self.logged_step = line;
+            self.log_line(line);
+        }
+    }
+
     fn check_boundary(&self) -> Result<(), PyError> {
         let (stop, close) = self.control.flags();
         if stop {
@@ -234,12 +251,13 @@ impl PreparationHost for BridgeWorkflowHost {
     }
 
     fn log(&mut self, message: String) {
-        let _ = self.sink.add(JobEvent::Log { message });
+        self.log_line(&message);
     }
 
     fn progress(&mut self, done: usize, total: usize) -> Result<(), PyError> {
         if !self.apk_step_active {
             self.apk_step_active = true;
+            self.log_step(WorkerStep::PREPARING_APKS);
             let _ = self.sink.add(JobEvent::Step {
                 key: "apk".to_owned(),
                 state: "active".to_owned(),
@@ -264,6 +282,7 @@ impl PreparationHost for BridgeWorkflowHost {
 
 impl PullHost for BridgeWorkflowHost {
     fn status(&mut self, detail: &str) {
+        self.log_step("Reading the game data from the phone");
         let _ = self.sink.add(JobEvent::Step {
             key: "pull".to_owned(),
             state: "active".to_owned(),
@@ -282,9 +301,7 @@ impl PullHost for BridgeWorkflowHost {
     }
 
     fn log(&mut self, line: &str) {
-        let _ = self.sink.add(JobEvent::Log {
-            message: line.to_owned(),
-        });
+        self.log_line(line);
     }
 
     fn available_space(&mut self, session: &Path) -> Result<u64, PyError> {
@@ -312,6 +329,7 @@ impl BuildHost for BridgeWorkflowHost {
     }
 
     fn start(&mut self, detail: &str) {
+        self.log_step(WorkerStep::BUILDING_TRANSLATION);
         let _ = self.sink.add(JobEvent::Step {
             key: "translate".to_owned(),
             state: "active".to_owned(),
@@ -323,16 +341,12 @@ impl BuildHost for BridgeWorkflowHost {
     }
 
     fn progress(&mut self, line: &str) -> Result<(), PyError> {
-        let _ = self.sink.add(JobEvent::Log {
-            message: line.to_owned(),
-        });
+        self.log_line(line);
         self.check_boundary()
     }
 
     fn log(&mut self, line: &str) {
-        let _ = self.sink.add(JobEvent::Log {
-            message: line.to_owned(),
-        });
+        self.log_line(line);
     }
 
     fn done(&mut self, detail: &str) {
@@ -347,6 +361,7 @@ impl BuildHost for BridgeWorkflowHost {
     }
 
     fn apply_start(&mut self) {
+        self.log_step("Applying package files");
         let _ = self.sink.add(JobEvent::Step {
             key: "install".to_owned(),
             state: "active".to_owned(),
@@ -750,6 +765,7 @@ pub fn windows_run_phone_workflow(
         run_id: String::new(),
         free_space_override_bytes: request.free_space_override_bytes,
         apk_step_active: false,
+        logged_step: "",
     };
     let boundary_control = Arc::clone(&control);
     let mut boundary = move || -> Result<(), PyError> {
@@ -791,16 +807,14 @@ pub fn windows_run_phone_workflow(
             let _ = select_sink.add(JobEvent::Log {
                 message: format!("Working folder: {}", work.display()),
             });
-            let _ = select_sink.add(JobEvent::Log {
-                message: if remove {
-                    "Removing the translation".to_owned()
-                } else {
-                    match language {
+            if !remove {
+                let _ = select_sink.add(JobEvent::Log {
+                    message: match language {
                         BridgeLanguage::En => "Language: English".to_owned(),
                         BridgeLanguage::Id => "Language: Bahasa Indonesia".to_owned(),
-                    }
-                },
-            });
+                    },
+                });
+            }
             if let Some(serial) = selected_serial
                 && !serial.trim().is_empty()
             {

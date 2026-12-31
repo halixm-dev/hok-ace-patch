@@ -20,6 +20,7 @@ use super::{
     session_cleanup::{SessionCleanup, link_targets},
     storage_budget::{free_space_label, replaced_game_apks_report, require_available_with},
     worker::{AndroidWorker, PackageMetadataProvider},
+    worker_status::WorkerStep,
 };
 use crate::{
     android_stores::{
@@ -395,7 +396,7 @@ impl<'a> ApkPreparation<'a> {
         let engine = self.host.platform.engine()?;
         self.host.engine.preflight(&engine)?;
         proceed()?;
-        self.report("Preparing normal and access APKs using the stable game key");
+        self.report(WorkerStep::PREPARING_APKS);
         let built = self
             .host
             .engine

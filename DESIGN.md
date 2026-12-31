@@ -162,7 +162,7 @@ Use green only for a result that the patcher verified.
 | Instructions and details | Commissioner Regular (14) |
 | Labels | Commissioner SemiBold (12), 0.025 em tracking |
 | Controls | Commissioner SemiBold (14) |
-| Activity log | Fragment Mono Regular (12). An empty log stays blank. |
+| Activity log | Fragment Mono Regular (12). An empty log stays blank. Each line starts with its time, `HH:MM:SS`. |
 
 Ace Heading is a static Hubot Sans instance with a separate font name. Barlow Condensed ExtraBold (32)
 is bundled as the `title` token, which no screen uses now. The wordmark was drawn from the supplied
@@ -227,6 +227,8 @@ or at a large text scale. Show the drive's free space only when it is too low.
 
 Progress bars are 8 px high and rounded, `panel-bottom` on `surface-subtle`. Log boxes are white with a
 fine border and a scrollbar. A log follows new lines and stops while the player reads back.
+On Android the cards after a run keep its log in a **Patching activity** disclosure row, open only after a
+failure. The clock stands still while the player downloads or answers.
 
 ### Menu
 

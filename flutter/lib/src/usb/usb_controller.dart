@@ -10,6 +10,7 @@ import '../generated/strings.g.dart';
 import '../pc/pc_controller.dart';
 import '../platform/windows_host.dart';
 import '../settings/app_settings.dart';
+import '../shared/activity_log.dart';
 import 'adb_driver.dart';
 
 const List<String> usbStepKeys = [
@@ -300,14 +301,15 @@ class UsbController extends ChangeNotifier {
     this.freeSpaceOverrideBytes,
     this.producerJsonOverride,
     this.adbPathOverride,
-    this.onLog,
+    ValueChanged<String>? onLog,
   })  : _bridge = bridge,
         _host = host,
         _settings = settings,
         _environment = environment,
         _driverInstaller =
             driverInstaller ?? WindowsAdbDriverInstaller(bridge: bridge),
-        _workDir = environment.defaultWorkDir;
+        _workDir = environment.defaultWorkDir,
+        _log = ActivityLog(onLine: onLog);
 
   final BridgeClient _bridge;
   final HostPlatform _host;
@@ -315,8 +317,6 @@ class UsbController extends ChangeNotifier {
   final AppEnvironment _environment;
   final AdbDriverInstaller _driverInstaller;
 
-  /// Each log line, for the log kept on disk.
-  final ValueChanged<String>? onLog;
   final VoidCallback? onForcePhone;
   final ValueChanged<String>? onSyncWorkDir;
   final ValueChanged<AceLocale>? onSyncLocale;
@@ -354,8 +354,9 @@ class UsbController extends ChangeNotifier {
   String? _activeJobId;
   int _jobCounter = 0;
   UsbPromptRequest? _activePrompt;
+  String _runText = '';
   Timer? _pollTimer;
-  final List<String> _logs = <String>[];
+  final ActivityLog _log;
 
   String get workDir => _workDir;
   AceLocale get language => _language;
@@ -383,7 +384,7 @@ class UsbController extends ChangeNotifier {
   int? get freeBytes => _freeBytes;
   bool get holdsDelta => _holdsDelta;
   UsbPromptRequest? get activePrompt => _activePrompt;
-  String get logText => _logs.join('\n');
+  String get logText => _log.text;
 
   bool get _externalBusy => onCheckExternalBusy?.call() ?? false;
 
@@ -481,13 +482,8 @@ class UsbController extends ChangeNotifier {
       _ => null,
     };
     if (step != null) {
-      onLog?.call(step);
+      _log.note(step);
     }
-  }
-
-  void _appendLog(String line) {
-    _logs.add(line);
-    onLog?.call(line);
   }
 
   Future<void> initialize({
@@ -560,7 +556,7 @@ class UsbController extends ChangeNotifier {
           values: {'detail': pending[0].root},
           detail: pending[0].root,
         );
-        _appendLog('\nFAILED: ${pending[0].root}');
+        _log.end(ActivityOutcome.failed, pending[0].root);
         notifyListeners();
       } else {
         notifyListeners();
@@ -572,7 +568,7 @@ class UsbController extends ChangeNotifier {
       onForcePhone?.call();
       _resultKind = UsbResultKind.failed;
       _error = PcErrorInfo.fromBridgeError(err);
-      _appendLog('\nFAILED: ${err.detail}');
+      _log.end(ActivityOutcome.failed, err.detail);
       notifyListeners();
       return true;
     }
@@ -689,10 +685,10 @@ class UsbController extends ChangeNotifier {
     try {
       final code = await _driverInstaller.install();
       _driverResultCode = code;
-      _appendLog('Universal ADB Driver installer exited with code $code.');
+      _log.add('Universal ADB Driver installer exited with code $code.');
     } catch (err) {
       _driverResultCode = -1;
-      _appendLog(err.toString());
+      _log.add(err.toString());
     } finally {
       _driverBusy = false;
       notifyListeners();
@@ -725,7 +721,7 @@ class UsbController extends ChangeNotifier {
       _pendingWork = true;
       _resultKind = UsbResultKind.failed;
       _error = PcErrorInfo.fromBridgeError(err);
-      _appendLog('\nFAILED: ${err.detail}');
+      _log.end(ActivityOutcome.failed, err.detail);
       notifyListeners();
       return;
     }
@@ -750,7 +746,7 @@ class UsbController extends ChangeNotifier {
         stateDir: _environment.effectiveStateDir,
       );
       for (final root in removed) {
-        _appendLog('Aborted missing saved work record: $root');
+        _log.add('Aborted missing saved work record: $root');
       }
       _resultKind = null;
       _error = null;
@@ -762,7 +758,7 @@ class UsbController extends ChangeNotifier {
       _pendingWork = true;
       _resultKind = UsbResultKind.failed;
       _error = PcErrorInfo.fromBridgeError(err);
-      _appendLog('\nFAILED: ${err.detail}');
+      _log.end(ActivityOutcome.failed, err.detail);
       notifyListeners();
     }
   }
@@ -791,6 +787,12 @@ class UsbController extends ChangeNotifier {
     _operationLine = '';
     _progressFraction = 0.0;
     _activePrompt = null;
+    _runText = recoveryOnly
+        ? 'recover saved work'
+        : remove
+        ? 'remove translation'
+        : 'add translation';
+    _log.start(_runText);
     notifyListeners();
 
     final request = WindowsPhoneRequest(
@@ -820,7 +822,7 @@ class UsbController extends ChangeNotifier {
         _logStep(event);
         switch (event) {
           case JobEvent_Log(:final message):
-            _appendLog(message);
+            _log.add(message);
             notifyListeners();
           case JobEvent_Status(:final status):
             _operationLine = status;
@@ -894,6 +896,11 @@ class UsbController extends ChangeNotifier {
               kind: kind,
               planJson: planJson,
             );
+            _log.pause(switch (kind) {
+              BridgePromptKind.setupConsent =>
+                'the player must agree to the first setup',
+              BridgePromptKind.downloadsWait => 'the game must finish its update',
+            });
             notifyListeners();
           case JobEvent_Completed(:final reportJson):
             completed = true;
@@ -910,12 +917,14 @@ class UsbController extends ChangeNotifier {
         }
       }
       if (!completed) {
+        const detail = 'Workflow stream ended unexpectedly';
         _resultKind = UsbResultKind.failed;
         _error = const PcErrorInfo(
           keys: ['unexpected_error'],
           values: {},
-          detail: 'Workflow stream ended unexpectedly',
+          detail: detail,
         );
+        _log.end(ActivityOutcome.failed, detail);
       }
     } on BridgeError catch (err) {
       _activePrompt = null;
@@ -928,7 +937,7 @@ class UsbController extends ChangeNotifier {
         values: {'detail': err.toString()},
         detail: err.toString(),
       );
-      _appendLog('\nFAILED: $err');
+      _log.end(ActivityOutcome.failed, '$err');
     } finally {
       _busy = false;
       _activeJobId = null;
@@ -953,7 +962,7 @@ class UsbController extends ChangeNotifier {
       _resultKind = null;
       _foreignBase = false;
       _error = null;
-      _appendLog(strings.nothingLeftToRecoverClick);
+      _log.end(ActivityOutcome.finished, 'nothing left to recover');
       return;
     }
     _pendingStop = false;
@@ -971,8 +980,9 @@ class UsbController extends ChangeNotifier {
       final count = removedList is List ? removedList.length : 0;
       _resultKind = UsbResultKind.removed;
       _removedCount = count;
-      _appendLog(
-        '\nSUCCESS: translation removed, $count original game files restored',
+      _log.end(
+        ActivityOutcome.finished,
+        translationRemovedDetail(count),
       );
       return;
     }
@@ -988,9 +998,14 @@ class UsbController extends ChangeNotifier {
       skippedTables: skippedTables,
       skippedTextures: skippedTextures,
     );
-    _appendLog(
-      '\nSUCCESS: $textTables text tables and $appliedTextures images applied, '
-      '$skippedTables text tables and $skippedTextures images skipped',
+    _log.end(
+      ActivityOutcome.finished,
+      translationAddedDetail(
+        textTables: textTables,
+        appliedTextures: appliedTextures,
+        skippedTables: skippedTables,
+        skippedTextures: skippedTextures,
+      ),
     );
   }
 
@@ -1002,13 +1017,14 @@ class UsbController extends ChangeNotifier {
       _resultKind = UsbResultKind.cancelled;
       _pendingStop = false;
       _error = null;
-      _appendLog('\nSTOPPED: consistency verified');
+      _log.end(ActivityOutcome.stopped, stoppedSafelyDetail);
       return;
     }
     _resultKind = UsbResultKind.failed;
     _error = PcErrorInfo.fromBridgeError(error);
-    _appendLog('\nFAILED: ${error.detail}');
-    onLog?.call('failed with ${error.keys.join(', ')}');
+    _log
+      ..end(ActivityOutcome.failed, error.detail)
+      ..note('failed with ${error.keys.join(', ')}');
   }
 
   Future<void> _reconcileAfterRun() async {
@@ -1033,6 +1049,9 @@ class UsbController extends ChangeNotifier {
       return;
     }
     _activePrompt = null;
+    if (approved) {
+      _log.resume(_runText);
+    }
     notifyListeners();
     await _bridge.respondWindowsPrompt(
       jobId: prompt.jobId,
@@ -1060,7 +1079,7 @@ class UsbController extends ChangeNotifier {
         _operationLine = strings.waitingOperationBoundary;
       }
     } catch (err) {
-      _appendLog(err.toString());
+      _log.add(err.toString());
       _operationLine = strings.controlSaveFailed;
     }
     notifyListeners();
@@ -1083,7 +1102,7 @@ class UsbController extends ChangeNotifier {
           }
         } catch (err) {
           _closing = false;
-          _appendLog(err.toString());
+          _log.add(err.toString());
           _operationLine = strings.controlSaveFailed;
         }
       }

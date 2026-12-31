@@ -686,6 +686,14 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 50));
         expect(find.text(en.workStopped), findsOneWidget);
+        // The clock stood still at both prompts.
+        expect(
+          find.textContaining(
+            RegExp(r'Waiting after .*first setup[\s\S]*Continued: add translation[\s\S]*'
+                r'Waiting after .*update[\s\S]*Continued: add translation'),
+          ),
+          findsOneWidget,
+        );
 
         // Trigger Remove confirmation dialog.
         await tester.ensureVisible(find.text('Remove translation'));
@@ -779,6 +787,7 @@ void main() {
     });
 
     test('infers removal completion on resumed run and tracks all 7 steps', () async {
+      final kept = <String>[];
       final temp = await Directory.systemTemp.createTemp('usb_steps_test_');
       try {
         final bridge = _MockUsbBridge()..usbStatus = 'device';
@@ -795,11 +804,15 @@ void main() {
             stateDir: temp.path,
           ),
           driverInstaller: _FakeDriverInstaller(),
+          onLog: kept.add,
         );
         await controller.initialize(workDir: temp.path, language: AceLocale.en);
 
         final runFuture = controller.start(strings: en, remove: false);
         await Future<void>.delayed(Duration.zero);
+        bridge.activeStream!.add(
+          const JobEvent.log(message: '  pulled 3.1 MB instead of the whole layer'),
+        );
 
         for (final (key, expectedIndex) in const [
           ('access', 2),
@@ -826,6 +839,17 @@ void main() {
 
         expect(controller.resultKind, equals(UsbResultKind.removed));
         expect(controller.removedCount, equals(2));
+        final [started, pulled, ended] = controller.logText.split('\n');
+        expect(started, matches(r'^\d\d:\d\d:\d\d  Started: add translation$'));
+        expect(pulled, matches(r'^\d\d:\d\d:\d\d    pulled 3\.1 MB'));
+        expect(
+          ended,
+          matches(
+            r'^\d\d:\d\d:\d\d  Finished in 0:0\d: translation removed, 2 original',
+          ),
+        );
+        // The screen shows steps in other ways; the log on disk names them.
+        expect(kept, contains('step restore active '));
       } finally {
         await temp.delete(recursive: true);
       }

@@ -699,7 +699,7 @@ void main() {
         ),
       );
       await Future<void>.delayed(Duration.zero);
-      expect(controller.liveMessages, <String>[
+      expect(controller.logText.split('\n'), <String>[
         '09:05:07  Preparing verified recovery material',
       ]);
 
@@ -720,7 +720,7 @@ void main() {
       expect(host.flowCalls.any((c) => c['op'] == 'stop'), isTrue);
 
       await controller.endFlow();
-      expect(controller.liveMessages, isEmpty);
+      expect(controller.logText, isEmpty);
     });
 
     test('holds a step Android refuses in the background and starts it when the player returns', () async {
@@ -1160,7 +1160,7 @@ void main() {
       );
       await Future<void>.delayed(Duration.zero);
 
-      expect(controller.liveMessages, <String>[
+      expect(controller.logText.split('\n'), <String>[
         '08:04:09  Connecting to shell provider...',
         '14:23:05  Already timestamped worker line',
       ]);
@@ -1208,7 +1208,8 @@ void main() {
       await finish('{"status":"prepared","action":"prepare"}');
       expect(host.startedWorkerActions, hasLength(2));
       await report('Opening game data access');
-      expect(controller.liveMessages, <String>[
+      expect(controller.logText.split('\n'), <String>[
+        '21:21:33  Started: add translation',
         '21:21:33  Checking saved normal and access APKs',
         '21:21:33  Opening game data access',
       ]);
@@ -1226,12 +1227,231 @@ void main() {
         ..refuseWorkerStart = true
         ..reopenPayload = _FakeAndroidHostClient._reopenJson(active: true);
       await controller.startTranslate();
-      expect(controller.liveMessages, isEmpty);
+      expect(controller.logText, '21:21:33  Started: add translation');
       host.refuseWorkerStart = false;
       await controller.startTranslate();
       expect(controller.route, AndroidScreenRoute.running);
-      expect(controller.liveMessages, isEmpty);
+      expect(controller.logText, '21:21:33  Started: add translation');
       controller.dispose();
+    });
+
+    testWidgets('a re-download pauses the clock and keeps the log, also after the app restarts', (tester) async {
+      Map<String, dynamic> start(String action) => <String, dynamic>{
+        'step': 'start',
+        'request': <String, dynamic>{'action': action, 'flow': 'flow-1'},
+      };
+      const waiting = <String, dynamic>{
+        'status': 'waiting',
+        'action': 'patch',
+        'reason': 'redownload_download_required',
+        'run': 'run-1',
+        'worked_ms': 40000,
+        'messages': <String>['10:00:30  Damaged game files found'],
+      };
+      final waitPayload = _FakeAndroidHostClient._reopenJson(
+        pendingWork: true,
+        wait: 'REDOWNLOAD_DOWNLOAD',
+        savedRun: <String, dynamic>{
+          'id': 'run-1',
+          'action': 'translate',
+          'lifecycle': 'claimed',
+        },
+        workerState: waiting,
+      );
+      final host = _FakeAndroidHostClient()
+        ..flowResponses['start'] = start('patch')
+        ..flowResponses['advance'] = <String, dynamic>{
+          'step': 'end',
+          'end': 'waiting',
+        };
+      addTearDown(host.close);
+      var clock = DateTime(2026, 12, 31, 10);
+      final controller = AndroidController(host: host, now: () => clock);
+
+      Future<void> finish(String record) async {
+        host.serviceWorking = false;
+        host.eventController.add(
+          AndroidPlatformEvent(
+            type: AndroidEventType.workerFinished,
+            record: record,
+          ),
+        );
+        await tester.pump();
+      }
+
+      await controller.initialize(language: AceLocale.en, autoResume: false);
+      await controller.startTranslate();
+      clock = clock.add(const Duration(seconds: 40));
+      host.reopenPayload = waitPayload;
+      await finish(jsonEncode(waiting));
+      expect(controller.route, AndroidScreenRoute.redownloadWait);
+      expect(controller.elapsed, const Duration(seconds: 40));
+
+      // The player downloads for 20 minutes, and comes back to the patcher in between.
+      clock = clock.add(const Duration(minutes: 20));
+      await controller.refreshState();
+      expect(controller.elapsed, const Duration(seconds: 40));
+
+      host.flowResponses['advance'] = <String, dynamic>{
+        'step': 'end',
+        'end': 'result',
+        'record': <String, dynamic>{'status': 'complete', 'action': 'patch'},
+      };
+      await controller.confirmRedownloadDownloads();
+      expect(controller.route, AndroidScreenRoute.running);
+      clock = clock.add(const Duration(seconds: 25));
+      expect(controller.elapsed, const Duration(seconds: 65));
+      host.reopenPayload = _FakeAndroidHostClient._reopenJson();
+      await finish('{"status":"complete","action":"patch"}');
+      expect(controller.route, AndroidScreenRoute.completed);
+      expect(controller.resultDuration, const Duration(seconds: 65));
+      expect(controller.runFailed, isFalse);
+      expect(controller.logText.split('\n'), <String>[
+        '10:00:00  Started: add translation',
+        '10:00:40  Waiting after 0:40: the game must download its deleted files again',
+        '10:20:40  Continued: add translation',
+        '10:21:05  Finished in 1:05: translation added',
+      ]);
+      controller.dispose();
+
+      // Android can end the patcher while the game downloads: the saved record goes on.
+      host.reopenPayload = waitPayload;
+      final reopened = AndroidController(host: host, now: () => clock);
+      await reopened.initialize(language: AceLocale.en, autoResume: false);
+      expect(reopened.route, AndroidScreenRoute.redownloadWait);
+      expect(reopened.elapsed, const Duration(seconds: 40));
+      await reopened.confirmRedownloadDownloads();
+      clock = clock.add(const Duration(seconds: 5));
+      expect(reopened.elapsed, const Duration(seconds: 45));
+      expect(reopened.logText.split('\n'), <String>[
+        '10:00:30  Damaged game files found',
+        '10:21:05  Continued: add translation',
+      ]);
+      reopened.dispose();
+    });
+
+    group('refills the log and time when the app is reopened', () {
+      final now = DateTime(2026, 12, 31, 10, 1);
+      const savedRun = <String, dynamic>{
+        'id': 'run-1',
+        'action': 'translate',
+        'lifecycle': 'claimed',
+      };
+      Map<String, dynamic> record(String status, {String action = 'patch'}) =>
+          <String, dynamic>{
+            'status': status,
+            'action': action,
+            'run': 'run-1',
+            'worked_ms': 40000,
+            'updated_ms': now
+                .subtract(const Duration(seconds: 5))
+                .millisecondsSinceEpoch,
+            'messages': <String>['10:00:55  Applying package files'],
+          };
+      late _FakeAndroidHostClient host;
+      late DateTime clock;
+
+      Future<AndroidController> reopen(
+        Map<String, dynamic> payload, {
+        bool working = false,
+        bool autoResume = false,
+      }) async {
+        clock = now;
+        host = _FakeAndroidHostClient()
+          ..reopenPayload = payload
+          ..serviceWorking = working
+          ..flowResponses['start'] = <String, dynamic>{
+            'step': 'start',
+            'request': <String, dynamic>{'action': 'recover', 'flow': 'flow-2'},
+          };
+        addTearDown(host.close);
+        final controller = AndroidController(host: host, now: () => clock);
+        await controller.initialize(
+          language: AceLocale.en,
+          autoResume: autoResume,
+        );
+        return controller;
+      }
+
+      testWidgets('while the worker runs, and the clock keeps ticking', (tester) async {
+        final controller = await reopen(
+          _FakeAndroidHostClient._reopenJson(
+            active: true,
+            pendingWork: true,
+            savedRun: savedRun,
+            workerState: record('running'),
+          ),
+          working: true,
+        );
+        expect(controller.route, AndroidScreenRoute.running);
+        expect(controller.logText, '10:00:55  Applying package files');
+        expect(controller.elapsed, const Duration(seconds: 45));
+        var ticks = 0;
+        controller.addListener(() => ticks++);
+        clock = clock.add(const Duration(seconds: 3));
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(ticks, 1);
+        expect(controller.elapsed, const Duration(seconds: 48));
+        controller.dispose();
+      });
+
+      testWidgets('while it waits, also from a record without the time', (tester) async {
+        final controller = await reopen(
+          _FakeAndroidHostClient._reopenJson(
+            pendingWork: true,
+            wait: 'REDOWNLOAD_DOWNLOAD',
+            savedRun: savedRun,
+            workerState: record('waiting')..remove('worked_ms'),
+          ),
+        );
+        expect(controller.route, AndroidScreenRoute.redownloadWait);
+        expect(controller.logText, '10:00:55  Applying package files');
+        clock = clock.add(const Duration(minutes: 5));
+        expect(controller.elapsed, Duration.zero);
+        controller.dispose();
+      });
+
+      testWidgets('after it failed, as a failed run', (tester) async {
+        for (final (step, route) in [
+          ('RECOVER_PATCH', AndroidScreenRoute.stopCard),
+          ('VERIFY', AndroidScreenRoute.emergencyRestore),
+        ]) {
+          final controller = await reopen(
+            _FakeAndroidHostClient._reopenJson(
+              pendingWork: true,
+              step: step,
+              savedRun: savedRun,
+              workerState: record('recovery_required'),
+            ),
+          );
+          expect(controller.route, route);
+          expect(controller.logText, '10:00:55  Applying package files');
+          expect(controller.runFailed, isTrue);
+          expect(controller.elapsed, Duration.zero);
+          controller.dispose();
+        }
+      });
+
+      testWidgets('and goes on with a run whose process died', (tester) async {
+        final controller = await reopen(
+          _FakeAndroidHostClient._reopenJson(
+            pendingWork: true,
+            launch: 'CONTINUE',
+            step: 'RECOVER_PATCH',
+            savedRun: savedRun,
+            workerState: record('running'),
+          ),
+          autoResume: true,
+        );
+        expect(controller.route, AndroidScreenRoute.running);
+        expect(controller.logText.split('\n'), <String>[
+          '10:00:55  Applying package files',
+          '10:01:00  Continued: add translation',
+        ]);
+        clock = clock.add(const Duration(seconds: 5));
+        expect(controller.elapsed, const Duration(seconds: 45));
+        controller.dispose();
+      });
     });
 
     testWidgets('tracks live elapsed timer, captures resultDuration, and resets on endFlow, new flow, and dispose', (tester) async {

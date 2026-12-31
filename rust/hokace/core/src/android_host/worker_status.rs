@@ -309,6 +309,10 @@ impl WorkerStep {
         "Skipped Unlock access: Root reads the game files directly, with no access app";
     pub const ROOT_SKIPS_RESTORE: &str =
         "Skipped Restore game app: Root never replaced the game app";
+    /// Step lines that the USB patcher logs too.
+    pub const PREPARING_APKS: &str = "Preparing normal and access APKs using the stable game key";
+    pub const BUILDING_TRANSLATION: &str =
+        "Building text and graphics from the verified private snapshot";
     pub const DAMAGED_FILES_FOUND: &str =
         "Damaged game files found; deleting them so the game downloads them again";
 
@@ -320,7 +324,7 @@ impl WorkerStep {
             "Copying and verifying the installed source APK",
             "prepare_files",
         ),
-        ("Preparing normal and access APKs", "prepare_files"),
+        (Self::PREPARING_APKS, "prepare_files"),
         ("Reusing verified saved APKs", "prepare_files"),
         (
             "Reusing the verified saved copy of the game app",
@@ -329,7 +333,7 @@ impl WorkerStep {
         ("Opening game data access", "unlock_access"),
         ("Measuring downloaded game data", "unlock_access"),
         ("Saving complete game data", "unlock_access"),
-        ("Building text and graphics", "build"),
+        (Self::BUILDING_TRANSLATION, "build"),
         ("Rebuilding the original game files", "build"),
         ("Finding the package files the game update", "build"),
         ("Applying package file", "write"),
@@ -369,28 +373,46 @@ impl WorkerStep {
         Some(Self::KEYS[next_idx])
     }
 
-    /// The log lines a run of `action` carries forward from the `prepared` record it replaces.
-    pub fn carried_messages(action: &str, saved: Option<&Value>) -> Vec<String> {
-        if !matches!(action, "patch" | "remove" | "redownload") {
-            return Vec::new();
-        }
+    /// What a run saves while it goes on: between two actions, while it waits for the player, or when
+    /// the process died at work. `AndroidWorkerRecord.goesOn` lists the same.
+    const GOES_ON: [&str; 8] = [
+        "running",
+        "waiting",
+        "prepared",
+        "verified",
+        "recovered",
+        "setup_ready",
+        "setup_waiting",
+        "setup_cancelled",
+    ];
+
+    /// The log lines, and the milliseconds worked, that `action` of `run` carries forward from the
+    /// record it replaces: that of its preparation, or any that the same run goes on from.
+    pub fn carried(action: &str, run: Option<&str>, saved: Option<&Value>) -> (Vec<String>, u64) {
         let Some(saved) = saved else {
-            return Vec::new();
+            return Default::default();
         };
-        if saved.get("status").and_then(Value::as_str) != Some("prepared")
-            || saved.get("action").and_then(Value::as_str) != Some("prepare")
-        {
-            return Vec::new();
+        let text = |key: &str| saved.get(key).and_then(Value::as_str);
+        let same_run = run.is_some()
+            && text("run") == run
+            && text("status").is_some_and(|status| Self::GOES_ON.contains(&status));
+        let after_preparation = matches!(action, "patch" | "remove" | "redownload")
+            && text("status") == Some("prepared")
+            && text("action") == Some("prepare");
+        if !same_run && !after_preparation {
+            return Default::default();
         }
-        let Some(messages) = saved.get("messages").and_then(Value::as_array) else {
-            return Vec::new();
-        };
-        messages
-            .iter()
-            .filter_map(Value::as_str)
-            .filter(|s| !s.trim().is_empty())
-            .map(ToOwned::to_owned)
-            .collect()
+        let messages = saved.get("messages").and_then(Value::as_array);
+        (
+            messages
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .filter(|s| !s.trim().is_empty())
+                .map(ToOwned::to_owned)
+                .collect(),
+            saved.get("worked_ms").and_then(Value::as_u64).unwrap_or(0),
+        )
     }
 
     /// The 1-based step number a running `state` reports, or `None` when it carries none.
@@ -707,12 +729,34 @@ mod tests {
             "status": "prepared",
             "action": "prepare",
             "messages": prepared_log,
+            "worked_ms": 46_000,
         });
-        assert_eq!(WorkerStep::carried_messages("patch", Some(&saved)), prepared_log);
-        assert_eq!(WorkerStep::carried_messages("remove", Some(&saved)), prepared_log);
-        assert!(WorkerStep::carried_messages("prepare", Some(&saved)).is_empty());
-        assert!(WorkerStep::carried_messages("recover", Some(&saved)).is_empty());
-        assert!(WorkerStep::carried_messages("patch", None).is_empty());
+        fn carried(action: &str, saved: Option<&Value>) -> (Vec<String>, u64) {
+            WorkerStep::carried(action, Some("run-1"), saved)
+        }
+        let kept = (prepared_log.clone(), 46_000);
+        let nothing = (Vec::new(), 0);
+        assert_eq!(carried("patch", Some(&saved)), kept);
+        assert_eq!(carried("remove", Some(&saved)), kept);
+        assert_eq!(carried("prepare", Some(&saved)), nothing);
+        assert_eq!(carried("recover", Some(&saved)), nothing);
+        assert_eq!(carried("patch", None), nothing);
+
+        // After the game downloaded its files again, the same run goes on.
+        let mut waiting = saved;
+        waiting["status"] = json!("waiting");
+        waiting["action"] = json!("patch");
+        waiting["run"] = json!("run-1");
+        assert_eq!(carried("prepare", Some(&waiting)), kept);
+        assert_eq!(carried("patch", Some(&waiting)), kept);
+        assert_eq!(WorkerStep::carried("patch", Some("run-2"), Some(&waiting)), nothing);
+        assert_eq!(WorkerStep::carried("free_space", None, Some(&waiting)), nothing);
+
+        // A run whose process died goes on; one that ended does not.
+        waiting["status"] = json!("running");
+        assert_eq!(carried("recover", Some(&waiting)), kept);
+        waiting["status"] = json!("recovery_required");
+        assert_eq!(carried("recover", Some(&waiting)), nothing);
 
         assert_eq!(
             WorkerStep::number(&json!({"status": "running", "action": "patch", "step": "unlock_access"})),

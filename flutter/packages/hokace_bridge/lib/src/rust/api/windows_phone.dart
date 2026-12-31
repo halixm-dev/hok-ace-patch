@@ -7,7 +7,7 @@ import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'types.dart';
 
-// These functions are ignored because they are not marked as `pub`: `attach`, `check_boundary`, `default_windows_producer`, `flags`, `new`, `next_prompt_id`, `parse_device_states`, `request_close`, `request_stop`, `respond_prompt`, `wait_for_device`, `wait_prompt`
+// These functions are ignored because they are not marked as `pub`: `attach`, `check_boundary`, `default_windows_producer`, `flags`, `log_line`, `log_step`, `new`, `next_prompt_id`, `parse_device_states`, `request_close`, `request_stop`, `respond_prompt`, `wait_for_device`, `wait_prompt`
 // These types are ignored because they are neither used by any `pub` functions nor (for structs and enums) marked `#[frb(unignore)]`: `BridgeWorkflowHost`, `JobControl`, `RegistryGuard`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `apply_done`, `apply_start`, `approve_conversion`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `available_space`, `available_space`, `check_work_dir`, `clone`, `clone`, `clone`, `control_boundary`, `done`, `done`, `drop`, `eq`, `eq`, `eq`, `event`, `fmt`, `fmt`, `fmt`, `log`, `log`, `log`, `persist_control`, `progress`, `progress`, `progress`, `register_control`, `start`, `status`, `step`, `wait_for_downloads`
 

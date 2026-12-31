@@ -7,11 +7,11 @@ import 'package:hokace_android/hokace_android.dart';
 
 import '../generated/strings.g.dart';
 import '../support/patcher_log.dart';
-import '../shared/time_format.dart';
+import '../shared/activity_log.dart';
 import '../update/update_message.dart';
 import 'android_models.dart';
 
-export '../shared/time_format.dart' show elapsedText, formatLiveLogLine;
+export '../shared/time_format.dart' show elapsedText;
 
 const String discordSupportUrl = 'https://discord.gg/GczA2RfVg';
 const String githubSourceUrl = 'https://github.com/halixm-dev/hok-ace-patch';
@@ -317,9 +317,15 @@ class AndroidController extends ChangeNotifier {
   /// One update attempt owns the download and the installer from its first check until it ends.
   bool _updateAttempt = false;
   bool _updateCancelled = false;
-  final List<String> _liveMessages = <String>[];
-  DateTime? _runStartedAt;
-  Duration _elapsed = Duration.zero;
+
+  static const String _addText = 'add translation';
+  static const String _removeText = 'remove translation';
+  static const String _recoverText = 'recover saved work';
+  static const String _freeSpaceText = 'free up space';
+
+  /// As many lines as `worker_service.rs` keeps in `worker-state.json`.
+  late final ActivityLog _log = ActivityLog(limit: 40, now: _now);
+  String _runText = _addText;
   Duration _resultDuration = Duration.zero;
   Timer? _elapsedTimer;
 
@@ -390,8 +396,11 @@ class AndroidController extends ChangeNotifier {
       (_reopenState?.recoveryMaterial.setup ?? false) ||
       route == AndroidScreenRoute.emergencyRestore ||
       route == AndroidScreenRoute.stopCard;
-  List<String> get liveMessages => List<String>.unmodifiable(_liveMessages);
-  Duration get elapsed => _elapsed;
+  String get logText => _log.text;
+
+  /// Whether the last run failed, so its log is worth reading.
+  bool get runFailed => _log.outcome == ActivityOutcome.failed;
+  Duration get elapsed => _log.elapsed;
   Duration get resultDuration => _resultDuration;
 
   /// Compute the current [AndroidProviderState] from [provider] and [environment].
@@ -798,8 +807,8 @@ class AndroidController extends ChangeNotifier {
     _stopping = false;
     _heldRequest = null;
     _lastStep = null;
-    _stopElapsedTimer(resetRun: true, resetResult: true);
-    _liveMessages.clear();
+    _resultDuration = Duration.zero;
+    _log.clear();
     await _refreshReopenState();
     _notify();
   }
@@ -1526,10 +1535,133 @@ class AndroidController extends ChangeNotifier {
       serviceWorking: _serviceWorking,
       lastStep: _lastStep,
     );
-    if (_route == AndroidScreenRoute.running) {
-      _startElapsedTimer();
-    } else {
-      _stopElapsedTimer(resetRun: true);
+    _syncRun();
+  }
+
+  /// Keep the clock and the log of the run with the screen. While the player downloads or answers, the
+  /// run is paused, not over. A run that this app process did not start goes on from its saved record.
+  void _syncRun() {
+    final record = _reopenState?.workerState;
+    switch (_route) {
+      case AndroidScreenRoute.running:
+        if (!_log.active) {
+          if (_serviceWorking && record != null && record.isRunning) {
+            _restoreRun(record, since: record.savedAt ?? _now());
+          } else {
+            _log.start(_runText);
+          }
+        }
+        _startTicker();
+        return;
+      case AndroidScreenRoute.idle:
+      case AndroidScreenRoute.completed:
+        _log.close();
+      case AndroidScreenRoute.storageWait:
+      case AndroidScreenRoute.sourceDownloadsWait:
+      case AndroidScreenRoute.redownloadWait:
+      case AndroidScreenRoute.confirmFirstSetup:
+      case AndroidScreenRoute.confirmSetupUpdate:
+      case AndroidScreenRoute.waitingForDownloads:
+      case AndroidScreenRoute.emergencyRestore:
+      case AndroidScreenRoute.stopCard:
+        // The app was closed when the run paused or ended.
+        if (_log.lines.isEmpty && record != null) {
+          _refillLog(record);
+        }
+    }
+    _stopTicker();
+  }
+
+  void _refillLog(AndroidWorkerRecord record) {
+    final savedRunId = savedRun?.id;
+    final sameRun = savedRunId == null || record.run == savedRunId;
+    if (record.goesOn && sameRun) {
+      _restoreRun(record);
+    } else if (record.messages.isNotEmpty) {
+      _log.show(
+        record.messages,
+        outcome: const {'error', 'recovery_required'}.contains(record.status)
+            ? ActivityOutcome.failed
+            : null,
+      );
+    }
+  }
+
+  void _restoreRun(AndroidWorkerRecord record, {DateTime? since}) {
+    _runText = switch (record.action) {
+      'free_space' => _freeSpaceText,
+      'recover' || 'setup_recover' || 'verify' => _recoverText,
+      'remove' => _removeText,
+      _ when savedRun?.action == 'remove' => _removeText,
+      _ => _addText,
+    };
+    _log.restore(record.messages, worked: record.worked, since: since);
+  }
+
+  /// What the log calls the run that [op] starts, or null when [op] only goes on with one.
+  String? _runTextOf(String op) => switch (op) {
+    'start' =>
+      pendingWork && savedRun?.action == 'remove' ? _removeText : _addText,
+    'remove' => _removeText,
+    'recover' => _recoverText,
+    'launch' => _freeSpaceText,
+    _ => null,
+  };
+
+  /// Say in the log how the run ended, or what it now waits for.
+  void _logEnd(AndroidFlowStep step) {
+    final record = step.record ?? _workerRecord;
+    final reason = step.endReason ?? '';
+    final error = record?.error ?? '';
+    switch (reason) {
+      case 'waiting' || 'needs_own_confirmation':
+        _log.pause(switch (record?.raw['reason']) {
+          'storage' => 'the phone needs more free space',
+          'source_download_required' => 'the game must finish its update',
+          'redownload_download_required' =>
+            'the game must download its deleted files again',
+          _ => 'the player must confirm the next step',
+        });
+      case 'provider_unavailable' || 'could_not_start' when _log.paused:
+        _log.add('Still waiting: ${reason.replaceAll('_', ' ')}');
+      case 'result' when record?.storageWait ?? false:
+        _log.pause('the phone needs more free space');
+      case 'result' when record?.status == 'space_freed':
+        _log.end(ActivityOutcome.finished, 'space freed');
+      case 'result' when record?.status == 'cancelled':
+      case 'stopped_safely':
+      case 'result' when record?.status == 'stopped_consistent':
+        _log.end(ActivityOutcome.stopped, stoppedSafelyDetail);
+      case 'result' when record?.status == 'recovered_unconfirmed':
+        _log.end(
+          ActivityOutcome.finished,
+          'saved work recovered; open the game to check it',
+        );
+      case 'result' when record?.action == 'remove':
+        _log.end(
+          ActivityOutcome.finished,
+          translationRemovedDetail(record?.removed ?? 0),
+        );
+      case 'result':
+        final counts = record?.counts;
+        _log.end(
+          ActivityOutcome.finished,
+          counts == null
+              ? 'translation added'
+              : translationAddedDetail(
+                  textTables: counts.textTables,
+                  appliedTextures: counts.appliedTextures,
+                  skippedTables: counts.skippedTables,
+                  skippedTextures: counts.skippedTextures,
+                ),
+        );
+      case 'nothing_to_remove' || 'nothing_left_to_recover':
+        _log.end(ActivityOutcome.finished, reason.replaceAll('_', ' '));
+      default:
+        _log.end(
+          ActivityOutcome.failed,
+          error.isEmpty ? reason.replaceAll('_', ' ') : error,
+        );
     }
   }
 
@@ -1561,6 +1693,11 @@ class AndroidController extends ChangeNotifier {
     }
     _lastError = null;
     _dispatching = true;
+    // A paused run goes on under its own name.
+    if (_runTextOf(op) case final text? when !_log.active) {
+      _runText = text;
+      _log.clear();
+    }
     try {
       final elapsedMs = await _host.getElapsedRealtimeMs();
       _serviceWorking = await _host.isPatchServiceWorking();
@@ -1610,8 +1747,10 @@ class AndroidController extends ChangeNotifier {
         await _startWorker(request);
       case AndroidFlowStepKind.confirmFirstSetup:
         _route = AndroidScreenRoute.confirmFirstSetup;
+        _log.pause('the player must agree to the first setup');
       case AndroidFlowStepKind.confirmSetupUpdate:
         _route = AndroidScreenRoute.confirmSetupUpdate;
+        _log.pause('the game must finish its update');
       case AndroidFlowStepKind.awaitProvider:
         final strings = AceStrings(_locale);
         if (_provider == ShellProviderKind.shizuku &&
@@ -1621,14 +1760,16 @@ class AndroidController extends ChangeNotifier {
           _lastError = _providerUnavailableMessage(strings);
         }
       case AndroidFlowStepKind.end:
-        _resultDuration = _runStartedAt != null
-            ? _currentElapsed()
-            : Duration.zero;
-        _stopElapsedTimer(resetRun: true);
+        _resultDuration = _log.elapsed;
+        _stopTicker();
         _flowActive = false;
         _stopping = false;
         if (step.record != null) {
           _workerRecord = step.record;
+        }
+        // Nothing ran when the tap itself was refused; the card says why.
+        if (_log.active) {
+          _logEnd(step);
         }
         final strings = AceStrings(_locale);
         final recordError = step.record?.error;
@@ -1681,10 +1822,16 @@ class AndroidController extends ChangeNotifier {
   /// Start [request] in the patch service, or hold it when Android refuses the start.
   Future<void> _startWorker(Map<String, dynamic> request) async {
     final strings = AceStrings(_locale);
-    // One run starts several workers: prepare, then patch. Its log continues across them. Clear it here,
-    // before Android can refuse the start, because a held start already runs the clock.
-    if (_runStartedAt == null) {
-      _liveMessages.clear();
+    // One run starts several workers: prepare, then patch. Its log and clock continue across them, and
+    // across a wait for the player. Open the run here, before Android can refuse the start, because a
+    // held start already runs the clock.
+    final waited = _log.paused;
+    if (waited) {
+      _log.resume(_runText);
+    } else if (!_log.active) {
+      _log
+        ..clear()
+        ..start(_runText);
     }
     final bool started;
     try {
@@ -1704,6 +1851,7 @@ class AndroidController extends ChangeNotifier {
       return;
     } catch (_) {
       _heldRequest = null;
+      _logNotStarted(waited: waited);
       rethrow;
     }
     _heldRequest = null;
@@ -1712,11 +1860,22 @@ class AndroidController extends ChangeNotifier {
       _serviceWorking = true;
       _flowActive = true;
       _route = AndroidScreenRoute.running;
-      _startElapsedTimer(reset: _runStartedAt == null);
+      _resultDuration = Duration.zero;
+      _startTicker();
     } else {
+      _logNotStarted(waited: waited);
       _lastError = strings.workCouldNotStartCheckProvider(
         provider: _providerName(strings),
       );
+    }
+  }
+
+  void _logNotStarted({required bool waited}) {
+    const detail = 'the work could not start';
+    if (waited) {
+      _log.pause(detail);
+    } else {
+      _log.end(ActivityOutcome.failed, detail);
     }
   }
 
@@ -1852,10 +2011,7 @@ class AndroidController extends ChangeNotifier {
       case AndroidEventType.workerProgress:
         final line = event.line;
         if (line != null && line.isNotEmpty) {
-          _liveMessages.add(formatLiveLogLine(line, _now()));
-          if (_liveMessages.length > 40) {
-            _liveMessages.removeAt(0);
-          }
+          _log.add(line);
           _notify();
         }
       case AndroidEventType.workerFinished:
@@ -1966,50 +2122,21 @@ class AndroidController extends ChangeNotifier {
     }
   }
 
-  Duration _currentElapsed() {
-    final startedAt = _runStartedAt;
-    if (startedAt == null) {
-      return _elapsed;
-    }
-    final delta = _now().difference(startedAt);
-    return delta.isNegative ? Duration.zero : delta;
-  }
-
-  void _startElapsedTimer({bool reset = false}) {
-    if (reset) {
-      _runStartedAt = _now();
-      _elapsed = Duration.zero;
-      _resultDuration = Duration.zero;
-    } else {
-      _runStartedAt ??= _now();
-      _elapsed = _currentElapsed();
-    }
+  /// Show the clock of the run while it works. A paused one stands still.
+  void _startTicker() {
     if (_disposed) {
       return;
     }
     _elapsedTimer ??= Timer.periodic(const Duration(milliseconds: 500), (_) {
-      if (_disposed || _runStartedAt == null) {
-        _stopElapsedTimer();
-        return;
-      }
-      final next = _currentElapsed();
-      if (next != _elapsed) {
-        _elapsed = next;
+      if (_log.active && !_log.paused) {
         _notify();
       }
     });
   }
 
-  void _stopElapsedTimer({bool resetRun = false, bool resetResult = false}) {
+  void _stopTicker() {
     _elapsedTimer?.cancel();
     _elapsedTimer = null;
-    if (resetRun) {
-      _runStartedAt = null;
-      _elapsed = Duration.zero;
-    }
-    if (resetResult) {
-      _resultDuration = Duration.zero;
-    }
   }
 
   void _notify() {
@@ -2029,7 +2156,7 @@ class AndroidController extends ChangeNotifier {
       _verifiedUpdateApkName = null;
       unawaited(_host.deleteUpdateApk(fileName));
     }
-    _stopElapsedTimer(resetRun: true);
+    _stopTicker();
     unawaited(_eventSub?.cancel());
     _eventSub = null;
     super.dispose();

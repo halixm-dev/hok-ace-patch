@@ -1,7 +1,7 @@
 ---
 feature: shared-design
 status: built; Android phone-checked, Windows checked from source; Flutter cutover shared UI phone- and PC-install-checked; Remove translation menu visibility and language note parity checked in Flutter tests 2026-12-18
-updated: 2026-12-30
+updated: 2026-12-31
 branch: master
 ---
 
@@ -65,6 +65,18 @@ layer separate from platform and Rust calls. The Flutter test suite covers the p
 widget behavior; the live PC and Android runs are recorded in
 [the 2026-12-18 acceptance evidence](../evidence/2026-12-18-flutter-live-acceptance.md).
 
+The activity logs of the PC, USB and Android screens come from one class, `ActivityLog`
+(`flutter/lib/src/shared/activity_log.dart`, 2026-12-31). Every line reads `HH:MM:SS  message`, the format that the
+Android worker saves in `worker-state.json`. A run begins with `Started: <action>` and ends with one of `Finished in`,
+`Failed after` or `Stopped after`, the time it took, and the detail. While the player downloads or answers, the run is
+paused, not over: the log says `Waiting after` and `Continued`, and the clock that `ActivityLog` owns stands still. On
+Android the worker saves the lines and the time worked (`worked_ms`) with the wait, so reopening the
+app refills both: a running worker keeps ticking, a wait stands still, a run whose process died goes on, and a failed
+one shows its saved lines. The cards that follow an Android run keep its log in a **Patching activity** row, closed
+unless the run failed. The log is in English in both interface languages. The
+USB patcher names each step as it starts, and takes the lines for preparing the APKs and building the translation from
+the Android worker's own constants (`WorkerStep` in `worker_status.rs`). Change a line there, not in one route.
+
 The desktop shell centers content at `maxWidth: 1200` with 16 px outer gutters (filling the default
 `1040 × 660` client area edge-to-edge like the Tk build while keeping ultrawide monitors readable).
 The Android shell adapts cleanly across phone and wide viewports, keeping actions inside the status
@@ -100,7 +112,8 @@ state follow. The trace also holds why Android ended the game before each action
 shell worker may read. The Rust bridge logs warnings and errors only, so its JNI calls do not fill the logcat.
 The Windows log (`desktop_log.dart`) has the same layout: the PC and its memory, Windows' own records of the
 patcher or the game crashing or hanging, the game folder's version and packages, the latest runs' records, and
-`logs/patcher.log` from the patcher's state folder. That file is written line by line and kept to about 2 MB, so
+`logs/patcher.log` from the patcher's state folder. Its times read `2026-12-31 16:20:25.123 +0700`, as in Android's trace.
+That file is written line by line and kept to about 2 MB, so
 it still holds what happened before a patcher that closed by itself: each step, error keys, a memory reading
 every 15 seconds of work, and `Opened` and `Closed`. An `Opened` with no `Closed` before the next one suggests that
 the patcher did not close normally; [Read a crash](../runbooks/read-a-crash.md) says how to check. Both platforms build sections, read run records and post to the relay with

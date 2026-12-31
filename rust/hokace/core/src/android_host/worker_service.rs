@@ -12,7 +12,7 @@ use std::{
         atomic::{AtomicBool, Ordering},
     },
     thread::{self, Thread},
-    time::{Duration, SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
 use regex::Regex;
@@ -363,6 +363,9 @@ struct Record<'a> {
     name: &'static str,
     run: Option<&'a str>,
     root: bool,
+    started: Instant,
+    /// Milliseconds the run worked before this request, without its waits for the player.
+    worked_ms: u64,
     state: Mutex<RecordState>,
 }
 
@@ -375,16 +378,19 @@ impl<'a> Record<'a> {
     ) -> Self {
         let name = request.action.name();
         let saved = read_worker_state(host.files_dir).ok().flatten();
+        let (messages, worked_ms) = WorkerStep::carried(name, run, saved.as_ref());
         Self {
             host,
             flow: &request.flow,
             name,
             run,
             root,
+            started: Instant::now(),
+            worked_ms,
             state: Mutex::new(RecordState {
                 action: name.to_owned(),
                 step: None,
-                messages: WorkerStep::carried_messages(name, saved.as_ref()).into(),
+                messages: messages.into(),
                 stopping: false,
                 retiring: false,
                 saved: Value::Null,
@@ -477,6 +483,8 @@ impl<'a> Record<'a> {
         value["updated_ms"] = now
             .map_or(0, |now| u64::try_from(now.as_millis()).unwrap_or(u64::MAX))
             .into();
+        let worked = u64::try_from(self.started.elapsed().as_millis()).unwrap_or(u64::MAX);
+        value["worked_ms"] = self.worked_ms.saturating_add(worked).into();
         value["flow"] = self.flow.into();
         durable_files::write_atomic(
             &self.host.files_dir.join("worker-state.json"),

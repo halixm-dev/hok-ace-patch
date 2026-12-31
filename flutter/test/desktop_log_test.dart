@@ -64,6 +64,11 @@ void main() {
       ),
     );
     expect(sent, contains('pc: FAILED: reason 王者'));
+    // The same time as in Android's log.
+    expect(
+      sent,
+      matches(RegExp(r'\n\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d{3} [+-]\d{4} pc: ')),
+    );
   });
 
   test('the names of the user, the PC and the phone never leave the PC', () async {

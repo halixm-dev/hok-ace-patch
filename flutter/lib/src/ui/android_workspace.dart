@@ -297,6 +297,9 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
   Timer? _pollTimer;
   bool _guideExpanded = false;
   bool _recoveryExpanded = false;
+
+  /// Null until the player opens or closes the log of this card.
+  bool? _activityExpanded;
   bool _setupDataLossAccepted = false;
   bool _setupScanLoginAccepted = false;
   bool _setupUpdatesFinished = false;
@@ -382,6 +385,7 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
     final nextRoute = widget.controller.route;
     if (nextRoute != _lastRoute) {
       _lastRoute = nextRoute;
+      _activityExpanded = null;
       if (nextRoute != AndroidScreenRoute.confirmFirstSetup) {
         _setupDataLossAccepted = false;
         _setupScanLoginAccepted = false;
@@ -740,6 +744,7 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
             onPressed: controller.endFlow,
             child: Text(strings.startAnotherPatch),
           ),
+          ..._activityRow(controller, strings),
         ],
       ),
     );
@@ -787,6 +792,7 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
             onPressed: controller.busy ? null : controller.startTranslate,
             child: Text(strings.start),
           ),
+          ..._activityRow(controller, strings),
         ],
       ),
     );
@@ -850,6 +856,7 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
               child: Text(strings.sendLog),
             ),
           ],
+          ..._activityRow(controller, strings),
         ],
       ),
     );
@@ -906,6 +913,7 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
             onPressed: controller.stopping ? null : controller.requestStop,
             child: Text(strings.stopSafely),
           ),
+          ..._activityRow(controller, strings),
         ],
       ),
     );
@@ -958,6 +966,7 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
             onPressed: controller.stopping ? null : controller.requestStop,
             child: Text(strings.stopSafely),
           ),
+          ..._activityRow(controller, strings),
         ],
       ),
     );
@@ -1006,6 +1015,7 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
             onPressed: controller.busy ? null : controller.refreshState,
             child: Text(strings.notYet),
           ),
+          ..._activityRow(controller, strings),
         ],
       ),
     );
@@ -1059,6 +1069,7 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
               child: Text(strings.sendLog),
             ),
           ],
+          ..._activityRow(controller, strings),
         ],
       ),
     );
@@ -1134,8 +1145,32 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
     );
   }
 
+  /// The log of the run on the cards that follow it, closed unless the run failed.
+  List<Widget> _activityRow(AndroidController controller, AceStrings strings) {
+    final logText = controller.logText;
+    if (logText.isEmpty) {
+      return const <Widget>[];
+    }
+    final expanded = _activityExpanded ?? controller.runFailed;
+    return <Widget>[
+      const SizedBox(height: AceSpace.xs),
+      _DisclosureButton(
+        key: const ValueKey<String>('android-activity-toggle-button'),
+        expanded: expanded,
+        onPressed: () => setState(() => _activityExpanded = !expanded),
+        label: strings.patchingActivity,
+      ),
+      if (expanded)
+        AceLogBox(
+          key: const ValueKey<String>('android-activity-log'),
+          text: logText,
+          maxHeight: 180,
+        ),
+    ];
+  }
+
   Widget _buildRunningCard(AndroidController controller, AceStrings strings) {
-    final liveMessages = controller.liveMessages;
+    final logText = controller.logText;
     final stepLine = androidStepLine(strings, controller.runningRecord);
     return AceSurfaceCard(
       key: const ValueKey<String>('android-status-card'),
@@ -1171,10 +1206,10 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
                 ? AceType.button
                 : AceType.body.copyWith(color: AceColors.textMuted),
           ),
-          if (liveMessages.isNotEmpty) ...[
+          if (logText.isNotEmpty) ...[
             const SizedBox(height: AceSpace.md),
             AceLogBox(
-              text: liveMessages.join('\n'),
+              text: logText,
               height: 180,
               selectable: false,
             ),
@@ -1320,6 +1355,7 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
             onPressed: controller.busy ? null : controller.requestStop,
             child: Text(strings.cancel),
           ),
+          ..._activityRow(controller, strings),
         ],
       ),
     );
@@ -1365,6 +1401,7 @@ class _AndroidWorkspaceState extends State<AndroidWorkspace>
             onPressed: controller.busy ? null : readiness.onPrimaryPressed,
             child: Text(readiness.primaryLabel),
           ),
+          ..._activityRow(controller, strings),
         ],
       ),
     );

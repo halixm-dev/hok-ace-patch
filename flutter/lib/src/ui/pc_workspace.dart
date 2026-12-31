@@ -224,7 +224,7 @@ class _PcWorkspaceState extends State<PcWorkspace> {
             const SizedBox(height: AceSpace.md),
             AceActivityCard(
               title: strings.patchingActivity,
-              text: ctrl.logs.join('\n'),
+              text: ctrl.logText,
               showSendLog: view.showActivitySendLog,
               sendLogLabel: strings.sendLog,
               showScrollbar: true,

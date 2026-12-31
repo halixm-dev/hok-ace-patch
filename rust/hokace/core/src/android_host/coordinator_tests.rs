@@ -1195,6 +1195,9 @@ fn damaged_files_are_deleted_then_translated_once_the_game_downloads_them() {
     assert!(!world.game.join(PACKAGE).exists());
     world.assert_consistent();
 
+    let waited = world.result();
+    assert_eq!(waited["status"], "waiting");
+
     // Start again before the download finished: the flow asks for it and starts no worker.
     let calls = world.worker.calls().len();
     assert_eq!(world.start("id"), FlowStep::End(FlowEnd::Waiting));
@@ -1209,6 +1212,16 @@ fn damaged_files_are_deleted_then_translated_once_the_game_downloads_them() {
         .confirm_redownload_downloads(&run.id, &target())
         .unwrap();
     world.translate("id");
+
+    // One run: its log and its working time go on after the wait.
+    let done = world.result();
+    assert!(done["worked_ms"].as_u64() >= waited["worked_ms"].as_u64());
+    let last = waited["messages"].as_array().unwrap().last().unwrap();
+    assert!(
+        done["messages"].as_array().unwrap().contains(last),
+        "{}",
+        world.trace()
+    );
 }
 
 #[test]

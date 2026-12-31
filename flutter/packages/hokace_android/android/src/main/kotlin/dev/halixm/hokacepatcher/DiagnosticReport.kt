@@ -33,7 +33,7 @@ class DiagnosticReport(private val context: Context) {
 
     private fun environment(): String = buildString {
         val self = context.packageManager.getPackageInfo(context.packageName, 0)
-        line("exported") { stamp(System.currentTimeMillis()) }
+        line("sent") { stamp(System.currentTimeMillis()) }
         line("app") { "${self.versionName} (${self.longVersionCode}), updated ${stamp(self.lastUpdateTime)}" }
         line("game app") {
             val game = context.packageManager.getPackageInfo(PrivilegedDeviceService.GAME, 0)
@@ -140,6 +140,7 @@ class DiagnosticReport(private val context: Context) {
             return out.toByteArray()
         }
 
+        /** `logStamp` in `time_format.dart` writes the same on Windows. */
         private fun stamp(millis: Long): String =
             SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS Z", Locale.US).format(Date(millis))
 
