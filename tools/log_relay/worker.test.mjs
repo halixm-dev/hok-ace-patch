@@ -58,6 +58,15 @@ test('the summary leads with the answers and fits in one Discord message', () =>
   assert.equal(summary('what went wrong: a\u202eb\u2028c'), 'what went wrong: a b c');
 });
 
+test('answers full of long emoji do not push the rest out of the message', async () => {
+  const calls = discord(() => new Response('{}'));
+  const long = '👨‍👩‍👧‍👦'.repeat(500);
+  const log = `== Player report ==\nwhat went wrong: ${long}\nbefore that: ${long}\n\n${LOG}`;
+  await relay.fetch(post(log), environment());
+  const { content } = JSON.parse(calls[0].init.body.get('payload_json'));
+  assert.ok(content.includes('\nbefore that: ') && content.includes('\napp: 2.2.2.2'));
+});
+
 test('a request that breaks a limit never reaches Discord', async () => {
   const calls = discord(() => new Response('{}'));
   const keys = [];

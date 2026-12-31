@@ -290,6 +290,10 @@ class DesktopLog {
     caseSensitive: false,
   );
 
+  /// The lines the relay shows in Discord. An account can be called `Before`.
+  static const String _relayLabels =
+      'what went wrong|before that|app|device|memory';
+
   /// Hide who is signed in to Windows and the PC's name. Other members of the Discord server can read a
   /// sent log, and folder paths hold the account name, which is often the person's own.
   static String maskUser(String text, Map<String, String> environment) {
@@ -303,13 +307,14 @@ class DesktopLog {
       environment['COMPUTERNAME'] ?? '',
     ]..sort((a, b) => b.length.compareTo(a.length));
     for (final name in names.where((name) => name.isNotEmpty)) {
-      // Whole words only, and never the letter of a drive.
-      masked = masked.replaceAll(
+      // Whole words only, and never the letter of a drive or a label the relay looks for.
+      masked = masked.replaceAllMapped(
         RegExp(
-          '(?<!\\w)${RegExp.escape(name)}(?!\\w|:[\\\\/])',
+          '^(?:$_relayLabels): |(?<!\\w)(${RegExp.escape(name)})(?!\\w|:[\\\\/])',
           caseSensitive: false,
+          multiLine: true,
         ),
-        '[user]',
+        (match) => match[1] == null ? match[0]! : '[user]',
       );
     }
     return masked;

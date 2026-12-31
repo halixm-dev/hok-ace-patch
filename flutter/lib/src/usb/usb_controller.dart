@@ -445,6 +445,9 @@ class UsbController extends ChangeNotifier {
       : const [];
   String? get chosenSerial => _chosenSerial;
 
+  /// A run started now would wait for a phone that the player cannot choose until it stops.
+  bool get needsPhoneChoice => _usbStatus == 'multiple';
+
   void choosePhone(UsbPhone phone) {
     if (_busy || _driverBusy || _closing || _chosenSerial == phone.serial) {
       return;
@@ -856,6 +859,10 @@ class UsbController extends ChangeNotifier {
     bool recoveryOnly = false,
   }) async {
     if (_busy || _driverBusy || _closing || _externalBusy) {
+      return;
+    }
+    // The chosen phone can go while the player confirms. Saved work knows its own phone.
+    if (needsPhoneChoice && !recoveryOnly) {
       return;
     }
     final jobId = 'usb-${++_jobCounter}';

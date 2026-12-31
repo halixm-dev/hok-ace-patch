@@ -65,11 +65,13 @@ One Flutter app (`flutter/`) on the shared Rust core (`rust/hokace/`) is now the
 - **A log without a story (2026-12-31):** That log also gave no hint of what the player saw. *Send log* now asks what
   went wrong and what the player did before that; *Send* stays off until each has an answer. The phone's model is not
   asked: the log now holds it as soon as a phone allows USB debugging (`phone device (SM S928B)`), not only after Start.
-  A phone that adb cannot see leaves no model. The answers lead the log as `== Player report ==`, one line each, so typed text cannot pass for a log line.
-  They stay in the dialog until a log with them is sent.
+  A phone that adb cannot see leaves no model. The answers lead the log as `== Player report ==`, one line each, so
+  typed text cannot pass for a log line. A pasted row of `adb devices` keeps its tab, by which `maskPhones` finds the
+  serial number. The answers stay in the dialog until a log with them is sent; what is written during a send stays too.
 - **Several phones (2026-12-31):** Windows told the player to disconnect all but one. The Setup card now lists them by
   model (`adb devices -l`) and serial number, and Start works on the chosen one. The run always waits for the phone on
-  screen. When the chosen phone is gone, the one left does not take its place: the player picks again.
+  screen. When the chosen phone is gone, the one left does not take its place: the player picks again. *Remove
+  translation* is hidden until then, like Start is off, because a run locks the list.
 
 ### Still owed
 

@@ -105,6 +105,14 @@ void main() {
       DesktopLog.maskUser(r'D:\d\Work {"x":"D:\\d"}', const {'USERNAME': 'D'}),
       r'D:\[user]\Work {"x":"D:\\[user]"}',
     );
+    // The relay finds the answers by their labels.
+    expect(
+      DesktopLog.maskUser(
+        'before that: as Before on DEVICE\ndevice: Windows\nBefore',
+        const {'USERNAME': 'Before', 'COMPUTERNAME': 'DEVICE'},
+      ),
+      'before that: as [user] on [user]\ndevice: Windows\n[user]',
+    );
   });
 
   test('a relay that stalls in the middle of its answer is given up on', () async {
@@ -374,5 +382,21 @@ void main() {
     await open();
     expect(canSend(), isFalse);
     expect(find.text('Not found'), findsNothing);
+
+    // What the player writes while a log is on its way is not part of it.
+    sending = Completer<String?>();
+    await type('log-dialog-problem', 'First');
+    await type('log-dialog-before', 'One');
+    await tap('log-dialog-send');
+    await tester.tap(find.text(strings.close));
+    await tester.pump(const Duration(milliseconds: 400));
+    await open();
+    await type('log-dialog-problem', 'Second');
+    await tap('log-dialog-cancel');
+    sending.complete('K7Q2MX');
+    await tester.pumpAndSettle();
+    await open();
+    expect(find.text('Second'), findsOneWidget);
+    expect(canSend(), isTrue);
   });
 }

@@ -7,7 +7,7 @@ export const MAX_BYTES = 8 * 1024 * 1024; // The app's largest log is about 4 Mi
 const DISCORD_TIMEOUT_MS = 20_000;
 const ANSWER_KEYS = ['what went wrong', 'before that']; // The app puts these first.
 const SUMMARY_KEYS = [...ANSWER_KEYS, 'app', 'device', 'android', 'memory', 'shell provider'];
-const HEAD_BYTES = 8192; // Two answers of 500 letters, in any script, and the Environment section.
+const HEAD_BYTES = 64 * 1024; // Two answers of 500 characters, where one emoji can take 25 bytes or more, and Environment.
 const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 letters, none easily misread.
 
 const reply = (status, body) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });

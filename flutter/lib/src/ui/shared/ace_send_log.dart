@@ -32,6 +32,8 @@ Future<void> showAceSendLogDialog(
   final complete = ValueNotifier<bool>(answers.complete);
   void update(VoidCallback change) {
     change();
+    // A log sent while this dialog is open must not cost what is typed after it.
+    _unsent = answers;
     complete.value = answers.complete;
   }
 
@@ -72,12 +74,14 @@ Future<void> showAceSendLogDialog(
   if (agreed != true || !context.mounted) {
     return;
   }
-  final sending = send(
-    PlayerReport(problem: answers.problem, before: answers.before),
-  );
+  final report = PlayerReport(problem: answers.problem, before: answers.before);
+  final sending = send(report);
   unawaited(
     sending.then((code) {
-      if (code != null) {
+      // The player can open the dialog again and write something else during a send.
+      if (code != null &&
+          _unsent.problem == report.problem &&
+          _unsent.before == report.before) {
         _unsent = _Answers();
       }
     }, onError: (_) {}),

@@ -75,8 +75,15 @@ class PlayerReport {
     '',
   ].join('\n');
 
-  static String _line(String answer) =>
-      answer.trim().replaceAll(RegExp(r'\s+'), ' ');
+  /// A tab stays, and the spaces a console copies in its place become one again: [maskPhones] knows a row of
+  /// `adb devices` by it.
+  static String _line(String answer) => answer
+      .trim()
+      .replaceAll(RegExp('(?<=\\d\\S*) {2,}(?=(?:$_states)\\b)'), '\t')
+      .replaceAllMapped(
+        RegExp(r'\s+'),
+        (gap) => gap[0]!.replaceAll('\t', '').isEmpty ? '\t' : ' ',
+      );
 }
 
 /// The layout of a log on Android and Windows: titled sections of `key: value` lines and records. Every

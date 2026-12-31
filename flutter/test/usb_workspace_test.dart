@@ -725,6 +725,10 @@ void main() {
       debugDefaultTargetPlatformOverride = TargetPlatform.windows;
       final temp = Directory.systemTemp.createTempSync('usb_choice_test_');
       try {
+        final sep = Platform.pathSeparator;
+        File('${temp.path}${sep}pristine${sep}delta.bin')
+          ..createSync(recursive: true)
+          ..writeAsBytesSync(const [1]);
         final bridge = _MockUsbBridge();
         void connect(List<UsbPhone> phones) {
           bridge
@@ -774,8 +778,10 @@ void main() {
                 .onPressed !=
             null;
 
+        final remove = find.text(en.removeTranslation);
         expect(find.text(en.deviceChooseHeading), findsOneWidget);
         expect(find.text(en.deviceNotChosen), findsOneWidget);
+        expect(remove, findsNothing);
         expect(find.text(en.usbDriverInstall), findsNothing);
         expect(canStart(), isFalse);
 
@@ -787,10 +793,19 @@ void main() {
         expect(find.text(en.usbReadyHeading), findsOneWidget);
         expect(canStart(), isTrue);
 
-        // Another phone never takes the place of the chosen one.
+        // Another phone never takes the place of the chosen one, not even while the player confirms.
+        await tester.ensureVisible(remove);
+        await tester.tap(remove);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
         connect(const [other]);
         await poll();
+        await tester.tap(find.widgetWithText(FilledButton, en.removeTranslation));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(bridge.lastRequest, isNull);
         expect(find.text(en.deviceChooseHeading), findsOneWidget);
+        expect(remove, findsNothing);
         expect(canStart(), isFalse);
         connect(const [galaxy]);
         await poll();

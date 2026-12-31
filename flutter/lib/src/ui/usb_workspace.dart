@@ -211,7 +211,7 @@ class _UsbWorkspaceState extends State<UsbWorkspace> {
           onSendLog: widget.onSendLog,
           onDiscardMissing: () => _confirmDiscardMissing(context),
           onStop: () => ctrl.stopSafely(strings),
-          onRemove: ctrl.holdsDelta && !ctrl.pendingWork
+          onRemove: ctrl.holdsDelta && !ctrl.pendingWork && !ctrl.needsPhoneChoice
               ? () => _confirmRemove(context)
               : null,
         );
@@ -281,7 +281,7 @@ class _UsbStatusCard extends StatelessWidget {
   final VoidCallback onDiscardMissing;
   final VoidCallback onStop;
 
-  /// Null while there is no translation to remove or saved work must finish first.
+  /// Null while there is no translation to remove, saved work must finish first, or no phone is chosen.
   final VoidCallback? onRemove;
 
   @override
