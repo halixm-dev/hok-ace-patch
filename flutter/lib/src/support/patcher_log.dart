@@ -178,6 +178,12 @@ String maskPhones(String log) {
       hosts.add(host);
     }
   }
+  // `AdbMdns.kt` says where each neighbour is, which is an address even when it looks like a version number.
+  for (final match in _neighbour.allMatches(log)) {
+    if (InternetAddress.tryParse(match[1]!)?.isLoopback == false) {
+      hosts.add(match[1]!);
+    }
+  }
   // Matches come from the log as it was written, so that hiding one cannot keep another from being found.
   // Each source finds its own one at a time: a long line can hold very many.
   final sources = <({String? phone, Iterator<Match> matches})>[];
@@ -268,6 +274,11 @@ final RegExp _serial = RegExp(
 const String _states =
     'device|offline|unauthorized|authorizing|connecting|recovery|rescue|sideload|bootloader|host|no permissions';
 
+final RegExp _neighbour = RegExp(
+  r'mDNS names \S+ at ([\da-f:.]+)',
+  caseSensitive: false,
+);
+
 /// The serial number in a wireless debugging name (1), or the name itself (2).
 final RegExp _wirelessName = RegExp(
   r'^(?:adb-(.+?)(?:-[A-Za-z0-9]{6})?|(.+?))(?:\._adb\S*)?$',
@@ -280,13 +291,13 @@ final RegExp _host = RegExp(
 );
 
 /// Private IPv4, and any IPv6 but loopback and multicast: a public IPv6 address names a home just as well.
-/// Version numbers look like IPv4, so public IPv4 stays unless adb names a phone by it, and so does `10.`
-/// after a version word.
+/// Version numbers look like IPv4, so public IPv4 stays unless adb or mDNS names a phone by it, and so does
+/// `10.` after a version word.
 final RegExp _address = RegExp(
   [
     r'(?<!\d|\d\.)(?:10\.(?<!version\w{0,16}\W{0,4}10\.|\bv ?10\.)\d{1,3}|192\.168|169\.254|172\.(?:1[6-9]|2\d|3[01])|'
         r'100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7]))\.\d{1,3}\.\d{1,3}(?!\d|\.\d)',
-    r'(?:(?<![\w:])|(?<=\\[nrt]))(?:[23][\da-f]{3}|fe[89ab][\da-f]|f[cd][\da-f]{2})(?:::?[\da-f]{1,4}){1,7}(?:::)?(?!\w|\.\d)',
+    r'(?:(?<![\w:])|(?<=\\[nrt]))(?:[23][\da-f]{3}|64:ff9b|fe[89a-f][\da-f]|f[cd][\da-f]{2})(?:::?[\da-f]{1,4}){1,7}(?:::)?(?!\w|\.\d)',
     // IPv4 in the hexadecimal spelling of IPv6; the dotted one is IPv4 above.
     r'(?:(?<![\w:])|(?<=\\[nrt]))::ffff:(?!7f[\da-f]{2}:)[\da-f]{1,4}:[\da-f]{1,4}(?!\w|:[\da-f]|\.\d)',
   ].join('|'),

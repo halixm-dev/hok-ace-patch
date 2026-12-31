@@ -160,6 +160,21 @@ void main() {
     expect(watch.elapsed, lessThan(const Duration(seconds: 10)));
   });
 
+  test('rare kinds of address are hidden too', () {
+    expect(
+      maskPhones(
+        'fec0::1 and [64:ff9b::c0a8:4d05]:5555\n'
+        'mDNS names adb-FAKE1111-aB3xY9 at 203.0.113.9, another device; ignored\n'
+        'mDNS names adb-FAKE2222-aB3xY9 at 5f00::7, another device; ignored\n'
+        'app: 2.3.1.1, 203.0.113.9:5555',
+      ),
+      'address-1 and [address-2]:5555\n'
+      'mDNS names phone-1 at address-3, another device; ignored\n'
+      'mDNS names phone-2 at address-4, another device; ignored\n'
+      'app: 2.3.1.1, address-3:5555',
+    );
+  });
+
   test('an IPv4 address written as IPv6 is hidden, but not loopback', () {
     expect(
       maskPhones(
