@@ -465,7 +465,7 @@ fn install_failure(error: &PyError) -> bool {
 }
 
 /// Whether the phone itself refused the install, so only the player can clear the cause.
-fn phone_refusal(error: &PyError) -> bool {
+pub(crate) fn phone_refusal(error: &PyError) -> bool {
     matches!(
         error.detail.as_deref(),
         Some(PyErrorDetail::PatchKey { key, .. })

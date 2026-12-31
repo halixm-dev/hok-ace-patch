@@ -13,8 +13,8 @@ use crate::{
     adb_device::{AdbDevice, ProcessRunner, Runner, patch_error},
     apk_preparation::{
         NormalPreparation, RecoveryApks, apk_manifest, convert_installed_source,
-        finish_setup_update, install_prepared, manifest_to_install, prepare_access, prepare_normal,
-        recover_first_setup, retire_preparation, verify_prepared,
+        finish_setup_update, install_prepared, manifest_to_install, phone_refusal, prepare_access,
+        prepare_normal, recover_first_setup, retire_preparation, verify_prepared,
     },
     device_transaction::{
         DeviceTransaction, FileTransport, Finalization, FinalizationApks, durable_copy,
@@ -24,7 +24,7 @@ use crate::{
     game_data_pull::{PullHost, pull_game_data},
     patch_session::{
         ApkJournal, Env, Operation, OwnedRun, PACKAGE, RESOLVED, Resume, RunStore, SavedRun,
-        SystemEnv, exact_root, resume_point,
+        SystemEnv, exact_root, resume_point, session_key,
     },
     pyos,
     run_artifacts::{RECEIPT_NAME, file_identity, identity_key, read_record, verify_receipt},
@@ -583,6 +583,13 @@ pub fn continue_run(
             Err(original) => match recover_failed_dispatch(adb, owner, host) {
                 Ok(Some(result)) => Ok(result),
                 Ok(None) => Err(original),
+                // The refusals used up the attempts, so they are still what the player must fix.
+                Err(failure)
+                    if phone_refusal(&original)
+                        && session_key(&failure) == Some("error_run_retry") =>
+                {
+                    Err(original)
+                }
                 Err(failure) => Err(failure),
             },
         };

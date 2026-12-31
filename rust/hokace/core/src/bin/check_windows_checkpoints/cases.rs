@@ -7,7 +7,7 @@ use hokace_core::{
     patch_session::{ApkJournal, Env, Resume, SystemEnv},
     patcher_core::{finish_saved_install, saved_step},
     run_artifacts::{file_identity, read_record, tree_manifest, verify_receipt},
-    scan::PyErrorDetail,
+    scan::{PyError, PyErrorDetail},
     windows_checkpoints::{owned_attempt, prune_sessions, reuse_completed},
 };
 use serde_json::{Value, json};
@@ -347,19 +347,34 @@ pub(super) fn exercise(case: &str, f: &mut Fixture) -> Result<()> {
         "blocked_final_install_names_the_cause_and_continues" => {
             let root = f.stage("en", &[])?;
             f.apply(&root)?;
-            for (reply, key) in REFUSALS {
+            // A refusal may already be on record when the run starts, as after a failure cleanup.
+            for ((reply, key), prior) in REFUSALS
+                .into_iter()
+                .zip([0, 1])
+                .chain(REFUSALS.into_iter().zip([1, 0]))
+            {
                 f.reopen()?;
                 f.owner.rearm_idempotent()?;
                 f.adb.runner.refuse_installs(Some(reply));
+                let refused = |error: PyError| {
+                    assert!(
+                        matches!(
+                            error.detail.as_deref(),
+                            Some(PyErrorDetail::PatchKey { key: found, .. }) if found == key
+                        ),
+                        "expected {key} after {prior} refusals, got {error:?}"
+                    );
+                };
                 let before = f.adb.runner.stats()?["installs"].as_u64().unwrap();
-                let error = f.continue_work(&mut host).unwrap_err();
-                assert!(
-                    matches!(
-                        error.detail.as_deref(),
-                        Some(PyErrorDetail::PatchKey { key: found, .. }) if found == key
-                    ),
-                    "expected {key}, got {error:?}"
-                );
+                for _ in 0..prior {
+                    let mut transport = shell(&mut f.adb);
+                    refused(
+                        RecoveryApks
+                            .ensure_normal(&mut f.owner, &mut transport, "failure_cleanup")
+                            .unwrap_err(),
+                    );
+                }
+                refused(f.continue_work(&mut host).unwrap_err());
                 assert_eq!(f.adb.runner.stats()?["installs"], before + 2);
                 assert_eq!(f.record()["lifecycle"], "attention");
                 no_receipt(f);
