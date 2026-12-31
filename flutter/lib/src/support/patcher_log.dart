@@ -178,9 +178,10 @@ String maskPhones(String log) {
       hosts.add(host);
     }
   }
-  // Every match in the log as it was written, so that hiding one cannot keep another from being found.
-  final found = <({int start, int end, String name})>[];
-  for (final serial in phones.keys) {
+  // Matches come from the log as it was written, so that hiding one cannot keep another from being found.
+  // Each source finds its own one at a time: a long line can hold very many.
+  final sources = <({String? phone, Iterator<Match> matches})>[];
+  for (final MapEntry(key: serial, value: label) in phones.entries) {
     final name = RegExp.escape(serial);
     final pattern = RegExp(
       [
@@ -190,9 +191,7 @@ String maskPhones(String log) {
         if (serial.length >= 4) name,
       ].join('|'),
     );
-    for (final match in pattern.allMatches(log)) {
-      found.add((start: match.start, end: match.end, name: serial));
-    }
+    sources.add((phone: label, matches: pattern.allMatches(log).iterator));
   }
   final known = hosts.map(RegExp.escape).join('|');
   final address = hosts.isEmpty
@@ -201,36 +200,46 @@ String maskPhones(String log) {
           '${_address.pattern}|(?<![\\d:]|\\d\\.)(?:$known)(?!\\w|\\.\\d)',
           caseSensitive: false,
         );
-  for (final match in address.allMatches(log)) {
-    // One address has several spellings in IPv6.
-    final bytes = InternetAddress.tryParse(match[0]!)?.rawAddress;
-    if (bytes != null) {
-      found.add((start: match.start, end: match.end, name: bytes.join('.')));
-    }
-  }
-  found.sort(
-    (a, b) => a.start != b.start
-        ? a.start.compareTo(b.start)
-        : b.end.compareTo(a.end),
-  );
+  // One address has several spellings in IPv6.
+  List<int>? bytes(Match match) => InternetAddress.tryParse(match[0]!)?.rawAddress;
+  sources.add((
+    phone: null,
+    matches: address
+        .allMatches(log)
+        .where((match) => bytes(match) != null)
+        .iterator,
+  ));
 
   final addresses = <String, String>{};
   final masked = StringBuffer();
   var end = 0;
-  for (final match in found) {
+  sources.removeWhere((source) => !source.matches.moveNext());
+  while (sources.isNotEmpty) {
+    // The first match, and the longest of those that start there.
+    final next = sources.reduce((a, b) {
+      final (first, second) = (a.matches.current, b.matches.current);
+      return second.start < first.start ||
+              second.start == first.start && second.end > first.end
+          ? b
+          : a;
+    });
+    final match = next.matches.current;
     // One that overlaps the match before it goes with that one's label.
     if (match.start >= end) {
       masked
         ..write(log.substring(end, match.start))
         ..write(
-          phones[match.name] ??
+          next.phone ??
               addresses.putIfAbsent(
-                match.name,
+                bytes(match)!.join('.'),
                 () => 'address-${addresses.length + 1}',
               ),
         );
     }
     end = max(end, match.end);
+    if (!next.matches.moveNext()) {
+      sources.remove(next);
+    }
   }
   masked.write(log.substring(end));
   return '$masked';

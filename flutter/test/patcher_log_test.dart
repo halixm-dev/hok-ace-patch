@@ -143,6 +143,23 @@ void main() {
     );
   });
 
+  test('a phone named like the bytes of an address is still a phone', () {
+    expect(
+      maskPhones('mDNS names 32.1.13.184.0.0.0.0.0.0.0.0.0.0.0.1 at 2001:db8::1, another device; ignored'),
+      'mDNS names phone-1 at address-1, another device; ignored',
+    );
+  });
+
+  test('many serial numbers that match one long line do not hold the log up', () {
+    final log = [
+      for (var length = 4; length <= 60; length++) "device '${'A' * length}'",
+      'A' * 350000,
+    ].join('\n');
+    final watch = Stopwatch()..start();
+    expect(maskPhones(log), isNot(contains('AA')));
+    expect(watch.elapsed, lessThan(const Duration(seconds: 10)));
+  });
+
   test('an IPv4 address written as IPv6 is hidden, but not loopback', () {
     expect(
       maskPhones(
