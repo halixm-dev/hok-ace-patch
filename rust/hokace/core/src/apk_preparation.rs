@@ -464,6 +464,15 @@ fn install_failure(error: &PyError) -> bool {
         || matches!(error.detail.as_deref(), Some(PyErrorDetail::Os { .. }))
 }
 
+/// Whether the phone itself refused the install, so only the player can clear the cause.
+fn phone_refusal(error: &PyError) -> bool {
+    matches!(
+        error.detail.as_deref(),
+        Some(PyErrorDetail::PatchKey { key, .. })
+            if matches!(key.as_str(), "error_install_blocked" | "error_play_protect_blocked")
+    )
+}
+
 /// Save the install intent before dispatch and resolve a lost reply by auditing the live APK.
 pub fn install_prepared(
     adb: &mut AdbDevice<'_, impl Runner>,
@@ -543,6 +552,11 @@ pub fn install_prepared(
                 Err(error) if install_failure(&error) => {
                     owner.update(&Map::from_iter([("lifecycle".into(), json!("attention"))]))?;
                     install_outcome(owner, journal, &key, role, &expected, "attention")?;
+                    // Keep the cause. `continue_run` does not retry it on its own: a retry would
+                    // only replace it with the used-up attempt budget.
+                    if phone_refusal(&error) {
+                        return Err(error);
+                    }
                     let error_key = if role == "normal" {
                         "error_normal_recovery"
                     } else {

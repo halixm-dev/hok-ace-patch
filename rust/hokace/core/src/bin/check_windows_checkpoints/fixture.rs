@@ -109,6 +109,12 @@ impl Phone {
         Ok(())
     }
 
+    /// Refuse every install as the phone does, or accept them again. In-process phone only.
+    pub fn refuse_installs(&mut self, refusal: Option<&str>) {
+        let adb = self.in_process.as_mut().expect("in-process phone");
+        adb.install_refusal = refusal.map(str::to_owned);
+    }
+
     pub fn partial(&mut self, bytes: Option<u64>) -> Result<()> {
         if let Some(adb) = self.in_process.as_mut() { adb.partial_temp_copy = bytes.map(|n| n as usize); } else { self.rpc(json!({"op":"partial","bytes":bytes}))?; }
         Ok(())

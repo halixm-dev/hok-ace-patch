@@ -497,6 +497,43 @@ void main() {
       expect(restoreAttention.buttonText, equals(en.restoreGameApp));
       expect(restoreAttention.detail, equals(en.attentionRestoreNormal));
     });
+
+    test('a blocked install names the cause and offers to install again', () {
+      UsbViewState failed(String key, {bool stopRequested = false}) =>
+          projectUsbView(
+            strings: en,
+            busy: false,
+            closing: false,
+            stopping: false,
+            stopSaved: false,
+            runState: null,
+            resultKind: UsbResultKind.failed,
+            addedCounts: null,
+            removedCount: 0,
+            error: PcErrorInfo(keys: [key], values: const {}, detail: 'raw'),
+            pendingWork: true,
+            pendingRuns: [_authorizedRun(stopRequested: stopRequested)],
+            pendingStop: false,
+            nextAction: 'restore_normal',
+            connected: true,
+            blocker: '',
+            usbStatus: 'device',
+            driverBusy: false,
+          );
+
+      final blocked = failed('error_install_blocked');
+      expect(blocked.errorText, equals(en.errorInstallBlocked));
+      expect(blocked.buttonText, equals(en.tryInstallationAgain));
+      expect(blocked.buttonEnabled, isTrue);
+      expect(
+        failed('error_install_blocked', stopRequested: true).buttonText,
+        equals(en.finishStoppingSafely),
+      );
+      expect(
+        failed('error_play_protect_blocked').buttonText,
+        equals(en.restoreGameApp),
+      );
+    });
   });
 
   group('WindowsAdbDriverInstaller', () {

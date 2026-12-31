@@ -31,6 +31,7 @@ enum Fault {
     IncompletePull,
     ChangeAfterPull,
     WrongInstall(Vec<u8>),
+    Refused(&'static str),
 }
 
 #[derive(Default)]
@@ -79,17 +80,17 @@ impl Runner for Phone {
             ["install", "-r", path] => {
                 self.installs += 1;
                 match &self.fault {
-                    Fault::FailInstall => success = false,
+                    Fault::FailInstall | Fault::Refused(_) => success = false,
                     Fault::WrongInstall(bytes) => self.installed = Some(bytes.clone()),
                     fault => {
                         self.installed = Some(fs::read(path).unwrap());
                         success = !matches!(fault, Fault::LostInstallReply);
                     }
                 }
-                if success {
-                    "Success"
-                } else {
-                    "Fixture install reply lost"
+                match self.fault {
+                    Fault::Refused(reply) => reply,
+                    _ if success => "Success",
+                    _ => "Fixture install reply lost",
                 }
                 .into()
             }
@@ -240,6 +241,7 @@ pub(super) fn check(root: &Path, inputs: &Path, bundle: &Path) {
     for (name, check) in [
         ("bound-adb", bound_adb as fn(Fixture)),
         ("failed-normal", failed_normal),
+        ("phone-refusal", phone_refusal),
         ("missing-game", missing_game),
         ("lost-install-reply", lost_reply),
         ("incomplete-pull", incomplete_pull),
@@ -330,6 +332,50 @@ fn failed_normal(mut case: Fixture) {
         journal.load(&case.owner).unwrap()["installs"][FINAL_KEY]["outcome"],
         "attention"
     );
+}
+
+/// Either APK: the player must read why the phone refused, not a general APK error.
+fn phone_refusal(mut case: Fixture) {
+    let mut journal = case.journal(false);
+    for (role, installed, operation) in [
+        ("access", "normal", "access_fixture"),
+        ("normal", "access", "final_normal"),
+    ] {
+        case.adb.runner.installed = Some(case.input(installed));
+        for (reply, key) in [
+            (
+                "Failure [INSTALL_FAILED_USER_RESTRICTED: Install canceled by user]",
+                "error_install_blocked",
+            ),
+            (
+                "Failure [INSTALL_FAILED_VERIFICATION_FAILURE]",
+                "error_play_protect_blocked",
+            ),
+        ] {
+            case.adb.runner.fault = Fault::Refused(reply);
+            patch_key(
+                install_prepared(
+                    &mut case.adb,
+                    &mut case.owner,
+                    &mut journal,
+                    role,
+                    operation,
+                    true,
+                )
+                .unwrap_err(),
+                key,
+            );
+            assert_eq!(
+                journal.load(&case.owner).unwrap()["installs"][format!("apk_{operation}")]["outcome"],
+                "attention"
+            );
+        }
+        assert_eq!(
+            case.adb.runner.installed.as_deref(),
+            Some(case.input(installed).as_slice())
+        );
+    }
+    assert_eq!(case.adb.runner.installs, 4);
 }
 
 fn missing_game(mut case: Fixture) {

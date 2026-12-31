@@ -151,6 +151,8 @@ pub struct FakeAdb {
     pub android_user: u32,
     pub installed: Option<Vec<u8>>,
     pub install_reply: String,
+    /// The reply of a phone that refuses every install.
+    pub install_refusal: Option<String>,
     pub install_override: Option<Vec<u8>>,
     pub install_attempts: usize,
     pub uninstall_attempts: usize,
@@ -190,6 +192,7 @@ impl FakeAdb {
             android_user: 0,
             installed: Some(b"access-apk".to_vec()),
             install_reply: "Success".to_owned(),
+            install_refusal: None,
             install_override: None,
             install_attempts: 0,
             uninstall_attempts: 0,
@@ -734,6 +737,9 @@ impl FakeAdb {
     pub fn install(&mut self, apk: &Path) -> Result<String, PyError> {
         self.install_attempts += 1;
         self.faults.hit("before_install_commit")?;
+        if let Some(refusal) = &self.install_refusal {
+            return Ok(refusal.clone());
+        }
         let bytes = match &self.install_override {
             Some(over) => over.clone(),
             None => fs::read(apk).map_err(|e| os_err(&e, apk))?,

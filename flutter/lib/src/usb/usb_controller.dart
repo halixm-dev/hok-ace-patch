@@ -206,6 +206,13 @@ UsbViewState projectUsbView({
     detail = recDetail;
     if (resultKind == UsbResultKind.failed) {
       errorText = error != null ? error.format(strings) : strings.unexpectedError;
+      // Recovery installs the game app again, then continues the saved work. A saved stop keeps
+      // its own button.
+      if (error != null &&
+          error.keys.contains('error_install_blocked') &&
+          action != strings.finishStoppingSafely) {
+        action = strings.tryInstallationAgain;
+      }
     }
   } else if (resultKind == UsbResultKind.cancelled) {
     heading = strings.workStopped;

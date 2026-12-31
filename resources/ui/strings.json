@@ -1396,16 +1396,18 @@
       "en": "Work stopped. Keep the game closed. Tap Try again, or send the log.",
       "id": "Proses terhenti. Jangan buka game. Ketuk Coba lagi atau kirim log."
     },
-    "the_phone_blocked_installation_unlock_it": {
+    "error_install_blocked": {
       "platforms": [
-        "android"
+        "android",
+        "windows"
       ],
       "en": "The phone blocked the game app installation. Keep the phone unlocked. When the phone asks, tap Install. If it does not ask, turn on Install via USB in Developer options.",
       "id": "Ponsel memblokir pemasangan aplikasi game. Jangan kunci ponsel. Saat ponsel meminta izin, ketuk Instal. Jika permintaan tidak muncul, aktifkan Instal via USB di Opsi pengembang."
     },
     "try_installation_again": {
       "platforms": [
-        "android"
+        "android",
+        "windows"
       ],
       "en": "Try installation again",
       "id": "Coba pasang lagi"

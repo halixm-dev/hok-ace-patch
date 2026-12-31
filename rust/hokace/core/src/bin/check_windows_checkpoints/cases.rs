@@ -7,6 +7,7 @@ use hokace_core::{
     patch_session::{ApkJournal, Env, Resume, SystemEnv},
     patcher_core::{finish_saved_install, saved_step},
     run_artifacts::{file_identity, read_record, tree_manifest, verify_receipt},
+    scan::PyErrorDetail,
     windows_checkpoints::{owned_attempt, prune_sessions, reuse_completed},
 };
 use serde_json::{Value, json};
@@ -15,6 +16,18 @@ use super::{
     Result,
     fixture::{Fixture, Host, map, publish, shell},
 };
+
+/// What `adb install` prints when the phone refuses, and the error the player reads.
+const REFUSALS: [(&str, &str); 2] = [
+    (
+        "Performing Streamed Install\nadb: failed to install normal.apk: Failure [INSTALL_FAILED_USER_RESTRICTED: Install canceled by user]",
+        "error_install_blocked",
+    ),
+    (
+        "Performing Streamed Install\nadb: failed to install normal.apk: Failure [INSTALL_FAILED_VERIFICATION_FAILURE]",
+        "error_play_protect_blocked",
+    ),
+];
 
 fn completion(fixture: &Fixture, outcome: &str) -> Result<Value> {
     let record = read_record(&fixture.session.join("completion-receipt.json"))?;
@@ -330,6 +343,36 @@ pub(super) fn exercise(case: &str, f: &mut Fixture) -> Result<()> {
             assert!(f.owner.root.join("pristine/delta.bin").is_file());
             assert_eq!(f.record()["lifecycle"], "finalized");
             completion(f, "verified_complete")?;
+        }
+        "blocked_final_install_names_the_cause_and_continues" => {
+            let root = f.stage("en", &[])?;
+            f.apply(&root)?;
+            for (reply, key) in REFUSALS {
+                f.reopen()?;
+                f.owner.rearm_idempotent()?;
+                f.adb.runner.refuse_installs(Some(reply));
+                let before = f.adb.runner.stats()?["installs"].as_u64().unwrap();
+                let error = f.continue_work(&mut host).unwrap_err();
+                assert!(
+                    matches!(
+                        error.detail.as_deref(),
+                        Some(PyErrorDetail::PatchKey { key: found, .. }) if found == key
+                    ),
+                    "expected {key}, got {error:?}"
+                );
+                assert_eq!(f.adb.runner.stats()?["installs"], before + 2);
+                assert_eq!(f.record()["lifecycle"], "attention");
+                no_receipt(f);
+            }
+            // The player accepts the next request.
+            f.adb.runner.refuse_installs(None);
+            f.reopen()?;
+            f.owner.rearm_idempotent()?;
+            f.continue_work(&mut host)?;
+            assert_eq!(host.builds, 0);
+            assert_eq!(f.record()["lifecycle"], "finalized");
+            completion(f, "verified_complete")?;
+            installed_normal(f)?;
         }
         "corrupt_result_cannot_be_published_as_verified_counts" => {
             let root = f.stage("en", &[])?;

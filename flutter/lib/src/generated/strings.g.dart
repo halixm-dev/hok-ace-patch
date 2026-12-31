@@ -229,7 +229,7 @@ class AceStrings {
   String phoneRefusedStepCheckRecovery({required String provider}) => lookup('phone_refused_step_check_recovery', {'provider': provider});
   String phoneRefusedStepTryAgain({required String provider}) => lookup('phone_refused_step_try_again', {'provider': provider});
   String get workStoppedKeepTheGameClosedTryAgain => lookup('work_stopped_keep_the_game_closed_try_again');
-  String get thePhoneBlockedInstallationUnlockIt => lookup('the_phone_blocked_installation_unlock_it');
+  String get errorInstallBlocked => lookup('error_install_blocked');
   String get tryInstallationAgain => lookup('try_installation_again');
   String get workStoppedKeepTheGameClosedCheck => lookup('work_stopped_keep_the_game_closed_check');
   String get thePhoneDidNotReportHowMuchMore => lookup('the_phone_did_not_report_how_much_more');
@@ -742,7 +742,7 @@ class AceStrings {
     'phone_refused_step_check_recovery': {AceLocale.en: 'The phone refused a step, although {provider} is working. Keep the game closed. Check recovery options below, or send the log.', AceLocale.id: 'Ponsel menolak satu langkah, meskipun {provider} berjalan. Jangan buka game. Periksa pilihan pemulihan di bawah atau kirim log.'},
     'phone_refused_step_try_again': {AceLocale.en: 'The phone refused a step, although {provider} is working. Keep the game closed. Tap Try again, or send the log.', AceLocale.id: 'Ponsel menolak satu langkah, meskipun {provider} berjalan. Jangan buka game. Ketuk Coba lagi atau kirim log.'},
     'work_stopped_keep_the_game_closed_try_again': {AceLocale.en: 'Work stopped. Keep the game closed. Tap Try again, or send the log.', AceLocale.id: 'Proses terhenti. Jangan buka game. Ketuk Coba lagi atau kirim log.'},
-    'the_phone_blocked_installation_unlock_it': {AceLocale.en: 'The phone blocked the game app installation. Keep the phone unlocked. When the phone asks, tap Install. If it does not ask, turn on Install via USB in Developer options.', AceLocale.id: 'Ponsel memblokir pemasangan aplikasi game. Jangan kunci ponsel. Saat ponsel meminta izin, ketuk Instal. Jika permintaan tidak muncul, aktifkan Instal via USB di Opsi pengembang.'},
+    'error_install_blocked': {AceLocale.en: 'The phone blocked the game app installation. Keep the phone unlocked. When the phone asks, tap Install. If it does not ask, turn on Install via USB in Developer options.', AceLocale.id: 'Ponsel memblokir pemasangan aplikasi game. Jangan kunci ponsel. Saat ponsel meminta izin, ketuk Instal. Jika permintaan tidak muncul, aktifkan Instal via USB di Opsi pengembang.'},
     'try_installation_again': {AceLocale.en: 'Try installation again', AceLocale.id: 'Coba pasang lagi'},
     'work_stopped_keep_the_game_closed_check': {AceLocale.en: 'Work stopped. Keep the game closed. Check recovery options below, or send the log.', AceLocale.id: 'Proses terhenti. Jangan buka game. Periksa pilihan pemulihan di bawah atau kirim log.'},
     'the_phone_did_not_report_how_much_more': {AceLocale.en: 'Make more space available on the phone. Keep the recovery files. Then, try again.', AceLocale.id: 'Kosongkan lebih banyak ruang di ponsel. Simpan file pemulihan. Lalu, ketuk Coba lagi.'},
