@@ -198,7 +198,7 @@ fn english_terms() -> Vec<Term> {
             "翩跹舞步",
             "Maple Steps",
             &[(
-                r"\b(?:Graceful Dance Steps?|Graceful Steps|Dancing Steps|Fluttering (?:Steps|Dance))\b",
+                r"\b(?:Graceful Dance Steps?|Graceful Steps|Dancing Steps|Fluttering (?:Steps|Dance)|Dance Steps?)\b",
                 text("Maple Steps"),
             )],
             &[],
@@ -209,7 +209,7 @@ fn english_terms() -> Vec<Term> {
             "蹁跹舞步",
             "Maple Steps",
             &[(
-                r"\b(?:Graceful Dance Steps?|Graceful Steps|Dancing Steps|Fluttering (?:Steps|Dance))\b",
+                r"\b(?:Graceful Dance Steps?|Graceful Steps|Dancing Steps|Fluttering (?:Steps|Dance)|Dance Steps?)\b",
                 text("Maple Steps"),
             )],
             &[],
@@ -664,6 +664,7 @@ mod tests {
                 "翩跹舞步 乙": "<b>Dancing Steps</b>, Fluttering Steps, Fluttering Dance",
                 "翩跹馈赠": "Graceful Gift",
                 "蹁跹舞步": "Fluttering Steps",
+                "使用<color=#FFE897>蹁跹舞步</color>": "Use <color=#FFE897>Dance Steps</color>.",
                 "赞萌露比": "Ruby",
             }});
             apply(&mut data, terms).unwrap();
@@ -678,7 +679,14 @@ mod tests {
             );
             assert_eq!(data["unique"]["翩跹馈赠"], "Graceful Gift");
             assert_eq!(data["unique"]["蹁跹舞步"], "Maple Steps");
+            assert_eq!(
+                data["unique"]["使用<color=#FFE897>蹁跹舞步</color>"],
+                "Use <color=#FFE897>Maple Steps</color>."
+            );
             assert_eq!(data["unique"]["赞萌露比"], "Zanmang Loopy");
+            let once = data.clone();
+            apply(&mut data, terms).unwrap();
+            assert_eq!(data, once);
         }
     }
 

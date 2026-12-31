@@ -236,7 +236,7 @@ admitted through `catalog_updates.DATA_2_3_0_1_TEXT_TABLES`; ten of their string
 | Missing catalog sources before | 409 (1,459 rows) | 409 (1,459 rows) |
 | Allowed Official recommendation lineups missing | 0 | 0 |
 | Missing sources after the supplement | 0 | 0 |
-| Chinese rows left in staged bytes | @EN@ | @ID@ |
+| Chinese rows left in staged bytes | 0 | 0 |
 
 In S2 Lua package `10`, 19 of 22 hooks are unchanged. Three were updated with 2.3.0.1 digests and keep
 their earlier revisions under `previous`: `6CB505C6553141B4` (rank title), `AD58510AB6BA18D8` (Career rank
