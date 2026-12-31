@@ -177,7 +177,7 @@ String maskPhones(String log) {
       hosts.add(host);
     }
   }
-  var masked = log;
+  var maskSerials = (String text) => text;
   if (phones.isNotEmpty) {
     // The longer serial first, in case another one starts it.
     final serials = phones.keys.toList()
@@ -185,14 +185,15 @@ String maskPhones(String log) {
     final any = serials.map(RegExp.escape).join('|');
     // A shorter one is also part of ordinary words, so only a wireless debugging name gives it away.
     final long = serials.where((serial) => serial.length >= 4);
-    masked = log.replaceAllMapped(
-      RegExp(
-        [
-          'adb-($any)-[A-Za-z0-9]{6}(?![A-Za-z0-9])',
-          '(?<=adb-)($any)(?=\\._adb)',
-          ...long.map(RegExp.escape),
-        ].join('|'),
-      ),
+    final serial = RegExp(
+      [
+        'adb-($any)-[A-Za-z0-9]{6}(?![A-Za-z0-9])',
+        '(?<=adb-)($any)(?=\\._adb)',
+        ...long.map(RegExp.escape),
+      ].join('|'),
+    );
+    maskSerials = (text) => text.replaceAllMapped(
+      serial,
       (match) => phones[match[1] ?? match[2] ?? match[0]]!,
     );
   }
@@ -204,16 +205,21 @@ String maskPhones(String log) {
           '${_address.pattern}|(?<![\\d:]|\\d\\.)(?:$known)(?!\\w|\\.\\d)',
           caseSensitive: false,
         );
-  return masked.replaceAllMapped(address, (match) {
-    // One address has several spellings in IPv6.
-    final address = InternetAddress.tryParse(match[0]!)?.rawAddress;
-    return address == null
-        ? match[0]!
-        : addresses.putIfAbsent(
-            address.join('.'),
-            () => 'address-${addresses.length + 1}',
-          );
-  });
+  // Serial numbers only between the addresses: a neighbour can call its phone `fe80`.
+  return log.splitMapJoin(
+    address,
+    onMatch: (match) {
+      // One address has several spellings in IPv6.
+      final address = InternetAddress.tryParse(match[0]!)?.rawAddress;
+      return address == null
+          ? maskSerials(match[0]!)
+          : addresses.putIfAbsent(
+              address.join('.'),
+              () => 'address-${addresses.length + 1}',
+            );
+    },
+    onNonMatch: maskSerials,
+  );
 }
 
 /// Where a log names a phone. Records and command output can also sit inside a JSON string, escaped.
@@ -258,6 +264,8 @@ final RegExp _address = RegExp(
     r'(?<!\d|\d\.)(?:10\.(?<!version\w{0,16}\W{0,4}10\.|\bv ?10\.)\d{1,3}|192\.168|169\.254|172\.(?:1[6-9]|2\d|3[01])|'
         r'100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7]))\.\d{1,3}\.\d{1,3}(?!\d|\.\d)',
     r'(?:(?<![\w:])|(?<=\\[nrt]))(?:[23][\da-f]{3}|fe[89ab][\da-f]|f[cd][\da-f]{2})(?:::?[\da-f]{1,4}){1,7}(?:::)?(?!\w|\.\d)',
+    // IPv4 in the hexadecimal spelling of IPv6; the dotted one is IPv4 above.
+    r'(?:(?<![\w:])|(?<=\\[nrt]))::ffff:(?!7f[\da-f]{2}:)[\da-f]{1,4}:[\da-f]{1,4}(?!\w|:[\da-f]|\.\d)',
   ].join('|'),
   caseSensitive: false,
 );

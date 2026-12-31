@@ -117,6 +117,28 @@ void main() {
     );
   });
 
+  test('a serial number that is part of an address does not uncover the rest', () {
+    expect(
+      maskPhones(
+        'mDNS names adb-fe80-aB3xY9 at fe80::a1:b2ff:fec3:d4, another device; ignored\n'
+        'mDNS names adb-192.-aB3xY9 at 192.168.77.5, another device; ignored\n'
+        'fe80 at 10.0.0.999',
+      ),
+      'mDNS names phone-1 at address-1, another device; ignored\n'
+      'mDNS names phone-2 at address-2, another device; ignored\n'
+      'phone-1 at 10.0.0.999',
+    );
+  });
+
+  test('an IPv4 address written as IPv6 is hidden, but not loopback', () {
+    expect(
+      maskPhones(
+        '[::ffff:c0a8:4d05]:5555 ::ffff:c0a8:4d05: refused ::ffff:192.168.77.5 [::ffff:7f00:1]:5555 [::1]:5555 [fe80::1%wlan0]:5555',
+      ),
+      '[address-1]:5555 address-1: refused ::ffff:address-2 [::ffff:7f00:1]:5555 [::1]:5555 [address-3%wlan0]:5555',
+    );
+  });
+
   test('a very short serial number is hidden without changing other words', () {
     expect(
       maskPhones(
