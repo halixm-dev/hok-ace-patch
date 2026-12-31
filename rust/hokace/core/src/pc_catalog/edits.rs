@@ -294,17 +294,30 @@ impl Edits {
         Ok(())
     }
 
-    pub(super) fn faction_banners(
+    pub(super) fn card_labels(
         &mut self,
         reader: &mut Reader,
         bundle: &Path,
         log: Log<'_>,
     ) -> Result<(), PyError> {
-        use hand_card_titles::{HEIGHT, PACKAGE, WIDTH, load_pc_faction_edits};
+        use hand_card_titles::{
+            HEIGHT, PACKAGE, WIDTH, load_pc_faction_edits, load_pc_title_edits,
+        };
 
-        let edits = load_pc_faction_edits(bundle)
-            .map_err(|error| PyError::new(error.class, error.message))?;
-        for (asset, edit) in edits {
+        let load = |edits: Result<Vec<_>, crate::axml::PyErr>| {
+            edits.map_err(|error| PyError::new(error.class, error.message))
+        };
+        let factions = load(load_pc_faction_edits(bundle))?;
+        let titles = load(load_pc_title_edits(bundle))?;
+        let edits = factions
+            .into_iter()
+            .map(|edit| ("faction banner", edit))
+            .chain(
+                titles
+                    .into_iter()
+                    .map(|edit| ("Secret Technique hand title", edit)),
+            );
+        for (label, (asset, edit)) in edits {
             let Some(source) = reader.read(PACKAGE, asset, log)? else {
                 continue;
             };
@@ -314,13 +327,13 @@ impl Edits {
                 .filter(|_| edit.apply(&source).is_some())
             else {
                 log(format!(
-                    "{name}: PC faction banner differs from the measured texture; left alone"
+                    "{name}: PC {label} differs from the measured texture; left alone"
                 ))?;
                 self.skipped.push(name);
                 continue;
             };
             let payload = format!("{name}.pc.blocks");
-            let mut entry = asset_entry(asset, PACKAGE, "faction banner");
+            let mut entry = asset_entry(asset, PACKAGE, label);
             entry.extend([
                 ("format".to_owned(), json!("bc7")),
                 ("width".to_owned(), json!(WIDTH)),

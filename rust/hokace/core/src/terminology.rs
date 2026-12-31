@@ -185,6 +185,36 @@ const CHESSPLAYER_SOURCES: &[&str] = &[
 
 fn english_terms() -> Vec<Term> {
     let mut terms = vec![
+        // The collab character. The first catalog gave the name by sound.
+        Term::new(
+            "赞萌露比",
+            "Zanmang Loopy",
+            &[(r"\bRuby\b", text("Zanmang Loopy"))],
+            &[],
+            true,
+        ),
+        // Arli's Secret Technique. Its card art already reads MAPLE STEPS.
+        Term::new(
+            "翩跹舞步",
+            "Maple Steps",
+            &[(
+                r"\b(?:Graceful Dance Steps?|Graceful Steps|Dancing Steps|Fluttering (?:Steps|Dance)|Dance Steps?)\b",
+                text("Maple Steps"),
+            )],
+            &[],
+            true,
+        ),
+        // The game misspells the same name in one tutorial line.
+        Term::new(
+            "蹁跹舞步",
+            "Maple Steps",
+            &[(
+                r"\b(?:Graceful Dance Steps?|Graceful Steps|Dancing Steps|Fluttering (?:Steps|Dance)|Dance Steps?)\b",
+                text("Maple Steps"),
+            )],
+            &[],
+            true,
+        ),
         Term::new(
             "合成",
             "Combine",
@@ -624,6 +654,41 @@ pub fn apply(data: &mut Value, terms: &[Term]) -> Result<IndexMap<&'static str, 
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn names_read_the_same_in_both_languages() {
+        for terms in [english_terms_and_card_names(), indonesian_terms()] {
+            let mut data = json!({"unique": {
+                "翩跹舞步·流动": "Graceful Steps: Flow",
+                "翩跹舞步 甲": "1 <color=#FFE897>Graceful Dance Step</color> for Maple Leaf Dance",
+                "翩跹舞步 乙": "<b>Dancing Steps</b>, Fluttering Steps, Fluttering Dance",
+                "翩跹馈赠": "Graceful Gift",
+                "蹁跹舞步": "Fluttering Steps",
+                "使用<color=#FFE897>蹁跹舞步</color>": "Use <color=#FFE897>Dance Steps</color>.",
+                "赞萌露比": "Ruby",
+            }});
+            apply(&mut data, terms).unwrap();
+            assert_eq!(data["unique"]["翩跹舞步·流动"], "Maple Steps: Flow");
+            assert_eq!(
+                data["unique"]["翩跹舞步 甲"],
+                "1 <color=#FFE897>Maple Steps</color> for Maple Leaf Dance"
+            );
+            assert_eq!(
+                data["unique"]["翩跹舞步 乙"],
+                "<b>Maple Steps</b>, Maple Steps, Maple Steps"
+            );
+            assert_eq!(data["unique"]["翩跹馈赠"], "Graceful Gift");
+            assert_eq!(data["unique"]["蹁跹舞步"], "Maple Steps");
+            assert_eq!(
+                data["unique"]["使用<color=#FFE897>蹁跹舞步</color>"],
+                "Use <color=#FFE897>Maple Steps</color>."
+            );
+            assert_eq!(data["unique"]["赞萌露比"], "Zanmang Loopy");
+            let once = data.clone();
+            apply(&mut data, terms).unwrap();
+            assert_eq!(data, once);
+        }
+    }
 
     #[test]
     fn steal_variants_keep_case_and_protected_runs() {

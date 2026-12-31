@@ -78,7 +78,7 @@ impl Renderer {
         width: usize,
         height: usize,
     ) -> Result<Image> {
-        let lines = if text.starts_with("MAGICAL DEERIE:") || text.starts_with("GRACEFUL STEPS:") {
+        let lines = if text.starts_with("MAGICAL DEERIE:") || text.starts_with("MAPLE STEPS:") {
             let (head, tail) = text.split_once(": ").ok_or("expected a two-line title")?;
             vec![self.line(&format!("{head}:"))?, self.line(tail)?]
         } else {

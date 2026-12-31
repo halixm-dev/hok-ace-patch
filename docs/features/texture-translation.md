@@ -221,6 +221,10 @@ On December 11, the English banner fix passed a Redmi card-grid spot check on An
 2.0.1.3 after the game downloaded new resources. The installed shard carried all 158 changes.
 [Live install and observed cards](../evidence/2026-12-10-s2-apk.md#redmi-live-banner-install-2026-12-11).
 
+Game data 2.3.0.1 re-drew the gold card `892B661D1BF8B6AF`. The art behind its banner is the same, so the
+record keeps its blocks and has new source and result hashes. The PC record is unchanged until PC data
+2.3.0.1 is measured.
+
 ### Regioned atlases: port by sprite (2026-10-10)
 
 Three catalog textures carry `regions` — `{label, sprite, box}` per sprite of a Unity atlas — and their
@@ -331,7 +335,7 @@ Technique card.
 - **One size for every title, never squeezed** (`TITLE_POINTS`, 36 pt, the user's pick). The Chinese
   letters are 34-36 px tall on the card; English at 36 pt has capitals 25 px tall, and fits every title on
   the card without a sideways squeeze (the user rejected squeezing). Every title sets on one line except
-  the five MAGICAL DEERIE and five GRACEFUL STEPS titles (`TWO_LINE_TITLES`), which break after the colon.
+  the five MAGICAL DEERIE and five MAPLE STEPS titles (`TWO_LINE_TITLES`), which break after the colon.
   `title_size` gives each title its own box: 36 px tall for one line, 68 for two, and as wide as its
   widest line plus `TITLE_MARGIN`, rounded up to the 4 px block grid (140-400 px). `title_label` raises
   rather than squeeze a line that does not fit. Earlier sizes, all in the lab notebook: 22 pt in the
@@ -433,6 +437,12 @@ The 2.0.1.3 APK has no prime package `15`. The new TAOTIE APOCALYPSE title is in
 atlas and was not found among the matching package `15` faces. The S2 deck and hand screen check
 is pending.
 
+On 2026-12-31 the user renamed Arli's `翩跹舞步` titles from GRACEFUL STEPS to **MAPLE STEPS**. The five
+atlas labels and her ten S2 hand faces were set again in the same font, size and boxes. Card text follows
+through the [terminology table](terminology-table.md). Her five S1 hand faces were dropped, because the
+game no longer ships those cards, so `hand_titles.json` now has 91 records. The PC edition gained the same
+64 S2 titles as BC7 ([pc-edition](pc-edition.md)). The new titles were not yet seen in a match.
+
 ### The chessplayer detail panel's LordAtlas labels (2026-12-20)
 
 On a chessplayer's detail page, the feature banners under the tabs (for example Bai Ge's
@@ -475,6 +485,13 @@ LordAtlas texture **`8DDCE9D259B27700`** (`UIResources/Lord/Atlas/LordAtlas`, 10
   (captures `build/s2-detail-labels/en-detail.png` and `id-detail.png`) with no QTS repair or
   failure popup. The fifth sprite is not drawn by that skin and is covered by the offline checks.
   The phone is left with the English staged package `19` applied.
+- **Game data 2.3.0.1 (2026-12-31).** The update re-laid the atlas and replaced the five sprites with
+  eight of 168x44: `Image_616248075` idle, `Image_634535985` skill card art (`专属技能卡面`, new),
+  `Image_751154642` pre-battle, `Image_1172927136` shutdown announcement (`专属终结播报`, new),
+  `Image_1350001395` attack, `Image_1520351861` win streak announcement (`专属连胜播报`, new),
+  `Image_1971364952` elimination and `Image_2058140584` teleport. The art was set again in the same style
+  and replaces the five old labels, so older game data keeps its Chinese pills. The table above is the
+  2.1.0.x layout. A phone check is pending.
 
 ### A standalone label the catalog lacks: the event start button (2026-11-21)
 

@@ -50,6 +50,7 @@ Invoke `hokace-core` binaries via `cargo run --release --manifest-path rust/hoka
 | `atlas_sprites {table\|restore\|layout\|labels}` | Generates/validates sprite tables, pristine restore crops, layouts, and label art (`labels --check`) |
 | `apply_catalog_fixes --resources resources` | Applies sanctioned upstream catalog fix tables in `resources/catalog_fixes/` |
 | `census_catalog`, `lineup_bins`, `extra_text_candidates`, `browse_assets`, `render_texture` | Game-update text, config, and texture inspection CLIs (see [Diagnose untranslated](diagnose-untranslated.md)) |
+| `port_hand_titles` | Makes the PC edition's Secret Technique hand titles from the phone's (`--phone <dump> --pc <dump>`) |
 | `check_graphics` | Verifies texture processing (`--game <dump>` for a dump) |
 | `check_pristine_delta` | Synthetic recovery checks; add `--game <pristine-dump> --apk <apk> --work <scratch>` for real recovery and language switches |
 | `check_append --game <dump> --apk <apk> [--package <id>]` | Verifies that APK appends keep existing assets |

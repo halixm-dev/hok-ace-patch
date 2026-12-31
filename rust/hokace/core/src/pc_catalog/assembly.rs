@@ -128,8 +128,8 @@ pub fn build_with_bc7(
     }
     timings.push(("redrawn", mark.elapsed().as_secs_f64()));
     let mark = Instant::now();
-    edits.faction_banners(&mut reader, &bundle, log)?;
-    timings.push(("factions", mark.elapsed().as_secs_f64()));
+    edits.card_labels(&mut reader, &bundle, log)?;
+    timings.push(("card labels", mark.elapsed().as_secs_f64()));
     let mark = Instant::now();
     let mut text = TextAssets {
         bundle: &bundle,
