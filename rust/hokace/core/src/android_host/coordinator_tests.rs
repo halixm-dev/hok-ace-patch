@@ -1127,6 +1127,29 @@ fn free_up_space_during_a_storage_wait_keeps_the_action_for_try_again() {
 }
 
 #[test]
+fn free_up_space_after_a_stopped_storage_wait_has_its_own_log() {
+    let world = World::new("coordinator-storage-stopped");
+    world.platform.usable.store(1, Ordering::SeqCst);
+    world.start("en");
+    let waited = world.result();
+    assert_eq!(waited["reason"], "storage", "{waited}");
+    let mut flow = world.flow("en");
+    let (step, saved) = flow.stop(world.now()).unwrap();
+    assert!(saved);
+    world.drive(&mut flow, step);
+    // Without a worker the Stop leaves the record of the wait on disk.
+    assert_eq!(world.result()["run"], waited["run"]);
+
+    let freed = world.work(&WorkerAction::FreeSpace {
+        remove_saved_apks: false,
+    });
+    assert_eq!(freed["status"], "space_freed", "{freed}");
+    assert_eq!(freed["paused_run"], Value::Null);
+    let last = waited["messages"].as_array().unwrap().last().unwrap();
+    assert!(!freed["messages"].as_array().unwrap().contains(last));
+}
+
+#[test]
 fn free_up_space_refuses_an_open_action_and_runs_without_one() {
     let world = World::new("coordinator-free-space");
     world.translate("en");

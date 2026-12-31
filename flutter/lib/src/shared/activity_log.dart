@@ -147,10 +147,10 @@ class ActivityLog {
         : '';
     final behind = _behind;
     close();
+    _outcome = outcome;
     if (behind != null) {
       _open(worked: behind);
     }
-    _outcome = outcome;
     add('${outcome._label}$took: $detail');
   }
 

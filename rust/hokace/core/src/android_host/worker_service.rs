@@ -379,7 +379,15 @@ impl<'a> Record<'a> {
     ) -> Self {
         let name = request.action.name();
         let saved = read_worker_state(host.files_dir).ok().flatten();
-        let paused_run = WorkerStep::paused_run(name, saved.as_ref()).map(str::to_owned);
+        // A stopped run no longer waits, but its record stays until the next action replaces it.
+        let waits = |id: &&str| {
+            RunStore::new(host.files_dir)
+                .and_then(|runs| runs.load(id))
+                .is_ok_and(|run| run.may_continue())
+        };
+        let paused_run = WorkerStep::paused_run(name, saved.as_ref())
+            .filter(waits)
+            .map(str::to_owned);
         let (messages, worked_ms) =
             WorkerStep::carried(name, run.or(paused_run.as_deref()), saved.as_ref());
         Self {

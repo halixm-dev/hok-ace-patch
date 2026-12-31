@@ -86,6 +86,13 @@ void main() {
     expect(activity.lines.last, endsWith('Finished in 0:03: redownload_waiting'));
     expect(activity.paused, isTrue);
     expect(activity.elapsed, const Duration(seconds: 40));
+    // The outcome of the run aside is not that of the open one.
+    expect(activity.outcome, isNull);
+    activity
+      ..start('check', aside: true)
+      ..end(ActivityOutcome.failed, 'no report');
+    expect(activity.paused, isTrue);
+    expect(activity.outcome, isNull);
     // Any other new run ends the paused one.
     activity
       ..start('remove translation')
