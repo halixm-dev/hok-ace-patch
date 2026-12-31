@@ -33,6 +33,8 @@ class CaptureBridgeClient implements BridgeClient {
 
   // USB fields
   String? usbStatus = 'missing';
+  String usbDetail = '';
+  List<UsbPhone> usbPhones = const [];
   List<PendingRunSummary> pendingRuns = const [];
   BridgeError? discoverError;
   List<String> discardedRoots = const [];
@@ -170,12 +172,12 @@ class CaptureBridgeClient implements BridgeClient {
   }
 
   @override
-  Future<String?> pollUsbStatus({
+  Future<UsbPollResult> pollUsbStatus({
     required String workDir,
     required String resourcesDir,
     String? adbPathOverride,
   }) async =>
-      usbStatus;
+      UsbPollResult(status: usbStatus, detail: usbDetail, phones: usbPhones);
 
   @override
   Future<List<PendingRunSummary>> discoverPendingRuns({

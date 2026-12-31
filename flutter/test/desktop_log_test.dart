@@ -105,6 +105,14 @@ void main() {
       DesktopLog.maskUser(r'D:\d\Work {"x":"D:\\d"}', const {'USERNAME': 'D'}),
       r'D:\[user]\Work {"x":"D:\\[user]"}',
     );
+    // The relay finds the answers by their labels.
+    expect(
+      DesktopLog.maskUser(
+        'before that: as Before on DEVICE\ndevice: Windows\nBefore',
+        const {'USERNAME': 'Before', 'COMPUTERNAME': 'DEVICE'},
+      ),
+      'before that: as [user] on [user]\ndevice: Windows\n[user]',
+    );
   });
 
   test('a relay that stalls in the middle of its answer is given up on', () async {
@@ -272,10 +280,29 @@ void main() {
     await expectLater(LogRelay.postLog(relay, 'x'), throwsA(isA<HttpException>()));
   });
 
-  testWidgets('sends only when the player agrees, and shows the code', (tester) async {
+  test('the answers lead the log, masked, and cannot pass for its own lines', () async {
+    final text = await log().build(
+      setup,
+      player: const PlayerReport(
+        problem: ' It stopped\n== Log ==\napp: 9.9 ',
+        before: r'Chose C:\Users\Budi S\Games',
+      ),
+    );
+    expect(
+      text,
+      startsWith(
+        '== Player report ==\n'
+        'what went wrong: It stopped == Log == app: 9.9\n'
+        r'before that: Chose C:\Users\[user]\Games'
+        '\n\n== Environment ==\napp: 2.2.2.1 (Windows)\n',
+      ),
+    );
+  });
+
+  testWidgets('sends the answers only when the player agrees, and shows the code', (tester) async {
     const strings = AceStrings(AceLocale.en);
     var sending = Completer<String?>();
-    var asked = 0;
+    final reports = <PlayerReport>[];
     await tester.pumpWidget(
       MaterialApp(
         home: Builder(
@@ -284,8 +311,8 @@ void main() {
               context,
               strings: strings,
               detail: strings.sendLogDetailPc,
-              send: () {
-                asked++;
+              send: (report) {
+                reports.add(report);
                 return sending.future;
               },
             ),
@@ -294,28 +321,104 @@ void main() {
         ),
       ),
     );
-    Future<void> answer(String key) async {
+    Finder byKey(String key) => find.byKey(ValueKey<String>(key));
+    Future<void> open() async {
       await tester.tap(find.text('open'));
       await tester.pumpAndSettle();
       expect(find.text(strings.sendLogDetailPc), findsOneWidget);
-      await tester.tap(find.byKey(ValueKey<String>(key)));
+    }
+
+    Future<void> type(String key, String text) async {
+      await tester.enterText(byKey(key), text);
+      await tester.pump();
+    }
+
+    Future<void> tap(String key) async {
+      await tester.tap(byKey(key));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
     }
 
-    await answer('log-dialog-cancel');
+    bool canSend() =>
+        tester.widget<FilledButton>(byKey('log-dialog-send')).onPressed != null;
+
+    // Every answer is needed.
+    await open();
+    expect(canSend(), isFalse);
+    await type('log-dialog-problem', 'Not found');
+    await type('log-dialog-before', '   ');
+    expect(canSend(), isFalse);
+    await type('log-dialog-before', 'Installed the driver');
+    expect(canSend(), isTrue);
+    await tap('log-dialog-cancel');
     await tester.pumpAndSettle();
-    expect(asked, 0);
-    await answer('log-dialog-send');
+    expect(reports, isEmpty);
+
+    // Cancel and a failed send keep what the player typed.
+    sending.complete(null);
+    await open();
+    await tap('log-dialog-send');
+    await tester.pumpAndSettle();
+    expect(find.text(strings.logNotSent), findsOneWidget);
+    await tester.tap(find.text(strings.close));
+    await tester.pumpAndSettle();
+
+    sending = Completer<String?>();
+    await open();
+    await tap('log-dialog-send');
     expect(find.text(strings.sendingLog), findsOneWidget);
     sending.complete('K7Q2MX');
     await tester.pumpAndSettle();
     expect(find.text('K7Q2MX'), findsOneWidget);
+    expect(reports, hasLength(2));
+    expect(
+      (reports.last.problem, reports.last.before),
+      ('Not found', 'Installed the driver'),
+    );
     await tester.tap(find.text(strings.close));
     await tester.pumpAndSettle();
-    sending = Completer<String?>()..complete(null);
-    await answer('log-dialog-send');
+
+    // A sent report is done with.
+    await open();
+    expect(canSend(), isFalse);
+    expect(find.text('Not found'), findsNothing);
+
+    // What the player writes while a log is on its way is not part of it.
+    sending = Completer<String?>();
+    await type('log-dialog-problem', 'First');
+    await type('log-dialog-before', 'One');
+    await tap('log-dialog-send');
+    await tester.tap(find.text(strings.close));
+    await tester.pump(const Duration(milliseconds: 400));
+    await open();
+    await type('log-dialog-problem', 'Second');
+    await tap('log-dialog-cancel');
+    sending.complete('K7Q2MX');
     await tester.pumpAndSettle();
-    expect(find.text(strings.logNotSent), findsOneWidget);
+    await open();
+    expect(find.text('Second'), findsOneWidget);
+    expect(canSend(), isTrue);
+
+    // Nor does a slow send take a new report that says the same.
+    final slow = sending = Completer<String?>();
+    await tap('log-dialog-send');
+    await tester.tap(find.text(strings.close));
+    await tester.pump(const Duration(milliseconds: 400));
+    sending = Completer<String?>()..complete('K7Q2MX');
+    await open();
+    await tap('log-dialog-send');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(strings.close));
+    await tester.pumpAndSettle();
+    await open();
+    expect(canSend(), isFalse);
+    await type('log-dialog-problem', 'Second');
+    await type('log-dialog-before', 'One');
+    await tap('log-dialog-cancel');
+    slow.complete('K7Q2MX');
+    await tester.pumpAndSettle();
+    await open();
+    expect(find.text('Second'), findsOneWidget);
+    expect(canSend(), isTrue);
   });
 }

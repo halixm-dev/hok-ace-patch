@@ -106,14 +106,26 @@
     },
     "send_log_detail": {
       "platforms": ["android"],
-      "en": "The log lists the patcher's steps, its errors, and your phone's model and settings. It goes to the patcher's Discord server, where other people can read it.",
-      "id": "Log berisi langkah patcher, error, serta model dan pengaturan ponsel. Log dikirim ke server Discord patcher, jadi orang lain bisa membacanya.",
+      "en": "The log lists your answers, the patcher's steps, its errors, and your phone's model and settings. It goes to the patcher's Discord server, where other people can read it.",
+      "id": "Log berisi jawaban di bawah, langkah patcher, error, serta model dan pengaturan ponsel. Log dikirim ke server Discord patcher, jadi orang lain bisa membacanya.",
       "draft": true
     },
     "send_log_detail_pc": {
       "platforms": ["windows"],
-      "en": "The log lists the patcher's steps, its errors, your PC's hardware and Windows version, the folders you use, and Windows' crash records for the patcher and the game. Your Windows user name is hidden. It goes to the patcher's Discord server, where other people can read it.",
-      "id": "Log berisi langkah patcher, error, perangkat keras dan versi Windows, folder yang dipakai, serta catatan crash Windows untuk patcher dan game. Nama pengguna Windows disembunyikan. Log dikirim ke server Discord patcher, jadi orang lain bisa membacanya.",
+      "en": "The log lists your answers, the patcher's steps, its errors, your PC's hardware and Windows version, the folders you use, and Windows' crash records for the patcher and the game. Your Windows user name is hidden. It goes to the patcher's Discord server, where other people can read it.",
+      "id": "Log berisi jawaban di bawah, langkah patcher, error, perangkat keras dan versi Windows, folder yang dipakai, serta catatan crash Windows untuk patcher dan game. Nama pengguna Windows disembunyikan. Log dikirim ke server Discord patcher, jadi orang lain bisa membacanya.",
+      "draft": true
+    },
+    "report_problem": {
+      "platforms": ["android", "windows"],
+      "en": "What went wrong?",
+      "id": "Apa masalahnya?",
+      "draft": true
+    },
+    "report_before": {
+      "platforms": ["android", "windows"],
+      "en": "What did you do before that?",
+      "id": "Apa yang dilakukan sebelum itu?",
       "draft": true
     },
     "send_log_now": {
@@ -2391,12 +2403,44 @@
       "id": "{name}, Android {release}",
       "draft": true
     },
-    "device_one_phone_only": {
+    "device_not_chosen": {
       "platforms": [
         "windows"
       ],
-      "en": "More than one phone or emulator is connected. Disconnect all devices except the one you want to use.",
-      "id": "Lebih dari satu ponsel atau emulator terhubung. Sisakan satu saja.",
+      "en": "No phone chosen",
+      "id": "Ponsel belum dipilih",
+      "draft": true
+    },
+    "device_choose_heading": {
+      "platforms": [
+        "windows"
+      ],
+      "en": "Choose the phone to patch",
+      "id": "Pilih ponsel yang ingin dipakai",
+      "draft": true
+    },
+    "device_unnamed": {
+      "platforms": [
+        "windows"
+      ],
+      "en": "Unknown phone",
+      "id": "Ponsel tidak dikenal",
+      "draft": true
+    },
+    "device_offline": {
+      "platforms": [
+        "windows"
+      ],
+      "en": "The phone does not respond. Reconnect the USB cable.",
+      "id": "Ponsel tidak merespons. Sambungkan ulang kabel USB.",
+      "draft": true
+    },
+    "device_adb_failed": {
+      "platforms": [
+        "windows"
+      ],
+      "en": "The patcher cannot run ADB. Restart the patcher. If the problem continues, send the log.",
+      "id": "Patcher tidak bisa menjalankan ADB. Mulai ulang patcher. Jika masalah berlanjut, kirim log.",
       "draft": true
     },
     "device_allow_usb_debugging": {

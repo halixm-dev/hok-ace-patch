@@ -95,8 +95,8 @@ dot badge, and update prompt card below the masthead across both Windows PC and 
 The same Send log is on Android's stop and emergency cards and its launcher shortcut, and on the error, saved
 work and activity cards on Windows. It replaced *Save log for help*: no build writes the log to a file any
 more. It is one shared dialog
-(`ace_send_log.dart`): it says what the log holds and that other people can read it, posts the log to the
-patcher's Discord server through the [log relay](../../tools/log_relay/README.md) only after the player taps
+(`ace_send_log.dart`): it says what the log holds and that other people can read it, asks what went wrong,
+posts the log to the patcher's Discord server through the [log relay](../../tools/log_relay/README.md) only after the player taps
 Send, and shows the code that names it there. A build that does not know the relay leaves every Send log out. The
 channel is not private, so the player's Android ID is masked on a phone, and the Windows user name and the PC's
 name are masked on Windows. Both mask phones and addresses with `maskPhones` (`patcher_log.dart`), because the trace
@@ -191,7 +191,7 @@ gallery cover the result; it has not run on a phone or a real Windows install.
 - **Copy:** each fact shows once, labels and USB stages use sentence case, and *Delete data and
   reinstall* replaces *Continue* on the USB reinstall dialog. Low free space on a drive now says how
   much the patcher needs.
-- **Hidden when not needed:** *Install Universal ADB Driver* shows only while no phone is connected.
+- **Hidden when not needed:** *Install Universal ADB Driver* shows only while ADB runs and sees no phone.
 - **Design rules changed:** `DESIGN.md` had required several patterns the pass set out to remove. Android
   cards lost their white→lilac→blue gradient and now match the Windows cards. The status pills that
   repeated the heading (`Done`, `In progress`, `Needs attention`, `SUCCESS`, `FAILED`) are gone; the

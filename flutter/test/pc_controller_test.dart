@@ -51,11 +51,11 @@ class _StubBridge implements BridgeClient {
       Stream.fromIterable(jobEvents[request.action] ?? const []);
 
   @override
-  Future<String?> pollUsbStatus({
+  Future<UsbPollResult> pollUsbStatus({
     required String workDir,
     required String resourcesDir,
     String? adbPathOverride,
-  }) async => 'missing';
+  }) async => const UsbPollResult(status: 'missing', detail: '', phones: []);
 
   @override
   Future<List<PendingRunSummary>> discoverPendingRuns({

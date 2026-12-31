@@ -1148,6 +1148,20 @@ impl SseDecode for Vec<crate::api::types::StringPair> {
     }
 }
 
+impl SseDecode for Vec<crate::api::windows_phone::UsbPhone> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::windows_phone::UsbPhone>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Option<String> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1177,17 +1191,6 @@ impl SseDecode for Option<i64> {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         if (<bool>::sse_decode(deserializer)) {
             return Some(<i64>::sse_decode(deserializer));
-        } else {
-            return None;
-        }
-    }
-}
-
-impl SseDecode for Option<u32> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        if (<bool>::sse_decode(deserializer)) {
-            return Some(<u32>::sse_decode(deserializer));
         } else {
             return None;
         }
@@ -1303,13 +1306,6 @@ impl SseDecode for crate::api::types::StringPair {
     }
 }
 
-impl SseDecode for u32 {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        deserializer.cursor.read_u32::<NativeEndian>().unwrap()
-    }
-}
-
 impl SseDecode for u64 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1351,11 +1347,31 @@ impl SseDecode for crate::api::pc::UpdateReleaseParse {
     }
 }
 
+impl SseDecode for crate::api::windows_phone::UsbPhone {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_serial = <String>::sse_decode(deserializer);
+        let mut var_model = <String>::sse_decode(deserializer);
+        let mut var_state = <String>::sse_decode(deserializer);
+        return crate::api::windows_phone::UsbPhone {
+            serial: var_serial,
+            model: var_model,
+            state: var_state,
+        };
+    }
+}
+
 impl SseDecode for crate::api::windows_phone::UsbPollResult {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_status = <Option<String>>::sse_decode(deserializer);
-        return crate::api::windows_phone::UsbPollResult { status: var_status };
+        let mut var_detail = <String>::sse_decode(deserializer);
+        let mut var_phones = <Vec<crate::api::windows_phone::UsbPhone>>::sse_decode(deserializer);
+        return crate::api::windows_phone::UsbPollResult {
+            status: var_status,
+            detail: var_detail,
+            phones: var_phones,
+        };
     }
 }
 
@@ -1371,7 +1387,6 @@ impl SseDecode for crate::api::windows_phone::WindowsPhoneRequest {
         let mut var_recoveryOnly = <bool>::sse_decode(deserializer);
         let mut var_explicitRetry = <bool>::sse_decode(deserializer);
         let mut var_selectedSerial = <Option<String>>::sse_decode(deserializer);
-        let mut var_selectedAndroidUser = <Option<u32>>::sse_decode(deserializer);
         let mut var_producerJson = <Option<String>>::sse_decode(deserializer);
         let mut var_freeSpaceOverrideBytes = <Option<u64>>::sse_decode(deserializer);
         let mut var_initialStopRequested = <bool>::sse_decode(deserializer);
@@ -1385,7 +1400,6 @@ impl SseDecode for crate::api::windows_phone::WindowsPhoneRequest {
             recovery_only: var_recoveryOnly,
             explicit_retry: var_explicitRetry,
             selected_serial: var_selectedSerial,
-            selected_android_user: var_selectedAndroidUser,
             producer_json: var_producerJson,
             free_space_override_bytes: var_freeSpaceOverrideBytes,
             initial_stop_requested: var_initialStopRequested,
@@ -1850,9 +1864,36 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::pc::UpdateReleaseParse>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::windows_phone::UsbPhone {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.serial.into_into_dart().into_dart(),
+            self.model.into_into_dart().into_dart(),
+            self.state.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::windows_phone::UsbPhone
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::windows_phone::UsbPhone>
+    for crate::api::windows_phone::UsbPhone
+{
+    fn into_into_dart(self) -> crate::api::windows_phone::UsbPhone {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::windows_phone::UsbPollResult {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
-        [self.status.into_into_dart().into_dart()].into_dart()
+        [
+            self.status.into_into_dart().into_dart(),
+            self.detail.into_into_dart().into_dart(),
+            self.phones.into_into_dart().into_dart(),
+        ]
+        .into_dart()
     }
 }
 impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
@@ -1879,7 +1920,6 @@ impl flutter_rust_bridge::IntoDart for crate::api::windows_phone::WindowsPhoneRe
             self.recovery_only.into_into_dart().into_dart(),
             self.explicit_retry.into_into_dart().into_dart(),
             self.selected_serial.into_into_dart().into_dart(),
-            self.selected_android_user.into_into_dart().into_dart(),
             self.producer_json.into_into_dart().into_dart(),
             self.free_space_override_bytes.into_into_dart().into_dart(),
             self.initial_stop_requested.into_into_dart().into_dart(),
@@ -2151,6 +2191,16 @@ impl SseEncode for Vec<crate::api::types::StringPair> {
     }
 }
 
+impl SseEncode for Vec<crate::api::windows_phone::UsbPhone> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::windows_phone::UsbPhone>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<String> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -2177,16 +2227,6 @@ impl SseEncode for Option<i64> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <i64>::sse_encode(value, serializer);
-        }
-    }
-}
-
-impl SseEncode for Option<u32> {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <bool>::sse_encode(self.is_some(), serializer);
-        if let Some(value) = self {
-            <u32>::sse_encode(value, serializer);
         }
     }
 }
@@ -2271,13 +2311,6 @@ impl SseEncode for crate::api::types::StringPair {
     }
 }
 
-impl SseEncode for u32 {
-    // Codec=Sse (Serialization based), see doc to use other codecs
-    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        serializer.cursor.write_u32::<NativeEndian>(self).unwrap();
-    }
-}
-
 impl SseEncode for u64 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -2310,10 +2343,21 @@ impl SseEncode for crate::api::pc::UpdateReleaseParse {
     }
 }
 
+impl SseEncode for crate::api::windows_phone::UsbPhone {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.serial, serializer);
+        <String>::sse_encode(self.model, serializer);
+        <String>::sse_encode(self.state, serializer);
+    }
+}
+
 impl SseEncode for crate::api::windows_phone::UsbPollResult {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <Option<String>>::sse_encode(self.status, serializer);
+        <String>::sse_encode(self.detail, serializer);
+        <Vec<crate::api::windows_phone::UsbPhone>>::sse_encode(self.phones, serializer);
     }
 }
 
@@ -2329,7 +2373,6 @@ impl SseEncode for crate::api::windows_phone::WindowsPhoneRequest {
         <bool>::sse_encode(self.recovery_only, serializer);
         <bool>::sse_encode(self.explicit_retry, serializer);
         <Option<String>>::sse_encode(self.selected_serial, serializer);
-        <Option<u32>>::sse_encode(self.selected_android_user, serializer);
         <Option<String>>::sse_encode(self.producer_json, serializer);
         <Option<u64>>::sse_encode(self.free_space_override_bytes, serializer);
         <bool>::sse_encode(self.initial_stop_requested, serializer);

@@ -20,6 +20,8 @@ import 'package:hokace_patcher/src/usb/usb_controller.dart';
 
 class _MockUsbBridge implements BridgeClient {
   String? usbStatus = 'missing';
+  String usbDetail = '';
+  List<UsbPhone> usbPhones = const [];
   List<PendingRunSummary> pendingRuns = const [];
   BridgeError? discoverError;
   List<String> discardedRoots = const [];
@@ -27,6 +29,7 @@ class _MockUsbBridge implements BridgeClient {
   bool closeRequested = false;
   final List<(String, String, bool)> promptResponses = [];
   StreamController<JobEvent>? activeStream;
+  WindowsPhoneRequest? lastRequest;
   Map<String, int> counts = const {
     'text_tables': 12,
     'applied_textures': 5,
@@ -68,12 +71,12 @@ class _MockUsbBridge implements BridgeClient {
   Stream<JobEvent> runPcJob(PcJobRequest request) => const Stream.empty();
 
   @override
-  Future<String?> pollUsbStatus({
+  Future<UsbPollResult> pollUsbStatus({
     required String workDir,
     required String resourcesDir,
     String? adbPathOverride,
   }) async =>
-      usbStatus;
+      UsbPollResult(status: usbStatus, detail: usbDetail, phones: usbPhones);
 
   @override
   Future<List<PendingRunSummary>> discoverPendingRuns({
@@ -120,6 +123,7 @@ class _MockUsbBridge implements BridgeClient {
     required String jobId,
     required WindowsPhoneRequest request,
   }) {
+    lastRequest = request;
     activeStream = StreamController<JobEvent>();
     return activeStream!.stream;
   }
@@ -610,6 +614,214 @@ void main() {
       } finally {
         await server.close(force: true);
         HttpOverrides.global = previousOverrides;
+      }
+    });
+  });
+
+  group('Phone detection before a run', () {
+    late Directory temp;
+    late _MockUsbBridge bridge;
+    late List<String> log;
+    late UsbController controller;
+
+    setUp(() {
+      temp = Directory.systemTemp.createTempSync('usb_detect_test_');
+      bridge = _MockUsbBridge();
+      log = [];
+      controller = UsbController(
+        bridge: bridge,
+        host: _MockHost(),
+        settings: _MemorySettings(workDir: temp.path),
+        environment: AppEnvironment(
+          defaultWorkDir: temp.path,
+          resourcesDir: temp.path,
+          supplementDir: temp.path,
+          appVersion: '2.3.1.1',
+          stateDir: temp.path,
+        ),
+        driverInstaller: _FakeDriverInstaller(),
+        onLog: log.add,
+      );
+    });
+
+    tearDown(() {
+      controller.dispose();
+      temp.deleteSync(recursive: true);
+    });
+
+    test('logs what adb sees once for each change', () async {
+      await controller.pollUsbOnce();
+      await controller.pollUsbOnce();
+      bridge.usbStatus = 'unauthorized';
+      await controller.pollUsbOnce();
+      bridge
+        ..usbStatus = 'device'
+        ..usbDetail = 'SM S928B';
+      await controller.pollUsbOnce();
+      bridge
+        ..usbStatus = 'multiple'
+        ..usbDetail = 'device, offline';
+      await controller.pollUsbOnce();
+      bridge
+        ..usbStatus = null
+        ..usbDetail = 'Access is denied';
+      await controller.pollUsbOnce();
+
+      expect(log, [
+        'phone missing',
+        'phone unauthorized',
+        'phone device (SM S928B)',
+        'phone multiple (device, offline)',
+        'adb cannot run: Access is denied',
+      ]);
+    });
+
+    test('logs the phone again after the driver installer', () async {
+      await controller.pollUsbOnce();
+      await controller.installDriver();
+      await controller.pollUsbOnce();
+
+      expect(log, [
+        'phone missing',
+        'Universal ADB Driver installer started',
+        'Universal ADB Driver installer exited with code 0.',
+        'phone missing',
+      ]);
+    });
+
+    test('says what is wrong and offers a driver only for a missing phone', () async {
+      for (final (status, text, driver) in [
+        ('missing', en.deviceNotConnected, true),
+        ('unauthorized', en.deviceAllowUsbDebugging, false),
+        ('offline', en.deviceOffline, false),
+        ('multiple', en.deviceNotChosen, false),
+        ('device', en.usbConnected, false),
+        (null, en.deviceAdbFailed, false),
+      ]) {
+        bridge.usbStatus = status;
+        await controller.pollUsbOnce();
+        expect(controller.deviceStatusText(en), text, reason: '$status');
+        expect(controller.offersDriver, driver, reason: '$status');
+      }
+    });
+
+    test('shows an adb that never ran', () async {
+      var updates = 0;
+      controller.addListener(() => updates++);
+      expect(controller.deviceStatusText(en), en.deviceNotConnected);
+      bridge.usbStatus = null;
+      await controller.pollUsbOnce();
+      expect(updates, 1);
+      expect(controller.deviceStatusText(en), en.deviceAdbFailed);
+    });
+  });
+
+  group('Phone choice', () {
+    const galaxy = UsbPhone(serial: 'FAKE1', model: 'SM S928B', state: 'device');
+    const locked = UsbPhone(serial: 'FAKE2', model: '', state: 'unauthorized');
+    const other = UsbPhone(serial: 'FAKE3', model: 'Pixel 9', state: 'device');
+
+    testWidgets('patches the phone the player picks', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      final temp = Directory.systemTemp.createTempSync('usb_choice_test_');
+      try {
+        final sep = Platform.pathSeparator;
+        File('${temp.path}${sep}pristine${sep}delta.bin')
+          ..createSync(recursive: true)
+          ..writeAsBytesSync(const [1]);
+        final bridge = _MockUsbBridge();
+        void connect(List<UsbPhone> phones) {
+          bridge
+            ..usbPhones = phones
+            ..usbStatus = switch (phones) {
+              [] => 'missing',
+              [final only] => only.state,
+              _ => 'multiple',
+            };
+        }
+
+        connect(const [galaxy, locked]);
+        await tester.pumpWidget(
+          HokAceApp(
+            bridge: bridge,
+            host: _MockHost(),
+            settings: _MemorySettings(workDir: temp.path),
+            environment: AppEnvironment(
+              defaultWorkDir: temp.path,
+              resourcesDir: temp.path,
+              supplementDir: temp.path,
+              appVersion: '2.3.1.1',
+              stateDir: temp.path,
+            ),
+            usbDriverInstaller: _FakeDriverInstaller(),
+            initialTarget: AppTarget.phone,
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+
+        Future<void> poll() async {
+          await tester.pump(const Duration(seconds: 2));
+          await tester.pump();
+        }
+
+        Future<void> pick(String serial) async {
+          final tile = find.byKey(ValueKey<String>('usb-phone-$serial'));
+          await tester.ensureVisible(tile);
+          await tester.tap(tile);
+          await tester.pump();
+        }
+
+        bool canStart() =>
+            tester
+                .widget<FilledButton>(find.widgetWithText(FilledButton, en.start))
+                .onPressed !=
+            null;
+
+        final remove = find.text(en.removeTranslation);
+        expect(find.text(en.deviceChooseHeading), findsOneWidget);
+        expect(find.text(en.deviceNotChosen), findsOneWidget);
+        expect(remove, findsNothing);
+        expect(find.text(en.usbDriverInstall), findsNothing);
+        expect(canStart(), isFalse);
+
+        await pick('FAKE2');
+        expect(find.text(en.deviceAllowUsbDebugging), findsOneWidget);
+        expect(canStart(), isFalse);
+        await pick('FAKE1');
+        await poll();
+        expect(find.text(en.usbReadyHeading), findsOneWidget);
+        expect(canStart(), isTrue);
+
+        // Another phone never takes the place of the chosen one, not even while the player confirms.
+        await tester.ensureVisible(remove);
+        await tester.tap(remove);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        connect(const [other]);
+        await poll();
+        await tester.tap(find.widgetWithText(FilledButton, en.removeTranslation));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(bridge.lastRequest, isNull);
+        expect(find.text(en.deviceChooseHeading), findsOneWidget);
+        expect(remove, findsNothing);
+        expect(canStart(), isFalse);
+        connect(const [galaxy]);
+        await poll();
+        expect(find.byType(AceChoiceTile), findsNothing);
+        expect(canStart(), isTrue);
+
+        await tester.ensureVisible(find.text(en.start));
+        await tester.tap(find.text(en.start));
+        await tester.pump();
+        expect(bridge.lastRequest!.selectedSerial, 'FAKE1');
+        await bridge.activeStream!.close();
+        await tester.pump();
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+        await tester.pumpWidget(const SizedBox());
+        temp.deleteSync(recursive: true);
       }
     });
   });

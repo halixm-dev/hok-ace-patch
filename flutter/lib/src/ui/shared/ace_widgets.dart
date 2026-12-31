@@ -12,4 +12,5 @@ export 'ace_notice_banner.dart';
 export 'ace_send_log.dart';
 export 'ace_status_pill.dart';
 export 'ace_surface_card.dart';
+export 'ace_text_field.dart';
 export 'ace_tone.dart';

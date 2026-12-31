@@ -211,7 +211,7 @@ class _UsbWorkspaceState extends State<UsbWorkspace> {
           onSendLog: widget.onSendLog,
           onDiscardMissing: () => _confirmDiscardMissing(context),
           onStop: () => ctrl.stopSafely(strings),
-          onRemove: ctrl.holdsDelta && !ctrl.pendingWork
+          onRemove: ctrl.holdsDelta && !ctrl.pendingWork && !ctrl.needsPhoneChoice
               ? () => _confirmRemove(context)
               : null,
         );
@@ -281,7 +281,7 @@ class _UsbStatusCard extends StatelessWidget {
   final VoidCallback onDiscardMissing;
   final VoidCallback onStop;
 
-  /// Null while there is no translation to remove or saved work must finish first.
+  /// Null while there is no translation to remove, saved work must finish first, or no phone is chosen.
   final VoidCallback? onRemove;
 
   @override
@@ -441,7 +441,20 @@ class _UsbSetupCard extends StatelessWidget {
               color: ctrl.connected ? AceColors.success : AceColors.textMuted,
             ),
           ),
-          if (!ctrl.connected) ...[
+          for (final phone in ctrl.phoneChoices) ...[
+            const SizedBox(height: AceSpace.xs),
+            AceChoiceTile(
+              key: ValueKey<String>('usb-phone-${phone.serial}'),
+              title: phone.model.isEmpty
+                  ? strings.deviceUnnamed
+                  : phone.model,
+              subtitle: phone.serial,
+              selected: phone.serial == ctrl.chosenSerial,
+              enabled: !locked,
+              onTap: () => ctrl.choosePhone(phone),
+            ),
+          ],
+          if (ctrl.offersDriver) ...[
             const SizedBox(height: AceSpace.xs),
             Align(
               alignment: Alignment.centerLeft,

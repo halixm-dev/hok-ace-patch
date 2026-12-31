@@ -128,7 +128,7 @@ class DesktopLog {
   }
 
   /// The log as it leaves this PC.
-  Future<String> build(DesktopLogSetup setup) async {
+  Future<String> build(DesktopLogSetup setup, {PlayerReport? player}) async {
     final report = LogReport();
     await report.section('Environment', () => _describe(report, setup));
     await report.section('Previous app crashes and hangs', () async {
@@ -165,7 +165,7 @@ class DesktopLog {
         }
       }
     });
-    return maskUser(maskPhones('$report'), _environment);
+    return maskUser(maskPhones('${player ?? ''}$report'), _environment);
   }
 
   Future<void> _describe(LogReport report, DesktopLogSetup setup) async {
@@ -243,12 +243,12 @@ class DesktopLog {
   }
 
   /// Send the log. Returns its code, or null when it was not sent.
-  Future<String?> send(DesktopLogSetup setup) async {
+  Future<String?> send(DesktopLogSetup setup, {PlayerReport? player}) async {
     if (!canSend) {
       return null;
     }
     try {
-      return await relay.send(await build(setup));
+      return await relay.send(await build(setup, player: player));
     } catch (error) {
       add('log', 'Not sent: $error');
       return null;
@@ -290,6 +290,10 @@ class DesktopLog {
     caseSensitive: false,
   );
 
+  /// The lines the relay shows in Discord. An account can be called `Before`.
+  static const String _relayLabels =
+      'what went wrong|before that|app|device|memory';
+
   /// Hide who is signed in to Windows and the PC's name. Other members of the Discord server can read a
   /// sent log, and folder paths hold the account name, which is often the person's own.
   static String maskUser(String text, Map<String, String> environment) {
@@ -303,13 +307,14 @@ class DesktopLog {
       environment['COMPUTERNAME'] ?? '',
     ]..sort((a, b) => b.length.compareTo(a.length));
     for (final name in names.where((name) => name.isNotEmpty)) {
-      // Whole words only, and never the letter of a drive.
-      masked = masked.replaceAll(
+      // Whole words only, and never the letter of a drive or a label the relay looks for.
+      masked = masked.replaceAllMapped(
         RegExp(
-          '(?<!\\w)${RegExp.escape(name)}(?!\\w|:[\\\\/])',
+          '^(?:$_relayLabels): |(?<!\\w)(${RegExp.escape(name)})(?!\\w|:[\\\\/])',
           caseSensitive: false,
+          multiLine: true,
         ),
-        '[user]',
+        (match) => match[1] == null ? match[0]! : '[user]',
       );
     }
     return masked;

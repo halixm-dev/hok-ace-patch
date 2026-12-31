@@ -47,6 +47,32 @@ test('the summary cannot leave its code block', () => {
   assert.equal(summary(`app: ${'x'.repeat(500)}`).length, 160);
 });
 
+test('the summary leads with the answers and fits in one Discord message', () => {
+  const long = '王'.repeat(500);
+  const log = `== Player report ==\nwhat went wrong: ${long}\nbefore that: ${long}\n\n`
+    + ['app', 'device', 'android', 'memory', 'shell provider'].map((key) => `${key}: ${'y'.repeat(300)}\n`).join('');
+  const lines = summary(log).split('\n');
+  assert.equal(lines.length, 7);
+  assert.ok(lines[0].startsWith('what went wrong: 王') && lines[2].startsWith('app: '));
+  assert.ok(summary(log).length < 1900);
+  assert.equal(summary('what went wrong: a\u202eb\u2028c'), 'what went wrong: a b c');
+});
+
+test('no answer is long enough to push the rest out of the message', async () => {
+  // One character on screen can be many: a family emoji, or a letter under 70 accents.
+  for (const character of ['👨‍👩‍👧‍👦', `x${'\u0301'.repeat(70)}`]) {
+    const calls = discord(() => new Response('{}'));
+    const long = character.repeat(500);
+    const log = `== Player report ==\nwhat went wrong: ${long}\nbefore that: ${long}\n\n${LOG}`;
+    await relay.fetch(post(log), environment());
+    const form = calls[0].init.body;
+    const { content } = JSON.parse(form.get('payload_json'));
+    assert.ok(content.includes('\nbefore that: ') && content.includes('\napp: 2.2.2.2'));
+    assert.ok(!content.includes('\ufffd'));
+    assert.equal(await form.get('files[0]').text(), log);
+  }
+});
+
 test('a request that breaks a limit never reaches Discord', async () => {
   const calls = discord(() => new Response('{}'));
   const keys = [];

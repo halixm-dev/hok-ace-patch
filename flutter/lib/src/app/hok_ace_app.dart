@@ -13,6 +13,7 @@ import '../pc/pc_controller.dart';
 import '../platform/windows_host.dart';
 import '../settings/app_settings.dart';
 import '../support/desktop_log.dart';
+import '../support/patcher_log.dart';
 import '../ui/shared/ace_dialogs.dart';
 import '../ui/status_shell_screen.dart';
 import '../update/desktop_update_controller.dart';
@@ -127,7 +128,7 @@ class _HokAceAppState extends State<HokAceApp> {
     _restoreSettings();
   }
 
-  Future<String?> _sendDesktopLog() async {
+  Future<String?> _sendDesktopLog(PlayerReport player) async {
     var running = const <String>[];
     try {
       running = await widget.bridge.runningPcProcesses();
@@ -143,6 +144,7 @@ class _HokAceAppState extends State<HokAceApp> {
         working: _pcController.busy || _usbController.busy,
         runningGame: running,
       ),
+      player: player,
     );
   }
 

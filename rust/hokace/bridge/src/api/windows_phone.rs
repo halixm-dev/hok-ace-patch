@@ -45,10 +45,25 @@ pub struct PendingRunSummary {
     pub record_json: String,
 }
 
+/// One phone or emulator that adb lists.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UsbPhone {
+    pub serial: String,
+    /// The model adb gives, or empty for a phone that does not say, such as one not yet authorized.
+    pub model: String,
+    /// In adb's own words, such as `device`, `unauthorized` or `offline`.
+    pub state: String,
+}
+
 /// Result of a single non-blocking `adb devices` poll.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UsbPollResult {
+    /// The phone's state in adb's own words, `"multiple"`, `"missing"`, or `None` if ADB could not run.
     pub status: Option<String>,
+    /// For the log: why ADB could not run, the model of the phone, or the model and state of each of several.
+    pub detail: String,
+    /// Every phone adb lists.
+    pub phones: Vec<UsbPhone>,
 }
 
 /// Inputs for running the Windows phone USB workflow (`run_process`).
@@ -62,8 +77,8 @@ pub struct WindowsPhoneRequest {
     pub remove: bool,
     pub recovery_only: bool,
     pub explicit_retry: bool,
+    /// Wait for this phone only. Without one, wait until adb lists exactly one phone.
     pub selected_serial: Option<String>,
-    pub selected_android_user: Option<u32>,
     pub producer_json: Option<String>,
     pub free_space_override_bytes: Option<u64>,
     pub initial_stop_requested: bool,
@@ -440,21 +455,32 @@ fn default_windows_producer(resources_dir: &Path) -> Option<Value> {
     }))
 }
 
+/// The `serial<TAB>state` rows of `adb devices`. What adb says on stderr while it starts or replaces its
+/// server is in the same output, and is not a phone.
 fn parse_device_states(output: &str) -> Vec<(String, String)> {
     output
         .lines()
-        .skip(1)
+        .filter_map(|line| line.split_once('\t'))
+        .map(|(serial, state)| (serial.trim().to_owned(), state.trim().to_owned()))
+        .collect()
+}
+
+/// The model of each phone in `adb devices -l`, by serial.
+fn parse_device_models(output: &str) -> HashMap<String, String> {
+    output
+        .lines()
         .filter_map(|line| {
-            let mut parts = line.split_whitespace();
-            let serial = parts.next()?;
-            let state = parts.next()?;
-            Some((serial.to_owned(), state.to_owned()))
+            let mut columns = line.split_whitespace();
+            let serial = columns.next()?;
+            let model = columns.find_map(|column| column.strip_prefix("model:"))?;
+            Some((serial.to_owned(), model.replace('_', " ")))
         })
         .collect()
 }
 
 fn wait_for_device(
     adb_path: &Path,
+    selected_serial: Option<&str>,
     control: &JobControl,
     sink: &StreamSink<JobEvent>,
 ) -> Result<(String, u32), PyError> {
@@ -477,7 +503,10 @@ fn wait_for_device(
         }
 
         let output = adb.run(&["devices".as_ref()], true)?;
-        let rows = parse_device_states(&output);
+        let mut rows = parse_device_states(&output);
+        if let Some(selected) = selected_serial {
+            rows.retain(|(serial, _)| serial == selected);
+        }
         if rows.len() == 1 && rows[0].1 == "device" {
             let serial = rows[0].0.clone();
             adb.bind(&serial, None)?;
@@ -549,14 +578,13 @@ fn wait_for_device(
     }
 }
 
-/// Poll `adb devices` once and report `"device"`, `"unauthorized"`, `"multiple"`, `"missing"`, or
-/// `None` if ADB could not run.
+/// Poll `adb devices` once.
 pub fn windows_poll_usb_status(
     work_dir: String,
     resources_dir: String,
     adb_path_override: Option<String>,
 ) -> UsbPollResult {
-    let adb_result = match adb_path_override
+    let adb = match adb_path_override
         .as_deref()
         .map(str::trim)
         .filter(|p| !p.is_empty())
@@ -564,21 +592,60 @@ pub fn windows_poll_usb_status(
         Some(path) => Ok(AdbDevice::new(PathBuf::from(path), ProcessRunner)),
         None => AdbDevice::from_bundle(Path::new(&work_dir), Path::new(&resources_dir)),
     };
-    let Ok(mut adb) = adb_result else {
-        return UsbPollResult { status: None };
+    let mut adb = match adb {
+        Ok(adb) => adb,
+        Err(error) => return poll_result(Err(error), String::new),
     };
-    let Ok(output) = adb.run(&["devices".as_ref()], true) else {
-        return UsbPollResult { status: None };
+    let output = adb.run(&["devices".as_ref()], true);
+    poll_result(output, || {
+        adb.run(&["devices".as_ref(), "-l".as_ref()], true)
+            .unwrap_or_default()
+    })
+}
+
+fn poll_result(
+    output: Result<String, PyError>,
+    long_output: impl FnOnce() -> String,
+) -> UsbPollResult {
+    let rows = match output {
+        Ok(output) => parse_device_states(&output),
+        Err(error) => {
+            return UsbPollResult {
+                status: None,
+                detail: error.message,
+                phones: Vec::new(),
+            };
+        }
     };
-    let rows = parse_device_states(&output);
-    let status = if rows.len() == 1 {
-        Some(rows[0].1.clone())
-    } else if rows.len() > 1 {
-        Some("multiple".to_owned())
+    let mut models = if rows.is_empty() {
+        HashMap::new()
     } else {
-        Some("missing".to_owned())
+        parse_device_models(&long_output())
     };
-    UsbPollResult { status }
+    let phones: Vec<_> = rows
+        .into_iter()
+        .map(|(serial, state)| UsbPhone {
+            model: models.remove(&serial).unwrap_or_default(),
+            serial,
+            state,
+        })
+        .collect();
+    let (status, detail) = match phones.as_slice() {
+        [] => ("missing".to_owned(), String::new()),
+        [phone] => (phone.state.clone(), phone.model.clone()),
+        _ => {
+            let each: Vec<_> = phones
+                .iter()
+                .map(|phone| format!("{} {}", phone.model, phone.state).trim().to_owned())
+                .collect();
+            ("multiple".to_owned(), each.join(", "))
+        }
+    };
+    UsbPollResult {
+        status: Some(status),
+        detail,
+        phones,
+    }
 }
 
 /// Compute lowercase hex SHA-256 of a local file.
@@ -780,7 +847,6 @@ pub fn windows_run_phone_workflow(
     };
 
     let selected_serial = request.selected_serial.clone();
-    let selected_user = request.selected_android_user.unwrap_or(0);
     let free_override = request.free_space_override_bytes;
     let language = request.language;
     let remove = request.remove;
@@ -815,12 +881,12 @@ pub fn windows_run_phone_workflow(
                     },
                 });
             }
-            if let Some(serial) = selected_serial
-                && !serial.trim().is_empty()
-            {
-                return Ok((serial, selected_user));
-            }
-            wait_for_device(&select_adb_path, &select_control, &select_sink)
+            wait_for_device(
+                &select_adb_path,
+                selected_serial.as_deref(),
+                &select_control,
+                &select_sink,
+            )
         },
     );
 
@@ -866,5 +932,93 @@ pub fn windows_run_phone_workflow(
                 error: BridgeError::from_py_error(&error),
             });
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn poll(output: &str) -> (Option<String>, String) {
+        let result = poll_result(Ok(output.to_owned()), String::new);
+        (result.status, result.detail)
+    }
+
+    #[test]
+    fn a_starting_adb_server_is_not_a_phone() {
+        let starting = "* daemon not running; starting now at tcp:5037\n\
+                        * daemon started successfully";
+        assert_eq!(
+            poll(&format!("List of devices attached\n\n{starting}")),
+            (Some("missing".to_owned()), String::new())
+        );
+        assert_eq!(
+            poll(&format!(
+                "List of devices attached\nFAKE1\tdevice\n\n{starting}"
+            )),
+            (Some("device".to_owned()), String::new())
+        );
+    }
+
+    #[test]
+    fn a_poll_says_what_adb_sees_without_serial_numbers() {
+        for state in ["device", "unauthorized", "offline"] {
+            assert_eq!(
+                poll(&format!("List of devices attached\nFAKE1\t{state}")),
+                (Some(state.to_owned()), String::new())
+            );
+        }
+        assert_eq!(
+            poll("List of devices attached\nFAKE1\tdevice\nemulator-5554\toffline"),
+            (Some("multiple".to_owned()), "device, offline".to_owned())
+        );
+    }
+
+    #[test]
+    fn several_phones_can_be_told_apart() {
+        let long = "List of devices attached\n\
+                    FAKE1                  device product:e3q model:SM_S928B device:e3q transport_id:1\n\
+                    FAKE2                  unauthorized transport_id:2";
+        let result = poll_result(
+            Ok("List of devices attached\nFAKE1\tdevice\nFAKE2\tunauthorized".to_owned()),
+            || long.to_owned(),
+        );
+        assert_eq!(result.detail, "SM S928B device, unauthorized");
+        let phone = |serial: &str, model: &str, state: &str| UsbPhone {
+            serial: serial.to_owned(),
+            model: model.to_owned(),
+            state: state.to_owned(),
+        };
+        assert_eq!(
+            result.phones,
+            [
+                phone("FAKE1", "SM S928B", "device"),
+                phone("FAKE2", "", "unauthorized"),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_connected_phone_gives_its_model_to_the_log() {
+        let result = poll_result(
+            Ok("List of devices attached\nFAKE1\tdevice".to_owned()),
+            || "FAKE1  device product:e3q model:SM_S928B device:e3q transport_id:1".to_owned(),
+        );
+        assert_eq!(result.status.as_deref(), Some("device"));
+        assert_eq!(result.detail, "SM S928B");
+    }
+
+    #[test]
+    fn a_poll_says_why_adb_could_not_run() {
+        let missing = std::env::temp_dir()
+            .join("hokace-no-such-folder")
+            .join("adb.exe");
+        let result = windows_poll_usb_status(
+            String::new(),
+            String::new(),
+            Some(missing.display().to_string()),
+        );
+        assert_eq!(result.status, None);
+        assert!(!result.detail.is_empty());
     }
 }

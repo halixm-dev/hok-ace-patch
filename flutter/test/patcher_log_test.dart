@@ -22,6 +22,21 @@ void main() {
     );
   });
 
+  test('a row of adb devices the player pastes is hidden too', () {
+    expect(
+      maskPhones(
+        const PlayerReport(
+          problem: 'List of devices attached\r\nFAKE1111\tdevice\r\n\r\n',
+          // A Windows console copies a tab as spaces.
+          before: 'FAKE2222     unauthorized,\n then  device  FAKE1111',
+        ).toString(),
+      ),
+      '== Player report ==\n'
+      'what went wrong: List of devices attached phone-1\tdevice\n'
+      'before that: phone-2\tunauthorized, then device phone-1\n\n',
+    );
+  });
+
   test('a phone in a run record or an adb error is hidden', () {
     expect(
       maskPhones(
