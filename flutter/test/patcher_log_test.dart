@@ -70,6 +70,7 @@ void main() {
         'failed to connect to /172.20.0.9:5555; 169.254.7.7, 100.64.0.8.\n'
         '[fe80::a1:b2ff:fec3:d4%wlan0]:37123 and fe80:0:0:0:A1:B2FF:FEC3:D4: refused\n'
         '/fd12:3456:789a::7 and 2001:db8::42\n'
+        '2001:db8:1:2:: and 2001:db8:1:3::/64\n'
         '192.168.77.5 again, ::ffff:192.168.77.5',
       ),
       'address-1:5555\tdevice\n'
@@ -77,6 +78,7 @@ void main() {
       'failed to connect to /address-3:5555; address-4, address-5.\n'
       '[address-6%wlan0]:37123 and address-6: refused\n'
       '/address-7 and address-8\n'
+      'address-9 and address-10/64\n'
       'address-1 again, ::ffff:address-1',
     );
   });
@@ -89,6 +91,42 @@ void main() {
       ),
       r'{"output":"a\nphone-1\nname=phone-2._adb-tls-connect._tcp\nadb-phone-3._adb._tcp'
       r'\naddress-1\naddress-2:5555\toffline"} phone-1 phone-2 phone-3',
+    );
+  });
+
+  test('a phone reached by address is an address, not a serial number', () {
+    expect(
+      maskPhones(
+        '127.0.0.1:5555\tdevice\n'
+        '[::1]:5555\tdevice\n'
+        '203.0.113.9:5555\toffline\n'
+        r'{"output":"a\n203.0.113.9:5555"}'
+        '\n'
+        "error: device '203.0.113.9:5555' not found\n"
+        '{"serial":"[fe80::1%wlan0]:5555"}\n'
+        '{"serial":"[device id]"} [device id]',
+      ),
+      '127.0.0.1:5555\tdevice\n'
+      '[::1]:5555\tdevice\n'
+      'address-1:5555\toffline\n'
+      r'{"output":"a\naddress-1:5555"}'
+      '\n'
+      "error: device 'address-1:5555' not found\n"
+      '{"serial":"[address-2%wlan0]:5555"}\n'
+      '{"serial":"[device id]"} [device id]',
+    );
+  });
+
+  test('a very short serial number is hidden without changing other words', () {
+    expect(
+      maskPhones(
+        'mDNS names adb-a-aB3xY9 at 192.168.77.5, another device; ignored\n'
+        'adb-a-aB3xY9._adb-tls-connect._tcp and adb-a._adb._tcp\n'
+        '{"state":"a failed read"}',
+      ),
+      'mDNS names phone-1 at address-1, another device; ignored\n'
+      'phone-1._adb-tls-connect._tcp and adb-phone-1._adb._tcp\n'
+      '{"state":"a failed read"}',
     );
   });
 

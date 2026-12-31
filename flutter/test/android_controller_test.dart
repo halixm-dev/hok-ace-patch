@@ -808,7 +808,9 @@ void main() {
         ..writeAsStringSync('{"serial":"phone-77","android_id":"abc123"}');
       final host = _FakeAndroidHostClient()
         ..filesDir = files.path
-        ..diagnosticTrace = 'mDNS names adb-FAKE1111-aB3xY9 at 192.168.77.5, another device; ignored\ntrace line'
+        ..diagnosticTrace = 'mDNS names adb-FAKE1111-aB3xY9 at 192.168.77.5, another device; ignored\n'
+            // A neighbour's serial number that starts the device ID must not break its mask.
+            'mDNS names adb-abc1-aB3xY9 at 192.168.77.6, another device; ignored\ntrace line'
         ..diagnosticReport = '== Previous app process exits ==\nLOW_MEMORY';
       final sent = <String>[];
       final controller = AndroidController(
@@ -830,7 +832,8 @@ void main() {
       expect(await controller.sendDiagnosticLog(), 'K7Q2MX');
       expect(sent.single, startsWith('== Previous app process exits ==\nLOW_MEMORY\n'));
       expect(sent.single, contains('{"serial":"phone-1","android_id":"[device id]"}'));
-      expect(sent.single, contains('== Trace ==\nmDNS names phone-2 at address-1, another device; ignored\ntrace line\n'));
+      expect(sent.single, contains('== Trace ==\nmDNS names phone-2 at address-1, another device; ignored\n'
+          'mDNS names phone-3 at address-2, another device; ignored\ntrace line\n'));
 
       host
         ..filesDir = '/none'

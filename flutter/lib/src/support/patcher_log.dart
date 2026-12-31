@@ -161,6 +161,7 @@ class LogReport {
 /// loopback stay.
 String maskPhones(String log) {
   final phones = <String, String>{};
+  final hosts = <String>{};
   for (final match in _serial.allMatches(log)) {
     final name = [
       for (var group = 1; group <= match.groupCount; group++) match[group],
@@ -168,8 +169,12 @@ String maskPhones(String log) {
     final parts = _wirelessName.firstMatch(name)!;
     final serial = parts[1] ?? parts[2]!;
     // Over Wi-Fi adb names a phone by its address, which is masked below and keeps its port.
-    if (_address.matchAsPrefix(serial) == null) {
+    final host = _host.firstMatch(serial)?[1] ?? '';
+    final address = InternetAddress.tryParse(host);
+    if (address == null) {
       phones.putIfAbsent(serial, () => 'phone-${phones.length + 1}');
+    } else if (!address.isLoopback) {
+      hosts.add(host);
     }
   }
   var masked = log;
@@ -178,13 +183,28 @@ String maskPhones(String log) {
     final serials = phones.keys.toList()
       ..sort((a, b) => b.length.compareTo(a.length));
     final any = serials.map(RegExp.escape).join('|');
+    // A shorter one is also part of ordinary words, so only a wireless debugging name gives it away.
+    final long = serials.where((serial) => serial.length >= 4);
     masked = log.replaceAllMapped(
-      RegExp('adb-($any)-[A-Za-z0-9]{6}(?![A-Za-z0-9])|($any)'),
-      (match) => phones[match[1] ?? match[2]]!,
+      RegExp(
+        [
+          'adb-($any)-[A-Za-z0-9]{6}(?![A-Za-z0-9])',
+          '(?<=adb-)($any)(?=\\._adb)',
+          ...long.map(RegExp.escape),
+        ].join('|'),
+      ),
+      (match) => phones[match[1] ?? match[2] ?? match[0]]!,
     );
   }
   final addresses = <String, String>{};
-  return masked.replaceAllMapped(_address, (match) {
+  final known = hosts.map(RegExp.escape).join('|');
+  final address = hosts.isEmpty
+      ? _address
+      : RegExp(
+          '${_address.pattern}|(?<![\\d:]|\\d\\.)(?:$known)(?!\\w|\\.\\d)',
+          caseSensitive: false,
+        );
+  return masked.replaceAllMapped(address, (match) {
     // One address has several spellings in IPv6.
     final address = InternetAddress.tryParse(match[0]!)?.rawAddress;
     return address == null
@@ -200,9 +220,9 @@ String maskPhones(String log) {
 final RegExp _serial = RegExp(
   [
     // Run records, and a target printed in an error.
-    r'''\\?["']serial\\?["']\s*:\s*\\?["']([^"'\\\s]{4,})''',
+    r'''\\?["']serial\\?["']\s*:\s*\\?["']([^"'\\\s[\]]{4,})''',
     // adb's errors, and the command of one that timed out.
-    r"device '([^'\s]{4,})'",
+    r"device '([^'\s[\]]{4,})'",
     r"'-s', '([^'\s]{4,})'",
     r'error_run_ambiguous: ([\w.:-]{4,})(?![\w.:\\/-])',
     // A row of `adb devices`, then of `adb devices -l`.
@@ -224,13 +244,20 @@ final RegExp _wirelessName = RegExp(
   r'^(?:adb-(.+?)(?:-[A-Za-z0-9]{6})?|(.+?))(?:\._adb\S*)?$',
 );
 
+/// The address in what adb calls a phone over Wi-Fi: `<address>:<port>`, with IPv6 in brackets.
+final RegExp _host = RegExp(
+  r'^\[?([\da-f:.]+?)(?:%\w+)?\]?(?::\d{1,5})?$',
+  caseSensitive: false,
+);
+
 /// Private IPv4, and any IPv6 but loopback and multicast: a public IPv6 address names a home just as well.
-/// Version numbers look like IPv4, so public IPv4 stays, and so does `10.` after a version word.
+/// Version numbers look like IPv4, so public IPv4 stays unless adb names a phone by it, and so does `10.`
+/// after a version word.
 final RegExp _address = RegExp(
   [
     r'(?<!\d|\d\.)(?:10\.(?<!version\w{0,16}\W{0,4}10\.|\bv ?10\.)\d{1,3}|192\.168|169\.254|172\.(?:1[6-9]|2\d|3[01])|'
         r'100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7]))\.\d{1,3}\.\d{1,3}(?!\d|\.\d)',
-    r'(?:(?<![\w:])|(?<=\\[nrt]))(?:[23][\da-f]{3}|fe[89ab][\da-f]|f[cd][\da-f]{2})(?:::?[\da-f]{1,4}){1,7}(?!\w|\.\d)',
+    r'(?:(?<![\w:])|(?<=\\[nrt]))(?:[23][\da-f]{3}|fe[89ab][\da-f]|f[cd][\da-f]{2})(?:::?[\da-f]{1,4}){1,7}(?:::)?(?!\w|\.\d)',
   ].join('|'),
   caseSensitive: false,
 );

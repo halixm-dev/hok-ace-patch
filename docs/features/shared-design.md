@@ -91,9 +91,9 @@ also names every phone that offers wireless debugging on the same Wi-Fi. A seria
 the log says it: in adb's device list and errors, in run records, and in names such as
 `adb-<serial>-<6 characters>._adb-tls-connect._tcp`. A private IPv4 address, or any IPv6 address but loopback and
 multicast, becomes `address-1`. A phone or address keeps its label through one log but not into the next, and its port
-and connection state stay. Version numbers look like IPv4 addresses, so public IPv4 addresses stay, and so does a
-`10.` number after a version word. The record Android keeps of a native crash is sent as base64, which is not masked.
-The Android log
+and connection state stay. Version numbers look like IPv4 addresses, so a public IPv4 address stays unless adb
+names a phone by it, and so does a `10.` number after a version word. The record Android keeps of a native crash is
+sent as base64, which is not masked. The Android log
 leads with `DiagnosticReport.kt`: the phone, when it started and its memory, the game app's version, why Android ended
 the patcher before, and the app's own logcat. The latest runs' journals and metrics, the trace and the last worker
 state follow. The trace also holds why Android ended the game before each action (`GameExits.kt`), which only the
