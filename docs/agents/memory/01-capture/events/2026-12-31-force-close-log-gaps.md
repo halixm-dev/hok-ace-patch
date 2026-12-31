@@ -1,7 +1,7 @@
 # 2026-12-31: a log could not say whether the game had closed
 
-- **Report, still open:** a player says "the app forced close". The log first read for it was the wrong one, from
-  another phone. Nothing below says anything about that player. Their own log has not been read yet.
+- **Report, still open:** a player says "the app forced close". The log first read for it was sent by
+  mistake. Nothing below says anything about that player. Their own log has not been read yet.
 - **What the wrong log showed about our logs:** it came from patcher 2.2.2.2 on Android 12 (MIUI). It held Android's
   exits for the patcher only, no phone start time, and a logcat that was nine tenths `jni` trace lines. A player whose
   game crashed would have sent the same thing.
