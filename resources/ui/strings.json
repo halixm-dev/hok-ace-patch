@@ -1400,8 +1400,15 @@
       "platforms": [
         "android"
       ],
-      "en": "The phone blocked installation. Unlock the phone. Accept the installation request.",
-      "id": "Ponsel memblokir pemasangan. Buka kunci ponsel. Setujui permintaan pemasangan."
+      "en": "The phone blocked the game app installation. Keep the phone unlocked. When the phone asks, tap Install. If it does not ask, turn on Install via USB in Developer options.",
+      "id": "Ponsel memblokir pemasangan aplikasi game. Jangan kunci ponsel. Saat ponsel meminta izin, ketuk Instal. Jika permintaan tidak muncul, aktifkan Instal via USB di Opsi pengembang."
+    },
+    "try_installation_again": {
+      "platforms": [
+        "android"
+      ],
+      "en": "Try installation again",
+      "id": "Coba pasang lagi"
     },
     "work_stopped_keep_the_game_closed_check": {
       "platforms": [

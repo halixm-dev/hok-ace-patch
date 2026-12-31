@@ -1709,6 +1709,31 @@ void main() {
       );
     });
 
+    testWidgets('android_install_blocked_id', (tester) async {
+      final host = CaptureAndroidHost()
+        ..reopenPayload = CaptureAndroidHost.reopenJson(
+          pendingWork: true,
+          step: 'RECOVER_PATCH',
+          recoveryPatch: true,
+          workerState: <String, dynamic>{
+            'status': 'recovery_required',
+            'action': 'patch',
+            'error':
+                'Failure [INSTALL_FAILED_USER_RESTRICTED: Install canceled by user]',
+          },
+        );
+      await runAndroidScenario(
+        tester,
+        id: 'android_install_blocked_id',
+        title: 'Android — Install blocked by the phone',
+        description: 'The phone refused the game app; the card offers to install again.',
+        locale: AceLocale.id,
+        routeState: 'stopCard',
+        host: host,
+        beforePump: (c) => c.initialize(language: AceLocale.id, autoResume: false),
+      );
+    });
+
     testWidgets('android_storage_wait_en', (tester) async {
       final host = CaptureAndroidHost()
         ..reopenPayload = CaptureAndroidHost.reopenJson(

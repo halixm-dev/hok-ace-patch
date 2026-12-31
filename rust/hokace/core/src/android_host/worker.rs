@@ -197,6 +197,8 @@ pub struct FakeWorkerState {
     pub snapshot_file_selections: Vec<Vec<String>>,
     /// Optional forced error on the next call whose record contains this text.
     pub fail_next: Option<(String, WorkerError)>,
+    /// Every install fails as when the player misses or refuses the phone's install request.
+    pub installs_blocked: bool,
     /// Simulated bytes freed by `release_replaced_game_apks`.
     pub replaced_apk_freed_bytes: i64,
 }
@@ -220,6 +222,7 @@ impl FakeAndroidWorker {
                 snapshot_file_selections: Vec::new(),
                 calls: Vec::new(),
                 fail_next: None,
+                installs_blocked: false,
                 replaced_apk_freed_bytes: 0,
             })),
         }
@@ -247,6 +250,12 @@ impl FakeAndroidWorker {
         }
         let digest = sha256_file(source).map_err(|e| WorkerError::Io(e.to_string()))?;
         let mut s = self.state.lock().expect("lock");
+        if s.installs_blocked {
+            return Err(WorkerError::Refusal(
+                "Device command failed (1): \nFailure [INSTALL_FAILED_USER_RESTRICTED: Install canceled by user]"
+                    .to_owned(),
+            ));
+        }
         let installed = s.game_data_root.with_extension(format!("{digest}.apk"));
         if !installed.is_file() {
             io::copy(&mut File::open(source)?, &mut File::create(&installed)?)?;
@@ -260,6 +269,10 @@ impl FakeAndroidWorker {
 
     pub fn set_alive(&self, alive: bool) {
         self.state.lock().expect("lock").alive = alive;
+    }
+
+    pub fn set_installs_blocked(&self, blocked: bool) {
+        self.state.lock().expect("lock").installs_blocked = blocked;
     }
 
     pub fn snapshot_file_selections(&self) -> Vec<Vec<String>> {
