@@ -126,6 +126,17 @@ pub fn load_pc_faction_edits(catalog_dir: &Path) -> Result<Vec<(u64, TitleEdit)>
     load(&folder, "pc_edits")
 }
 
+/// Load the BC7 Secret Technique hand titles shared by both PC patch languages. `port_hand_titles`
+/// makes them from the phone's.
+pub fn load_pc_title_edits(catalog_dir: &Path) -> Result<Vec<(u64, TitleEdit)>, PyErr> {
+    let folder = catalog_dir
+        .parent()
+        .unwrap_or(catalog_dir)
+        .join(SPRITE_ART)
+        .join(format!("{TITLE_ATLAS:016X}"));
+    load(&folder, "pc_hand_titles")
+}
+
 fn load(folder: &Path, basename: &str) -> Result<Vec<(u64, TitleEdit)>, PyErr> {
     let manifest = folder.join(format!("{basename}.json"));
     if !manifest.is_file() {

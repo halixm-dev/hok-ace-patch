@@ -155,7 +155,7 @@ STEPS on two lines, in boxes of their own: the run re-lays the atlas's title spr
 package `19`'s Sprite table, TimiAtlas and 33 card prefabs (ADR 0009). Those three kinds add nothing to the
 images count, which stays one texture for the atlas. Device-tested 2026-11-11 (English) from the pipeline's
 own output: SYMPHONY OF TIDES, with GRACEFUL STEPS and MAGICAL DEERIE two-line titles seen on the
-prototype of the same layout.
+prototype of the same layout. GRACEFUL STEPS reads **MAPLE STEPS** since 2026-12-31.
 
 Resource tokens `{Energy}`, `{LordExp}` and `{LordHp}` are expanded to `Energy`, `Chessplayer EXP` and
 `Chessplayer HP` in the staged replacements and in the assets the rebuild and extra-text passes

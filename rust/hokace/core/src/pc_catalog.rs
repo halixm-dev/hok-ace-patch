@@ -516,7 +516,7 @@ fn publish_building_dir(building: &Path, stage: &Path, old: &Path) -> Result<(),
     if had_stage {
         crate::pyos::replace(stage, old)?;
     }
-    if let Err(error) = crate::pyos::replace(building, stage) {
+    if let Err(error) = replace_when_free(building, stage) {
         if had_stage {
             crate::pyos::replace(old, stage)?;
         }
@@ -524,6 +524,20 @@ fn publish_building_dir(building: &Path, stage: &Path, old: &Path) -> Result<(),
     }
     let _ = fs::remove_dir_all(old);
     Ok(())
+}
+
+/// Rename `source` to `target`. An antivirus scan of the new files can hold the folder for a moment, so
+/// wait up to two seconds for it.
+fn replace_when_free(source: &Path, target: &Path) -> Result<(), PyError> {
+    for _ in 0..20 {
+        match crate::pyos::replace(source, target) {
+            Err(error) if error.class == "PermissionError" => {
+                std::thread::sleep(std::time::Duration::from_millis(100));
+            }
+            done => return done,
+        }
+    }
+    crate::pyos::replace(source, target)
 }
 
 /// Coalesce adjacent changed 16-byte blocks, including a partial final block.

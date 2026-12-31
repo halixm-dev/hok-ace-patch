@@ -1,7 +1,7 @@
 ---
 feature: terminology-table
 status: delivered
-updated: 2026-11-02
+updated: 2026-12-31
 branch: master
 ---
 
@@ -25,6 +25,8 @@ built from them. `build_patch` installs it next to `install_btree_slot_map()` an
 | `合成` | `href=13`, icon `╦` | Yao's English description says "upgraded" | **Combine** |
 | `祈愿` | the gacha draw (lobby button), no link | Pray (button), Prayer(s) | **Wish** (and wishes) |
 | `棋手` | the player's avatar, no link | chess player(s), Chess Player, chessplayer; Indonesian *pemain catur* | **Chessplayer** (English plural Chessplayers) |
+| `翩跹舞步` (and the game's typo `蹁跹舞步`) | Arli's Secret Technique, no link | Graceful Dance Step(s), Graceful Steps, Dancing Steps, Fluttering Steps, Fluttering Dance | **Maple Steps** (both languages) |
+| `赞萌露比` | the collab character, no link | Ruby | **Zanmang Loopy** (both languages) |
 
 `棋手` was the catalog's own label, "Chessplayer", but card texts said "chess player" in five spellings, the
 Soaring High card among them (2026-11-02 screenshot). Measured on both catalogs plus the supplement: 1,419

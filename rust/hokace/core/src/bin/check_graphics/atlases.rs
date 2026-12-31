@@ -830,6 +830,24 @@ pub fn hand_card_titles(report: &mut Report) -> Result<()> {
             .iter()
             .all(|face| edits.iter().any(|(asset, _)| asset == face)),
     );
+    let pc_titles = hand::load_pc_title_edits(Path::new(CATALOG)).map_err(py_error)?;
+    let pc_factions = hand::load_pc_faction_edits(Path::new(CATALOG)).map_err(py_error)?;
+    report.test(
+        "the PC edition carries the title of every S2 hand card",
+        pc_titles.len() == 64
+            && pc_titles.iter().all(|(face, pc)| {
+                edits
+                    .iter()
+                    .any(|(asset, phone)| asset == face && phone.box_ == pc.box_)
+                    && pc.patch_ranges().is_some()
+            }),
+    );
+    report.test(
+        "no PC card carries both a hand title and a faction banner",
+        pc_titles
+            .iter()
+            .all(|(face, _)| pc_factions.iter().all(|(asset, _)| asset != face)),
+    );
     let mut raw = vec![0; hand::RAW_SIZE as usize];
     let mut expected = raw.clone();
     let stride = hand::ROW_BYTES as usize;
