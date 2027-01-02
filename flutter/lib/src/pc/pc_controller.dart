@@ -840,6 +840,14 @@ class PcController extends ChangeNotifier {
               break;
           }
         }
+        // A panic in the Rust job closes the stream with no result event.
+        if (completedReport == null) {
+          jobError ??= const PcErrorInfo(
+            keys: ['unexpected_error'],
+            values: {},
+            detail: 'PC job stream ended without a result',
+          );
+        }
       }
     } on BridgeError catch (err) {
       jobError = PcErrorInfo.fromBridgeError(err);
@@ -899,9 +907,6 @@ class PcController extends ChangeNotifier {
             : '';
         _log.end(ActivityOutcome.finished, '$_state$suffix');
       } else {
-        if (jobError == null) {
-          _log.end(ActivityOutcome.failed, 'the check gave no report');
-        }
         _state = null;
         _installedLanguage = null;
         _installedVersion = null;

@@ -279,6 +279,51 @@ void main() {
     ]);
   });
 
+  // A panic in the Rust job closes its event stream with no result.
+  for (final action in [
+    PcAction.install,
+    PcAction.restore,
+    PcAction.cleanForeign,
+    PcAction.status,
+  ]) {
+    test('a ${action.name} job that ends without a result is a failure', () async {
+      final bridge = _StubBridge()
+        ..jobEvents = {
+          PcAction.status: const [
+            JobEvent.completed(
+              reportJson: '{"state":"installed","language":"en"}',
+            ),
+          ],
+          action: const [JobEvent.log(message: 'last line before the crash')],
+        };
+      final controller = PcController(
+        bridge: bridge,
+        host: _StubHost((_) => 100 * gib),
+        settings: _StubSettings(),
+        environment: env,
+        initialGameDir: r'D:\Games\WXQ',
+      );
+      addTearDown(controller.dispose);
+
+      await controller.runAction(action, language: AceLocale.en);
+
+      expect(controller.busy, isFalse);
+      expect(controller.resultKind, PcResultKind.failed);
+      expect(controller.error?.keys, ['unexpected_error']);
+      expect(
+        controller.logText,
+        contains('PC job stream ended without a result'),
+      );
+      expect(controller.logText, isNot(contains('translation added')));
+      expect(controller.logText, isNot(contains('translation removed')));
+      // The check after a failed change still reports what the game holds.
+      expect(
+        controller.state,
+        action == PcAction.status ? isNull : 'installed',
+      );
+    });
+  }
+
   group('PcController drive-aware preflight', () {
     test('same drive passes at 4 GiB and blocks below 4 GiB', () async {
       final host = _StubHost((_) => 4 * gib);
