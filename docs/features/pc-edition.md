@@ -70,6 +70,12 @@ Checked with `hokace-cli --pc-job status` on a made-up game folder whose files a
 That run also found errors from `PyError::os`, which carried no path and ended in `pc_engine_failed`; they now
 carry it. Not yet seen on an affected player's PC.
 
+### Jobs that end without a result
+
+A panic in the Rust job closes its event stream with neither `completed` nor `failed`. `pc_controller.dart`
+used to show such an install as added and such a removal as removed. It now reports `unexpected_error`, as the
+USB workflow does, logs `PC job stream ended without a result`, and then checks what the game holds.
+
 ### Disk space and drive-aware preflight
 
 PC staging and preflight now reduce peak disk usage and check free space per volume:
